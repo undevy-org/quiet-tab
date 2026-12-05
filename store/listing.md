@@ -65,6 +65,9 @@ links a user might add.
 1. `store/promo/promo-small-440x280.png`: small promo tile, 440×280.
 2. `store/promo/promo-marquee-1400x560.png`: marquee promo tile, 1400×560.
 
+The site icons and names on the marquee tile belong to their owners and are shown only as examples of links a user
+might add.
+
 ## Package
 
 `npm run zip` builds `quiet-tab-<version>.zip` (the manifest without `key`, see `docs/architecture.md`, "Extension id").

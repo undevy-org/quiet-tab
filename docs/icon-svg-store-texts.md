@@ -11,10 +11,10 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`).
 
 | Where | Before | After |
 |-------|--------|-------|
-| `icons/icon.svg` | a dark rounded square, a white ring and a white dot | the drawing of `icons/icon128.png`: a dark rounded square (`#111318`, 113 of 128 units, corner radius 26) and a white dot top right (center 90.5, 38.5, radius 15.5); no ring |
+| `icons/icon.svg` | a dark rounded square, a white ring and a white dot | the drawing of `icons/icon128.png`: a dark rounded square (`#111318`, 113 of 128 units, corner radius 25) and a white dot top right (center 90.5, 38.5, radius 15.5); no ring |
 | `store/promo/` | absent | `promo-small-440x280.png` and `promo-marquee-1400x560.png`, the promo tiles of the store listing |
-| `store/listing.md` | "Small tiles show just the icon, larger ones add the name and the address." | "Small tiles show just the icon, wide ones add the name, tall and large ones add the name and the address."; a section naming the promo tiles |
-| `README.md`, `docs/privacy.md` | "favorites", "desktop grid" in prose | "links", "grid" |
+| `store/listing.md` | "Small tiles show just the icon, larger ones add the name and the address." | "Small tiles show just the icon, wide ones add the name, tall and large ones add the name and the address."; a section naming the promo tiles, with the same note on third-party icons and names as the screenshots |
+| `README.md`, `docs/privacy.md` | "favorites", "desktop grid" in prose; the README names three tile sizes | "links", "grid"; the README names the four sizes |
 
 ## Decisions
 
@@ -29,7 +29,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`).
 ### AS-I-1 The SVG icon is the PNG icon
 - Given: `icons/icon.svg` rendered at 128×128 and `icons/icon128.png`.
 - When: the two are compared.
-- Then: both show one dark rounded square from 8 to 121 on each axis and one white dot of radius 15.5 centered at
+- Then: both show one dark rounded square from 8 to 121 on each axis with corner radius 25 and one white dot of radius 15.5 centered at
   (90.5, 38.5); the SVG has no other shape; differences are limited to antialiased edge pixels.
 - Verified by: design review only (a static file that the extension never loads).
 

@@ -14,7 +14,7 @@ tiles — nothing else.
 ## Features
 
 - A full-window, macOS-style grid: links, weather tiles and two fixed
-  tiles (Settings and Add) sit on a 2D grid of 1×1, 2×1 or 2×2 cells. The
+  tiles (Settings and Add) sit on a 2D grid of 1×1, 2×1, 1×2 or 2×2 cells. The
   number of columns follows the window (an even count, 2 or more); the tiles
   start in the middle of the window, a new tile goes to the free cell nearest the
   middle, a narrower window repacks the tiles for display only, and widening it
