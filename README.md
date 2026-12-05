@@ -13,8 +13,8 @@ tiles — nothing else.
 
 ## Features
 
-- A full-window, macOS-style desktop grid: links, weather tiles and two fixed
-  tiles (Settings and Add) sit on a 2D grid of 1×1, 2×1 or 2×2 cells. The
+- A full-window, macOS-style grid: links, weather tiles and two fixed
+  tiles (Settings and Add) sit on a 2D grid of 1×1, 2×1, 1×2 or 2×2 cells. The
   number of columns follows the window (an even count, 2 or more); the tiles
   start in the middle of the window, a new tile goes to the free cell nearest the
   middle, a narrower window repacks the tiles for display only, and widening it
@@ -65,10 +65,10 @@ The manifest requests only:
   (OpenStreetMap) when you tap **use your location** to fill the city field
   from the browser's position.
 
-Favorites and the chosen weather city are stored in `chrome.storage.sync`,
+Links and the chosen weather city are stored in `chrome.storage.sync`,
 so they follow you to any other Chromium browser signed into the same Google
 account with sync enabled and running this same extension — that's Chrome's
-own built-in sync, not a project-run service. Favorites are not Chrome
+own built-in sync, not a project-run service. Links are not Chrome
 bookmarks. A short-lived weather cache and a flag noting that you closed the
 first-run city prompt are stored in `chrome.storage.local`, on this browser
 profile only.
@@ -97,10 +97,10 @@ manifest.json         Manifest V3 configuration
 src/newtab.html        New tab page markup
 src/newtab.css         Grid, tile and page chrome styles
 src/design-tokens.css  Design tokens; controls.css and surfaces.css style overlays
-src/newtab.js          Renders the desktop grid, dialogs, tooltip layer and city modal
+src/newtab.js          Renders the grid, dialogs, tooltip layer and city modal
 src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
-src/favorite*.js       Favorites UI state, icon/color logic
+src/favorite*.js       Link tile icon/color logic, shared constants
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants
 src/icons.js           Vendored SVG icon set
 src/mutationLock.js    Serializes concurrent storage writes

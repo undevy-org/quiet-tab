@@ -21,7 +21,7 @@ sent once to Nominatim (OpenStreetMap) to resolve a city name. Weather requests
 then use the stored rounded coordinates, as before. Nominatim and Open-Meteo see
 your IP address on those HTTPS requests, like any public API.
 
-For favorites, the extension may ask Chromium for a site's favicon through
+For links, the extension may ask Chromium for a site's favicon through
 the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
 The check that replaces Chromium's default grey globe with a letter runs locally
@@ -42,7 +42,7 @@ The extension stores the following in `chrome.storage.sync`:
 
 - the weather city you chose (its name, country, and your rounded coordinates
   from typing, choosing a suggestion, or **use your location**);
-- your favorite links' saved URLs;
+- your links' saved URLs;
 - labels;
 - domains;
 - icon mode and optional custom image URLs;
@@ -53,11 +53,11 @@ The extension stores the following in `chrome.storage.sync`:
 
 `chrome.storage.sync` is Chrome's own built-in sync feature, not a
 project-run service: if the browser is signed into a Google account with
-sync enabled, favorites and the chosen city follow the user to their other
+sync enabled, links and the chosen city follow the user to their other
 signed-in Chromium browsers running this same extension. There is no synchronization service,
 project backend, telemetry, or analytics endpoint operated by this
 extension — sync, when it happens, is entirely Chrome's own infrastructure.
-If sync is off or unavailable, favorites and the chosen city still work
+If sync is off or unavailable, links and the chosen city still work
 locally, just without cross-device propagation.
 
 ## Background Activity
