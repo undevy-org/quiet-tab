@@ -19,6 +19,9 @@ weather are tiles in four sizes that you place yourself.
 - New screenshots: `docs/screenshot.png` and `docs/screenshot-dark.png` (README, 2560×1600) and
   `store/screenshots/` (1280×800, for the store listing); `store/listing.md` and `store/privacy-disclosure.md`
   describe the grid instead of the 0.1.0 toolbar.
+- `icons/icon.svg` is the drawing of the PNG icons (dark rounded square, white dot); the two promo tiles are in
+  `store/promo/`; the listing says which tile sizes show the name and the address; `README.md` and `docs/privacy.md`
+  say links and grid.
 
 ### Security
 

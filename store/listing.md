@@ -14,7 +14,7 @@ Quiet Tab turns your new tab page into a calm, full-window grid of your own link
 
 YOUR LINKS, YOUR LAYOUT
 • Add any site as a tile. Icons come from the site itself, a letter, or your own image.
-• Four tile sizes: 1×1, 2×1, 1×2 and 2×2. Small tiles show just the icon, larger ones add the name and the address.
+• Four tile sizes: 1×1, 2×1, 1×2 and 2×2. Small tiles show just the icon, wide ones add the name, tall and large ones add the name and the address.
 • Drag tiles to any free cell. The grid fills the window and stays centered when the window changes.
 • Edit mode in one click: tiles jiggle, a − badge removes a link, a tap opens its settings.
 
@@ -59,6 +59,11 @@ https://github.com/undevy-org/quiet-tab
 `store/screenshots/layout.json` is the tile layout the shots were taken with (displayed cells of a 14-column window:
 `[x, y, w, h]`). The site icons and names in the screenshots belong to their owners and are shown only as examples of
 links a user might add.
+
+## Promo tiles (PNG, no alpha)
+
+1. `store/promo/promo-small-440x280.png`: small promo tile, 440×280.
+2. `store/promo/promo-marquee-1400x560.png`: marquee promo tile, 1400×560.
 
 ## Package
 
