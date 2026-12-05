@@ -1,34 +1,69 @@
 # Chrome Web Store Listing — Quiet Tab
 
+Texts and assets for the Developer Dashboard. Version 0.2.0.
+
 ## Short description (≤132 characters)
 
-A quiet new tab: your favorite links and local weather. No news feed, no
-tracking, nothing else.
+A quiet new tab: a grid of your links and local weather tiles, nothing else.
+
+(Same text as `description` in `manifest.json`; the store takes it from the package.)
 
 ## Detailed description
 
-Quiet Tab replaces your new tab page with two things and nothing more:
+Quiet Tab turns your new tab page into a calm, full-window grid of your own links and local weather. No news feed, no search box, no ads, no tracking.
 
-- **A personal favorites toolbar.** Add, edit, reorder, and delete links
-  from a settings panel. Icons come from each site's favicon, a letter
-  fallback, or your own image. Favorites sync across your signed-in Chrome
-  browsers through Chrome's own built-in sync — there is no project-run
-  server.
-- **Local weather.** Set a city once and see current temperature, UV index
-  (with a WHO-scale level label), today's rain probability, and air
-  quality, right on the new tab page.
+YOUR LINKS, YOUR LAYOUT
+• Add any site as a tile. Icons come from the site itself, a letter, or your own image.
+• Four tile sizes: 1×1, 2×1, 1×2 and 2×2. Small tiles show just the icon, larger ones add the name and the address.
+• Drag tiles to any free cell. The grid fills the window and stays centered when the window changes.
+• Edit mode in one click: tiles jiggle, a − badge removes a link, a tap opens its settings.
 
-That's the entire extension. No news feed, no background polling, no
-analytics, no tracking of any kind.
+LOCAL WEATHER AS TILES
+• Temperature, chance of rain, air quality and UV index for the city you choose.
+• Each weather tile can be resized, moved or hidden, just like a link.
+• Type a city or use your location once. Weather is fetched only while the new tab page is open.
+
+QUIET BY DESIGN
+• A short first-run wizard: pick a city, add a few starter links, done.
+• Light and dark themes follow your system.
+• Works with the keyboard and screen readers.
+• Your links and city sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
+
+PRIVATE
+• No analytics, no tracking, no background activity.
+• Weather comes from Open-Meteo; "use your location" asks OpenStreetMap Nominatim once for the city name.
+• Open source (MIT): https://github.com/undevy-org/quiet-tab
 
 ## Category
 
-Productivity
+Productivity (Tools)
+
+## Language
+
+English
 
 ## Privacy policy URL
 
 https://github.com/undevy-org/quiet-tab/blob/main/docs/privacy.md
 
-## Screenshot
+## Homepage URL
 
-docs/screenshot.png (reshot in Task 10, Step 2)
+https://github.com/undevy-org/quiet-tab
+
+## Screenshots (1280×800, PNG, no alpha)
+
+1. `store/screenshots/1-grid-light.png`: the grid, light theme.
+2. `store/screenshots/2-grid-dark.png`: the grid, dark theme.
+3. `store/screenshots/3-edit-link.png`: edit mode with the Edit link dialog.
+
+`store/screenshots/layout.json` is the tile layout the shots were taken with (displayed cells of a 14-column window:
+`[x, y, w, h]`). The site icons and names in the screenshots belong to their owners and are shown only as examples of
+links a user might add.
+
+## Package
+
+`npm run zip` builds `quiet-tab-<version>.zip` (the manifest without `key`, see `docs/architecture.md`, "Extension id").
+
+## Privacy practices tab
+
+Answers are in `store/privacy-disclosure.md`.

@@ -1,20 +1,20 @@
 # Chrome Web Store Privacy Disclosure — Quiet Tab
 
 Drafted from `docs/privacy.md` and `manifest.json` as of this repository's
-`0.1.0` tag. Re-check both files before reusing this draft for a future
+`0.2.0` release. Re-check both files before reusing this draft for a future
 version.
 
 ## Single purpose
 
-Quiet Tab replaces the new tab page with a personal favorites toolbar and a
-local weather panel.
+Quiet Tab replaces the new tab page with a grid of the user's own links and
+local weather tiles.
 
 ## Permission justification
 
-- `storage`: persists favorites and the chosen weather city
+- `storage`: persists the user's links and the chosen weather city
   (`chrome.storage.sync`) and a short-lived weather forecast cache
   (`chrome.storage.local`).
-- `favicon`: displays each favorite's site favicon via the Manifest V3
+- `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
   QuietTab (+https://github.com/undevy-org/quiet-tab)`, on requests to
@@ -66,7 +66,7 @@ Answer "No, I am not using Remote code" — no justification field needed.
   when **use your location** is used.
 - **Web history:** not collected.
 - **User activity:** not collected.
-- **Website content:** favorite URLs/labels the user explicitly saves are
+- **Website content:** link URLs/labels the user explicitly saves are
   stored (via Chrome's own sync infrastructure, not a project-run server)
   and are never transmitted anywhere except to Chrome's own sync.
 

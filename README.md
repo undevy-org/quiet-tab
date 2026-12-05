@@ -1,12 +1,15 @@
 # Quiet Tab
 
 A small Manifest V3 extension for Chromium-based browsers that turns the new
-tab page into a quiet, full-window desktop of your favorite links and local
-weather tiles — nothing else.
+tab page into a quiet, full-window grid of your links and local weather
+tiles — nothing else.
 
 [<img src="https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png" alt="Available in the Chrome Web Store" height="58">](https://chromewebstore.google.com/detail/quiet-tab/dbcdpffdgfbjmdlomgheeijfkkjkhmma)
 
-![Quiet Tab](docs/screenshot.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot.png" alt="Quiet Tab: a new tab page with a grid of link tiles in four sizes and local weather tiles" width="1280">
+</picture>
 
 ## Features
 
@@ -22,7 +25,7 @@ weather tiles — nothing else.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
-- Opens saved favorites in the current tab.
+- Opens saved links in the current tab.
 - Uses site favicons with letter and custom-image fallbacks.
 - Shows current weather for a city you choose as tiles in the same grid:
   temperature, UV index (with a WHO-scale level label), today's rain
@@ -47,7 +50,7 @@ a city later with the "Set a city" tile or from a weather tile's edit dialog).
 
 The manifest requests only:
 
-- `storage` to persist favorites and your chosen weather city via Chrome
+- `storage` to persist your links and your chosen weather city via Chrome
   Sync, and a short-lived weather cache and one prompt flag locally;
 - `favicon` to display site favicons on link tiles;
 - `declarativeNetRequestWithHostAccess` to set a `User-Agent` header that
