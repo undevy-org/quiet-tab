@@ -210,8 +210,8 @@ the forecast arrives. A 2-wide tile shows the primary and secondary values, a
    modal is opened by the hint tile, by the weather edit dialog's city-field (a single
    button in the City row showing the stored city and a `Change` / `Set a city` hint; change mode,
    stacked over that dialog; in change mode the input is prefilled with the stored city, so Save
-   without editing re-selects it by its coordinates), or automatically
-   (first-run mode). While a request runs the field and buttons are disabled; on
+   without editing re-selects it by its coordinates). The modal never opens by itself: first run
+   is the onboarding wizard. While a request runs the field and buttons are disabled; on
    failure the modal stays open, keeps the typed text and shows the error. Save is
    always visible and is disabled while the field is empty; Enter in an empty field
    shows "Enter a city name" without a request.
