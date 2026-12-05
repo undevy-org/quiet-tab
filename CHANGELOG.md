@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Everything in this section ships as version 0.2.0 (2026-12-05): the new tab page is now a full-window grid, links and
+weather are tiles in four sizes that you place yourself.
+
+### Release
+
+- Version 0.2.0 in `manifest.json` and `package.json`; the short description reads
+  "A quiet new tab: a grid of your links and local weather tiles, nothing else."
+- `npm run zip` (`scripts/build-zip.mjs`) builds `quiet-tab-<version>.zip` for the Chrome Web Store: `manifest.json`
+  without the pinned `key`, the PNG icons, `rules/` and `src/`. Nothing else is packed.
+- New screenshots: `docs/screenshot.png` and `docs/screenshot-dark.png` (README, 2560×1600) and
+  `store/screenshots/` (1280×800, for the store listing); `store/listing.md` and `store/privacy-disclosure.md`
+  describe the grid instead of the 0.1.0 toolbar.
+
 ### Security
 
 - The Nominatim `User-Agent` rule (`rules/nominatim-user-agent.json`) now matches only requests made by Quiet Tab
