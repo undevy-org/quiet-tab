@@ -15,7 +15,7 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Settings and Add tiles), edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the DOM. |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Settings and Add tiles), edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with a signed `x`), the stored/displayed frame (`originColumn`, `toStored`, `toDisplayed`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`, with the vertical centering of its first placement: `centeredDefaultRow`, `defaultBlockRows`, capped by `CEILING_REFERENCE_ROWS`). |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your layout was reset in another tab.`). |
 | `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the six system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
@@ -31,13 +31,13 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/weatherApi.js` | Calls Open-Meteo's forecast, air-quality, and geocoding endpoints, reverse-geocodes coordinates via Nominatim (`reverseGeocodeCoordinates`), normalizes responses, maps UV index and US AQI values to scale labels, and classifies failures (`details.kind`) into fixed user-facing texts via `weatherErrorMessage`. |
 | `src/weatherStore.js` | Validates, reads, and writes the chosen location and the forecast cache, and reads/writes the per-device city-prompt-dismissed flag. |
 | `src/cityPrompt.js` | Pure rules for whether the onboarding wizard may open on this page load (`onboardingWizardPossible` / `shouldShowOnboardingWizard`). |
-| `src/onboardingWizard.js` / `src/onboardingStore.js` | First-run two-step wizard (city, then starter links) and the `quietTabOnboardingWizardComplete` local flag. |
+| `src/onboardingWizard.js` / `src/onboardingStore.js` | Pure helpers of the first-run two-step wizard (city, then starter links; its UI is in `newtab.js`) and the `quietTabOnboardingWizardComplete` local flag. |
 | `src/onboardingLayout.js` | Pure: the island table per starter-link count (k = 0…8), `isFreshDesk(items)` and `islandPlacements({ k, linkIds, rows, columns })` for wizard Finish. |
 | `src/weatherService.js` | Serves a fresh cached forecast or fetches and caches a new one; resolves a typed city name to a location. |
 | `src/weatherShared.js` | Shared weather constants (the 30 minute cache rule, `WEATHER_CACHE_TTL_MS`). |
 | `src/weatherPresentation.js` | Formats readings and picks each tile's color tone. |
 | `src/weatherTiles.js` | Pure presentation of one weather tile (label, primary and secondary text, tone, description) for the loading, ready, stale and error states; for error and stale it also carries the retry phase (`ready`, `retrying`, `cooldown`) and the busy text. |
-| `src/weatherUiState.js` | Pure state for the city modal (closed, or open in first-run or change mode), its live suggestion list, the weather retry sub-state (attempt in flight, earliest next attempt, outcome of a result), and `weatherRefreshDue` (when a returning tab refreshes the weather). Also `rememberOnline` and `onlineReplayDecision` (the memory of an `online` that arrived while a load or an attempt was in flight) and `cityFieldErrorAttributes` (what the city field says about its error slot). |
+| `src/weatherUiState.js` | Pure state for the city modal (closed, or open in onboarding or change mode), its live suggestion list, the weather retry sub-state (attempt in flight, earliest next attempt, outcome of a result), and `weatherRefreshDue` (when a returning tab refreshes the weather). Also `rememberOnline` and `onlineReplayDecision` (the memory of an `online` that arrived while a load or an attempt was in flight) and `cityFieldErrorAttributes` (what the city field says about its error slot). |
 | `src/icons.js` | Vendored, static SVG icon set. |
 | `src/mutationLock.js` | Serializes mutations with the Web Locks API, with a promise-chain fallback. |
 | `src/storeUtils.js` | Shared validation, cloning and value-equality (`isSameValue`) helpers. |
@@ -379,7 +379,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 - **Dialogs.** One at a time, `role="dialog"`, `aria-modal`, focus trapped, the
   grid inert; a write failure inside a dialog is shown in its alert line; a failed
   drag, delete, hide, restore or reset is shown in the page status line (`role="alert"`,
-  cleared by the next action or after 8 s) and nothing is persisted.
+  cleared by the next action or after 8 s; a persistent message, such as the ensure failure, has no 8 s timer) and nothing is persisted.
 - **Layers and the low window** (`docs/layers-low-window.md`). The page status
   chip (`#desktop-status`) is not painted while any modal layer is in the DOM (a
   dialog, the city modal, the wizard): `body:has(.desktop-dialog, .city-modal)`
@@ -403,8 +403,8 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 - **DOM order and focus.** Tiles are in `(y, x)` order of the displayed layout,
   each − badge right after its tile; after a delete or hide focus moves to the next
   tile, else the previous, else Settings.
-- **Escape order** (one document handler): drag, tooltip, city suggestions, city
-  modal, dialog, Add menu, edit mode.
+- **Escape order** (one document handler): drag, tooltip, city suggestions, onboarding
+  wizard, city modal, dialog, Add menu, edit mode, layout-failure chip.
 
 ## Tooltips
 
