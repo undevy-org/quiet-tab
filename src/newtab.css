@@ -936,3 +936,15 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
     outline-offset: 0;
   }
 }
+
+/* docs/visual-language-foundation.md decision 11: the tiles of the grid and the drop highlight have a squircle corner where Chrome
+   supports `corner-shape`; elsewhere the ordinary arc of the same radius stays (no fallback rule). */
+@supports (corner-shape: squircle) {
+  .favorite-tile,
+  .weather-tile,
+  .chrome-tile,
+  .city-hint-tile,
+  .desktop-grid > .drop-highlight {
+    corner-shape: squircle;
+  }
+}

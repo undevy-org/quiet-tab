@@ -53,7 +53,7 @@ describe("AS-BB-01: .button draws its border with the control token; variants ke
       assert.deepEqual(offenders, []);
     }
   });
-  for (const [label, scope, oldBorder] of [["light", light, "#d8dee6"], ["dark", dark, "#343b45"]]) {
+  for (const [label, scope, oldBorder] of [["light", light, "#e2ded6"], ["dark", dark, "#38342d"]]) {
     it(`${label}: --color-border-control and --color-danger clear 3:1 against the panel (unrounded)`, () => {
       const panel = rgb(token(scope, "--color-surface"));
       for (const name of ["--color-border-control", "--color-danger"]) {

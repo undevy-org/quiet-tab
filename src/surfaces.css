@@ -307,7 +307,7 @@
   height: 100%;
   padding: 0 10px;
   border: var(--control-border-width) solid var(--border);
-  border-radius: var(--radius-tile);
+  border-radius: var(--radius-wizard-row);
   background: var(--panel);
   pointer-events: none;
 }
@@ -790,4 +790,16 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-popover);
+}
+
+/* docs/visual-language-foundation.md decision 11: the corner of the dialog cards and the popovers is a squircle where Chrome supports
+   `corner-shape`; elsewhere the ordinary arc of the same radius stays (no fallback rule). Controls and the rows of the first-run wizard
+   keep the ordinary arc. */
+@supports (corner-shape: squircle) {
+  .desktop-dialog,
+  .city-modal__dialog,
+  .add-menu,
+  .weather-form__suggestions {
+    corner-shape: squircle;
+  }
 }

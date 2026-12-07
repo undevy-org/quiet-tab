@@ -2,18 +2,26 @@
   color-scheme: light dark;
 
   /* Semantic color tokens */
-  --color-bg: #f3f5f7;
+  --color-bg: #f3f1ed;
   --color-surface: #ffffff;
-  --color-text: #111318;
-  --color-text-muted: #5c6672;
-  --color-border: #d8dee6;
-  --color-border-control: #838e9a; /* boundary of a control (field, tile); >= 3:1 on the panel and the page (WCAG 1.4.11) */
-  --color-primary: #111318;
-  --color-primary-hover: #2a2d33;
+  --color-text: #15130f;
+  --color-text-muted: #625d55;
+  --color-border: #e2ded6;
+  --color-border-control: #827c72; /* boundary of a control (field); >= 3:1 on the panel and the page (WCAG 1.4.11); tiles have no resting edge (docs/visual-language-foundation.md decision 9) */
+  --color-primary: #15130f;
+  --color-primary-hover: #34302a;
   --color-on-primary: #ffffff;
-  --color-danger: #b42318;
-  --color-fill-soft: #eef1f5;
-  --color-fill-soft-strong: #e1e6ed;
+  --color-danger: #b3261e;
+  --color-fill-soft: #ece9e3;
+  --color-fill-soft-strong: #e0dcd4;
+  --color-fill-quiet: #e8e5df; /* system tiles and the hint tile */
+  --color-accent: #f2ce3c; /* the pressed tile of edit mode: a rare accent for an active mode */
+  --color-on-accent: #15130f; /* the icon and the edge on the accent */
+  /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
+  --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
+  /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 %, 3:1 against every fill. */
+  --tile-edge: color-mix(in srgb, var(--color-text) 60%, transparent);
+  --shadow-tile: 0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%); /* a neutral link or weather tile; none in the dark theme */
 
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
@@ -31,15 +39,15 @@
   /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
      dark favicon on the dark panel is unreadable at any opacity. */
   --icon-backdrop: transparent;
-  --letter-fill: rgb(0 0 0 / 6%); /* fill of the grid link letter and of the pending chip (docs/light-letter-fill.md); visible on a pale tile */
+  --letter-fill: rgb(0 0 0 / 6%); /* fill of the grid link letter and of the pending chip on a filled tile (docs/light-letter-fill.md) */
   /* A quiet 1 px ring around the favicon in the onboarding starter rows (checked rows only). Light theme: none. Dark theme: a mid
      grey that gives a favicon with its own dark plate an edge against the panel without framing the other icons. Decorative,
      deliberately below 3:1. */
   --icon-outline: transparent;
 
-  --focus-ring: #111318; /* tile keyboard focus ring: solid, >= 3:1 on the page and the panel (WCAG 1.4.11) */
+  --focus-ring: #15130f; /* tile keyboard focus ring: solid, >= 3:1 on the page and the panel (WCAG 1.4.11) */
   --focus: rgb(0 0 0 / 24%);
-  --soft-ring: rgb(17 19 24 / 55%);
+  --soft-ring: rgb(21 19 15 / 55%);
   --focus-overlay-ring: var(--soft-ring);
 
   /* Typography */
@@ -78,13 +86,34 @@
   --space-grid-10: 10px;
   --space-grid-12: 12px;
 
-  /* Radius */
-  --radius-control: 8px;
-  --radius-popover: 12px;
-  --radius-modal: 16px;
-  --radius-tile: 13px;
-  --radius-drop-highlight: 14px;
-  --radius-status-chip: 10px;
+  /* Soft fill of a link tile and of the letter circle (docs/visual-language-foundation.md decisions 4 and 5): the stored colour picks the hue,
+     the theme picks how light and how vivid the fill is. */
+  --tile-fill-lightness: 88%;
+  --tile-fill-saturation: 0.85;
+  --chip-fill-lightness: 86%;
+  --chip-fill-saturation: 0.85;
+
+  /* Weather scale as solid soft fills (decision 8) */
+  --tone-green: #cfeccd;
+  --tone-yellow: #f8e9a6;
+  --tone-orange: #fbd7b0;
+  --tone-red: #f9c9c4;
+  --tone-purple: #e4d3f5;
+  --tone-maroon: #e3b4ba;
+  --tone-rain-1: #e3edfc;
+  --tone-rain-2: #cfe0fa;
+  --tone-rain-3: #bcd3f7;
+  --tone-rain-4: #a8c5f4;
+  --tone-rain-5: #93b7f0;
+
+  /* Radius by role (decision 10). --radius-tile follows the cell: 19px with no data-cell, set per cell below. */
+  --radius-control: 14px;
+  --radius-popover: 20px;
+  --radius-modal: 28px;
+  --radius-tile: 19px;
+  --radius-drop-highlight: calc(var(--radius-tile) + 1px);
+  --radius-status-chip: 20px;
+  --radius-wizard-row: 13px; /* the rows of the first-run wizard keep the tile radius the base had, at every cell size */
 
   /* Grid chrome typography (Phase 2) */
   --font-size-weather-primary-cell-64: 16px;
@@ -114,24 +143,56 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #14171c;
-    --color-surface: #1d2229;
-    --color-text: #f4f6f8;
-    --color-text-muted: #a8b0ba;
-    --color-border: #343b45;
-    --color-border-control: #68727f;
-    --color-primary: #f4f6f8;
-    --color-primary-hover: #d9dce0;
-    --color-on-primary: #14171c;
-    --color-danger: #ff8a80;
-    --color-fill-soft: #2a313b;
-    --color-fill-soft-strong: #343c48;
-    --icon-backdrop: #eef1f5;
+    --color-bg: #151310;
+    --color-surface: #25221d;
+    --color-text: #f5f2ec;
+    --color-text-muted: #a9a297;
+    --color-border: #38342d;
+    --color-border-control: #8d867a;
+    --color-primary: #f5f2ec;
+    --color-primary-hover: #dcd8d0;
+    --color-on-primary: #151310;
+    --color-danger: #ff8f85;
+    --color-fill-soft: #2f2b25;
+    --color-fill-soft-strong: #3a362f;
+    --color-fill-quiet: #1e1b17;
+    --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
+    --icon-backdrop: #efece6;
     --letter-fill: rgb(255 255 255 / 12%);
-    --icon-outline: #3d4652;
+    --icon-outline: #46413a;
 
-    --focus-ring: #f4f6f8;
+    --focus-ring: #f5f2ec;
     --focus: rgb(255 255 255 / 28%);
-    --soft-ring: rgb(244 246 248 / 60%);
+    --soft-ring: rgb(245 242 236 / 60%);
+
+    --tile-fill-lightness: 24%;
+    --tile-fill-saturation: 0.45;
+    --chip-fill-lightness: 30%;
+    --chip-fill-saturation: 0.4;
+
+    --tone-green: #26402a;
+    --tone-yellow: #4a4018;
+    --tone-orange: #4d3218;
+    --tone-red: #522622;
+    --tone-purple: #3b2a52;
+    --tone-maroon: #5c1f29;
+    --tone-rain-1: #1b2940;
+    --tone-rain-2: #1f3354;
+    --tone-rain-3: #213a63;
+    --tone-rain-4: #264476;
+    --tone-rain-5: #2a4d85;
   }
+}
+
+/* The tile radius follows the cell that newtab.js sets from gridMetrics() (decision 10). */
+:root[data-cell="56"] {
+  --radius-tile: 15px;
+}
+
+:root[data-cell="64"] {
+  --radius-tile: 17px;
+}
+
+:root[data-cell="72"] {
+  --radius-tile: 19px;
 }

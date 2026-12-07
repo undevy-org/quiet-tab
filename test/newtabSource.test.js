@@ -233,8 +233,10 @@ describe("newtab favorites source", () => {
   it("uses a black/white accent instead of blue, with a theme-aware button contrast color", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
-    assert.match(tokens, /--color-primary: #111318;/);
+    assert.match(tokens, /--color-primary: #15130f;/);
     assert.match(tokens, /--color-on-primary: #ffffff;/);
+    assert.match(tokens, /--color-primary: #f5f2ec;/, "dark primary");
+    assert.match(tokens, /--color-on-primary: #151310;/, "dark on-primary");
     assert.match(tokens, /--primary: var\(--color-primary\);/);
     assert.match(tokens, /--primary-contrast: var\(--color-on-primary\);/);
     assert.doesNotMatch(tokens, /--color-primary: #1473e6/);
@@ -1764,14 +1766,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.match(letter[0].body, /(?:^|[;\s])opacity:\s*0\.6;/);
   });
 
-  it("ICB pin 1: --icon-backdrop is transparent in the light :root and #eef1f5 in the dark media block", async () => {
+  it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
     const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
     const lightPart = css.replace(dark, "");
     const decl = (text) => [...text.matchAll(/--icon-backdrop:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
-    assert.deepEqual(decl(dark), ["#eef1f5"], "dark value");
+    assert.deepEqual(decl(dark), ["#efece6"], "dark value");
   });
 
   it("FBC pin 1: the comment above the favicon backdrop rule names the hover surface and the forced-colors Canvas", async () => {
@@ -1804,14 +1806,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   // a ring layer is any layer that is not inset and not `none`
   const isRingLayer = (layer) => layer !== "none" && !/^inset\b/.test(layer);
 
-  it("FBO pin 1: --icon-outline is transparent in the light :root and #3d4652 in the dark media block", async () => {
+  it("FBO pin 1: --icon-outline is transparent in the light :root and #46413a in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
     const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
     const lightPart = css.replace(dark, "");
     const decl = (text) => [...text.matchAll(/--icon-outline:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
-    assert.deepEqual(decl(dark), ["#3d4652"], "dark value");
+    assert.deepEqual(decl(dark), ["#46413a"], "dark value");
   });
 
   it("FBO pin 2: of the rules for the favicon img exactly two set a box-shadow: the ring in the base rule, none in the unchecked rule", async () => {

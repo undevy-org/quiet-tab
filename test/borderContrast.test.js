@@ -31,7 +31,7 @@ const light = tokenCss.slice(tokenCss.indexOf(":root {"), tokenCss.indexOf("@med
 const dark = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
 
 describe("AS-CT-01: --color-border-control clears 3:1 in both themes", () => {
-  for (const [label, scope, oldBorder] of [["light", light, "#d8dee6"], ["dark", dark, "#343b45"]]) {
+  for (const [label, scope, oldBorder] of [["light", light, "#e2ded6"], ["dark", dark, "#38342d"]]) {
     const declared = () => rgba(token(scope, "--color-border-control")).slice(0, 3);
     it(`${label}: against the panel and the page (unrounded)`, () => {
       for (const name of ["--color-surface", "--color-bg"]) {
@@ -223,8 +223,8 @@ describe("AS-ICB-01 icon backdrop", () => {
   it("light: --icon-backdrop is the keyword transparent (rgba() does not parse it, asserted as a string)", () => {
     assert.equal(token(light, "--icon-backdrop"), "transparent");
   });
-  it("dark: --icon-backdrop is #eef1f5, read from the dark token slice", () => {
-    assert.equal(token(dark, "--icon-backdrop"), "#eef1f5");
+  it("dark: --icon-backdrop is #efece6, read from the dark token slice", () => {
+    assert.equal(token(dark, "--icon-backdrop"), "#efece6");
   });
   it("dark: a black glyph over the backdrop, both blended with --panel at the unchecked favicon opacity, is at least 3:1", () => {
     const alpha = faviconOpacity();
@@ -244,8 +244,8 @@ describe("AS-FBO-06 icon outline: a quiet ring that still defines a black favico
   it("light: --icon-outline is the keyword transparent (asserted as a string, rgba() does not parse it)", () => {
     assert.equal(token(light, "--icon-outline"), "transparent");
   });
-  it("dark: --icon-outline is #3d4652, read from the dark token slice", () => {
-    assert.equal(token(dark, "--icon-outline"), "#3d4652");
+  it("dark: --icon-outline is #46413a, read from the dark token slice", () => {
+    assert.equal(token(dark, "--icon-outline"), "#46413a");
   });
   it("dark: the ring against the panel is quiet: between 1.5:1 and 2.0:1 (computed 1.67)", () => {
     const r = ratio(ring(), panel());
