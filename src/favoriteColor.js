@@ -50,35 +50,6 @@ function rgbToHsl(red, green, blue) {
   return { hue, saturation, lightness };
 }
 
-function hueToRgbComponent(p, q, t) {
-  let temp = t;
-  if (temp < 0) temp += 1;
-  if (temp > 1) temp -= 1;
-  if (temp < 1 / 6) return p + (q - p) * 6 * temp;
-  if (temp < 1 / 2) return q;
-  if (temp < 2 / 3) return p + (q - p) * (2 / 3 - temp) * 6;
-  return p;
-}
-
-function hslToRgb(hue, saturation, lightness) {
-  if (saturation === 0) {
-    const value = Math.round(lightness * 255);
-    return { red: value, green: value, blue: value };
-  }
-
-  const q =
-    lightness < 0.5
-      ? lightness * (1 + saturation)
-      : lightness + saturation - lightness * saturation;
-  const p = 2 * lightness - q;
-
-  return {
-    red: Math.round(hueToRgbComponent(p, q, hue + 1 / 3) * 255),
-    green: Math.round(hueToRgbComponent(p, q, hue) * 255),
-    blue: Math.round(hueToRgbComponent(p, q, hue - 1 / 3) * 255)
-  };
-}
-
 function quantizeColor(value) {
   return Math.min(Math.round(value / 8) * 8, 248);
 }
@@ -166,30 +137,6 @@ export function pickDominantColorFromPixels(pixels) {
     Math.round(bestBucket.green / bestBucket.count),
     Math.round(bestBucket.blue / bestBucket.count)
   );
-}
-
-const ACCENT_MIN_LIGHTNESS = 0.45;
-const ACCENT_MAX_LIGHTNESS = 0.7;
-
-export function hexToRgbChannels(hex) {
-  const { red, green, blue } = parseHexColor(hex);
-  return `${red}, ${green}, ${blue}`;
-}
-
-export function normalizeAccentLightness(hex) {
-  const { red, green, blue } = parseHexColor(hex);
-  const { hue, saturation, lightness } = rgbToHsl(red, green, blue);
-  const clamped = Math.min(
-    Math.max(lightness, ACCENT_MIN_LIGHTNESS),
-    ACCENT_MAX_LIGHTNESS
-  );
-
-  if (clamped === lightness) {
-    return hex.toLowerCase();
-  }
-
-  const next = hslToRgb(hue, saturation, clamped);
-  return rgbToHex(next.red, next.green, next.blue);
 }
 
 // The soft fill of a link tile (docs/visual-language-foundation.md decision 4): the stored colour picks the hue and a share of the

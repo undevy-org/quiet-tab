@@ -1,8 +1,7 @@
 import {
   extractImageBackgroundColor,
   fallbackColorForDomain,
-  hexToRgbChannels,
-  normalizeAccentLightness
+  tileFillChannels
 } from "./favoriteColor.js";
 import {
   DEFAULT_FAVICON_SENTINEL_PAGE,
@@ -511,10 +510,19 @@ function createFavoriteTile(item, cell) {
   button.dataset.widgetId = item.id;
   button.title = item.label;
   button.setAttribute("aria-label", favoriteTileName(item, cell, editing)); // docs/tile-text-options.md decision 3: the host joins the name when it is the only text
-  button.style.setProperty(
-    "--favorite-accent-rgb",
-    hexToRgbChannels(normalizeAccentLightness(item.backgroundColor))
-  );
+  // The colour of a tile (docs/visual-language-foundation.md decisions 2, 4 and 5): a tile whose source is auto or manual is filled with a soft colour made
+  // from its stored colour (the hue and the saturation are variables, the theme tokens in the CSS pick the lightness); a tile whose source is none stays the card
+  // colour and carries the soft colour of its domain for the letter circle and the pending chip.
+  if (item.backgroundColorSource === "auto" || item.backgroundColorSource === "manual") {
+    const { hue, saturation } = tileFillChannels(item.backgroundColor);
+    button.dataset.fill = "color";
+    button.style.setProperty("--tile-hue", String(hue));
+    button.style.setProperty("--tile-saturation", String(saturation));
+  } else {
+    const { hue, saturation } = tileFillChannels(fallbackColorForDomain(item.domain));
+    button.style.setProperty("--chip-hue", String(hue));
+    button.style.setProperty("--chip-saturation", String(saturation));
+  }
   button.appendChild(createFavoriteIconNode(iconModel, item));
   // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
   // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
@@ -2350,7 +2358,7 @@ function applyJustAdded(tile, id) {
   tile.dataset.justAdded = "true";
   tile.style.setProperty("--added-delay", `${-Math.round(elapsed)}ms`);
   tile.addEventListener("animationend", (event) => {
-    if (event.target === tile && event.animationName === "tile-added") clearJustAdded();
+    if (event.target === tile && event.animationName.startsWith("tile-added")) clearJustAdded(); // tile-added or tile-added-lifted (two sets of keyframes, decision 13)
   });
 }
 

@@ -115,19 +115,26 @@ html {
 
 /* A new link's tile that was off screen (docs/link-dialog-validation.md decision 4): a 3 px ring just outside the tile, drawn as
    one more box-shadow layer (the tile's own overflow: hidden would clip a pseudo-element), full strength until 60 % and then
-   fading out. The resting layers come first in every keyframe so the shadow lists interpolate. --added-delay (negative ms, set
-   inline by newtab.js) keeps the fade going across a re-render. */
+   fading out. --added-delay (negative ms, set inline by newtab.js) keeps the fade going across a re-render.
+   Two sets of keyframes (docs/visual-language-foundation.md decision 13): a `none` cannot be one layer of a box-shadow list (the whole
+   list computes to `none` and the ring is lost), so a neutral tile in the light theme lists the two layers of --shadow-tile written
+   out, then the ring; a neutral tile in the dark theme and every filled tile (resting shadow none) list the ring alone. */
 @keyframes tile-added {
+  0%, 60% { box-shadow: 0 0 0 3px var(--focus-ring); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+@keyframes tile-added-lifted {
   0%, 60% {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px var(--focus-ring);
   }
   100% {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px transparent;
   }
 }
@@ -146,6 +153,28 @@ html {
 
 .desktop[data-edit="true"] .desktop-grid > [data-just-added]:nth-child(2n) {
   animation-delay: -0.14s, var(--added-delay);
+}
+
+/* A neutral link tile in the light theme takes the keyframes that list the resting layers; the dark theme and a filled tile keep the ring alone.
+   Only where motion is allowed: the reduced-motion rules below set `animation: none` with a weaker selector. */
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+    animation-name: tile-added-lifted;
+  }
+
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+    animation-name: tile-jiggle, tile-added-lifted;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      animation-name: tile-added;
+    }
+
+    .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      animation-name: tile-jiggle, tile-added;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -336,7 +365,9 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 /* Spec § Tile content by size: 1-wide = icon only; 2x1 = icon left, one-line label; 2x2 = 40 px icon, two-line label,
    muted host line. Labels never overflow the tile (ellipsis). */
 .favorite-tile {
-  --favorite-accent-rgb: 105, 168, 255;
+  /* The colour of the letter circle (decision 5): the soft colour of the link's domain on a neutral tile (--chip-hue and --chip-saturation are set by
+     newtab.js on a tile whose source is none), --letter-fill on a filled one. The letter and the pending chip of the favicon check share it. */
+  --letter-circle: hsl(var(--chip-hue, 0) calc(var(--chip-saturation, 0) * var(--chip-fill-saturation) * 100%) var(--chip-fill-lightness));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,21 +375,26 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   min-width: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(var(--favorite-accent-rgb), 0.78);
+  /* A neutral tile (docs/visual-language-foundation.md decisions 2 and 3): the card colour, no border, a soft shadow (none in the dark theme). The
+     edge is a 1 px outline inside the border box, transparent at rest so forced colors draw it with no extra rule. */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--favorite-accent-rgb), 0.18),
-    rgba(var(--favorite-accent-rgb), 0.06)
-  );
+  background: var(--color-surface);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 10%),
-    0 1px 4px rgba(var(--favorite-accent-rgb), 0.18);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  box-shadow: var(--shadow-tile);
+  transition: outline-color 160ms ease;
+}
+
+/* A filled tile (decision 4): the stored colour picks the hue and a share of the saturation, the theme tokens pick the lightness. No border, no shadow. */
+.favorite-tile[data-fill="color"] {
+  --letter-circle: var(--letter-fill);
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  box-shadow: none;
 }
 
 .favorite-tile[data-w="2"] {
@@ -420,17 +456,24 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .favorite-tile__host {
   font-size: 12px;
   line-height: 1.3;
-  /* A little closer to the text color than --muted: on a tinted link tile the plain muted line fell to 4.09-4.31:1 for the
-     red, black and dark accents in the light theme (docs/stale-link-and-host-contrast.md decision 4). */
-  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  /* Muted on the card; on a filled tile a little closer to the text colour (docs/visual-language-foundation.md decision 2). */
+  color: var(--color-text-muted);
 }
 
-.favorite-tile:hover:not(:disabled),
-.favorite-tile:focus-visible {
-  border-color: rgba(var(--favorite-accent-rgb), 1);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 2px 6px rgba(var(--favorite-accent-rgb), 0.28);
+.favorite-tile[data-fill="color"] .favorite-tile__host {
+  color: var(--color-text-on-fill);
+}
+
+/* The edge (decision 3): 1 px inside the border box in --tile-edge while a pointer hovers a tile that is not disabled, and, where motion is allowed,
+   on every link tile in edit mode. Keyboard focus keeps its ring, which replaces the edge while it is shown. */
+.favorite-tile:hover:not(:disabled):not(:focus-visible) {
+  outline-color: var(--tile-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not(:focus-visible) {
+    outline-color: var(--tile-edge);
+  }
 }
 
 .favorite-tile:disabled {
@@ -438,16 +481,26 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   opacity: 0.55;
 }
 
-/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The
-   resting layers are listed again, and the selector is not weaker than .favorite-tile:hover:not(:disabled) and comes after it. */
+/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The same two sets of
+   shadow lists as the keyframes (decision 13): a neutral tile in the light theme lists the layers of --shadow-tile and the ring, the dark theme and a
+   filled tile the ring alone. */
 @media (prefers-reduced-motion: reduce) {
   .desktop-grid > .favorite-tile[data-just-added] {
     animation: none;
-    transition: border-color 160ms ease; /* the ring must be at full strength at once, not fade in over the box-shadow transition */
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px var(--focus-ring);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
   }
 }
 
@@ -467,16 +520,18 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
    (docs/favicon-letter-pending.md, docs/favicon-globe-fallback.md). No `visibility` here on purpose: the first-run veil hides the desk with
    `visibility: hidden` and the image must inherit it. The onboarding starter icon has its own rules in surfaces.css. */
 .favorite-icon[data-icon-check="pending"] {
-  background: var(--letter-fill);
-  border-radius: 7px;
+  background: var(--letter-circle, var(--letter-fill));
+  border-radius: 50%;
   object-position: 100px 0;
 }
 
+/* The letter is a circle (docs/visual-language-foundation.md decision 5): the pending chip above follows this rule (same shape, size and colour), so the
+   step chip to letter changes only the glyph. */
 .favorite-letter {
   display: grid;
   place-items: center;
-  border-radius: 7px;
-  background: var(--letter-fill);
+  border-radius: 50%;
+  background: var(--letter-circle, var(--letter-fill));
   color: var(--text);
   font-size: 15px;
   font-weight: 800;

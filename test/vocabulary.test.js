@@ -328,7 +328,6 @@ const ALLOWED = {
     "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],
   id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
-  "style property": ["--favorite-accent-rgb"],
   "type value": ["favorite"],
   "lock name": ["quiet-tab:widgets-mutation"]
 };
