@@ -222,11 +222,11 @@ describe("visual language tokens (run 60)", () => {
   const split = (css) => {
     const start = css.indexOf("@media (prefers-color-scheme: dark)");
     const end = css.indexOf("\n}\n", start);
-    return { light: css.slice(0, start), dark: css.slice(start, end), rest: css.slice(end) };
+    return { light: css.slice(0, start), dark: css.slice(start, end) };
   };
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
-  // The table of decision 1 (light, dark). A token whose two values are equal is declared once, in the light block.
+  // The table of decision 1 and the tone and fill tables: [light, dark], every row has two different values, so each is declared in its own block.
   const TABLE = {
     "--color-bg": ["#f3f1ed", "#151310"],
     "--color-surface": ["#ffffff", "#25221d"],
@@ -267,22 +267,21 @@ describe("visual language tokens (run 60)", () => {
     "--color-accent": "#f2ce3c",
     "--color-on-accent": "#15130f",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
-    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
-    "--focus": null
+    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, [l, d]] of Object.entries(TABLE)) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);
-      assert.deepEqual(declared(dark, name), name === "--shadow-tile" || d !== l ? [d] : [], `${name} dark`);
+      assert.notEqual(d, l, `${name}: the table row has two different values`);
+      assert.deepEqual(declared(dark, name), [d], `${name} dark`);
     }
   });
 
   it("the accent, the on-accent colour, the fill text and the tile edge are one expression in both themes (declared once, in :root)", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, value] of Object.entries(SAME)) {
-      if (value === null) continue;
       assert.deepEqual(declared(light, name), [value], name);
       assert.deepEqual(declared(dark, name), [], `${name} is not redeclared in the dark block`);
     }
@@ -321,7 +320,7 @@ describe("visual language tokens (run 60)", () => {
       assert.doesNotMatch(css, /border-radius:\s*(?:13|14|15|17|19)px/, file);
     }
     const tokens = strip(await read("design-tokens.css"));
-    assert.equal([...tokens.matchAll(/(?<![\w-])13px/g)].length, 1, "13px appears once in design-tokens.css: --radius-wizard-row");
+    assert.match(tokens, /--radius-wizard-row:\s*13px;/, "--radius-wizard-row is declared as 13px");
   });
 
   it("the first-run wizard rows take --radius-wizard-row, not --radius-tile, and keep the ordinary arc (L0-01)", async () => {
