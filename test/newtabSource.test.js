@@ -287,6 +287,29 @@ describe("newtab favorites source", () => {
     assert.match(stripCssComments(styles), /@media \(prefers-reduced-motion: no-preference\) \{\s*\.desktop\[data-edit="true"\] \.desktop-grid > \.favorite-tile:not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);\s*\}\s*\}/, "the edit mode edge sits in a no-preference block");
     const ring = rules.find((r) => r.selector === ".favorite-tile:focus-visible");
     assert.ok(ring && /outline: 3px solid var\(--focus-ring\);/.test(ring.body) && /outline-offset: 2px;/.test(ring.body), "the focus ring of today");
+    assert.match(ring.body, /transition: none;/, "the 160 ms colour transition belongs to the edge: the focus ring does not fade in from transparent");
+  });
+
+  it("reduced motion, edit mode: hovering a link tile gives the dashed 2 px outline its own colour back, the hover edge never repaints it (decision 3)", async () => {
+    const styles = stripCssComments(await newtabCssText());
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.desktop\[data-edit="true"\] \.desktop-grid > \.favorite-tile:hover:not\(:disabled\):not\(:focus-visible\) \{\s*outline-color: var\(--edit-outline, currentColor\);\s*\}\s*\}/);
+    const dashed = cssRulesOf(styles).find((r) => r.selector === '.desktop[data-edit="true"] .desktop-grid > [data-widget-id]' && /outline: 2px dashed var\(--edit-outline, currentColor\);/.test(r.body));
+    assert.ok(dashed, "the dashed outline rule of reduced-motion edit mode names the same colour");
+  });
+
+  it("forced colors: the ring of a just-added tile has no colour transition (the resting transparent outline is CanvasText there, the ring would start black)", async () => {
+    const forced = cssRulesOf(await newtabCssText()).find((r) => r.selector === '.desktop-grid > .favorite-tile[data-just-added], .desktop[data-edit="true"] .desktop-grid > .favorite-tile[data-just-added]' && /Highlight/.test(r.body));
+    assert.ok(forced, "the forced-colors just-added rule");
+    assert.match(forced.body, /outline: 3px solid Highlight;/);
+    assert.match(forced.body, /transition: none;/);
+  });
+
+  it("the pending favicon chip comment names --letter-circle, not the old square chip colour (decision 5)", async () => {
+    const css = await newtabCssText();
+    const m = css.match(/(\/\* Default-favicon check in flight[\s\S]*?\*\/)\s*\.favorite-icon\[data-icon-check="pending"\]/);
+    assert.ok(m, "the comment above the pending rule");
+    assert.match(m[1], /--letter-circle/);
+    assert.match(m[1], /domain colour/);
   });
 
   it("uses a black/white accent instead of blue, with a theme-aware button contrast color", async () => {

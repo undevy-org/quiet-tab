@@ -476,6 +476,14 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   }
 }
 
+/* Reduced motion, edit mode (decision 3): the static dashed 2 px outline stays on every tile and replaces the solid edge, so the pointer must not repaint it:
+   the hover rule above (same specificity, later) would, so this rule, more specific, gives the dashed colour back. */
+@media (prefers-reduced-motion: reduce) {
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:hover:not(:disabled):not(:focus-visible) {
+    outline-color: var(--edit-outline, currentColor);
+  }
+}
+
 .favorite-tile:disabled {
   cursor: default;
   opacity: 0.55;
@@ -515,8 +523,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   object-fit: contain;
 }
 
-/* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the themed fill, `--letter-fill`, and the radius of
-   `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
+/* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the circle colour `--letter-circle`: the domain colour
+   on a neutral tile, `--letter-fill` on a filled one, and the radius of `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
    (docs/favicon-letter-pending.md, docs/favicon-globe-fallback.md). No `visibility` here on purpose: the first-run veil hides the desk with
    `visibility: hidden` and the image must inherit it. The onboarding starter icon has its own rules in surfaces.css. */
 .favorite-icon[data-icon-check="pending"] {
@@ -614,6 +622,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .favorite-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+  /* The 160 ms colour transition belongs to the edge (decision 3): the keyboard focus ring must not fade in from transparent. */
+  transition: none;
 }
 
 .status {
@@ -983,12 +993,15 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 /* Forced colors drop box-shadow: the new tile's ring is a solid outline (also in edit mode over the dashed one, and with reduced
-   motion). Placed after the reduced-motion blocks; the edit-mode selector is not weaker than their dashed-outline rules. */
+   motion). Placed after the reduced-motion blocks; the edit-mode selector is not weaker than their dashed-outline rules. No colour transition here: forced
+   colors paint the resting transparent outline in CanvasText, and the 160 ms transition of the edge (decision 3) would start from that black, so the ring
+   would read black for the first 160 ms instead of Highlight. */
 @media (forced-colors: active) {
   .desktop-grid > .favorite-tile[data-just-added],
   .desktop[data-edit="true"] .desktop-grid > .favorite-tile[data-just-added] {
     outline: 3px solid Highlight;
     outline-offset: 0;
+    transition: none;
   }
 }
 
