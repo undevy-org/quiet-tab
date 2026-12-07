@@ -28,9 +28,14 @@ describe("onboardingWizard helpers", () => {
       w: 2,
       h: 1,
       iconMode: "favicon",
-      backgroundColorSource: "auto"
+      backgroundColorSource: "none"
     });
     assert.equal(inputs[3].label, "GitHub");
+    for (const input of inputs) {
+      assert.equal(input.backgroundColorSource, "none", input.label);
+      assert.equal(Object.hasOwn(input, "backgroundColor"), false, `${input.label} sends no colour`);
+      assert.equal(Object.hasOwn(input, "manualColor"), false, `${input.label} sends no manualColor`);
+    }
   });
 
   it("progress pills follow variant D counts", () => {

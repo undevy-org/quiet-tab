@@ -196,6 +196,16 @@ function deriveBackgroundColorSource(input, fallbackSource) {
   return normalizeBackgroundColorSource(source);
 }
 
+// The last colour saved with Manual is remembered in its own field (docs/visual-language-foundation.md decision 7): a save that leaves
+// the item with the source `manual` copies its `backgroundColor`; a save that leaves `auto` or `none` leaves the field as it is, and
+// nothing removes it. `item` is a new or updated item, changed in place.
+function rememberManualColor(item) {
+  if (item.backgroundColorSource === "manual") {
+    item.manualColor = item.backgroundColor;
+  }
+  return item;
+}
+
 function normalizeBackgroundColor(backgroundColor, domain, defaultBackgroundColor) {
   const color =
     trimString(backgroundColor) || trimString(defaultBackgroundColor(domain));
@@ -383,7 +393,7 @@ export function createWidgetsService({
             h: normalizeSpan(payload.h ?? 1, "height")
           };
           const id = createId();
-          const item = {
+          const item = rememberManualColor({
             id,
             type: "favorite",
             url: normalizedUrl.url,
@@ -396,12 +406,12 @@ export function createWidgetsService({
               normalizedUrl.domain,
               defaultBackgroundColor
             ),
-            backgroundColorSource: deriveBackgroundColorSource(payload, "auto"),
+            backgroundColorSource: deriveBackgroundColorSource(payload, "none"),
             ...newShowFields(payload),
             grid: toStored(placeNew(layout, size, columns), columns),
             createdAt: updatedAt,
             updatedAt
-          };
+          });
           items = [...items, item];
           layout = displayLayout(items, columns);
           addedIds.push(id);
@@ -427,7 +437,7 @@ export function createWidgetsService({
         const normalizedUrl = normalizeFavoriteUrl(payload.url);
         const size = { w: normalizeSpan(payload.w ?? 1, "width"), h: normalizeSpan(payload.h ?? 1, "height") };
         const layout = displayLayout(base.items, columns);
-        const item = {
+        const item = rememberManualColor({
           id: createId(),
           type: "favorite",
           url: normalizedUrl.url,
@@ -440,12 +450,12 @@ export function createWidgetsService({
             normalizedUrl.domain,
             defaultBackgroundColor
           ),
-          backgroundColorSource: deriveBackgroundColorSource(payload, "auto"),
+          backgroundColorSource: deriveBackgroundColorSource(payload, "none"),
           ...newShowFields(payload),
           grid: toStored(placeNew(layout, size, columns), columns),
           createdAt: updatedAt,
           updatedAt
-        };
+        });
         return [...base.items, item];
       });
     },
@@ -484,8 +494,9 @@ export function createWidgetsService({
         if (Object.hasOwn(payload, "backgroundColorSource")) {
           nextItem.backgroundColorSource = normalizeBackgroundColorSource(payload.backgroundColorSource);
         } else if (Object.hasOwn(payload, "backgroundColor")) {
-          nextItem.backgroundColorSource = deriveBackgroundColorSource(payload, "auto");
+          nextItem.backgroundColorSource = deriveBackgroundColorSource(payload, nextItem.backgroundColorSource);
         }
+        rememberManualColor(nextItem);
         for (const [key, message] of LINK_SHOW_FIELDS) {
           applyShowField(nextItem, payload, key, message, key);
         }

@@ -28,7 +28,7 @@ export function checkedStarterInputs(checks) {
       w: 2,
       h: 1,
       iconMode: "favicon",
-      backgroundColorSource: row.backgroundColorSource ?? "auto"
+      backgroundColorSource: row.backgroundColorSource ?? "none"
     };
     if (row.backgroundColor) input.backgroundColor = row.backgroundColor;
     selected.push(input);

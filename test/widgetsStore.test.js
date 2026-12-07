@@ -75,6 +75,41 @@ describe("widgetsStore", () => {
     assert.equal(isWidgetsState({ ...valid, items: [placed({ backgroundColorSource: "remote" })] }), false);
   });
 
+  // docs/visual-language-foundation.md decision 7: three sources, and an optional `manualColor` hex.
+  it("accepts the sources none, auto and manual and rejects any other word", () => {
+    for (const source of ["none", "auto", "manual"]) {
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ backgroundColorSource: source })] }), true, source);
+    }
+    for (const source of ["None", "", "off", null, 0, undefined]) {
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ backgroundColorSource: source })] }), false, String(source));
+    }
+  });
+
+  it("manualColor is optional: absent or a hex is valid, anything else is not a widget item", () => {
+    assert.equal(isWidgetItem(placed()), true, "absent");
+    assert.equal(Object.hasOwn(placed(), "manualColor"), false, "manualColor is not in the required fields");
+    for (const value of ["#ff3b30", "#FF3B30", "#000000"]) {
+      assert.equal(isWidgetItem(placed({ manualColor: value })), true, value);
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ manualColor: value })] }), true, value);
+    }
+    for (const value of ["red", "", null, 5, "#fff", "#12345", "#1234567", "ff3b30", {}, true]) {
+      assert.equal(isWidgetItem(placed({ manualColor: value })), false, `isWidgetItem ${JSON.stringify(value)}`);
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ manualColor: value })] }), false, `state ${JSON.stringify(value)}`);
+    }
+  });
+
+  it("setState and getState keep the manualColor field of a link", async () => {
+    const store = createWidgetsStore(createMemoryStorageArea(), { now: () => NOW });
+    await store.setState(currentState([
+      placed({ id: "a", backgroundColorSource: "auto", manualColor: "#ff3b30" }),
+      placed({ id: "b", backgroundColorSource: "none" }, 1)
+    ]));
+    const loaded = await store.getState();
+    assert.equal(loaded.items[0].manualColor, "#ff3b30");
+    assert.equal(loaded.items[0].backgroundColorSource, "auto");
+    assert.equal(Object.hasOwn(loaded.items[1], "manualColor"), false);
+  });
+
   // Run 51 (docs/unreadable-grid-reset.md decision 3): a stored `tileSize` is ignored data, not read and not validated; whatever it holds, the item is valid.
   it("ignores a tileSize field: an item with any value of it, or none, is valid", () => {
     const base = currentState();

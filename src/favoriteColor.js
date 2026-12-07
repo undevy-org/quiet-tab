@@ -32,8 +32,10 @@ function rgbToHsl(red, green, blue) {
   }
 
   const delta = max - min;
-  const saturation =
-    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  // Saturation from the whole-number channels, so a value on a threshold is exact (4 / 50 is the double 0.08).
+  const intSum = Math.max(red, green, blue) + Math.min(red, green, blue);
+  const intDelta = Math.max(red, green, blue) - Math.min(red, green, blue);
+  const saturation = intSum <= 255 ? intDelta / intSum : intDelta / (510 - intSum);
 
   let hue;
   if (max === r) {
@@ -188,6 +190,19 @@ export function normalizeAccentLightness(hex) {
 
   const next = hslToRgb(hue, saturation, clamped);
   return rgbToHex(next.red, next.green, next.blue);
+}
+
+// The soft fill of a link tile (docs/visual-language-foundation.md decision 4): the stored colour picks the hue and a share of the
+// saturation, the theme picks the lightness. The hue is a whole degree 0..359 (360 is 0), the saturation 0..1 with two decimals;
+// a colour under 0.08 saturation is a grey and returns 0 (a threshold of the author, not of the owner).
+const TILE_FILL_GREY_THRESHOLD = 0.08;
+
+export function tileFillChannels(hex) {
+  const { red, green, blue } = parseHexColor(hex);
+  const { hue, saturation } = rgbToHsl(red, green, blue);
+  const rounded = saturation < TILE_FILL_GREY_THRESHOLD ? 0 : Math.round(saturation * 100) / 100;
+
+  return { hue: Math.round(hue * 360) % 360, saturation: rounded };
 }
 
 export async function extractImageBackgroundColor(
