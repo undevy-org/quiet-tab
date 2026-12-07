@@ -30,7 +30,6 @@ export function checkedStarterInputs(checks) {
       iconMode: "favicon",
       backgroundColorSource: row.backgroundColorSource ?? "none"
     };
-    if (row.backgroundColor) input.backgroundColor = row.backgroundColor;
     selected.push(input);
   }
   return selected;
