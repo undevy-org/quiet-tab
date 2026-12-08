@@ -77,6 +77,27 @@
   min-width: 0;
 }
 
+/* The label Color stands level with the segmented control, not with the column of the control and its hint (the row centres its label on the column, which is
+   a hint taller than the control, so the label sank below the segments): the row aligns to the top, the label is one control high with its text centred.
+   Stacked (a narrow window) the label stands above its control and keeps its own height, see the block of surfaces.css and the query below. */
+.favorite-form__row:has(> .favorite-form__color-controls) {
+  align-items: flex-start;
+}
+
+.favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+}
+
+@media (max-width: 400px), (max-width: 25rem) {
+  .favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label {
+    display: block;
+    min-height: 0;
+  }
+}
+
 .favorite-form__hint {
   display: none;
   margin: 0;

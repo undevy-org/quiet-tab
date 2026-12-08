@@ -355,7 +355,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 /* The one deliberate exception (decision 9): the Settings tile while edit mode is on is the accent, its icon and its edge --color-on-accent.
-   Same specificity as the hover edge and later, so the pressed edge wins while the pointer is over it. */
+   The hover edge rules below exclude a pressed tile (:not([aria-pressed="true"])), the hover rule is more specific than this edge and would win otherwise. */
 .chrome-tile[aria-pressed="true"] {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -836,7 +836,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .city-hint-tile:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  /* The 160 ms colour transition belongs to the edge: the keyboard focus ring must not fade in from transparent. */
+  /* The 160 ms colour transition belongs to the weather tile's edge: its keyboard focus ring must not fade in from transparent. The hint tile has no transition;
+     the declaration is shared only because the two tiles share the ring. */
   transition: none;
 }
 
@@ -844,7 +845,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
    disabled (a retry tile in the retrying or cooldown phase is aria-disabled), and, where motion is allowed, on every one of them in edit mode.
    Keyboard focus keeps its ring, which replaces the edge while it is shown. */
 .weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
-.chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+.chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(:focus-visible) {
   outline-color: var(--tile-edge);
 }
 
@@ -858,8 +859,15 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 /* Reduced motion, edit mode: the static dashed 2 px outline stays on every tile and the pointer must not repaint it (the hover rule above would). */
 @media (prefers-reduced-motion: reduce) {
   .desktop[data-edit="true"] .desktop-grid > .weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
-  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(:focus-visible) {
     outline-color: var(--edit-outline, currentColor);
+  }
+
+  /* The pressed Settings tile (decision 9): its dashed outline is drawn on the accent, inside the border box, in --color-on-accent. Outside the tile (offset 2px)
+     the dashed line would sit on the page, and --color-on-accent is the page colour in the dark theme. Pointer or not, the same. */
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile[aria-pressed="true"]:not(:focus-visible) {
+    outline-color: var(--color-on-accent);
+    outline-offset: -6px;
   }
 }
 
@@ -879,7 +887,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   top: 4px;
   right: 4px;
   display: inline-flex;
-  color: var(--text);
+  color: var(--color-text);
   line-height: 0;
   pointer-events: none;
 }
@@ -967,7 +975,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .weather-tile__secondary {
   font-size: 11px;
   font-weight: 500;
-  color: var(--text);
+  color: var(--color-text);
 }
 
 /* Decision 8: a tile with a tone is a filled tile, a solid fill from the tokens, no border, no shadow, no gradient. The tone `neutral` (and a tile with no

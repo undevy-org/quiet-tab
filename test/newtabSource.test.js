@@ -334,7 +334,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(css, /--weather-reserve/);
     assert.doesNotMatch(css, /--tile-height/);
     assert.match(css, /\.weather-tile__values\s*\{[^}]*max-width: 100%;[^}]*overflow: hidden;/s);
-    assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--text\);/s);
+    assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--color-text\);/s);
     assert.match(css, /\.weather-tile\[data-h="2"\] \.weather-tile__primary\s*\{/);
     assert.match(css, /\.sr-only\s*\{/);
   });
@@ -1559,7 +1559,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("pins the edge rules: one hover rule with the disabled, aria-disabled and stale exclusions, no hover rule for the hint or the retry tile, none for a stale tile (decision 3, Ruling 11)", async () => {
     const styles = await css();
-    assert.match(styles, /\.weather-tile:not\(\[data-stale="true"\]\):hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\),\s*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);/);
+    assert.match(styles, /\.weather-tile:not\(\[data-stale="true"\]\):hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\),\s*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);/);
+    // the pressed Settings tile keeps its --color-on-accent edge under the pointer (the hover rule is more specific than the pressed edge and excludes it), also in the reduced-motion rule
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--edit-outline, currentColor\);/);
+    // reduced motion, edit mode: the dashed outline of the pressed Settings tile is inside the border box in --color-on-accent (outside it would sit on the page, the colour of --color-on-accent in the dark theme)
+    assert.match(styles, /\.desktop\[data-edit="true"\] \.desktop-grid > \.chrome-tile\[aria-pressed="true"\]:not\(:focus-visible\) \{\s*outline-color: var\(--color-on-accent\);\s*outline-offset: -6px;\s*\}/);
     assert.doesNotMatch(styles, /\.weather-tile--retry\[data-retry="ready"\]:hover/); // the border colour change of the retry tile is gone
     assert.doesNotMatch(styles, /\.city-hint-tile:hover/);
     assert.doesNotMatch(styles, /\.weather-tile\[data-stale="true"\]:hover/);
@@ -4211,7 +4215,25 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     assert.ok(shown, "the hint is shown while Auto or Manual is checked");
     assert.match(rule(".favorite-form__color-controls")?.body ?? "", /flex-direction: column;/);
     assert.doesNotMatch(stripCssComments(css), /\.favorite-form__color-controls \.favorite-color-input/, "the rule that dimmed the colour input in Auto is gone");
-    assert.doesNotMatch(stripCssComments(css), /pointer-events: none/, "nothing in controls.css makes the colour input unusable any more");
+    const colourRules = rules.filter((r) => /\.favorite-color-input|\.favorite-form__color-controls/.test(r.selector));
+    assert.ok(colourRules.length >= 2, "the rules of the colour input and of its column are found");
+    assert.deepEqual(colourRules.filter((r) => /pointer-events: none/.test(r.body)).map((r) => r.selector), [], "no rule of the colour input or of its column makes the colour input unusable any more");
+  });
+
+  it("the label Color stands level with the segmented control: the row aligns to the top and the label is one control high with its text centred, and the stacked layout gives that back (decision 6)", async () => {
+    const css = await controlsCss();
+    const rules = cssRulesOf(css);
+    const rule = (sel) => rules.filter((r) => r.selector === sel);
+    const row = rule(".favorite-form__row:has(> .favorite-form__color-controls)");
+    assert.equal(row.length, 1);
+    assert.match(row[0].body, /align-items: flex-start;/);
+    const label = rule(".favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label");
+    assert.equal(label.length, 2, "the base rule and the stacked one");
+    assert.match(label[0].body, /display: flex;/);
+    assert.match(label[0].body, /align-items: center;/);
+    assert.match(label[0].body, /min-height: var\(--control-height\);/);
+    assert.match(label[1].body, /display: block;/);
+    assert.match(label[1].body, /min-height: 0;/);
   });
 
   it("readFavoriteFormPayload sends the colour only with Manual and falls back to none, never to auto", async () => {

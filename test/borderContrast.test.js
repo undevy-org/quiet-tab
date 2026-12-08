@@ -65,10 +65,10 @@ function rules(css) {
 }
 
 describe("AS-CT-05: only the five control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
-  const six = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button"];
+  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
-  for (const selector of six) {
+  for (const selector of controlBoundary) {
     it(`${selector} draws its border with var(--border-control)`, () => {
       const rule = all.find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
       assert.ok(rule, selector);
@@ -89,7 +89,7 @@ describe("AS-CT-05: only the five control-boundary rules use --border-control (d
       ".onboarding-wizard__pill--active",
       ".onboarding-wizard__starter-check"
     ];
-    assert.deepEqual(users.filter((s) => !six.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
+    assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
   });
   it("tiles have no resting border and no border colour: .chrome-tile and .weather-tile draw their edge with a transparent 1 px outline (decisions 3 and 9)", () => {
     for (const selector of [".chrome-tile", ".weather-tile"]) {
@@ -109,6 +109,11 @@ describe("AS-CT-05: only the five control-boundary rules use --border-control (d
     assert.match(pressed.body, /color:\s*var\(--color-on-accent\);/);
     const edge = all.find((r) => r.selector === '.chrome-tile[aria-pressed="true"]:not(:disabled):not(:focus-visible)');
     assert.match(edge.body, /outline-color:\s*var\(--color-on-accent\);/);
+  });
+  it("no hover rule of .chrome-tile can repaint the pressed edge: each selector with .chrome-tile and :hover excludes [aria-pressed=\"true\"] (the hover selector is more specific than the pressed edge)", () => {
+    const hovers = all.flatMap((r) => r.selector.split(",").map((x) => x.trim()).filter((x) => /\.chrome-tile/.test(x) && /:hover/.test(x)));
+    assert.ok(hovers.length >= 2, `${hovers.length} hover selectors of .chrome-tile (the edge rule and the reduced-motion rule)`);
+    for (const selector of hovers) assert.match(selector, /:not\(\[aria-pressed="true"\]\)/, selector);
   });
   it("the hint tile keeps its standing dashed edge and takes no hover outline (Ruling 11)", () => {
     const hint = all.find((r) => r.selector === ".city-hint-tile" && /border:/.test(r.body));
