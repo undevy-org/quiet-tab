@@ -1342,9 +1342,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(update, /drawDropHighlight\(grid, target, s, valid\);/);
   });
 
-  it("fix wave 2: the link dialog's color input has its own accessible name; the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
+  it("fix wave 2: the link dialog's color input has its own accessible name (Manual color, run 60 decision 6); the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
     const code = await source();
-    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Background color"\);/);
+    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.doesNotMatch(fn(code, "createFavoriteForm"), /Background color/, "the label the input had before the row Color named a three-way group");
     const css = await appStyles();
     const gridCss = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
     assert.doesNotMatch(css, /data-dialog="edit-link"\] \.favorite-form__footer/);
@@ -4165,3 +4166,69 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
 function applyReadDeskText(code) {
   return topLevelFunction(code, "applyReadDesk");
 }
+
+// docs/visual-language-foundation.md decisions 6 and 7 (run 60, Task 5): the `Color` row offers None, Auto and Manual, the colour input has its own row, the hint
+// and the payload follow the checked option, and a link whose source is not Auto makes no favicon read for colour.
+describe("the Color and Manual color rows of the link dialog (run 60, decisions 6 and 7)", () => {
+  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
+  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+
+  it("the Color row is a segmented control of None, Auto, Manual in this order; Add link starts on none, Edit link on the stored source", async () => {
+    const f = await form();
+    assert.match(f, /createSegmentedControl\(\s*"backgroundColorSource",\s*\[\s*\["none", "None"\],\s*\["auto", "Auto"\],\s*\["manual", "Manual"\]\s*\],\s*isEdit \? item\.backgroundColorSource : "none"\s*\)/);
+    assert.doesNotMatch(f, /: "auto"\s*\)/, "Add link no longer starts on Auto");
+  });
+
+  it("the rows go Color then Manual color; the colour input lives in the Manual color row with the aria-label Manual color and the remembered colour", async () => {
+    const f = await form();
+    assert.match(f, /createFormRow\("Icon", iconMode\), customIconRow, colorRow, manualColorRow\]/);
+    assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
+    assert.match(f, /const manualColorRow = createFormRow\("Manual color", color\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
+    assert.match(f, /color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(f, /color\.value = isEdit \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(f, /colorControls\.append\(backgroundColorSource, colorHint\);/, "the colour input is no longer in the Color row");
+  });
+
+  it("the hint is a p.favorite-form__hint with the spec's text; the radiogroup names it with aria-describedby only while Auto or Manual is checked", async () => {
+    const f = await form();
+    assert.match(f, /const colorHint = createNode\("p", "favorite-form__hint", "Softened so the tile reads well in light and dark\."\);/);
+    assert.match(f, /colorHint\.id = `favorite-form-color-hint-\$\{formRowIdSeq\+\+\}`;/);
+    assert.match(f, /if \(form\.querySelector\('input\[name="backgroundColorSource"\]:checked'\)\?\.value === "none"\) backgroundColorSource\.removeAttribute\("aria-describedby"\);\s*else backgroundColorSource\.setAttribute\("aria-describedby", colorHint\.id\);/);
+    assert.match(f, /backgroundColorSource\.addEventListener\("change", syncColorHint\);/);
+    assert.match(f, /syncColorHint\(\);\s*return form;/, "the attribute is right on opening");
+  });
+
+  it("the Manual color row and the hint are in the layout only while their option is checked (the pattern of the Custom icon row); the old dimming of the colour input is gone", async () => {
+    const css = await controlsCss();
+    const rules = cssRulesOf(css);
+    const rule = (sel) => rules.find((r) => r.selector === sel);
+    assert.match(rule(".favorite-form__row--manual-color")?.body ?? "", /^display: none;$/);
+    assert.match(rule('.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color')?.body ?? "", /^display: flex;$/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /display: none;/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /font-size: var\(--font-size-xs\);/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /color: var\(--color-text-muted\);/);
+    const shown = rules.find((r) => r.body === "display: block;" && /value="auto"\]:checked\) \.favorite-form__hint/.test(r.selector) && /value="manual"\]:checked\) \.favorite-form__hint/.test(r.selector));
+    assert.ok(shown, "the hint is shown while Auto or Manual is checked");
+    assert.match(rule(".favorite-form__color-controls")?.body ?? "", /flex-direction: column;/);
+    assert.doesNotMatch(stripCssComments(css), /\.favorite-form__color-controls \.favorite-color-input/, "the rule that dimmed the colour input in Auto is gone");
+    assert.doesNotMatch(stripCssComments(css), /pointer-events: none/, "nothing in controls.css makes the colour input unusable any more");
+  });
+
+  it("readFavoriteFormPayload sends the colour only with Manual and falls back to none, never to auto", async () => {
+    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
+    assert.match(payload, /const picked = data\.get\("backgroundColorSource"\);\s*const backgroundColorSource = picked === "manual" \|\| picked === "auto" \? picked : "none";/);
+    assert.match(payload, /if \(backgroundColorSource === "manual"\) \{\s*payload\.backgroundColor = data\.get\("backgroundColor"\);\s*\}/);
+    assert.equal((payload.match(/payload\.backgroundColor =/g) ?? []).length, 1, "the colour is set in one place only");
+  });
+
+  it("refreshAutoAccent returns before any favicon read unless the item is Auto, and checks again after the await", async () => {
+    const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
+    const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
+    const read = f.indexOf("resolveAutoBackgroundColor(item)");
+    const second = f.search(/!current \|\| current\.backgroundColorSource !== "auto"/);
+    assert.ok(firstCheck > -1 && read > -1 && second > -1, "both checks and the read exist");
+    assert.ok(firstCheck < read, "the source check stands before the favicon read");
+    assert.ok(read < second, "the re-check after the await stays");
+    assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
+  });
+});

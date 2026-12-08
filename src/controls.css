@@ -63,29 +63,38 @@
   display: flex;
 }
 
+/* The Color row (docs/visual-language-foundation.md decision 6): the segmented control with the hint under it, one column. The colour input lives in its own row,
+   Manual color, which is in the layout only while Manual is checked (the pattern of the Custom icon row above). */
 .favorite-form__color-controls {
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
 }
 
 .favorite-form__color-controls .segmented {
-  flex: 1;
   min-width: 0;
 }
 
-.favorite-form__color-controls .favorite-color-input {
-  pointer-events: none;
-  opacity: 0.5;
+.favorite-form__hint {
+  display: none;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
-.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked)
-  .favorite-form__color-controls
-  .favorite-color-input {
-  pointer-events: auto;
-  opacity: 1;
+.favorite-form:has(input[name="backgroundColorSource"][value="auto"]:checked) .favorite-form__hint,
+.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__hint {
+  display: block;
+}
+
+.favorite-form__row--manual-color {
+  display: none;
+}
+
+.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color {
+  display: flex;
 }
 
 .favorite-form__footer {

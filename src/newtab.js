@@ -674,27 +674,41 @@ function createFavoriteForm(item) {
   const customIconRow = createFormRow("Custom icon", customIconUrl);
   customIconRow.classList.add("favorite-form__row--custom-icon");
 
+  // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
   const backgroundColorSource = createSegmentedControl(
     "backgroundColorSource",
     [
+      ["none", "None"],
       ["auto", "Auto"],
       ["manual", "Manual"]
     ],
-    isEdit ? item.backgroundColorSource : "auto"
+    isEdit ? item.backgroundColorSource : "none"
   );
 
+  // The hint under the control, shown (CSS) while Auto or Manual is checked; the radiogroup names it with aria-describedby only while it is shown.
+  const colorHint = createNode("p", "favorite-form__hint", "Softened so the tile reads well in light and dark.");
+  colorHint.id = `favorite-form-color-hint-${formRowIdSeq++}`;
+  const syncColorHint = () => {
+    if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value === "none") backgroundColorSource.removeAttribute("aria-describedby");
+    else backgroundColorSource.setAttribute("aria-describedby", colorHint.id);
+  };
+  backgroundColorSource.addEventListener("change", syncColorHint);
+
+  const colorControls = createNode("div", "favorite-form__color-controls");
+  colorControls.append(backgroundColorSource, colorHint);
+  const colorRow = createFormRow("Color", colorControls);
+
+  // The `Manual color` row, in the layout only while Manual is checked (the pattern of the Custom icon row). The colour it opens with: the last manual colour, else the stored one.
   const color = createNode("input", "favorite-color-input");
   color.name = "backgroundColor";
   color.type = "color";
-  color.setAttribute("aria-label", "Background color"); // the row label "Color" names the Auto/Manual radiogroup
-  color.value = isEdit ? item.backgroundColor : "#24292f";
-
-  const colorControls = createNode("div", "favorite-form__color-controls");
-  colorControls.append(backgroundColorSource, color);
-  const colorRow = createFormRow("Color", colorControls);
+  color.setAttribute("aria-label", "Manual color");
+  color.value = isEdit ? item.manualColor ?? item.backgroundColor : "#24292f";
+  const manualColorRow = createFormRow("Manual color", color);
+  manualColorRow.classList.add("favorite-form__row--manual-color");
 
   const footer = createNode("div", "favorite-form__footer");
-  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow];
+  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow, manualColorRow];
   rows.push(
     createFormRow("Size", createSizeControl(isEdit ? displayedSize(item) : { w: 1, h: 1 }))
   );
@@ -720,6 +734,7 @@ function createFavoriteForm(item) {
   footer.append(cancel, save);
 
   form.append(...rows, createDialogErrorSlot(), footer); // both branches carry the dialog's role=alert slot above the buttons
+  syncColorHint();
 
   return form;
 }
@@ -761,8 +776,8 @@ function readSize(value) {
 }
 
 function readFavoriteFormPayload(data) {
-  const backgroundColorSource =
-    data.get("backgroundColorSource") === "manual" ? "manual" : "auto";
+  const picked = data.get("backgroundColorSource");
+  const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
   const payload = {
     url: data.get("url"),
     label: data.get("label"),
@@ -831,8 +846,9 @@ async function refreshAutoAccent(id) {
     return;
   }
 
+  // Only a link whose source is Auto reads its icon for colour (docs/visual-language-foundation.md decision 7): a None or Manual link makes no favicon read.
   const item = widgetsState?.items.find((entry) => entry.id === id);
-  if (!item) {
+  if (!item || item.backgroundColorSource !== "auto") {
     return;
   }
 
@@ -840,8 +856,8 @@ async function refreshAutoAccent(id) {
     const autoColor = await resolveAutoBackgroundColor(item);
 
     // Re-read the item after the async resolve: the user may have switched it to
-    // manual (or deleted it) while the favicon was being fetched/analyzed. A late
-    // auto write must never clobber a manual color the user just chose.
+    // none or manual (or deleted it) while the favicon was being fetched/analyzed. A late
+    // auto write must never clobber a source or a color the user just chose.
     const current = widgetsState?.items.find((entry) => entry.id === id);
     if (!current || current.backgroundColorSource !== "auto") {
       return;
