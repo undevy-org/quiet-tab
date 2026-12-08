@@ -341,25 +341,34 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--border-control);
+  /* A system tile (docs/visual-language-foundation.md decisions 3 and 9): the quiet fill, no border, no shadow, the transparent 1 px outline that is
+     its edge (--tile-edge on hover and in edit mode, see the edge rules below). */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--panel);
-  color: var(--text);
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  transition: outline-color 160ms ease;
 }
 
-.chrome-tile:hover {
-  border-color: var(--primary);
-}
-
+/* The one deliberate exception (decision 9): the Settings tile while edit mode is on is the accent, its icon and its edge --color-on-accent.
+   Same specificity as the hover edge and later, so the pressed edge wins while the pointer is over it. */
 .chrome-tile[aria-pressed="true"] {
-  border-color: var(--primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.chrome-tile[aria-pressed="true"]:not(:disabled):not(:focus-visible) {
+  outline-color: var(--color-on-accent);
 }
 
 .chrome-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+  transition: none;
 }
 
 /* Spec § Tile content by size: 1-wide = icon only; 2x1 = icon left, one-line label; 2x2 = 40 px icon, two-line label,
@@ -698,16 +707,22 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   gap: 2px;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  /* A neutral weather tile (decision 8) is drawn as a neutral link tile: the card colour, no border, the soft shadow. The solid edge is the transparent
+     1 px outline of decision 3; a tone fill and the standing dashed edge of a stale tile are set below. */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  transition: outline-color 160ms ease;
 }
 
 /* Glyph sized by the tile: small above the value at 1 wide, beside it at 2x1, larger on top at 2x2. */
 .weather-tile__glyph {
   display: inline-flex;
   flex: none;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .weather-tile__glyph svg {
@@ -805,33 +820,53 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   padding: 0 var(--space-grid-10);
   overflow: hidden;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The standing edge (decision 3, Ruling 11): a stale tile keeps its tone fill (or the card) and adds a dashed 1 px border in --tile-edge in every state.
+   It takes no transparent outline, no hover edge and no edit-mode edge: the dashed border is its edge, and what forced colors draw. */
 .weather-tile[data-stale="true"] {
-  border-style: dashed;
+  border: 1px dashed var(--tile-edge);
+  outline: none;
 }
 
 .weather-tile:focus-visible,
 .city-hint-tile:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  /* The 160 ms colour transition belongs to the edge: the keyboard focus ring must not fade in from transparent. */
+  transition: none;
 }
 
-.weather-tile[data-weather-tone]:focus-visible {
-  border-color: rgba(var(--weather-tone-rgb), 1);
+/* The solid edge (decision 3) of the weather tile that is not stale, and of Settings and Add: --tile-edge while a pointer hovers one that is not
+   disabled (a retry tile in the retrying or cooldown phase is aria-disabled), and, where motion is allowed, on every one of them in edit mode.
+   Keyboard focus keeps its ring, which replaces the edge while it is shown. */
+.weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
+.chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+  outline-color: var(--tile-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desktop[data-edit="true"] .desktop-grid > .weather-tile:not([data-stale="true"]):not(:focus-visible),
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:not([aria-pressed="true"]):not(:focus-visible) {
+    outline-color: var(--tile-edge);
+  }
+}
+
+/* Reduced motion, edit mode: the static dashed 2 px outline stays on every tile and the pointer must not repaint it (the hover rule above would). */
+@media (prefers-reduced-motion: reduce) {
+  .desktop[data-edit="true"] .desktop-grid > .weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+    outline-color: var(--edit-outline, currentColor);
+  }
 }
 
 /* Retry: an error or stale tile in normal mode is one native button; the corner glyph says "press to try again".
    The glyph is a direct child of the tile (never of .weather-tile__values, which clips) and takes no space from the content. */
 .weather-tile--retry {
   cursor: pointer;
-}
-
-.weather-tile--retry[data-retry="ready"]:hover {
-  border-color: var(--border-control);
 }
 
 .weather-tile--retry[data-retry="retrying"],
@@ -894,10 +929,11 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px dashed var(--border-control);
+  /* The hint tile (decisions 3 and 9): the quiet fill and a standing dashed 1 px edge in --color-border-control; no outline, no hover or edit-mode edge. */
+  border: 1px dashed var(--border-control); /* = --color-border-control */
   border-radius: var(--radius-tile);
-  background: var(--panel);
-  color: var(--text);
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -934,35 +970,29 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   color: var(--text);
 }
 
-.weather-tile[data-weather-tone="green"] { --weather-tone-rgb: 68, 179, 105; }
-.weather-tile[data-weather-tone="yellow"] { --weather-tone-rgb: 214, 172, 39; }
-.weather-tile[data-weather-tone="orange"] { --weather-tone-rgb: 224, 122, 45; }
-.weather-tile[data-weather-tone="red"] { --weather-tone-rgb: 214, 69, 69; }
-.weather-tile[data-weather-tone="purple"] { --weather-tone-rgb: 143, 79, 191; }
-.weather-tile[data-weather-tone="maroon"] { --weather-tone-rgb: 128, 34, 34; }
-.weather-tile[data-weather-tone="neutral"] { --weather-tone-rgb: 148, 158, 171; }
-.weather-tile[data-weather-tone^="rain-"] { --weather-tone-rgb: 58, 130, 214; }
+/* Decision 8: a tile with a tone is a filled tile, a solid fill from the tokens, no border, no shadow, no gradient. The tone `neutral` (and a tile with no
+   tone) is drawn as a neutral link tile above. */
+.weather-tile[data-weather-tone="green"] { background: var(--tone-green); }
+.weather-tile[data-weather-tone="yellow"] { background: var(--tone-yellow); }
+.weather-tile[data-weather-tone="orange"] { background: var(--tone-orange); }
+.weather-tile[data-weather-tone="red"] { background: var(--tone-red); }
+.weather-tile[data-weather-tone="purple"] { background: var(--tone-purple); }
+.weather-tile[data-weather-tone="maroon"] { background: var(--tone-maroon); }
+.weather-tile[data-weather-tone="rain-1"] { background: var(--tone-rain-1); }
+.weather-tile[data-weather-tone="rain-2"] { background: var(--tone-rain-2); }
+.weather-tile[data-weather-tone="rain-3"] { background: var(--tone-rain-3); }
+.weather-tile[data-weather-tone="rain-4"] { background: var(--tone-rain-4); }
+.weather-tile[data-weather-tone="rain-5"] { background: var(--tone-rain-5); }
 
-.weather-tile[data-weather-tone] {
-  border-color: rgba(var(--weather-tone-rgb), 0.6);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--weather-tone-rgb), 0.18),
-    rgba(var(--weather-tone-rgb), 0.06)
-  );
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
+  box-shadow: none;
 }
-
-.weather-tile[data-weather-tone="rain-1"] { background: rgba(var(--weather-tone-rgb), 0.12); }
-.weather-tile[data-weather-tone="rain-2"] { background: rgba(var(--weather-tone-rgb), 0.24); }
-.weather-tile[data-weather-tone="rain-3"] { background: rgba(var(--weather-tone-rgb), 0.36); }
-.weather-tile[data-weather-tone="rain-4"] { background: rgba(var(--weather-tone-rgb), 0.48); }
-.weather-tile[data-weather-tone="rain-5"] { background: rgba(var(--weather-tone-rgb), 0.6); }
 
 /* docs/tile-size-followups.md decision 4: the muted city line and metric glyph fail WCAG contrast on a toned background
    (rain-5 2.59:1; rain-2..4, orange, red, purple, maroon between 3.0 and 4.5), so a toned tile uses the full text color. */
-.weather-tile[data-weather-tone] .weather-tile__city,
-.weather-tile[data-weather-tone] .weather-tile__glyph {
-  color: var(--text);
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
+  color: var(--color-text);
 }
 
 /* Weather type follows the cell size that newtab.js sets from gridMetrics (R4: :root[data-cell] next to --cell-size),

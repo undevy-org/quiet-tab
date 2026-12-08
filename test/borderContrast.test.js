@@ -64,8 +64,8 @@ function rules(css) {
   return out;
 }
 
-describe("AS-CT-05: only the six control-boundary rules use --border-control", () => {
-  const six = [".chrome-tile", ".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button"];
+describe("AS-CT-05: only the five control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
+  const six = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
   for (const selector of six) {
@@ -77,8 +77,8 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control", (
   }
   it("no other rule in controls.css, surfaces.css or newtab.css uses it", () => {
     const users = all.filter((r) => /var\(--border-control\)/.test(r.body)).map((r) => r.selector);
-    // A hover STATE of the weather retry tile (docs/weather-tile-retry.md decision 2) is not a control boundary rule.
-    const hoverStates = ['.weather-tile--retry[data-retry="ready"]:hover'];
+    // Decision 3 of docs/visual-language-foundation.md removed the border colour change of the weather retry tile on hover: no hover state uses it now.
+    const hoverStates = [];
     // docs/modal-overlay-design.md: the city-field is a bordered control (Direction D); the selected dialog segment draws an inset 1px ring.
     // run 58 (L2-01, docs/tile-text-options.md): the first of two checked toggle options keeps the ring on three sides and paints its divider in --border-control,
     // so the seam of the pair is one line of the selected ring's colour; it is the same inset ring as the rule above, on a pair of neighbours.
@@ -90,6 +90,32 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control", (
       ".onboarding-wizard__starter-check"
     ];
     assert.deepEqual(users.filter((s) => !six.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
+  });
+  it("tiles have no resting border and no border colour: .chrome-tile and .weather-tile draw their edge with a transparent 1 px outline (decisions 3 and 9)", () => {
+    for (const selector of [".chrome-tile", ".weather-tile"]) {
+      const rule = all.find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
+      assert.ok(rule, selector);
+      assert.match(borderDecl(rule), /border:\s*0\s*$/);
+      assert.match(rule.body, /outline:\s*1px solid transparent;/);
+      assert.match(rule.body, /outline-offset:\s*-1px;/);
+    }
+  });
+  it(".chrome-tile is the quiet fill, and the pressed Settings tile is the accent with its icon and edge in --color-on-accent (decision 9)", () => {
+    const chrome = all.find((r) => r.selector === ".chrome-tile" && /background:/.test(r.body));
+    assert.match(chrome.body, /background:\s*var\(--color-fill-quiet\);/);
+    assert.match(chrome.body, /color:\s*var\(--color-text\);/);
+    const pressed = all.find((r) => r.selector === '.chrome-tile[aria-pressed="true"]');
+    assert.match(pressed.body, /background:\s*var\(--color-accent\);/);
+    assert.match(pressed.body, /color:\s*var\(--color-on-accent\);/);
+    const edge = all.find((r) => r.selector === '.chrome-tile[aria-pressed="true"]:not(:disabled):not(:focus-visible)');
+    assert.match(edge.body, /outline-color:\s*var\(--color-on-accent\);/);
+  });
+  it("the hint tile keeps its standing dashed edge and takes no hover outline (Ruling 11)", () => {
+    const hint = all.find((r) => r.selector === ".city-hint-tile" && /border:/.test(r.body));
+    assert.match(hint.body, /border:\s*1px dashed var\(--border-control\)/);
+    assert.match(hint.body, /background:\s*var\(--color-fill-quiet\);/);
+    assert.doesNotMatch(hint.body, /outline:/);
+    assert.equal(all.filter((r) => /\.city-hint-tile/.test(r.selector) && /:hover/.test(r.selector)).length, 0);
   });
   it(".segmented__option keeps the decorative divider", () => {
     const option = all.find((r) => r.selector === ".segmented__option");

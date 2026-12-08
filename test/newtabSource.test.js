@@ -1523,10 +1523,48 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "healClearedDesk"), /if \(healed\) await dropCityClearedElsewhere\(\);/);
   });
 
-  it("pins the full text color on toned weather tiles (docs/tile-size-followups.md decision 4)", async () => {
+  it("pins the full text color on toned weather tiles, and the muted lines of a neutral one (docs/tile-size-followups.md decision 4, docs/visual-language-foundation.md decision 8)", async () => {
     const styles = await css();
-    assert.match(styles, /\.weather-tile\[data-weather-tone\] \.weather-tile__city,\s*\.weather-tile\[data-weather-tone\] \.weather-tile__glyph \{\s*color: var\(--text\);\s*\}/);
-    assert.match(styles, /\.weather-tile__city \{[^}]*color: var\(--muted\);/s); // an untoned tile keeps the muted line
+    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \.weather-tile__city,\s*\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \.weather-tile__glyph \{\s*color: var\(--color-text\);\s*\}/);
+    assert.match(styles, /\.weather-tile__city \{[^}]*color: var\(--color-text-muted\);/s); // an untoned or neutral tile keeps the muted line
+    assert.match(styles, /\.weather-tile__glyph \{[^}]*color: var\(--color-text-muted\);/s);
+  });
+
+  it("pins the weather tone fills as solid tokens with no gradient, no tone triple and no rgba layer (decision 8)", async () => {
+    const styles = await css();
+    for (const tone of ["green", "yellow", "orange", "red", "purple", "maroon"]) {
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="${tone}"\\] \\{ background: var\\(--tone-${tone}\\); \\}`));
+    }
+    for (let step = 1; step <= 5; step += 1) {
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="rain-${step}"\\] \\{ background: var\\(--tone-rain-${step}\\); \\}`));
+    }
+    assert.doesNotMatch(styles, /linear-gradient/);
+    assert.doesNotMatch(styles, /weather-tone-rgb/);
+    assert.doesNotMatch(styles, /rgba\(var\(/);
+    assert.doesNotMatch(styles, /\.weather-tile\[data-weather-tone="neutral"\] \{/); // neutral is the neutral tile: no rule of its own
+    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \{\s*box-shadow: none;\s*\}/);
+  });
+
+  it("pins the neutral weather tile: card colour, soft shadow, no border, the transparent 1 px edge outline (decisions 3 and 8)", async () => {
+    const styles = await css();
+    const rule = styles.match(/\n\.weather-tile \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(rule, /border: 0;/);
+    assert.match(rule, /outline: 1px solid transparent;/);
+    assert.match(rule, /outline-offset: -1px;/);
+    assert.match(rule, /background: var\(--color-surface\);/);
+    assert.match(rule, /box-shadow: var\(--shadow-tile\);/);
+    assert.match(rule, /transition: outline-color 160ms ease;/);
+  });
+
+  it("pins the edge rules: one hover rule with the disabled, aria-disabled and stale exclusions, no hover rule for the hint or the retry tile, none for a stale tile (decision 3, Ruling 11)", async () => {
+    const styles = await css();
+    assert.match(styles, /\.weather-tile:not\(\[data-stale="true"\]\):hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\),\s*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);/);
+    assert.doesNotMatch(styles, /\.weather-tile--retry\[data-retry="ready"\]:hover/); // the border colour change of the retry tile is gone
+    assert.doesNotMatch(styles, /\.city-hint-tile:hover/);
+    assert.doesNotMatch(styles, /\.weather-tile\[data-stale="true"\]:hover/);
+    const stale = styles.match(/\.weather-tile\[data-stale="true"\] \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(stale, /border: 1px dashed var\(--tile-edge\);/);
+    assert.match(stale, /outline: none;/);
   });
 
   it("pins the 1×2 city hint (docs/tile-size-1x2.md decision 4)", async () => {

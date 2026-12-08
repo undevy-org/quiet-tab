@@ -115,11 +115,11 @@ describe("AS-BB-10: docs and changelog reflect the change", () => {
     assert.match(borderDoc, /\bsix\b/);
     assert.match(borderDoc, /docs\/button-border-contrast\.md/);
   });
-  it("test/borderContrast.test.js lists .button among the control-boundary rules, six of them", async () => {
+  it("test/borderContrast.test.js lists .button among the control-boundary rules, five of them since run 60 (decision 9: the system tiles have no border)", async () => {
     const src = await read("test/borderContrast.test.js");
-    assert.match(src, /only the six control-boundary rules/);
+    assert.match(src, /only the five control-boundary rules/);
     assert.match(src, /"\.button"/);
-    assert.doesNotMatch(src, /\bfive\b/i);
+    assert.doesNotMatch(src, /\.chrome-tile", "\.city-hint-tile"/);
   });
   it("CHANGELOG [Unreleased] has a Changed entry for the secondary-button outline, with the E2E name", () => {
     const start = changelog.indexOf("## [Unreleased]");
