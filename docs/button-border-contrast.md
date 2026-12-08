@@ -6,6 +6,10 @@
 
 `implemented` (spec gate and final design review passed; merged in `9fa8690`)
 
+> **Note (run 60, `docs/visual-language-foundation.md` decisions 3 and 9):** the decision of this spec, the default `.button` draws `--color-border-control`, holds. Two things in
+> the text below are history: the mentions of "chrome tiles" among the surfaces with that border (the Settings and Add tiles no longer draw a border, see the superseded
+> note of `docs/border-contrast.md`), and the token values `#838e9a` and `#68727f` (today's are `#827c72` and `#8d867a`, `docs/design-system.md`); the control radius is 14 px.
+
 Decision: **do it** (the `.button` border moves to `--color-border-control`). Backlog item 4. This spec supersedes one line of `docs/border-contrast.md` (the `.button` exclusion); see "What changes in the earlier decision".
 
 ## Intake log

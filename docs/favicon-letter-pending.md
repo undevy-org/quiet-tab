@@ -6,6 +6,11 @@
 
 **Data compatibility: not required** (no storage change; no-users policy, `agent-config/CLAUDE.md`).
 
+> **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 5 and Ruling 12):** the shape and fill of the grid chip. The letter is now a circle
+> (`border-radius: 50%`, was 7 px) and the pending chip follows it: the same circle, the same size and the same colour (a soft circle of the link's domain on a neutral
+> tile, `--letter-fill` on a filled tile). The principle of decision 1, that chip to letter changes only the glyph, holds. The wizard row chip (22 px, 4 px radius,
+> `--soft-fill`) is unchanged.
+
 Related: `docs/favicon-globe-fallback.md` (decisions 2 and 4 stay, except where § Decisions says otherwise), `docs/favicon-backdrop.md`, `docs/favicon-outline.md`, `docs/onboarding-starter-rows.md`, `src/newtab.js` (`createFavoriteLetterNode`, `attachDefaultFaviconCheck`, `createOnboardingStarterIcon`), `src/newtab.css`, `src/surfaces.css`.
 
 ## Intake log

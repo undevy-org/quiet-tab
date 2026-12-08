@@ -25,7 +25,7 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
 | `src/favoriteIcon.js` | Chooses a favicon, custom image, or letter icon for a tile. (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
-| `src/favoriteColor.js` | Derives a tile's accent color from its domain or a sampled icon. |
+| `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
 | `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
 | `src/weatherApi.js` | Calls Open-Meteo's forecast, air-quality, and geocoding endpoints, reverse-geocodes coordinates via Nominatim (`reverseGeocodeCoordinates`), normalizes responses, maps UV index and US AQI values to scale labels, and classifies failures (`details.kind`) into fixed user-facing texts via `weatherErrorMessage`. |
@@ -57,7 +57,12 @@ is sharded instead (layout version 3):
   `grid: { x, y, w, h }` (cell coordinates; `w` and `h` are 1 or 2; `x` is a
   signed integer counted in columns from the center line of the grid, `y` from
   the top row):
-  - `favorite`: a link (URL, label, icon mode, color); optionally `showName` and
+  - `favorite`: a link (URL, label, icon mode, color); the colour has a source,
+    `backgroundColorSource` of `none` (the default of a new link: a neutral tile, the
+    stored `backgroundColor` is not painted), `auto` (the colour sampled from the
+    favicon or taken from the domain) or `manual`, and the optional `manualColor` holds
+    the last colour saved with `manual` (`docs/visual-language-foundation.md`
+    decision 7); optionally `showName` and
     `showLink` (booleans, stored only when `false`: the tile hides its name or its
     host line; a missing key means shown, `docs/tile-text-options.md`);
   - `weather-metric` — `{ id, type, enabled, grid }` with one of four fixed ids

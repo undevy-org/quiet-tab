@@ -4,6 +4,8 @@
 
 `implemented` — closes the open Minors 63 and 64 and every "not verified" item of `docs/tile-size-1x2.md` (run 24): the Size segments do not show which number is the width, text on rain-toned and other toned weather tiles fails WCAG contrast, dark theme and forced colors were never checked on 1×2 surfaces, two open tabs were never exercised, and the layout engine has no unit tests for a 1-wide, 2-high tile at the edges. Backlog 65 (checkpoint Minors L2-01, L2-02) is **closed as an accepted design decision** of the owner-approved mockup, as the Intake log row and the Accepted exceptions state it, not as a code change. Follow-up to `docs/tile-size-1x2.md` (`implemented`).
 
+> **Note (run 60, `docs/visual-language-foundation.md`):** the tile boundary, the tone backgrounds and the accent look described below are those before run 60. Today a tile has no border at rest (its edge is a 1 px outline shown on hover and in edit mode; forced colors draw the transparent outline, and a stale tile and the hint tile keep a dashed border), weather tones are solid soft fills, and the contrast of the texts on them is measured again there (every text on a toned tile is `--color-text`). The size glyphs, the two-tab and engine items hold.
+
 > **Changed by run 50** (`docs/tab-return-refresh.md`): live sync (`chrome.storage.onChanged`) stays a Non-goal, but a tab that is shown again re-reads the grid once, heals a cleared storage through the same `healClearedDesk`, and leaves a `newer` or `invalid` meta alone.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`); storage shape unchanged.

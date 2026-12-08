@@ -34,6 +34,27 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Visual language, part 1 (`docs/visual-language-foundation.md`): the colours and shapes of the grid and of the dialogs.
+  - Both themes are warm: the light page is a warm off-white, the dark page a warm near black, and in the dark theme a card is lighter than the
+    page (lightness shows elevation, there is no shadow). Text stays AA; fields, switches and buttons keep their 3:1 edge.
+  - A link tile is a neutral card by default: the card colour, no border, a soft shadow in the light theme. A link with a colour has a soft
+    solid fill of that colour instead (no gradient, no border, no shadow): the stored colour picks the hue, the theme picks how light and how
+    vivid the fill is, so any colour reads in both themes (black, white and grey give the same grey fill).
+  - Tiles have no border at rest. A 1 px edge appears while the pointer is over a tile, and on every tile in edit mode; keyboard focus keeps
+    its ring. The first-run hint tile and a stale weather tile keep a dashed 1 px edge in every state. The tile resting against the page
+    is told apart by its fill and its content, not by a 3:1 line (a deliberate exception, `docs/visual-language-foundation.md` decision 9).
+  - A link without an icon shows its letter on a round, soft circle of the colour of its domain (a neutral circle on a filled tile), and the
+    chip shown while the icon is being checked is the same circle.
+  - Weather tiles are a solid soft fill by the scale (a muted shade in the dark theme), with no border and no gradient; a tile with no tone is a
+    neutral card.
+  - Settings and Add are quieter than links: a fill a little darker than the page, no shadow. The Settings tile while edit mode is on is a
+    yellow accent.
+  - Radii follow the role: dialogs 28 px, menus and suggestion lists 20 px, fields and buttons 14 px, the status line 20 px; a tile has one
+    radius that follows the cell (15, 17 or 19 px) for every tile size. Tiles, dialogs, menus and the drop highlight have a squircle corner
+    where Chrome supports `corner-shape`; elsewhere the ordinary arc.
+  - Add link starts with the colour `None`. The grid's starter links from the first-run wizard are neutral too. A link tile saved with the
+    colour `Auto` or `Manual` is painted by the new soft fill; stored data is not migrated.
+  - A link reads its favicon for a colour only while its colour is `Auto`; a link with `None` or `Manual` makes no such read.
 - Custom icon (`docs/tile-text-options.md` decisions 6 to 8): the hint in the field is `https://example.com/icon` and names no format (the field
   takes any link to an image the browser draws: SVG, PNG, JPEG, WebP, GIF, ICO; a raw `.svg` link served as plain text still shows the letter).
   An icon link with a space or other whitespace in it is refused with `Enter a valid image URL`, as the main link is (write `%20` for a space).
@@ -89,6 +110,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- The `Color` row of Add link and Edit link has three options, `None`, `Auto` and `Manual` (`None` is the default of a new link), with the hint
+  `Softened so the tile reads well in light and dark.` under it while `Auto` or `Manual` is checked. The colour field moves to its own row,
+  `Manual color`, which is shown only while `Manual` is checked. The last colour saved with `Manual` is remembered (the optional stored field
+  `manualColor`): switching to `Auto` or `None` and back to `Manual` offers it again (`docs/visual-language-foundation.md` decisions 6 and 7).
+  The stored colour source has a third value, `none`; the favicon is read for a colour only for `Auto`.
 - Tile text options (`docs/tile-text-options.md`): Add link and Edit link have an `On tile` row with two switches, `Name` and `Link`, that choose
   which lines a link tile draws (both on, as before, is the default; the setting is per tile and is kept when the tile is resized, moved or the
   page reloaded). A 2×1 tile with the name off shows the host in its place; a tile with both off shows the icon centered in the tile, and the
