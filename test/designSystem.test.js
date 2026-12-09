@@ -426,3 +426,30 @@ describe("the vendored font Onest (run 61)", () => {
     assert.deepEqual([16, 20, 24, 32].map(f), [8, 6, 4, 4]);
   });
 });
+
+describe("the icon stroke token (run 61, decision 5, AS-VLG-15)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("design-tokens.css declares --icon-stroke: 2 and --icon-stroke-lg: 1.5 as unitless numbers", async () => {
+    const tokens = strip(await read("design-tokens.css"));
+    assert.match(tokens, /--icon-stroke:\s*2;/);
+    assert.match(tokens, /--icon-stroke-lg:\s*1\.5;/);
+  });
+
+  it("newtab.css sets the stroke of an icon from the tokens: .icon svg and .icon--lg svg", async () => {
+    const app = strip(await read("newtab.css"));
+    assert.match(app, /\.icon svg \{[^}]*stroke-width:\s*var\(--icon-stroke\);/);
+    assert.match(app, /\.icon--lg svg \{[^}]*stroke-width:\s*var\(--icon-stroke-lg\);/);
+    // Both rules have the same specificity: the large one wins only by standing later.
+    assert.ok(app.indexOf(".icon--lg svg {") > app.indexOf(".icon svg {"), ".icon--lg svg must come after .icon svg");
+  });
+
+  it("no sheet sets a literal stroke-width on an icon", async () => {
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
+      for (const m of strip(await read(sheet)).matchAll(/stroke-width:\s*([^;]+);/g)) {
+        assert.match(m[1].trim(), /^var\(--icon-stroke(-lg)?\)$/, `${sheet}: ${m[0]}`);
+      }
+    }
+  });
+});

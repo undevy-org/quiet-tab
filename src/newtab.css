@@ -630,6 +630,15 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   flex: 0 0 auto;
 }
 
+/* The stroke of every Lucide icon is a token (docs/visual-language-font-glow.md decision 5): 2, and 1.5 for an icon created at 20 px or more. */
+.icon svg {
+  stroke-width: var(--icon-stroke);
+}
+
+.icon--lg svg {
+  stroke-width: var(--icon-stroke-lg);
+}
+
 .favorite-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;

@@ -58,6 +58,10 @@
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 %, 3:1 against every fill. */
   --tile-edge: color-mix(in srgb, var(--color-text) 60%, transparent);
+  /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
+     (Settings, Add): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
+  --icon-stroke: 2;
+  --icon-stroke-lg: 1.5;
   --shadow-tile: 0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%); /* a neutral link or weather tile; none in the dark theme */
 
   /* Legacy aliases (grid and existing rules) */
