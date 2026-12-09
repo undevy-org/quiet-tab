@@ -3143,7 +3143,7 @@ describe("typography and copy source pins (run 49)", () => {
     assert.equal(controls.split("segmented__label::after").length - 1, 1, "one reserve rule, inside the media query");
     assert.doesNotMatch(surfaces, /segmented__label/, "the nowrap block (surfaces.css) has no rule of the reserve: it has no reserve");
     // 4 px above and below a label that wraps: the option and, beside its control, the row label; 0 where the label stands above its control
-    assert.match(controls, /\.segmented__option \{[^}]*padding: 4px 8px;/s);
+    assert.match(controls, /\.segmented__option \{[^}]*padding: 4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/s);
     assert.match(controls, /\.favorite-form__row-label \{[^}]*padding-block: 4px;/s);
     assert.match(surfaces, /@media \(max-width: 451px\) \{\s*\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
   });
@@ -4142,15 +4142,15 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(footerButtons.map((r) => r.selector).sort(), [".city-modal__actions .button", ".favorite-form__footer .button"]);
   });
 
-  it("decision 9: a (max-width: 14rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 4px; }, and nothing else in it", async () => {
+  it("decision 9: a (max-width: 14.4rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 1px; }, and nothing else in it", async () => {
     const css = await readCss("surfaces.css");
     const narrow = mediaBlock(css, "@media (max-width: 451px)");
-    const enlarged = mediaBlock(css, "@media (max-width: 14rem)");
+    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)");
     assert.ok(enlarged.start > narrow.start, "the rem block comes after the 451 px block, so it wins at the same specificity");
     const rules = cssRules(enlarged.inner);
     assert.equal(rules.length, 1, "one rule in the block");
     assert.equal(rules[0].selector, ".desktop-dialog .segmented__option");
-    assert.deepEqual(decls(rules[0]), ["padding-inline: 4px"], "the side padding only: a font of 33 px and more makes 14rem wider than 451 px, and the vertical 4 px of the wide block must survive");
+    assert.deepEqual(decls(rules[0]), ["padding-inline: 1px"], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
     assert.doesNotMatch(enlarged.inner, /padding:/, "no shorthand in the block");
     // the 451 px block is as it was: the 5 px padding, no wrapping, the glyph unit
     const base = cssRules(narrow.inner).find((r) => r.selector === ".desktop-dialog .segmented__option");
@@ -4160,10 +4160,10 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
 
   it("decision 9: the toggles and the radio groups are one selector (no .segmented--toggle override), so the On tile toggles become 4 px with the rest", async () => {
     const css = await readCss("surfaces.css");
-    const enlarged = mediaBlock(css, "@media (max-width: 14rem)").inner;
+    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)").inner;
     assert.doesNotMatch(enlarged, /segmented--toggle/);
     const all = cssRules(css).filter((r) => r.selector.includes("segmented__option") && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
-    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 4px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 4 px at 14rem");
+    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 1px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 1 px at 14.4rem");
   });
 });
 

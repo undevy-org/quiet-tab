@@ -13,6 +13,7 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-family);
+  font-variant-numeric: var(--font-numeric);
   /* Without it Chrome gives an extension page's body 75 % of the default font size (12 px), which inputs and buttons inherit. */
   font-size: var(--font-size-md);
   line-height: var(--line-height-page);
@@ -552,6 +553,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   color: var(--text);
   font-size: 15px;
   font-weight: 800;
+  padding-top: 1px; /* Onest's capitals sit 1.5 px above the centre of the line box at 28 px; 1 px of padding moves the ink 0.5 px down, so every letter of AS-VLG-07 (Q with its tail too) is within 1 px of the centre */
 }
 
 .favorite-tile[data-h="2"][data-w="2"] .favorite-icon,

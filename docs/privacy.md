@@ -30,6 +30,9 @@ page, through the same `_favicon` endpoint, to choose a tile's colour, and only 
 link whose colour is set to Auto; a link whose colour is None or Manual makes no such
 read.
 
+The interface font (Onest) is part of the extension package and is not requested from
+anywhere: the page loads it from the extension itself.
+
 Location data is not sold or used for advertising.
 
 ## Data Stored

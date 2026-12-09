@@ -609,14 +609,14 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .segmented__glyph--size-2x2 { width: 9px; height: 9px; }
 }
 
-/* An enlarged browser font in a narrow window (docs/backlog-closeout.md decision 9): the Icon group of Add link and Edit link is wider than the dialog's room (options of
-   233 px against 227 to 229 px at 24 px in a 320 px window with a classic scrollbar), so its last label touched the border. 1 px less padding on each side of an option leaves
-   the last label 3.6 px inside the border. `rem` in a media query is the browser's default font size, as at the row stacking above: 224 px at 16 px (never matches), 336 px at 24 px (the bound
-   is included). After the 451 px block, same specificity, so it wins. Every segmented group of the dialogs takes it, the toggles too. `padding-inline` and not the shorthand: at a font of
-   33 px and more 14rem is 462 px or wider and a window of 452 px to 14rem is in the wide block too (`padding: 4px 8px`), whose vertical 4 px must stay; in the narrow window the vertical padding is 0 anyway. */
-@media (max-width: 14rem) {
+/* Run 61 (Onest, docs/visual-language-font-glow.md decision 2, measured): the font is wider than the system one, so the threshold is 14.4rem (288 px at 20 px, where 14rem left the 2×2 label cut by 0.6 to 6.6 px in 280 to 287 px) and the side padding is 1 px (2 px left the Custom and 2×2 labels cut by 20.5 px against 18.7 px on the system font at 24 px in a 280 px window, which was already cut). Before the font: 14rem and 4 px.
+   What the block is for, an enlarged browser font in a narrow window (docs/backlog-closeout.md decision 9): the Icon group of Add link and Edit link is wider than the dialog's room at 24 px in a
+   320 px window with a classic scrollbar, so its last label touched the border; less padding on each side of an option keeps the label whole (with Onest it can stand 1 px from the border).
+   `rem` in a media query is the browser's default font size, as at the row stacking above: 230.4 px at 16 px (never matches), 288 px at 20 px, 345.6 px at 24 px. After the 451 px block, same specificity, so it wins. Every segmented group of the dialogs takes it, the toggles too. `padding-inline` and not the shorthand: at a font of
+   33 px and more 14.4rem is 475 px or wider and a window of 452 px to 14.4rem is in the wide block too (`padding: 4px clamp(...)`, controls.css), whose vertical 4 px must stay; in the narrow window the vertical padding is 0 anyway. */
+@media (max-width: 14.4rem) {
   .desktop-dialog .segmented__option {
-    padding-inline: 4px;
+    padding-inline: 1px;
   }
 }
 

@@ -67,3 +67,22 @@ describe("privacy documentation (AS-UL-22)", () => {
     assert.doesNotMatch(text, /no other request is made/i);
   });
 });
+
+describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
+  it("docs/privacy.md says the font is part of the package and is requested from nowhere", async () => {
+    const text = normalize(await readRepoFile("docs/privacy.md"));
+    assert.match(text, /font .{0,60}part of the (extension )?package/i);
+    assert.match(text, /not requested from anywhere|never requested/i);
+  });
+
+  it("README.md names Onest with its licence and the copyright line of OFL.txt, and Lucide with ISC", async () => {
+    const text = normalize(await readRepoFile("README.md"));
+    assert.match(text, /Onest/);
+    assert.match(text, /SIL Open Font License,? (Version )?1\.1/i);
+    assert.match(text, /Copyright 2021 The Onest Project Authors \(https:\/\/github\.com\/googlefonts\/onest\)/);
+    assert.match(text, /Lucide.{0,60}ISC/);
+    assert.match(text, /src\/fonts\//);
+    const ofl = normalize(await readRepoFile("src/fonts/OFL.txt"));
+    assert.ok(ofl.startsWith("Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)"), "the README copies the line of OFL.txt");
+  });
+});

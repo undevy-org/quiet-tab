@@ -103,11 +103,17 @@ src/widgets*.js        Widgets persistence, service, shared constants, tooltip p
 src/favorite*.js       Link tile icon/color logic, shared constants
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants
 src/icons.js           Vendored SVG icon set
+src/fonts/             The vendored font Onest (four woff2 files) and its license
 src/mutationLock.js    Serializes concurrent storage writes
 src/storeUtils.js      Shared storage-validation and value-comparison helpers
 test/                  node:test suite mirroring src/
 docs/                  Architecture and privacy documentation
 ```
+
+## Third-Party
+
+- **Onest** (the interface font, vendored in `src/fonts/`, never requested from the network): SIL Open Font License, Version 1.1. Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest). The license text is `src/fonts/OFL.txt`.
+- **Lucide** (the icon set vendored in `src/icons.js`): ISC License, Copyright (c) Lucide Icons and Contributors.
 
 ## License
 
