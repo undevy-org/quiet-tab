@@ -159,9 +159,16 @@
 
   /* Grid chrome typography (Phase 2) */
   --font-size-weather-primary-cell-64: 16px;
-  --font-size-weather-secondary-cell-64: 10px;
+  --font-size-weather-secondary-cell-64: 9px;
   --font-size-weather-primary-cell-56: 14px;
   --font-size-weather-secondary-cell-56: 9px;
+  /* The 2x2 weather tile, per cell (Ruling 6 extended): Onest's tabular digits are wider than the base font's, so the worst values (500 / 99.9 PM2.5, 100% / 14:00) step down in the narrower cells. */
+  --font-size-weather-primary-2x2-cell-72: 28px;
+  --font-size-weather-secondary-2x2-cell-72: 13px;
+  --font-size-weather-primary-2x2-cell-64: 28px;
+  --font-size-weather-secondary-2x2-cell-64: 12px;
+  --font-size-weather-primary-2x2-cell-56: 26px;
+  --font-size-weather-secondary-2x2-cell-56: 12px;
 
   /* Grid chrome layout (Phase 2) */
   --status-chip-padding-y: 10px;

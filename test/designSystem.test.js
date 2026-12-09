@@ -35,9 +35,12 @@ describe("grid / page chrome tokens (AS-DS-16)", () => {
     assert.match(css, /--tile-remove-size:\s*24px;/);
     assert.match(css, /--tile-remove-offset:\s*8px;/);
     assert.match(css, /--font-size-weather-primary-cell-64:\s*16px;/);
-    assert.match(css, /--font-size-weather-secondary-cell-64:\s*10px;/);
+    assert.match(css, /--font-size-weather-secondary-cell-64:\s*9px;/);
     assert.match(css, /--font-size-weather-primary-cell-56:\s*14px;/);
     assert.match(css, /--font-size-weather-secondary-cell-56:\s*9px;/);
+    for (const [name, px] of [["primary-2x2-cell-72", 28], ["secondary-2x2-cell-72", 13], ["primary-2x2-cell-64", 28], ["secondary-2x2-cell-64", 12], ["primary-2x2-cell-56", 26], ["secondary-2x2-cell-56", 12]]) {
+      assert.match(css, new RegExp(`--font-size-weather-${name}:\\s*${px}px;`), name);
+    }
     assert.match(css, /--line-height-page:\s*1\.45;/);
     assert.match(css, /--space-grid-8:\s*8px;/);
     assert.match(css, /--space-grid-10:\s*10px;/);
@@ -201,7 +204,7 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     const surfaces = await read("surfaces.css");
     assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*font-size:\s*12px;/s);
     const tokens = await read("design-tokens.css");
-    for (const name of ["primary-cell-64", "secondary-cell-64", "primary-cell-56", "secondary-cell-56"]) {
+    for (const name of ["primary-cell-64", "secondary-cell-64", "primary-cell-56", "secondary-cell-56", "primary-2x2-cell-72", "secondary-2x2-cell-72", "primary-2x2-cell-64", "secondary-2x2-cell-64", "primary-2x2-cell-56", "secondary-2x2-cell-56"]) {
       assert.match(tokens, new RegExp(`--font-size-weather-${name}:\\s*\\d+px;`), name);
     }
   });

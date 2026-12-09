@@ -335,7 +335,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(css, /--tile-height/);
     assert.match(css, /\.weather-tile__values\s*\{[^}]*max-width: 100%;[^}]*overflow: hidden;/s);
     assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--color-text\);/s);
-    assert.match(css, /\.weather-tile\[data-h="2"\] \.weather-tile__primary\s*\{/);
+    assert.match(css, /\.weather-tile\[data-w="2"\]\[data-h="2"\] \.weather-tile__primary\s*\{/);
     assert.match(css, /\.sr-only\s*\{/);
   });
   it("derives tile size from the displayed cell and reuses the shared icon module for the chrome tiles and the badge", async () => {
@@ -1327,6 +1327,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       );
     }
     for (const block of css.matchAll(/@media \(max-width: \d+px\) \{[\s\S]*?\n\}/g)) assert.doesNotMatch(block[0], /weather-tile/);
+    // 2x2 weather: per-cell tokens, no literal px (Ruling 6 extended, docs/visual-language-font-glow.md)
+    for (const part of ["primary", "secondary"]) {
+      assert.match(css, new RegExp(`\\.weather-tile\\[data-w="2"\\]\\[data-h="2"\\] \\.weather-tile__${part} \\{\\s*font-size: var\\(--font-size-weather-${part}-2x2-cell-72\\);`));
+      for (const cell of ["64", "56"]) {
+        assert.match(css, new RegExp(`:root\\[data-cell="${cell}"\\] \\.weather-tile\\[data-w="2"\\]\\[data-h="2"\\] \\.weather-tile__${part} \\{ font-size: var\\(--font-size-weather-${part}-2x2-cell-${cell}\\); \\}`));
+      }
+    }
     assert.match(css, /\.desktop-status \{[^}]*width: max-content;[^}]*max-width: min\(560px, calc\(100vw - 32px\)\);/s);
     assert.match(styles, /\.desktop-dialog__error \{\s*margin: 8px 0 0;/);
     assert.doesNotMatch(css, /--metric-(on|off)/);

@@ -481,9 +481,12 @@ styles in `controls.css` / `surfaces.css`.
 | `--space-grid-10` | **10px** | 2×2 favorite padding-block; weather / city line horizontal padding; `.tooltip` padding-inline |
 | `--space-grid-12` | **12px** | 2-wide favorite horizontal padding; 2×2 favorite padding-inline |
 | `--font-size-weather-primary-cell-64` | **16px** | `:root[data-cell="64"]` weather primary |
-| `--font-size-weather-secondary-cell-64` | **10px** | `:root[data-cell="64"]` weather secondary |
+| `--font-size-weather-secondary-cell-64` | **9px** (run 61; was **10px**) | `:root[data-cell="64"]` weather secondary (1×1, 2×1, 1×2) |
 | `--font-size-weather-primary-cell-56` | **14px** | `:root[data-cell="56"]` weather primary |
 | `--font-size-weather-secondary-cell-56` | **9px** | `:root[data-cell="56"]` weather secondary |
+| `--font-size-weather-primary-2x2-cell-72` / `-secondary-2x2-cell-72` | **28px** / **13px** | 2×2 weather tile at the 72 cell (run 61) |
+| `--font-size-weather-primary-2x2-cell-64` / `-secondary-2x2-cell-64` | **28px** / **12px** | 2×2 weather tile at the 64 cell (run 61) |
+| `--font-size-weather-primary-2x2-cell-56` / `-secondary-2x2-cell-56` | **26px** / **12px** | 2×2 weather tile at the 56 cell (run 61) |
 
 Typography adoption:
 
@@ -514,7 +517,7 @@ Typography adoption:
 |---------|-------|--------|
 | `.favorite-tile[data-w="2"][data-h="2"]` `gap` | **6px** | Tighter stack inside 2×2; not one of the three grid spacing tokens. |
 | `.tooltip` `line-height` | **1.35** | Tighter single-line tooltip; no dedicated token. |
-| `.weather-tile[data-h="2"]` primary/secondary | **28px** / **13px** | 2-high tile typography; cell-scaled rules stay separate. |
+| `.weather-tile[data-w="2"][data-h="2"]` primary/secondary | **28px** / **13px** at the 72 cell (run 61: tokens `--font-size-weather-*-2x2-cell-*`, **28** / **12** at 64, **26** / **12** at 56) | 2×2 tile typography; 1×2 keeps its own rules. |
 | `.favorite-letter` `border-radius` | **50%** (run 60; was **7px**) | The letter is a circle; inner glyph chrome, not tile outer radius. |
 | `.tile-remove` `border-radius` | **50%** | Circular badge, not `--radius-tile`. |
 | Tile focus `outline` / `outline-offset` | **3px** / **2px** (weather pair **2px**) | Locked by `focusTokens.test.js`; not swapped to CSS variables in Phase 2. |
