@@ -249,7 +249,7 @@ describe("visual language tokens (run 60)", () => {
     "--icon-backdrop": ["transparent", "#efece6"],
     "--icon-outline": ["transparent", "#46413a"],
     "--letter-fill": ["rgb(0 0 0 / 6%)", "rgb(255 255 255 / 12%)"],
-    "--shadow-tile": ["0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)", "none"],
+    "--shadow-tile": ["var(--shadow-tile-near), var(--shadow-tile-far)", "none"],
     "--tile-fill-lightness": ["88%", "24%"],
     "--tile-fill-saturation": ["0.85", "0.45"],
     "--chip-fill-lightness": ["86%", "30%"],
@@ -270,7 +270,11 @@ describe("visual language tokens (run 60)", () => {
     "--color-accent": "#f2ce3c",
     "--color-on-accent": "#15130f",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
-    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)"
+    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
+    // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
+    "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 5%)",
+    "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 7%)",
+    "--radius-pill": "999px"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
@@ -290,6 +294,14 @@ describe("visual language tokens (run 60)", () => {
     }
     assert.deepEqual(declared(light, "--focus"), ["rgb(0 0 0 / 24%)"]);
     assert.deepEqual(declared(dark, "--focus"), ["rgb(255 255 255 / 28%)"]);
+  });
+
+  it("--shadow-tile still resolves to the same two layers as before the layer tokens (Ruling 13: the rendered shadow does not change)", async () => {
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    const near = declared(light, "--shadow-tile-near")[0];
+    const far = declared(light, "--shadow-tile-far")[0];
+    assert.equal(declared(light, "--shadow-tile")[0].replace("var(--shadow-tile-near)", near).replace("var(--shadow-tile-far)", far), "0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)");
+    assert.deepEqual(declared(dark, "--shadow-tile"), ["none"]);
   });
 
   it("the legacy aliases keep pointing at the semantic names", async () => {

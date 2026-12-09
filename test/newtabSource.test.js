@@ -2437,9 +2437,10 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   }
   const newtabCss = async () => stripCss(await readFile(new URL("../src/newtab.css", import.meta.url), "utf8"));
   const RING = "0 0 0 3px var(--focus-ring)";
-  // The two layers of --shadow-tile (light theme) written out: the keyframes of a neutral tile in the light theme list them, then the ring (decision 13).
-  const LAYER_NEAR = "0 1px 2px rgb(60 50 30 / 5%)";
-  const LAYER_FAR = "0 6px 18px rgb(60 50 30 / 7%)";
+  // The two layer tokens of --shadow-tile (light theme): the keyframes of a neutral tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
+  // docs/visual-language-font-glow.md: tokens instead of the layers written out; the values of the tokens are pinned in designSystem.test.js).
+  const LAYER_NEAR = "var(--shadow-tile-near)";
+  const LAYER_FAR = "var(--shadow-tile-far)";
 
   it("the limits are constants in favoritesShared.js, imported and used by the service (decision 2)", async () => {
     const shared = await readFile(new URL("../src/favoritesShared.js", import.meta.url), "utf8");
@@ -2506,7 +2507,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(addCase[1], /findLast\([^;]*!previousIds\.has|\.filter\([^;]*!previousIds\.has[^;]*\)\s*\.(?:at\(-1\)|pop\(\))/);
   });
 
-  it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layers of --shadow-tile written out then the ring; var(--shadow-tile) is never inside a list", async () => {
+  it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layer tokens of --shadow-tile then the ring; var(--shadow-tile) is never inside a list and no colour is written out", async () => {
     const css = await newtabCss();
     const ringOnly = norm(atBlock(css, "@keyframes tile-added {").text);
     assert.match(ringOnly, /0%, 60% \{ box-shadow: 0 0 0 3px var\(--focus-ring\); \}/, "full strength until 60 %");
@@ -2517,6 +2518,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(lifted, /100% \{[^}]*transparent/);
     assert.equal(lifted.includes(RING), true, "the ring layer");
     assert.ok(lifted.indexOf(LAYER_NEAR) < lifted.indexOf(LAYER_FAR) && lifted.indexOf(LAYER_FAR) < lifted.indexOf("0 0 0 3px"), "the two resting layers come first, the ring layer last");
+    for (const text of [ringOnly, lifted]) assert.ok(!/rgba?\(/.test(text), "no colour literal in a keyframe: the layers are tokens (Ruling 13)");
     for (const text of [ringOnly, lifted]) assert.ok(!/box-shadow:[^;}]*var\(--shadow-tile\)/.test(text), "no var(--shadow-tile) inside a keyframe box-shadow list (a none would drop the ring)");
     assert.ok(!/RESTING|favorite-accent/.test(lifted + ringOnly), "no accent layer of the old look");
   });
@@ -2575,7 +2577,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.ok(rule, "a rule with animation: none whose selector list covers the edit-mode [data-just-added]");
   });
 
-  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the layers of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
+  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the two layer tokens of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
     const css = await newtabCss();
     const hoverAt = css.indexOf(".favorite-tile:hover:not(:disabled)");
     assert.notEqual(hoverAt, -1);
@@ -2598,6 +2600,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
     assert.equal(neutral.length, 2, "a neutral tile: the light rule, then the dark override");
     assert.ok(neutral[0].body.includes(LAYER_NEAR) && neutral[0].body.includes(LAYER_FAR) && neutral[0].body.includes(RING), "light: the two layers and the ring");
+    assert.ok(!/rgba?\(/.test(neutral[0].body), "no colour literal: the layers are tokens (Ruling 13)");
     assert.ok(neutral[0].body.indexOf(LAYER_FAR) < neutral[0].body.indexOf("0 0 0 3px"), "the ring layer comes last");
     assert.equal(neutral[1].body, "box-shadow: 0 0 0 3px var(--focus-ring);", "dark: the ring alone");
     assert.ok(hit.block.text.indexOf("@media (prefers-color-scheme: dark)") > hit.block.text.indexOf(LAYER_NEAR), "the dark override follows the light rule");

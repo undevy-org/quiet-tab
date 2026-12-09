@@ -62,7 +62,11 @@
      (Settings, Add): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
   --icon-stroke: 2;
   --icon-stroke-lg: 1.5;
-  --shadow-tile: 0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%); /* a neutral link or weather tile; none in the dark theme */
+  /* The two layers of a neutral tile's resting shadow, kept apart because the keyframes and the reduced-motion rule of a new tile list them before the ring
+     (a `none` cannot be one layer of a list; docs/visual-language-font-glow.md Ruling 13). The dark theme lists the ring alone and never mentions them. */
+  --shadow-tile-near: 0 1px 2px rgb(60 50 30 / 5%);
+  --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 7%);
+  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
 
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
      zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
@@ -180,6 +184,7 @@
   --radius-tile: 19px;
   --radius-drop-highlight: calc(var(--radius-tile) + 1px);
   --radius-status-chip: 20px;
+  --radius-pill: 999px; /* the progress pills of the first-run wizard */
   --radius-wizard-row: 13px; /* the rows of the first-run wizard keep the tile radius the base had, at every cell size */
 
   /* Grid chrome typography (Phase 2) */

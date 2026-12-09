@@ -145,8 +145,8 @@ html::after {
    one more box-shadow layer (the tile's own overflow: hidden would clip a pseudo-element), full strength until 60 % and then
    fading out. --added-delay (negative ms, set inline by newtab.js) keeps the fade going across a re-render.
    Two sets of keyframes (docs/visual-language-foundation.md decision 13): a `none` cannot be one layer of a box-shadow list (the whole
-   list computes to `none` and the ring is lost), so a neutral tile in the light theme lists the two layers of --shadow-tile written
-   out, then the ring; a neutral tile in the dark theme and every filled tile (resting shadow none) list the ring alone. */
+   list computes to `none` and the ring is lost), so a neutral tile in the light theme lists the two layer tokens of --shadow-tile (--shadow-tile-near, --shadow-tile-far,
+   docs/visual-language-font-glow.md Ruling 13), then the ring; a neutral tile in the dark theme and every filled tile (resting shadow none) list the ring alone. */
 @keyframes tile-added {
   0%, 60% { box-shadow: 0 0 0 3px var(--focus-ring); }
   100% { box-shadow: 0 0 0 3px transparent; }
@@ -155,14 +155,14 @@ html::after {
 @keyframes tile-added-lifted {
   0%, 60% {
     box-shadow:
-      0 1px 2px rgb(60 50 30 / 5%),
-      0 6px 18px rgb(60 50 30 / 7%),
+      var(--shadow-tile-near),
+      var(--shadow-tile-far),
       0 0 0 3px var(--focus-ring);
   }
   100% {
     box-shadow:
-      0 1px 2px rgb(60 50 30 / 5%),
-      0 6px 18px rgb(60 50 30 / 7%),
+      var(--shadow-tile-near),
+      var(--shadow-tile-far),
       0 0 0 3px transparent;
   }
 }
@@ -537,8 +537,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 
   .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
     box-shadow:
-      0 1px 2px rgb(60 50 30 / 5%),
-      0 6px 18px rgb(60 50 30 / 7%),
+      var(--shadow-tile-near),
+      var(--shadow-tile-far),
       0 0 0 3px var(--focus-ring);
   }
 

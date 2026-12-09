@@ -225,7 +225,7 @@
 .onboarding-wizard__pill {
   flex: 1;
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--soft-fill);
 }
 
