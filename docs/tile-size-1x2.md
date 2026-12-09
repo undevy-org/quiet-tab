@@ -4,6 +4,8 @@
 
 `implemented` — minor fixes from the initiative spec review (2026-10-10, notes `pipeline/reports/onboarding-grid-initiative-spec-review.md`, M1–M4). **Part 1** of the onboarding-grid initiative and prerequisite for part 2 (`docs/post-onboarding-grid.md`), whose island table uses 1×2 links, a 1×2 temperature and a 1×2 city hint.
 
+> **Note (run 60, `docs/visual-language-foundation.md`):** "tone borders/gradients" and every other mention of a tile border, accent border or gradient below describe the look before run 60. Today a tile has no border at rest, a toned weather tile is a solid soft fill, and only the hint tile and a stale weather tile keep a dashed edge (`docs/design-system.md`, Tiles). The tile footprints and what a tile draws by size hold.
+
 Decision: **do it** (axiom agreed in brainstorming, 2026-10-10). The product exposes **four** equivalent tile footprints: **1×1**, **1×2**, **2×1**, and **2×2** for **favorites** and **weather metrics** (and the city hint, which mirrors its metric cell). **Chrome** tiles (Settings, Add) stay **1×1** only in this release (owner 2026-10-10).
 
 **Data compatibility: not required** (no users rule).

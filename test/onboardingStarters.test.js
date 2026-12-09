@@ -10,7 +10,15 @@ describe("ONBOARDING_STARTER_LINKS", () => {
       ["ChatGPT", "YouTube", "X"]
     );
     assert.equal(ONBOARDING_STARTER_LINKS[4].label, "Gmail");
-    assert.equal(ONBOARDING_STARTER_LINKS[4].backgroundColor, "#1a73e8");
-    assert.equal(ONBOARDING_STARTER_LINKS[4].backgroundColorSource, "manual");
+  });
+
+  // docs/visual-language-foundation.md Ruling 4: every starter is a neutral tile, the Gmail one too (it had `manual` with #1a73e8).
+  it("every starter link carries the source none and no colour, so none is stored with manualColor either", () => {
+    for (const row of ONBOARDING_STARTER_LINKS) {
+      assert.equal(row.backgroundColorSource, "none", row.label);
+      assert.equal(Object.hasOwn(row, "backgroundColor"), false, `${row.label} has no colour`);
+      assert.equal(Object.hasOwn(row, "manualColor"), false, `${row.label} has no manualColor`);
+    }
+    assert.equal(ONBOARDING_STARTER_LINKS[4].label, "Gmail");
   });
 });

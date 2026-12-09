@@ -32,8 +32,10 @@ function rgbToHsl(red, green, blue) {
   }
 
   const delta = max - min;
-  const saturation =
-    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  // Saturation from the whole-number channels, so a value on a threshold is exact (4 / 50 is the double 0.08).
+  const intSum = Math.max(red, green, blue) + Math.min(red, green, blue);
+  const intDelta = Math.max(red, green, blue) - Math.min(red, green, blue);
+  const saturation = intSum <= 255 ? intDelta / intSum : intDelta / (510 - intSum);
 
   let hue;
   if (max === r) {
@@ -46,35 +48,6 @@ function rgbToHsl(red, green, blue) {
   hue /= 6;
 
   return { hue, saturation, lightness };
-}
-
-function hueToRgbComponent(p, q, t) {
-  let temp = t;
-  if (temp < 0) temp += 1;
-  if (temp > 1) temp -= 1;
-  if (temp < 1 / 6) return p + (q - p) * 6 * temp;
-  if (temp < 1 / 2) return q;
-  if (temp < 2 / 3) return p + (q - p) * (2 / 3 - temp) * 6;
-  return p;
-}
-
-function hslToRgb(hue, saturation, lightness) {
-  if (saturation === 0) {
-    const value = Math.round(lightness * 255);
-    return { red: value, green: value, blue: value };
-  }
-
-  const q =
-    lightness < 0.5
-      ? lightness * (1 + saturation)
-      : lightness + saturation - lightness * saturation;
-  const p = 2 * lightness - q;
-
-  return {
-    red: Math.round(hueToRgbComponent(p, q, hue + 1 / 3) * 255),
-    green: Math.round(hueToRgbComponent(p, q, hue) * 255),
-    blue: Math.round(hueToRgbComponent(p, q, hue - 1 / 3) * 255)
-  };
 }
 
 function quantizeColor(value) {
@@ -166,28 +139,17 @@ export function pickDominantColorFromPixels(pixels) {
   );
 }
 
-const ACCENT_MIN_LIGHTNESS = 0.45;
-const ACCENT_MAX_LIGHTNESS = 0.7;
+// The soft fill of a link tile (docs/visual-language-foundation.md decision 4): the stored colour picks the hue and a share of the
+// saturation, the theme picks the lightness. The hue is a whole degree 0..359 (360 is 0), the saturation 0..1 with two decimals;
+// a colour under 0.08 saturation is a grey and returns 0 (a threshold of the author, not of the owner).
+const TILE_FILL_GREY_THRESHOLD = 0.08;
 
-export function hexToRgbChannels(hex) {
+export function tileFillChannels(hex) {
   const { red, green, blue } = parseHexColor(hex);
-  return `${red}, ${green}, ${blue}`;
-}
+  const { hue, saturation } = rgbToHsl(red, green, blue);
+  const rounded = saturation < TILE_FILL_GREY_THRESHOLD ? 0 : Math.round(saturation * 100) / 100;
 
-export function normalizeAccentLightness(hex) {
-  const { red, green, blue } = parseHexColor(hex);
-  const { hue, saturation, lightness } = rgbToHsl(red, green, blue);
-  const clamped = Math.min(
-    Math.max(lightness, ACCENT_MIN_LIGHTNESS),
-    ACCENT_MAX_LIGHTNESS
-  );
-
-  if (clamped === lightness) {
-    return hex.toLowerCase();
-  }
-
-  const next = hslToRgb(hue, saturation, clamped);
-  return rgbToHex(next.red, next.green, next.blue);
+  return { hue: Math.round(hue * 360) % 360, saturation: rounded };
 }
 
 export async function extractImageBackgroundColor(

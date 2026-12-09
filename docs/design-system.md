@@ -11,6 +11,11 @@ tile presentation rules live in `src/newtab.css` and use Phase 2 tokens from
 See [Phase 2](#phase-2-grid--tiles--page-chrome) and
 `docs/plans/2026-10-03-design-system-phase-2.md`.
 
+**Run 60** (`docs/visual-language-foundation.md`, the visual language, part 1) changed the colour values, the radii and the
+tile rows in place: the token tables, the Radius table, the Tiles table and the component lines below give the values of
+that run. The Phase 1 and Phase 2 acceptance scenarios keep their old numbers as history (see the notes before them);
+the rewrite of this document is run 61.
+
 ## Principles
 
 1. **One control height in overlays** — Every interactive control inside desktop
@@ -51,31 +56,75 @@ new names where applicable.
 | `--color-text` | Primary text |
 | `--color-text-muted` | Labels, secondary copy, field placeholder |
 | `--color-border` | Decorative separators and surface borders |
-| `--color-border-control` | Boundary of a control (text field, segmented, color field, chrome and hint tile, secondary button); alias `--border-control` |
+| `--color-border-control` | Boundary of a control (text field, segmented, color field, secondary button) and the standing dashed edge of the first-run hint tile; alias `--border-control` |
 | `--color-primary` | Primary fill (outside dialogs, the active segmented segment) |
 | `--color-primary-hover` | Primary hover |
 | `--color-on-primary` | Text on primary |
 | `--color-danger` | Destructive actions, errors |
 | `--color-fill-soft` | Hover list rows, focused input background |
-| `--color-fill-soft-strong` | Focused button background |
-| `--icon-backdrop` | Backdrop under a favicon in the onboarding starter rows: `transparent` in light, `#eef1f5` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
-| `--letter-fill` | Fill of the grid link letter and of the pending favicon chip: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark (white 12% was nearly invisible on a pale tile: about 3 of 255 levels; black 6% gives about 14) |
-| `--icon-outline` | A quiet 1 px ring around the favicon in the onboarding starter rows, checked rows only: `transparent` in light, `#3d4652` in dark (1.67:1 against the panel, 2.20:1 against a black plate; decorative, deliberately below 3:1) |
+| `--color-fill-soft-strong` | Focused button background, the checked segment in a dialog |
+| `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
+| `--color-accent` | The pressed Settings tile while edit mode is on: a rare accent for an active mode |
+| `--color-on-accent` | The icon and the edge on `--color-accent` |
+| `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
+| `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 % (`color-mix`), 3:1 or more against every tile fill and the page |
+| `--shadow-tile` | Soft shadow of a neutral link or weather tile: two layers in light, `none` in dark (lightness shows elevation there) |
+| `--icon-backdrop` | Backdrop under a favicon in the onboarding starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
+| `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
+| `--icon-outline` | A quiet 1 px ring around the favicon in the onboarding starter rows, checked rows only: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
 | `--focus-ring` | Solid focus outline on grid tiles (≥ 3:1, WCAG 1.4.11) |
 | `--focus-overlay-ring` | 2px focus ring in overlays (`--soft-ring` alias) |
 | `--focus` | 3px focus outline on buttons, inputs and segmented options outside overlays (legacy name, no semantic token yet) |
 
 Dark theme overrides mirror the existing `:root` / `prefers-color-scheme: dark`
-values.
+values. Values of run 60 (warm in both themes; the dark theme is derived by rules: a warm near-black page, cards lighter than the page):
+
+| Token | Light | Dark |
+|-------|-------|------|
+| `--color-bg` | `#f3f1ed` | `#151310` |
+| `--color-surface` | `#ffffff` | `#25221d` |
+| `--color-text` | `#15130f` | `#f5f2ec` |
+| `--color-text-muted` | `#625d55` | `#a9a297` |
+| `--color-border` | `#e2ded6` | `#38342d` |
+| `--color-border-control` | `#827c72` | `#8d867a` |
+| `--color-primary` / `--color-primary-hover` / `--color-on-primary` | `#15130f` / `#34302a` / `#ffffff` | `#f5f2ec` / `#dcd8d0` / `#151310` |
+| `--color-danger` | `#b3261e` | `#ff8f85` |
+| `--color-fill-soft` / `--color-fill-soft-strong` / `--color-fill-quiet` | `#ece9e3` / `#e0dcd4` / `#e8e5df` | `#2f2b25` / `#3a362f` / `#1e1b17` |
+| `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` |
+| `--focus-ring` | `#15130f` | `#f5f2ec` |
+| `--soft-ring` | `rgb(21 19 15 / 55%)` | `rgb(245 242 236 / 60%)` |
+| `--shadow-tile` | `0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)` | `none` |
+
+Weather scale, solid soft fills (a tile with a tone; the value and the tile's description still carry the meaning):
+
+| Token | Light | Dark |
+|-------|-------|------|
+| `--tone-green` | `#cfeccd` | `#26402a` |
+| `--tone-yellow` | `#f8e9a6` | `#4a4018` |
+| `--tone-orange` | `#fbd7b0` | `#4d3218` |
+| `--tone-red` | `#f9c9c4` | `#522622` |
+| `--tone-purple` | `#e4d3f5` | `#3b2a52` |
+| `--tone-maroon` | `#e3b4ba` | `#5c1f29` |
+| `--tone-rain-1` to `--tone-rain-5` | `#e3edfc`, `#cfe0fa`, `#bcd3f7`, `#a8c5f4`, `#93b7f0` | `#1b2940`, `#1f3354`, `#213a63`, `#264476`, `#2a4d85` |
+
+Soft fill of a link tile and of the letter circle: `--tile-fill-lightness` / `--tile-fill-saturation` are `88%` / `0.85` in light and `24%` / `0.45` in dark;
+`--chip-fill-lightness` / `--chip-fill-saturation` are `86%` / `0.85` in light and `30%` / `0.40` in dark. The stored colour supplies only the hue and
+a share of the saturation (`--tile-hue`, `--tile-saturation`, set on the tile by `newtab.js`).
 
 **Two border roles.** `--color-border` is the quiet decorative line: card and
 popover edges, row dividers, the dividers between segmented options. WCAG 1.4.11
 does not require it to reach 3:1. `--color-border-control` marks the boundary of
 a control whose edge is its main affordance (text fields, the color field, the
-segmented outer edge, chrome tiles, the first-run hint tile and secondary
-buttons such as Cancel and Not now) and clears 3:1 against the panel and the page in both themes (`#838e9a` light,
-`#68727f` dark). A new control boundary uses `--color-border-control`; a
-separator uses `--color-border`.
+segmented outer edge and secondary
+buttons such as Cancel and Not now) and clears 3:1 against the panel and the page in both themes (`#827c72` light,
+`#8d867a` dark). The first-run hint tile keeps its dashed edge in the same token. A new control boundary uses
+`--color-border-control`; a separator uses `--color-border`.
+
+**Tiles have no border at rest** (run 60, `docs/visual-language-foundation.md` decisions 2, 3 and 9). A link, weather, Settings or Add tile is told from the page by
+its fill (and, for a neutral tile in the light theme, a soft shadow). Its edge is a 1 px `outline` inside the border box, transparent at rest (so forced
+colors draw a system edge), `--tile-edge` while a pointer hovers the tile and on every tile in edit mode; keyboard focus keeps the 3 px ring. Only the hint
+tile and a stale weather tile have a standing edge (a dashed 1 px `border`, in `--color-border-control` and `--tile-edge`). Deliberate exception: the resting
+boundary of a tile is under 3:1 against the page (WCAG 1.4.11), the content of a tile and its edge on hover, focus and in edit mode are not.
 
 ## Typography
 
@@ -130,16 +179,23 @@ unless a future phase explicitly requires it).
 
 ## Radius
 
+Radius follows the role (run 60, decision 10):
+
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-control` | **8px** | Inputs, buttons, segmented, icon-button, city-field, list/menu rows, color input, tooltip |
-| `--radius-popover` | **12px** | Add menu, geocode suggestion panel |
-| `--radius-modal` | **16px** | Desktop dialog, city modal card |
-| `--radius-tile` | **13px** | Favorite, chrome, weather, city-hint tiles (Phase 2) |
-| `--radius-drop-highlight` | **14px** | Edit-mode drop target highlight (Phase 2) |
-| `--radius-status-chip` | **10px** | Fixed page status line `.desktop-status` (Phase 2) |
+| `--radius-control` | **14px** | Inputs, buttons, segmented, icon-button, city-field, list/menu rows, color input, tooltip |
+| `--radius-popover` | **20px** | Add menu, geocode suggestion panel |
+| `--radius-modal` | **28px** | Desktop dialog, city modal card |
+| `--radius-tile` | **19px** with no `data-cell`; **15px** at `:root[data-cell="56"]`, **17px** at `"64"`, **19px** at `"72"` | Link, Settings and Add, weather and hint tiles: one radius that follows the cell, the same for every tile size |
+| `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
+| `--radius-status-chip` | **20px** | Fixed page status line `.desktop-status` |
+| `--radius-wizard-row` | **13px** | Rows of the first-run wizard (the tile radius they had before run 60, at every cell size) |
 
-Tooltip chrome reuses `--radius-control` (**8px**), not a separate radius token.
+Tooltip chrome reuses `--radius-control` (**14px**), not a separate radius token (a one-line tooltip is about 35.5 px high, so 20px would make it a capsule).
+
+Corners are a squircle where Chrome supports `corner-shape` (one `@supports (corner-shape: squircle)` block in `newtab.css` for the tiles and the drop
+highlight, one in `surfaces.css` for dialog cards and popovers); controls and the first-run wizard rows keep the ordinary arc, and elsewhere every corner
+is the ordinary arc of the same radius (no fallback rule).
 
 ## Elevation and backdrop
 
@@ -155,11 +211,37 @@ The page status chip `.desktop-status` has two looks (run 31): the danger look (
 
 Docked suggestion lists use no shadow (in-flow scroll).
 
+## Tiles
+
+Run 60 (`docs/visual-language-foundation.md`). A tile is told from the page by its fill alone at rest; it has no border at rest. The edge is a 1 px `outline`
+(`outline: 1px solid transparent; outline-offset: -1px`, a 160 ms colour transition, no other animation) and is `--tile-edge` on hover and in edit mode;
+keyboard focus replaces it with the focus ring (no transition on the ring).
+
+| Tile | At rest | Edge on hover and in edit mode |
+|------|---------|--------------------------------|
+| Link, source `none` (neutral) | `--color-surface`, no border, `--shadow-tile`; name `--color-text`, host `--color-text-muted`; the letter and the pending favicon chip are a circle of the soft colour of the link's domain (`--chip-hue`, `--chip-saturation`, `--chip-fill-*`) | `--tile-edge` |
+| Link, source `auto` or `manual` (filled, `data-fill="color"`) | A soft fill `hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`, no border, no shadow; host `--color-text-on-fill`; the letter circle is `--letter-fill` | `--tile-edge` |
+| Weather, no tone or tone `neutral` | As a neutral link tile; the city and the metric glyph `--color-text-muted`, the values `--color-text` | `--tile-edge` |
+| Weather, with a tone | A solid `--tone-*` fill, no border, no shadow; every text and the glyph `--color-text` | `--tile-edge` |
+| Weather, stale (`data-stale="true"`) | Its fill (the tone or the card) and a dashed 1 px `border` in `--tile-edge` in every state; no outline | none (the dashed border is its edge) |
+| Weather, error (a retry tile, not stale) | As a neutral tile | `--tile-edge` in the `ready` phase only; none in `retrying` and `cooldown` (`aria-disabled="true"`) |
+| Settings, Add | `--color-fill-quiet`, no border, no shadow, the icon `--color-text` | `--tile-edge` |
+| Settings while edit mode is on (`aria-pressed="true"`) | `--color-accent`, the icon and the edge `--color-on-accent`; no hover edge | its own `--color-on-accent` edge |
+| Hint tile (`.city-hint-tile`) | `--color-fill-quiet` and a dashed 1 px `border` in `--color-border-control` in every state; no outline | none |
+
+Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Settings tile the dashed
+outline is drawn inside the tile (`outline-offset: -6px`, `--color-on-accent`), since outside it would sit on the page, which in the dark theme is the colour
+of `--color-on-accent`. The tile that was just added keeps its 3 px `--focus-ring` ring as one more `box-shadow` layer, in two sets of keyframes (a neutral tile
+in the light theme lists the two layers of `--shadow-tile` first; a neutral tile in the dark theme and every filled tile list the ring alone).
+
+Accepted exception (decision 3 and Accepted exception 1 of the run 60 spec): the pressed Settings tile in the dark theme holds 3:1 between its edge and its fill,
+not between its edge and the page.
+
 ## Focus
 
 ### Grid / tiles
 
-- The link tile's host line (`.favorite-tile__host`) is `color-mix(in srgb, var(--muted) 70%, var(--text))`: a little darker than `--muted` so it keeps 4.5:1 on every accent (the label stays `--text`).
+- The link tile's host line (`.favorite-tile__host`) is `--color-text-muted` on a neutral tile and `--color-text-on-fill` on a filled one (run 60; before it `color-mix(in srgb, var(--muted) 70%, var(--text))`); the label stays `--color-text`.
 - Selector family: `.favorite-tile`, `.chrome-tile`, `.weather-tile`,
   `.city-hint-tile`, `.tile-remove`, edit-mode tiles.
 - Documented metric names (not CSS custom properties in Phase 2):
@@ -175,8 +257,8 @@ Docked suggestion lists use no shadow (in-flow scroll).
   clipping `.weather-tile__values`), absolutely placed in the top-right corner: **12px** icon at
   4px offset in a 1-high tile, **14px** at 6px in a 2-high tile, whatever the cell size. Colour
   `var(--text)`.
-- Ready: pointer cursor and a hover border `var(--border-control)` (specific enough to beat the
-  tone rule). Retrying: the glyph spins (1s linear infinite; none with reduced motion, where a
+- Ready: pointer cursor; an error tile shows the hover edge `--tile-edge` (run 60), a stale tile shows no change (its dashed border is its edge).
+  Retrying: the glyph spins (1s linear infinite; none with reduced motion, where a
   stale tile dims its values instead). Cooldown: glyph at half opacity, no hover change.
 - No new token, colour or radius.
 
@@ -189,7 +271,7 @@ Docked suggestion lists use no shadow (in-flow scroll).
 - Primary button focused: keep primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` group when any radio has
   `:focus-visible`; inner option outline suppressed in overlays.
-- Color input focused: full opacity when focused (Auto mode dimmed otherwise).
+- Color input (the `Manual color` row): the same soft ring as the other fields; it is not dimmed (the row is absent unless Manual is checked).
 - Desk reveal after the first-run city modal closes: `desk-reveal`, opacity 0 to 1, 200 ms
   `ease-out`, once, on the whole desk (`#favorites[data-reveal]`); none with reduced motion.
 
@@ -204,7 +286,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - `min-height: var(--control-height)` (**40px**)
 - Padding `0 var(--control-padding-x-button)`; gap `var(--control-gap-icon)`
 - Border `var(--control-border-width)` solid `var(--color-border-control)` (the default, secondary button; `.button--primary` and `.button--danger` set their own border color);
-  `border-radius: var(--radius-control)` (**8px**)
+  `border-radius: var(--radius-control)` (**14px** since run 60)
 - Modifiers: `.button--primary`, `.button--danger`
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**), cursor wait when busy
 
@@ -212,20 +294,20 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 
 - Text fields in link forms and city search
 - `min-height: var(--control-height)` (**40px**) in all contexts (no taller city field)
-- Padding `0 var(--control-padding-x)`; radius **8px**
+- Padding `0 var(--control-padding-x)`; radius **14px** (`--radius-control`)
 - Border `var(--control-border-width)` solid `var(--color-border-control)`
 - Placeholder: `var(--color-text-muted)`, `opacity: 1`, >= 4.5:1 on the panel and on the focused fill (one rule in `controls.css`)
 
 ### `.icon-button`
 
-- Clear control in city field: **36×36px**, `border-radius: 8px`
+- Clear control in city field: **36×36px**, `border-radius: var(--radius-control)` (**14px**)
 - Position inside 40px field: **2px** inset from top and right (centered vertically)
 
 ### `.segmented` / `.segmented__option`
 
 - Radiogroup pattern (Icon, Color, Size, and the `City label` row of Edit weather): not a toggle switch. The one on/off control is the toggle group `.segmented--toggle` below
 - In forced colors the selected dialog segment is drawn with `forced-color-adjust: none`, `Highlight` and `HighlightText` (the soft fill and the inset ring do not survive; without the opt-out Chromium paints a Canvas backplate under the label). The Size segments carry a footprint shape glyph in `currentColor` (unit 5 px, unit 4 px up to 451 px windows).
-- Container: 1px `var(--color-border-control)` border (dividers between options keep the decorative `--border`), radius **8px**; outer height **40px** minimum (`min-height`)
+- Container: 1px `var(--color-border-control)` border (dividers between options keep the decorative `--border`), radius **14px**; outer height **40px** minimum (`min-height`)
 - Option: `min-height: calc(var(--control-height) - 2 * var(--control-border-width))` → **38px** at the default font size; a label that wraps at a larger browser font makes all options of the group (and the group) taller, nothing is cut by the group's `overflow: hidden`
 - Option padding `0 8px` (dialog up to 451 px wide windows: `0 5px`, `white-space: nowrap`; and `padding-inline: 4px` when the window is at most `14rem` wide, the browser's default font size times 14, 224 px at 16 px and 336 px at 24 px, the bound included: at an enlarged font the Icon group of Add link and Edit link would touch its border with a classic scrollbar at `0 5px`; every dialog segment takes it, the `On tile` and `City label` toggles too. `docs/backlog-closeout.md` decision 9)
 - Font `--font-size-sm` (**13px** at the default font size); checked segment outside dialogs: primary fill, weight **600**
@@ -248,14 +330,21 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 
 ### `.favorite-color-input`
 
-- **40×48px**, padding **2px**, radius **8px**, border `var(--color-border-control)`
-- Dimmed when Color = Auto; pointer-events restored for Manual
+- **40×48px**, padding **2px**, radius `--radius-control` (**14px**), border `var(--color-border-control)`
+- Lives in its own row `Manual color` (`aria-label` `Manual color`), shown only while the `Color` segmented control has `Manual` checked; there is no dimmed state
+
+### The `Color` row (`.favorite-form__color-controls`)
+
+- `Color`: a `.segmented` radiogroup of three options, `None`, `Auto`, `Manual` (Add link starts on `None`), in a column with the hint line under it
+  (`p.favorite-form__hint`, `--font-size-xs`, `--color-text-muted`, `Softened so the tile reads well in light and dark.`), shown while `Auto` or `Manual` is checked; the radiogroup
+  carries `aria-describedby` with the hint's id only while the hint is shown. The row aligns its label with the segmented control, not with the column.
+- The dialog grows by the hint and by the `Manual color` row when they appear.
 
 ### `.city-field`
 
 - The City row control of Edit weather: one `<button type="button">` that looks like
   `.favorite-input` (`min-height: var(--control-height)` **40px**, 1px
-  `--border-control`, radius **8px**, `0 var(--control-padding-x)` padding, panel fill)
+  `--border-control`, radius **14px**, `0 var(--control-padding-x)` padding, panel fill)
 - Children: the city label (`data-weather-dialog-city`, one line with ellipsis, the full
   label in `title`) and a 12px muted hint, `Change` or `Set a city` (`No city set` as
   the value when no city is stored); 8px between them. Accessible name through
@@ -290,7 +379,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   stays at the **40px** `min-height`, a long name that wraps keeps 8px above and below
 - Add menu rows: padding **`0 12px`** (single-line labels)
 - Content centered vertically (`display: flex; align-items: center`)
-- Radius **8px**; hover `--color-fill-soft`
+- Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
 ### Form chrome (classes unchanged)
 
@@ -314,9 +403,9 @@ Modal titles: `--font-size-title`, `margin: 0 0 var(--title-margin-bottom)` (**1
 
 ## Examples by screen
 
-| Screen | Controls (all **40px** outer, **8px** radius unless noted) |
+| Screen | Controls (all **40px** outer, **14px** radius unless noted) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon / Color / Size segmented (1×1, 1×2, 2×1, 2×2, each with a footprint shape glyph and an accessible name that starts with the visible text); `On tile` toggle group (Name, Link; checked by default); Cancel, Add |
+| Add link | Link, Name inputs; Icon / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1×1, 1×2, 2×1, 2×2, each with a footprint shape glyph and an accessible name that starts with the visible text); `On tile` toggle group (Name, Link; checked by default); Cancel, Add |
 | Edit link | Above (Size: 1×1, 1×2, 2×1, 2×2; `On tile` preselected from the tile); Cancel, Save; color swatch **40px** tall |
 | Delete link? | Cancel, Delete |
 | Hide <metric>? | Cancel, Hide (primary, `eyeOff`) |
@@ -326,7 +415,7 @@ Modal titles: `--font-size-title`, `margin: 0 0 var(--title-margin-bottom)` (**1
 | Add menu | Each menu item **40px** |
 
 **Metric coverage:** Every row above uses the same overlay control classes as
-AS-DS-1 (40px outer height, 8px control radius) except city-modal-specific
+AS-DS-1 (40px outer height, 14px control radius since run 60) except city-modal-specific
 rules in AS-DS-2 (clear inset, suggestions). No separate per-screen AS is required
 when those classes apply.
 
@@ -343,6 +432,11 @@ engine behavior, drag/repack, or tile focus rules. Implementation plan:
 `docs/plans/2026-10-03-design-system-phase-2.md`.
 
 ## Phase 2 (grid / tiles / page chrome)
+
+> **Superseded in part (run 60, `docs/visual-language-foundation.md`):** the values of this phase that run 60 changed are updated in the tables above and
+> below (radii, the letter radius); the scenarios AS-DS-11 to AS-DS-14 and AS-DS-17 keep the numbers they were written with (**13px**, **14px**, **10px**,
+> **8px**) as history. Today's numbers are in the Radius table and the Tiles table. "Weather tone colors" and "favorite accent gradients" in the Goal and the
+> Non-goals no longer exist: weather tones are solid soft fills and a link tile has no gradient. AS-DS-18 (tile focus rules unchanged) still holds.
 
 ### Goal
 
@@ -371,10 +465,10 @@ styles in `controls.css` / `surfaces.css`.
 
 | Token | Value | Use in `newtab.css` |
 |-------|-------|---------------------|
-| `--radius-tile` | **13px** | `.favorite-tile`, `.chrome-tile`, `.weather-tile`, `.city-hint-tile` |
-| `--radius-drop-highlight` | **14px** | `.drop-highlight` |
-| `--radius-status-chip` | **10px** | `.desktop-status` |
-| `--radius-control` | **8px** (existing) | `.tooltip` `border-radius` |
+| `--radius-tile` | **15 / 17 / 19px** by cell (run 60; was **13px**) | `.favorite-tile`, `.chrome-tile`, `.weather-tile`, `.city-hint-tile` |
+| `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` (run 60; was **14px**) | `.drop-highlight` |
+| `--radius-status-chip` | **20px** (run 60; was **10px**) | `.desktop-status` |
+| `--radius-control` | **14px** (run 60; was **8px**) | `.tooltip` `border-radius` |
 | `--shadow-popover` | (existing) | alias target for status via `--shadow-status` |
 | `--shadow-status` | `var(--shadow-popover)` | `.desktop-status` `box-shadow` |
 | `--shadow-tooltip` | (existing) | `.tooltip` `box-shadow` |
@@ -421,7 +515,7 @@ Typography adoption:
 | `.favorite-tile[data-w="2"][data-h="2"]` `gap` | **6px** | Tighter stack inside 2×2; not one of the three grid spacing tokens. |
 | `.tooltip` `line-height` | **1.35** | Tighter single-line tooltip; no dedicated token. |
 | `.weather-tile[data-h="2"]` primary/secondary | **28px** / **13px** | 2-high tile typography; cell-scaled rules stay separate. |
-| `.favorite-letter` `border-radius` | **7px** | Inner glyph chrome, not tile outer radius. |
+| `.favorite-letter` `border-radius` | **50%** (run 60; was **7px**) | The letter is a circle; inner glyph chrome, not tile outer radius. |
 | `.tile-remove` `border-radius` | **50%** | Circular badge, not `--radius-tile`. |
 | Tile focus `outline` / `outline-offset` | **3px** / **2px** (weather pair **2px**) | Locked by `focusTokens.test.js`; not swapped to CSS variables in Phase 2. |
 | Runtime grid custom properties | set in JS | Documented only; not duplicated in `design-tokens.css`. |
@@ -598,6 +692,9 @@ Regression: existing E2E that open these dialogs; no copy assertions added in
 this phase beyond visual/layout checks.
 
 ## Acceptance scenarios
+
+> **Superseded in part (run 60):** the radii asserted in AS-DS-3 (**8px**, **12px**, **16px**) are **14px**, **20px** and **28px** now
+> (Radius table). Heights, spacing and everything else in these scenarios hold.
 
 **Spec gate vs implementation:** Metrics below are the contract. Executable
 `Verified by` artifacts are created in

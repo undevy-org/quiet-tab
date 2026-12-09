@@ -307,7 +307,7 @@
   height: 100%;
   padding: 0 10px;
   border: var(--control-border-width) solid var(--border);
-  border-radius: var(--radius-tile);
+  border-radius: var(--radius-wizard-row);
   background: var(--panel);
   pointer-events: none;
 }
@@ -659,10 +659,8 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   background: var(--primary);
 }
 
-/* The color input: the shared transparent outline above (forced colors) plus the same soft ring as the other fields.
-   While Auto is selected it is dimmed; at full opacity while focused so the ring keeps its contrast. */
+/* The color input (the Manual color row): the shared transparent outline above (forced colors) plus the same soft ring as the other fields. */
 .desktop-dialog .favorite-color-input:focus-visible {
-  opacity: 1;
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -790,4 +788,16 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-popover);
+}
+
+/* docs/visual-language-foundation.md decision 11: the corner of the dialog cards and the popovers is a squircle where Chrome supports
+   `corner-shape`; elsewhere the ordinary arc of the same radius stays (no fallback rule). Controls and the rows of the first-run wizard
+   keep the ordinary arc. */
+@supports (corner-shape: squircle) {
+  .desktop-dialog,
+  .city-modal__dialog,
+  .add-menu,
+  .weather-form__suggestions {
+    corner-shape: squircle;
+  }
 }

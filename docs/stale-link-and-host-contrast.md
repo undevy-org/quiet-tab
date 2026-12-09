@@ -4,6 +4,12 @@
 
 `implemented` — closes backlog 66 and 67 (found by the final design review of run 27, both older than run 27). **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`); storage shape unchanged.
 
+> **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 2):** the host line contrast (decision 4, AS-SLH-03). A link tile no longer paints a
+> normalized accent with a gradient: a neutral tile is the card colour with a `--color-text-muted` host line, and a filled tile (colour `Auto` or `Manual`) is a
+> soft fill whose host line is `--color-text-on-fill` (`color-mix` of `--color-text-muted` and `--color-text`, 50 %). The accents, the 70 % mix and the
+> "composited gradient" in this spec are history; the same accents are measured again on the soft fills (worst 4.96 in the dark theme, 7.84 in the light theme).
+> Everything about stale tabs and `LinkGoneError` holds.
+
 > **Changed by run 50** (`docs/tab-return-refresh.md`): live sync (`chrome.storage.onChanged`) stays a Non-goal, but a tab that is shown again re-reads the grid once, heals a cleared storage through the same `healClearedDesk`, and leaves a `newer` or `invalid` meta alone.
 
 ## Intake log

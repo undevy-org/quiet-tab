@@ -174,7 +174,7 @@ describe("widgetsService", () => {
         iconMode: "favicon",
         customIconUrl: null,
         backgroundColor: "#24292f",
-        backgroundColorSource: "auto",
+        backgroundColorSource: "none",
         grid: g(0, 0), // stored from the center line: displayed (6, 0) at 12 columns
         createdAt: NOW,
         updatedAt: NOW
@@ -218,6 +218,7 @@ describe("widgetsService", () => {
       customIconUrl: "https://cdn.example.com/icon.png",
       backgroundColor: "#abcdef",
       backgroundColorSource: "manual",
+      manualColor: "#abcdef", // decision 7 of docs/visual-language-foundation.md: a save that leaves manual remembers the colour
       grid: g(0, 0),
       createdAt: NOW,
       updatedAt: NOW
@@ -1545,6 +1546,151 @@ describe("widgetsService tile text options (run 58)", () => {
       assert.equal(itemOf(state, "f0").showName, false);
       assert.equal(itemOf(state, "f1").showLink, false);
       assert.equal(Object.hasOwn(itemOf(state, "fav-1"), "showName"), false);
+    });
+  });
+
+  // docs/visual-language-foundation.md decision 7 (AS-VLF-07 e): three sources and the remembered manual colour.
+  describe("the colour source none and the remembered manualColor (AS-VLF-07)", () => {
+    const only = (state) => state.items[0];
+    const has = (item, key) => Object.hasOwn(item, key);
+
+    it("an add with no source and no colour stores none and the domain colour, and no manualColor", async () => {
+      const { service } = await createHarness();
+      const item = only(await service.addFavorite({ url: "example.com" }, COLS));
+      assert.equal(item.backgroundColorSource, "none");
+      assert.equal(item.backgroundColor, "#24292f");
+      assert.equal(has(item, "manualColor"), false);
+    });
+
+    it("an add with a colour and no source stores manual and the colour in both fields", async () => {
+      const { service } = await createHarness();
+      const item = only(await service.addFavorite({ url: "example.com", backgroundColor: "#FF3B30" }, COLS));
+      assert.equal(item.backgroundColorSource, "manual");
+      assert.equal(item.backgroundColor, "#ff3b30");
+      assert.equal(item.manualColor, "#ff3b30");
+    });
+
+    it("an add with manual and no colour stores the domain colour in backgroundColor and manualColor", async () => {
+      const { service } = await createHarness();
+      const item = only(await service.addFavorite({ url: "example.com", backgroundColorSource: "manual" }, COLS));
+      assert.equal(item.backgroundColorSource, "manual");
+      assert.equal(item.backgroundColor, "#24292f");
+      assert.equal(item.manualColor, "#24292f");
+    });
+
+    it("an add with manual and a colour writes the colour into both fields", async () => {
+      const { service } = await createHarness();
+      const item = only(await service.addFavorite({ url: "example.com", backgroundColorSource: "manual", backgroundColor: "#00ff00" }, COLS));
+      assert.deepEqual([item.backgroundColor, item.manualColor], ["#00ff00", "#00ff00"]);
+    });
+
+    it("an add with auto or none writes no manualColor, even with a colour in the payload", async () => {
+      const { service } = await createHarness();
+      for (const source of ["auto", "none"]) {
+        const state = await service.addFavorite({ url: `${source}.example.com`, backgroundColorSource: source, backgroundColor: "#112233" }, COLS);
+        const item = state.items.find((entry) => entry.domain === `${source}.example.com`);
+        assert.equal(item.backgroundColorSource, source);
+        assert.equal(has(item, "manualColor"), false, source);
+      }
+    });
+
+    it("an update to manual with no colour keeps the stored backgroundColor and copies it into manualColor", async () => {
+      const { service } = await createHarness();
+      await service.addFavorite({ url: "example.com", backgroundColorSource: "auto", backgroundColor: "#445566" }, COLS);
+      const item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "manual" }, COLS));
+      assert.equal(item.backgroundColorSource, "manual");
+      assert.equal(item.backgroundColor, "#445566");
+      assert.equal(item.manualColor, "#445566");
+    });
+
+    it("an update to manual with a colour writes both fields", async () => {
+      const { service } = await createHarness();
+      await service.addFavorite({ url: "example.com" }, COLS);
+      const item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "manual", backgroundColor: "#ff3b30" }, COLS));
+      assert.deepEqual([item.backgroundColorSource, item.backgroundColor, item.manualColor], ["manual", "#ff3b30", "#ff3b30"]);
+    });
+
+    it("an update with a colour and no source becomes manual and remembers the colour", async () => {
+      const { service } = await createHarness();
+      await service.addFavorite({ url: "example.com" }, COLS);
+      const item = only(await service.updateFavorite("fav-1", { backgroundColor: "#445566" }, COLS));
+      assert.deepEqual([item.backgroundColorSource, item.backgroundColor, item.manualColor], ["manual", "#445566", "#445566"]);
+    });
+
+    it("a later save with auto or none leaves manualColor as it was, and manual again brings the colour back", async () => {
+      const { service } = await createHarness();
+      await service.addFavorite({ url: "example.com", backgroundColorSource: "manual", backgroundColor: "#ff3b30" }, COLS);
+
+      let item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "auto" }, COLS));
+      assert.deepEqual([item.backgroundColorSource, item.manualColor], ["auto", "#ff3b30"]);
+
+      // the auto sample overwrites backgroundColor, never manualColor
+      item = only(await service.updateFavorite("fav-1", { backgroundColor: "#0969da", backgroundColorSource: "auto" }, COLS));
+      assert.deepEqual([item.backgroundColor, item.manualColor], ["#0969da", "#ff3b30"]);
+
+      item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "none" }, COLS));
+      assert.deepEqual([item.backgroundColorSource, item.backgroundColor, item.manualColor], ["none", "#0969da", "#ff3b30"]);
+
+      item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "manual", backgroundColor: "#ff3b30" }, COLS));
+      assert.deepEqual([item.backgroundColorSource, item.backgroundColor, item.manualColor], ["manual", "#ff3b30", "#ff3b30"]);
+    });
+
+    it("none does not change backgroundColor", async () => {
+      const { service } = await createHarness();
+      await service.addFavorite({ url: "example.com", backgroundColorSource: "manual", backgroundColor: "#ff3b30" }, COLS);
+      const item = only(await service.updateFavorite("fav-1", { backgroundColorSource: "none" }, COLS));
+      assert.equal(item.backgroundColor, "#ff3b30");
+    });
+
+    it("an update with neither a source nor a colour keeps the source as stored, for each of the three", async () => {
+      for (const source of ["none", "auto", "manual"]) {
+        const { service } = await createHarness();
+        await service.addFavorite({ url: "example.com", backgroundColorSource: source, backgroundColor: "#445566" }, COLS);
+        const before = only(await service.getState());
+        const item = only(await service.updateFavorite("fav-1", { label: "Renamed" }, COLS));
+        assert.equal(item.backgroundColorSource, source);
+        assert.equal(item.backgroundColor, before.backgroundColor);
+        assert.equal(item.manualColor, before.manualColor, source);
+      }
+    });
+
+    it("a source that is not none, auto or manual is refused on add and on update", async () => {
+      const { service } = await createHarness();
+      await assert.rejects(service.addFavorite({ url: "example.com", backgroundColorSource: "off" }, COLS), failsWith("Choose a supported background color source", "backgroundColorSource"));
+      const { items } = await service.addFavorite({ url: "example.com" }, COLS);
+      await assert.rejects(service.updateFavorite(items[0].id, { backgroundColorSource: "off" }, COLS), failsWith("Choose a supported background color source", "backgroundColorSource"));
+    });
+
+    it("addFavorites (the wizard) stores none and no manualColor for a row with source none, and none for a row with no source", async () => {
+      const { service } = await createHarness();
+      await service.addFavorites([
+        { url: "https://a.example.com/", backgroundColorSource: "none" },
+        { url: "https://b.example.com/" }
+      ], COLS);
+      const state = await service.getState();
+      assert.deepEqual(state.items.map((item) => item.backgroundColorSource), ["none", "none"]);
+      for (const item of state.items) assert.equal(has(item, "manualColor"), false);
+    });
+
+    it("the largest item of the service output, manual with manualColor, stays under 8192 bytes", async () => {
+      const service = createWidgetsService({ store: createWidgetsStore(createMemoryStorageArea(), { now: () => NOW }), now: () => NOW });
+      const host = hostOfLength(1984);
+      const iconUrl = "https://example.com/i" + "b".repeat(URL_MAX - "https://example.com/i".length);
+      const state = await service.addFavorite({
+        url: `https://${host}/`,
+        label: "\u0001".repeat(100),
+        iconMode: "custom",
+        customIconUrl: iconUrl,
+        showName: false,
+        showLink: false,
+        backgroundColorSource: "manual",
+        backgroundColor: "#ff3b30"
+      }, COLS);
+      const item = only(state);
+      assert.equal(item.manualColor, "#ff3b30");
+      const bytes = new TextEncoder().encode(`quietTabWidget:${item.id}` + JSON.stringify(item)).length;
+      console.log(`worst item with manualColor and source manual: ${bytes} bytes (limit 8192)`);
+      assert.equal(bytes < 8192, true, `${bytes} bytes`);
     });
   });
 

@@ -19,6 +19,11 @@ async function appStyles() {
   return surfaces + controls + app;
 }
 
+// newtab.css as text and as rules ({ selector, body } with whitespace squeezed; the innermost braces, so a rule inside an @media block is found too).
+const stripCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
+const newtabCssText = () => readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+const cssRulesOf = (text) => [...stripCssComments(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
+
 // Source without comments (strings are skipped, so `//` inside a URL string survives); pins on code, not on prose.
 function stripComments(text) {
   let out = "";
@@ -224,17 +229,96 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /iconModel\.type === "image" \? iconModel\.src : ""/);
   });
 
-  it("consumes --favorite-accent-rgb via legacy rgba() so comma channels stay valid CSS", async () => {
-    const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
-    assert.doesNotMatch(css, /rgb\(var\(--favorite-accent-rgb\)\s*\//);
-    assert.match(css, /rgba\(var\(--favorite-accent-rgb\),/);
+  // docs/visual-language-foundation.md decisions 2, 3, 4 and 5 (run 60): the link tile is the card colour with a 1 px outline edge, or a soft fill made from
+  // --tile-hue and --tile-saturation. The accent variable, the gradient and the accent border of the old look are gone from every class of the tile.
+  it("no rule of the link tile classes has a gradient, the accent variable, a border colour of the accent or an rgba(var(...)) layer, and the name is gone from src", async () => {
+    const css = await newtabCssText();
+    const rules = cssRulesOf(css);
+    const tileRules = rules.filter((r) => /\.favorite-(?:tile|letter|icon)/.test(r.selector));
+    assert.ok(tileRules.length > 10, "the tile rules are found");
+    assert.deepEqual(tileRules.filter((r) => /gradient/.test(r.body)).map((r) => r.selector), [], "no gradient in any .favorite-* rule");
+    assert.deepEqual(tileRules.filter((r) => /rgba\(var\(/.test(r.body)).map((r) => r.selector), [], "no rgba(var(...)) layer in any .favorite-* rule");
+    assert.deepEqual(tileRules.filter((r) => /(?:^|[;\s])border(?:-color)?\s*:[^;]*(?:var\(--favorite|rgb)/.test(r.body)).map((r) => r.selector), [], "no accent border in any .favorite-* rule");
+    assert.ok(!/favorite-accent-rgb/.test(css), "--favorite-accent-rgb is not in newtab.css");
+    const code = await source();
+    for (const gone of ["--favorite-accent-rgb", "hexToRgbChannels", "normalizeAccentLightness"]) assert.ok(!code.includes(gone), `${gone} is not in newtab.js`);
+    const color = await readFile(new URL("../src/favoriteColor.js", import.meta.url), "utf8");
+    for (const gone of ["hexToRgbChannels", "normalizeAccentLightness", "hslToRgb", "ACCENT_MIN_LIGHTNESS", "ACCENT_MAX_LIGHTNESS"]) assert.ok(!color.includes(gone), `${gone} is not in favoriteColor.js`);
+  });
+
+  it("the resting link tile: the card colour, no border, a transparent 1 px outline at -1px, --shadow-tile, an outline-color transition (decisions 2 and 3)", async () => {
+    const rule = cssRulesOf(await newtabCssText()).find((r) => r.selector === ".favorite-tile");
+    assert.ok(rule, ".favorite-tile rule");
+    for (const decl of ["border: 0;", "outline: 1px solid transparent;", "outline-offset: -1px;", "background: var(--color-surface);", "box-shadow: var(--shadow-tile);", "transition: outline-color 160ms ease;"]) {
+      assert.ok(rule.body.includes(decl), `.favorite-tile has ${decl}`);
+    }
+    assert.doesNotMatch(rule.body, /box-shadow:[^;]*(?:inset|rgba?\()/, "no inset highlight or accent shadow layer");
+  });
+
+  it("a filled link tile: data-fill=color takes an hsl() of --tile-hue, --tile-saturation and the two theme tokens, no shadow (decision 4)", async () => {
+    const rule = cssRulesOf(await newtabCssText()).find((r) => r.selector === '.favorite-tile[data-fill="color"]');
+    assert.ok(rule, 'the .favorite-tile[data-fill="color"] rule');
+    assert.match(rule.body, /background: hsl\(var\(--tile-hue\) calc\(var\(--tile-saturation\) \* var\(--tile-fill-saturation\) \* 100%\) var\(--tile-fill-lightness\)\);/);
+    assert.match(rule.body, /box-shadow: none;/);
+    assert.match(rule.body, /--letter-circle: var\(--letter-fill\);/);
+  });
+
+  it("createFavoriteTile sets data-fill, --tile-hue and --tile-saturation from tileFillChannels(item.backgroundColor) for auto and manual only, and --chip-hue and --chip-saturation from the domain colour for the rest (decisions 4 and 5)", async () => {
+    const fn = (await source()).match(/function createFavoriteTile\(item, cell\) \{[\s\S]*?\n\}\n/)[0];
+    const filled = fn.match(/if \(item\.backgroundColorSource === "auto" \|\| item\.backgroundColorSource === "manual"\) \{([\s\S]*?)\} else \{([\s\S]*?)\}\n/);
+    assert.ok(filled, "the branch on the colour source");
+    assert.match(filled[1], /tileFillChannels\(item\.backgroundColor\)/);
+    assert.match(filled[1], /button\.dataset\.fill = "color";/);
+    assert.match(filled[1], /setProperty\("--tile-hue", String\(hue\)\)/);
+    assert.match(filled[1], /setProperty\("--tile-saturation", String\(saturation\)\)/);
+    assert.doesNotMatch(filled[1], /--chip-/, "a filled tile carries no chip variable");
+    assert.match(filled[2], /tileFillChannels\(fallbackColorForDomain\(item\.domain\)\)/);
+    assert.match(filled[2], /setProperty\("--chip-hue", String\(hue\)\)/);
+    assert.match(filled[2], /setProperty\("--chip-saturation", String\(saturation\)\)/);
+    assert.doesNotMatch(filled[2], /dataset\.fill|--tile-/, "a neutral tile carries no fill attribute or variable");
+  });
+
+  it("the edge (decision 3): hover outside :disabled and :focus-visible, edit mode inside no-preference, the focus ring still replaces it", async () => {
+    const styles = await newtabCssText();
+    const rules = cssRulesOf(styles);
+    const hover = rules.find((r) => r.selector === ".favorite-tile:hover:not(:disabled):not(:focus-visible)");
+    assert.ok(hover, "the hover edge rule");
+    assert.match(hover.body, /outline-color: var\(--tile-edge\);/);
+    assert.match(stripCssComments(styles), /@media \(prefers-reduced-motion: no-preference\) \{\s*\.desktop\[data-edit="true"\] \.desktop-grid > \.favorite-tile:not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);\s*\}\s*\}/, "the edit mode edge sits in a no-preference block");
+    const ring = rules.find((r) => r.selector === ".favorite-tile:focus-visible");
+    assert.ok(ring && /outline: 3px solid var\(--focus-ring\);/.test(ring.body) && /outline-offset: 2px;/.test(ring.body), "the focus ring of today");
+    assert.match(ring.body, /transition: none;/, "the 160 ms colour transition belongs to the edge: the focus ring does not fade in from transparent");
+  });
+
+  it("reduced motion, edit mode: hovering a link tile gives the dashed 2 px outline its own colour back, the hover edge never repaints it (decision 3)", async () => {
+    const styles = stripCssComments(await newtabCssText());
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{\s*\.desktop\[data-edit="true"\] \.desktop-grid > \.favorite-tile:hover:not\(:disabled\):not\(:focus-visible\) \{\s*outline-color: var\(--edit-outline, currentColor\);\s*\}\s*\}/);
+    const dashed = cssRulesOf(styles).find((r) => r.selector === '.desktop[data-edit="true"] .desktop-grid > [data-widget-id]' && /outline: 2px dashed var\(--edit-outline, currentColor\);/.test(r.body));
+    assert.ok(dashed, "the dashed outline rule of reduced-motion edit mode names the same colour");
+  });
+
+  it("forced colors: the ring of a just-added tile has no colour transition (the resting transparent outline is CanvasText there, the ring would start black)", async () => {
+    const forced = cssRulesOf(await newtabCssText()).find((r) => r.selector === '.desktop-grid > .favorite-tile[data-just-added], .desktop[data-edit="true"] .desktop-grid > .favorite-tile[data-just-added]' && /Highlight/.test(r.body));
+    assert.ok(forced, "the forced-colors just-added rule");
+    assert.match(forced.body, /outline: 3px solid Highlight;/);
+    assert.match(forced.body, /transition: none;/);
+  });
+
+  it("the pending favicon chip comment names --letter-circle, not the old square chip colour (decision 5)", async () => {
+    const css = await newtabCssText();
+    const m = css.match(/(\/\* Default-favicon check in flight[\s\S]*?\*\/)\s*\.favorite-icon\[data-icon-check="pending"\]/);
+    assert.ok(m, "the comment above the pending rule");
+    assert.match(m[1], /--letter-circle/);
+    assert.match(m[1], /domain colour/);
   });
 
   it("uses a black/white accent instead of blue, with a theme-aware button contrast color", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
-    assert.match(tokens, /--color-primary: #111318;/);
+    assert.match(tokens, /--color-primary: #15130f;/);
     assert.match(tokens, /--color-on-primary: #ffffff;/);
+    assert.match(tokens, /--color-primary: #f5f2ec;/, "dark primary");
+    assert.match(tokens, /--color-on-primary: #151310;/, "dark on-primary");
     assert.match(tokens, /--primary: var\(--color-primary\);/);
     assert.match(tokens, /--primary-contrast: var\(--color-on-primary\);/);
     assert.doesNotMatch(tokens, /--color-primary: #1473e6/);
@@ -250,7 +334,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(css, /--weather-reserve/);
     assert.doesNotMatch(css, /--tile-height/);
     assert.match(css, /\.weather-tile__values\s*\{[^}]*max-width: 100%;[^}]*overflow: hidden;/s);
-    assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--text\);/s);
+    assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--color-text\);/s);
     assert.match(css, /\.weather-tile\[data-h="2"\] \.weather-tile__primary\s*\{/);
     assert.match(css, /\.sr-only\s*\{/);
   });
@@ -1258,9 +1342,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(update, /drawDropHighlight\(grid, target, s, valid\);/);
   });
 
-  it("fix wave 2: the link dialog's color input has its own accessible name; the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
+  it("fix wave 2: the link dialog's color input has its own accessible name (Manual color, run 60 decision 6); the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
     const code = await source();
-    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Background color"\);/);
+    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.doesNotMatch(fn(code, "createFavoriteForm"), /Background color/, "the label the input had before the row Color named a three-way group");
     const css = await appStyles();
     const gridCss = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
     assert.doesNotMatch(css, /data-dialog="edit-link"\] \.favorite-form__footer/);
@@ -1334,9 +1419,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.ok(surfaces.search(rule) > surfaces.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"), "after the rule it overrides");
   });
 
-  it("pins the link host color: 70 % muted, 30 % text (docs/stale-link-and-host-contrast.md decision 4)", async () => {
-    const styles = await css();
-    assert.match(styles, /\.favorite-tile__host \{[^}]*color: color-mix\(in srgb, var\(--muted\) 70%, var\(--text\)\);/s);
+  it("pins the link host color: --color-text-muted on a neutral tile, --color-text-on-fill on a filled one (docs/visual-language-foundation.md decision 2)", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    const base = rules.find((r) => r.selector === ".favorite-tile__host" && /color:/.test(r.body));
+    assert.ok(base && /(?:^|[;\s])color: var\(--color-text-muted\);/.test(base.body), "the host line is muted on the card");
+    const filled = rules.find((r) => r.selector === '.favorite-tile[data-fill="color"] .favorite-tile__host');
+    assert.ok(filled && /color: var\(--color-text-on-fill\);/.test(filled.body), "the host line is --color-text-on-fill on a filled tile");
   });
 
   it("pins the stale-tab recovery (docs/stale-link-and-host-contrast.md decision 2)", async () => {
@@ -1436,10 +1524,52 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "healClearedDesk"), /if \(healed\) await dropCityClearedElsewhere\(\);/);
   });
 
-  it("pins the full text color on toned weather tiles (docs/tile-size-followups.md decision 4)", async () => {
+  it("pins the full text color on toned weather tiles, and the muted lines of a neutral one (docs/tile-size-followups.md decision 4, docs/visual-language-foundation.md decision 8)", async () => {
     const styles = await css();
-    assert.match(styles, /\.weather-tile\[data-weather-tone\] \.weather-tile__city,\s*\.weather-tile\[data-weather-tone\] \.weather-tile__glyph \{\s*color: var\(--text\);\s*\}/);
-    assert.match(styles, /\.weather-tile__city \{[^}]*color: var\(--muted\);/s); // an untoned tile keeps the muted line
+    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \.weather-tile__city,\s*\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \.weather-tile__glyph \{\s*color: var\(--color-text\);\s*\}/);
+    assert.match(styles, /\.weather-tile__city \{[^}]*color: var\(--color-text-muted\);/s); // an untoned or neutral tile keeps the muted line
+    assert.match(styles, /\.weather-tile__glyph \{[^}]*color: var\(--color-text-muted\);/s);
+  });
+
+  it("pins the weather tone fills as solid tokens with no gradient, no tone triple and no rgba layer (decision 8)", async () => {
+    const styles = await css();
+    for (const tone of ["green", "yellow", "orange", "red", "purple", "maroon"]) {
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="${tone}"\\] \\{ background: var\\(--tone-${tone}\\); \\}`));
+    }
+    for (let step = 1; step <= 5; step += 1) {
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="rain-${step}"\\] \\{ background: var\\(--tone-rain-${step}\\); \\}`));
+    }
+    assert.doesNotMatch(styles, /linear-gradient/);
+    assert.doesNotMatch(styles, /weather-tone-rgb/);
+    assert.doesNotMatch(styles, /rgba\(var\(/);
+    assert.doesNotMatch(styles, /\.weather-tile\[data-weather-tone="neutral"\] \{/); // neutral is the neutral tile: no rule of its own
+    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \{\s*box-shadow: none;\s*\}/);
+  });
+
+  it("pins the neutral weather tile: card colour, soft shadow, no border, the transparent 1 px edge outline (decisions 3 and 8)", async () => {
+    const styles = await css();
+    const rule = styles.match(/\n\.weather-tile \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(rule, /border: 0;/);
+    assert.match(rule, /outline: 1px solid transparent;/);
+    assert.match(rule, /outline-offset: -1px;/);
+    assert.match(rule, /background: var\(--color-surface\);/);
+    assert.match(rule, /box-shadow: var\(--shadow-tile\);/);
+    assert.match(rule, /transition: outline-color 160ms ease;/);
+  });
+
+  it("pins the edge rules: one hover rule with the disabled, aria-disabled and stale exclusions, no hover rule for the hint or the retry tile, none for a stale tile (decision 3, Ruling 11)", async () => {
+    const styles = await css();
+    assert.match(styles, /\.weather-tile:not\(\[data-stale="true"\]\):hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\),\s*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);/);
+    // the pressed Settings tile keeps its --color-on-accent edge under the pointer (the hover rule is more specific than the pressed edge and excludes it), also in the reduced-motion rule
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--edit-outline, currentColor\);/);
+    // reduced motion, edit mode: the dashed outline of the pressed Settings tile is inside the border box in --color-on-accent (outside it would sit on the page, the colour of --color-on-accent in the dark theme)
+    assert.match(styles, /\.desktop\[data-edit="true"\] \.desktop-grid > \.chrome-tile\[aria-pressed="true"\]:not\(:focus-visible\) \{\s*outline-color: var\(--color-on-accent\);\s*outline-offset: -6px;\s*\}/);
+    assert.doesNotMatch(styles, /\.weather-tile--retry\[data-retry="ready"\]:hover/); // the border colour change of the retry tile is gone
+    assert.doesNotMatch(styles, /\.city-hint-tile:hover/);
+    assert.doesNotMatch(styles, /\.weather-tile\[data-stale="true"\]:hover/);
+    const stale = styles.match(/\.weather-tile\[data-stale="true"\] \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(stale, /border: 1px dashed var\(--tile-edge\);/);
+    assert.match(stale, /outline: none;/);
   });
 
   it("pins the 1×2 city hint (docs/tile-size-1x2.md decision 4)", async () => {
@@ -1764,14 +1894,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.match(letter[0].body, /(?:^|[;\s])opacity:\s*0\.6;/);
   });
 
-  it("ICB pin 1: --icon-backdrop is transparent in the light :root and #eef1f5 in the dark media block", async () => {
+  it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
     const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
     const lightPart = css.replace(dark, "");
     const decl = (text) => [...text.matchAll(/--icon-backdrop:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
-    assert.deepEqual(decl(dark), ["#eef1f5"], "dark value");
+    assert.deepEqual(decl(dark), ["#efece6"], "dark value");
   });
 
   it("FBC pin 1: the comment above the favicon backdrop rule names the hover surface and the forced-colors Canvas", async () => {
@@ -1804,14 +1934,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   // a ring layer is any layer that is not inset and not `none`
   const isRingLayer = (layer) => layer !== "none" && !/^inset\b/.test(layer);
 
-  it("FBO pin 1: --icon-outline is transparent in the light :root and #3d4652 in the dark media block", async () => {
+  it("FBO pin 1: --icon-outline is transparent in the light :root and #46413a in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
     const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
     const lightPart = css.replace(dark, "");
     const decl = (text) => [...text.matchAll(/--icon-outline:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
-    assert.deepEqual(decl(dark), ["#3d4652"], "dark value");
+    assert.deepEqual(decl(dark), ["#46413a"], "dark value");
   });
 
   it("FBO pin 2: of the rules for the favicon img exactly two set a box-shadow: the ring in the base rule, none in the unchecked rule", async () => {
@@ -2008,16 +2138,30 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
   });
 
-  it("LLF pin 2: the grid letter and the grid pending chip take their fill from var(--letter-fill) and no other .favorite-letter rule sets a background", async () => {
+  it("LLF pin 2 (run 60, decision 5): the grid letter and the grid pending chip take ONE fill, var(--letter-circle, var(--letter-fill)), and no other .favorite-letter rule sets a background; the circle is the domain colour on a neutral tile and --letter-fill on a filled one", async () => {
     const rules = cssRules(await newtabCss());
+    const FILL = /(?:^|[;\s])background:\s*var\(--letter-circle, var\(--letter-fill\)\);/;
     const letter = rules.filter((r) => r.selector === ".favorite-letter" && BG.test(r.body));
     assert.equal(letter.length, 1, "exactly one .favorite-letter rule with a background");
-    assert.match(letter[0].body, /(?:^|[;\s])background:\s*var\(--letter-fill\);/);
+    assert.match(letter[0].body, FILL);
     const chip = rules.filter((r) => r.selector === GRID_CHIP && BG.test(r.body));
     assert.equal(chip.length, 1, "exactly one pending chip rule with a background");
-    assert.match(chip[0].body, /(?:^|[;\s])background:\s*var\(--letter-fill\);/);
+    assert.match(chip[0].body, FILL);
     const others = rules.filter((r) => r.selector.includes(".favorite-letter") && r.selector !== ".favorite-letter" && BG.test(r.body)).map((r) => r.selector);
     assert.deepEqual(others, [], "no other rule with .favorite-letter in its selector sets a background");
+    const base = rules.find((r) => r.selector === ".favorite-tile");
+    assert.match(base.body, /--letter-circle:\s*hsl\(var\(--chip-hue, 0\) calc\(var\(--chip-saturation, 0\) \* var\(--chip-fill-saturation\) \* 100%\) var\(--chip-fill-lightness\)\);/, "the neutral tile: the domain colour of decision 5");
+    const filled = rules.find((r) => r.selector === '.favorite-tile[data-fill="color"]');
+    assert.match(filled.body, /--letter-circle:\s*var\(--letter-fill\);/, "the filled tile: --letter-fill");
+  });
+
+  it("LLF pin 2b (run 60, decision 5, Ruling 12): the letter and the pending chip are both circles, one border-radius: 50%", async () => {
+    const rules = cssRules(await newtabCss());
+    const letter = rules.find((r) => r.selector === ".favorite-letter" && /border-radius/.test(r.body));
+    const chip = rules.find((r) => r.selector === GRID_CHIP && /border-radius/.test(r.body));
+    assert.match(letter.body, /(?:^|[;\s])border-radius:\s*50%;/);
+    assert.match(chip.body, /(?:^|[;\s])border-radius:\s*50%;/);
+    assert.ok(!/7px/.test(letter.body + chip.body), "the 7 px square is gone");
   });
 
   it("LLF pin 3: no rule of newtab.css keeps the old 12% white fill literal, in any spelling", async () => {
@@ -2286,8 +2430,9 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   }
   const newtabCss = async () => stripCss(await readFile(new URL("../src/newtab.css", import.meta.url), "utf8"));
   const RING = "0 0 0 3px var(--focus-ring)";
-  const RESTING_INSET = "inset 0 1px 0 rgb(255 255 255 / 10%)";
-  const RESTING_DROP = "0 1px 4px rgba(var(--favorite-accent-rgb), 0.18)";
+  // The two layers of --shadow-tile (light theme) written out: the keyframes of a neutral tile in the light theme list them, then the ring (decision 13).
+  const LAYER_NEAR = "0 1px 2px rgb(60 50 30 / 5%)";
+  const LAYER_FAR = "0 6px 18px rgb(60 50 30 / 7%)";
 
   it("the limits are constants in favoritesShared.js, imported and used by the service (decision 2)", async () => {
     const shared = await readFile(new URL("../src/favoritesShared.js", import.meta.url), "utf8");
@@ -2341,7 +2486,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(code, /const ADDED_HIGHLIGHT_MS = 2000;/);
     assert.match(code, /dataset\.justAdded = "true"|setAttribute\("data-just-added", "true"\)/);
     assert.match(code, /style\.setProperty\("--added-delay", /);
-    assert.match(code, /animationName === "tile-added"/, "the jiggle's animationend must not end the highlight");
+    assert.match(code, /animationName\.startsWith\("tile-added"\)/, "the jiggle's animationend must not end the highlight; both sets of keyframes (tile-added, tile-added-lifted) end it");
     assert.match(code, /scrollIntoView\(\{ block: "center", behavior: prefersReducedMotion\(\) \? "auto" : "smooth" \}\)/);
     assert.match(code, /ADDED_HIGHLIGHT_MS/);
     assert.equal((code.match(/scrollIntoView\(/g) ?? []).length >= 1, true);
@@ -2354,15 +2499,37 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(addCase[1], /findLast\([^;]*!previousIds\.has|\.filter\([^;]*!previousIds\.has[^;]*\)\s*\.(?:at\(-1\)|pop\(\))/);
   });
 
-  it("CSS: tile-added keyframes keep the ring until 60% and fade it to transparent, resting shadow layers first", async () => {
+  it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layers of --shadow-tile written out then the ring; var(--shadow-tile) is never inside a list", async () => {
     const css = await newtabCss();
-    const kf = atBlock(css, "@keyframes tile-added").text;
-    assert.match(norm(kf), /60%/);
-    assert.match(norm(kf), /100% \{[^}]*transparent/);
-    assert.equal(norm(kf).includes(RING), true, "the ring layer");
-    assert.equal(norm(kf).includes(RESTING_INSET), true, "the resting layers are listed first so the lists interpolate");
-    assert.equal(norm(kf).includes(RESTING_DROP), true);
-    assert.equal(norm(kf).indexOf(RESTING_INSET) < norm(kf).indexOf("0 0 0 3px"), true, "the ring layer comes last");
+    const ringOnly = norm(atBlock(css, "@keyframes tile-added {").text);
+    assert.match(ringOnly, /0%, 60% \{ box-shadow: 0 0 0 3px var\(--focus-ring\); \}/, "full strength until 60 %");
+    assert.match(ringOnly, /100% \{ box-shadow: 0 0 0 3px transparent; \}/, "faded to transparent");
+    assert.ok(!ringOnly.includes(LAYER_NEAR) && !ringOnly.includes("--shadow-tile"), "the ring-alone set lists no resting layer");
+    const lifted = norm(atBlock(css, "@keyframes tile-added-lifted").text);
+    assert.match(lifted, /60%/);
+    assert.match(lifted, /100% \{[^}]*transparent/);
+    assert.equal(lifted.includes(RING), true, "the ring layer");
+    assert.ok(lifted.indexOf(LAYER_NEAR) < lifted.indexOf(LAYER_FAR) && lifted.indexOf(LAYER_FAR) < lifted.indexOf("0 0 0 3px"), "the two resting layers come first, the ring layer last");
+    for (const text of [ringOnly, lifted]) assert.ok(!/box-shadow:[^;}]*var\(--shadow-tile\)/.test(text), "no var(--shadow-tile) inside a keyframe box-shadow list (a none would drop the ring)");
+    assert.ok(!/RESTING|favorite-accent/.test(lifted + ringOnly), "no accent layer of the old look");
+  });
+
+  it("CSS: a neutral tile in the light theme takes tile-added-lifted, the dark theme and a filled tile the ring alone; only where motion is allowed (decision 13)", async () => {
+    const css = await newtabCss();
+    const motion = atBlock(css, "@media (prefers-reduced-motion: no-preference)").text;
+    const rules = cssRules(motion.slice(motion.indexOf("{") + 1));
+    const NEUTRAL = ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
+    const EDIT = ".desktop[data-edit=\"true\"] .desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
+    const names = rules.filter((r) => r.selector === NEUTRAL || r.selector === EDIT).map((r) => `${r.selector === NEUTRAL ? "normal" : "edit"}: ${r.body}`);
+    assert.deepEqual(names, [
+      "normal: animation-name: tile-added-lifted;",
+      "edit: animation-name: tile-jiggle, tile-added-lifted;",
+      "normal: animation-name: tile-added;",
+      "edit: animation-name: tile-jiggle, tile-added;"
+    ], "light first, then the dark media block");
+    assert.ok(motion.indexOf("@media (prefers-color-scheme: dark)") > motion.indexOf("tile-added-lifted"), "the dark override comes after the light rule");
+    const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
+    assert.match(plain.body, /animation: tile-added 2000ms linear forwards;/, "a filled tile keeps the ring-alone keyframes");
   });
 
   it("CSS: the ring (an extra box-shadow layer) exists only behind [data-just-added]", async () => {
@@ -2401,7 +2568,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.ok(rule, "a rule with animation: none whose selector list covers the edit-mode [data-just-added]");
   });
 
-  it("CSS: reduced motion shows a static ring on the tile with its resting layers, specificity not below :hover (N-2)", async () => {
+  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the layers of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
     const css = await newtabCss();
     const hoverAt = css.indexOf(".favorite-tile:hover:not(:disabled)");
     assert.notEqual(hoverAt, -1);
@@ -2414,13 +2581,21 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
       from = block.end;
     }
     const hit = reducedBlocks
-      .map((block) => ({ block, rule: cssRules(block.text.slice(block.text.indexOf("{") + 1)).find((r) => r.selector === ".desktop-grid > .favorite-tile[data-just-added]") }))
-      .find((entry) => entry.rule);
+      .map((block) => ({ block, rules: cssRules(block.text.slice(block.text.indexOf("{") + 1)) }))
+      .find((entry) => entry.rules.some((r) => r.selector === ".desktop-grid > .favorite-tile[data-just-added]"));
     assert.ok(hit, ".desktop-grid > .favorite-tile[data-just-added] inside a reduced-motion block");
-    assert.match(hit.rule.body, /animation: none;/);
-    assert.equal(hit.rule.body.includes(RING), true);
-    assert.equal(hit.rule.body.includes(RESTING_INSET) && hit.rule.body.includes(RESTING_DROP), true, "the resting layers are re-listed");
-    assert.equal(hit.block.start > hoverAt, true, "placed after the hover / focus-visible shadow rule");
+    const all = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile[data-just-added]");
+    assert.equal(all.length, 1);
+    assert.match(all[0].body, /animation: none;/);
+    assert.match(all[0].body, /box-shadow: 0 0 0 3px var\(--focus-ring\);/, "the ring alone for a filled tile");
+    const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
+    assert.equal(neutral.length, 2, "a neutral tile: the light rule, then the dark override");
+    assert.ok(neutral[0].body.includes(LAYER_NEAR) && neutral[0].body.includes(LAYER_FAR) && neutral[0].body.includes(RING), "light: the two layers and the ring");
+    assert.ok(neutral[0].body.indexOf(LAYER_FAR) < neutral[0].body.indexOf("0 0 0 3px"), "the ring layer comes last");
+    assert.equal(neutral[1].body, "box-shadow: 0 0 0 3px var(--focus-ring);", "dark: the ring alone");
+    assert.ok(hit.block.text.indexOf("@media (prefers-color-scheme: dark)") > hit.block.text.indexOf(LAYER_NEAR), "the dark override follows the light rule");
+    assert.ok(hit.rules.every((r) => !/var\(--shadow-tile\)/.test(r.body)), "no var(--shadow-tile) in a list");
+    assert.equal(hit.block.start > hoverAt, true, "placed after the hover / focus-visible rule");
   });
 
   it("CSS: forced colors replace the box-shadow ring with a solid 3px Highlight outline (not weaker than the dashed edit outline)", async () => {
@@ -3995,3 +4170,87 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
 function applyReadDeskText(code) {
   return topLevelFunction(code, "applyReadDesk");
 }
+
+// docs/visual-language-foundation.md decisions 6 and 7 (run 60, Task 5): the `Color` row offers None, Auto and Manual, the colour input has its own row, the hint
+// and the payload follow the checked option, and a link whose source is not Auto makes no favicon read for colour.
+describe("the Color and Manual color rows of the link dialog (run 60, decisions 6 and 7)", () => {
+  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
+  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+
+  it("the Color row is a segmented control of None, Auto, Manual in this order; Add link starts on none, Edit link on the stored source", async () => {
+    const f = await form();
+    assert.match(f, /createSegmentedControl\(\s*"backgroundColorSource",\s*\[\s*\["none", "None"\],\s*\["auto", "Auto"\],\s*\["manual", "Manual"\]\s*\],\s*isEdit \? item\.backgroundColorSource : "none"\s*\)/);
+    assert.doesNotMatch(f, /: "auto"\s*\)/, "Add link no longer starts on Auto");
+  });
+
+  it("the rows go Color then Manual color; the colour input lives in the Manual color row with the aria-label Manual color and the remembered colour", async () => {
+    const f = await form();
+    assert.match(f, /createFormRow\("Icon", iconMode\), customIconRow, colorRow, manualColorRow\]/);
+    assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
+    assert.match(f, /const manualColorRow = createFormRow\("Manual color", color\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
+    assert.match(f, /color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(f, /color\.value = isEdit \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(f, /colorControls\.append\(backgroundColorSource, colorHint\);/, "the colour input is no longer in the Color row");
+  });
+
+  it("the hint is a p.favorite-form__hint with the spec's text; the radiogroup names it with aria-describedby only while Auto or Manual is checked", async () => {
+    const f = await form();
+    assert.match(f, /const colorHint = createNode\("p", "favorite-form__hint", "Softened so the tile reads well in light and dark\."\);/);
+    assert.match(f, /colorHint\.id = `favorite-form-color-hint-\$\{formRowIdSeq\+\+\}`;/);
+    assert.match(f, /if \(form\.querySelector\('input\[name="backgroundColorSource"\]:checked'\)\?\.value === "none"\) backgroundColorSource\.removeAttribute\("aria-describedby"\);\s*else backgroundColorSource\.setAttribute\("aria-describedby", colorHint\.id\);/);
+    assert.match(f, /backgroundColorSource\.addEventListener\("change", syncColorHint\);/);
+    assert.match(f, /syncColorHint\(\);\s*return form;/, "the attribute is right on opening");
+  });
+
+  it("the Manual color row and the hint are in the layout only while their option is checked (the pattern of the Custom icon row); the old dimming of the colour input is gone", async () => {
+    const css = await controlsCss();
+    const rules = cssRulesOf(css);
+    const rule = (sel) => rules.find((r) => r.selector === sel);
+    assert.match(rule(".favorite-form__row--manual-color")?.body ?? "", /^display: none;$/);
+    assert.match(rule('.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color')?.body ?? "", /^display: flex;$/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /display: none;/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /font-size: var\(--font-size-xs\);/);
+    assert.match(rule(".favorite-form__hint")?.body ?? "", /color: var\(--color-text-muted\);/);
+    const shown = rules.find((r) => r.body === "display: block;" && /value="auto"\]:checked\) \.favorite-form__hint/.test(r.selector) && /value="manual"\]:checked\) \.favorite-form__hint/.test(r.selector));
+    assert.ok(shown, "the hint is shown while Auto or Manual is checked");
+    assert.match(rule(".favorite-form__color-controls")?.body ?? "", /flex-direction: column;/);
+    assert.doesNotMatch(stripCssComments(css), /\.favorite-form__color-controls \.favorite-color-input/, "the rule that dimmed the colour input in Auto is gone");
+    const colourRules = rules.filter((r) => /\.favorite-color-input|\.favorite-form__color-controls/.test(r.selector));
+    assert.ok(colourRules.length >= 2, "the rules of the colour input and of its column are found");
+    assert.deepEqual(colourRules.filter((r) => /pointer-events: none/.test(r.body)).map((r) => r.selector), [], "no rule of the colour input or of its column makes the colour input unusable any more");
+  });
+
+  it("the label Color stands level with the segmented control: the row aligns to the top and the label is one control high with its text centred, and the stacked layout gives that back (decision 6)", async () => {
+    const css = await controlsCss();
+    const rules = cssRulesOf(css);
+    const rule = (sel) => rules.filter((r) => r.selector === sel);
+    const row = rule(".favorite-form__row:has(> .favorite-form__color-controls)");
+    assert.equal(row.length, 1);
+    assert.match(row[0].body, /align-items: flex-start;/);
+    const label = rule(".favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label");
+    assert.equal(label.length, 2, "the base rule and the stacked one");
+    assert.match(label[0].body, /display: flex;/);
+    assert.match(label[0].body, /align-items: center;/);
+    assert.match(label[0].body, /min-height: var\(--control-height\);/);
+    assert.match(label[1].body, /display: block;/);
+    assert.match(label[1].body, /min-height: 0;/);
+  });
+
+  it("readFavoriteFormPayload sends the colour only with Manual and falls back to none, never to auto", async () => {
+    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
+    assert.match(payload, /const picked = data\.get\("backgroundColorSource"\);\s*const backgroundColorSource = picked === "manual" \|\| picked === "auto" \? picked : "none";/);
+    assert.match(payload, /if \(backgroundColorSource === "manual"\) \{\s*payload\.backgroundColor = data\.get\("backgroundColor"\);\s*\}/);
+    assert.equal((payload.match(/payload\.backgroundColor =/g) ?? []).length, 1, "the colour is set in one place only");
+  });
+
+  it("refreshAutoAccent returns before any favicon read unless the item is Auto, and checks again after the await", async () => {
+    const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
+    const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
+    const read = f.indexOf("resolveAutoBackgroundColor(item)");
+    const second = f.search(/!current \|\| current\.backgroundColorSource !== "auto"/);
+    assert.ok(firstCheck > -1 && read > -1 && second > -1, "both checks and the read exist");
+    assert.ok(firstCheck < read, "the source check stands before the favicon read");
+    assert.ok(read < second, "the re-check after the await stays");
+    assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
+  });
+});

@@ -1,8 +1,7 @@
 import {
   extractImageBackgroundColor,
   fallbackColorForDomain,
-  hexToRgbChannels,
-  normalizeAccentLightness
+  tileFillChannels
 } from "./favoriteColor.js";
 import {
   DEFAULT_FAVICON_SENTINEL_PAGE,
@@ -511,10 +510,19 @@ function createFavoriteTile(item, cell) {
   button.dataset.widgetId = item.id;
   button.title = item.label;
   button.setAttribute("aria-label", favoriteTileName(item, cell, editing)); // docs/tile-text-options.md decision 3: the host joins the name when it is the only text
-  button.style.setProperty(
-    "--favorite-accent-rgb",
-    hexToRgbChannels(normalizeAccentLightness(item.backgroundColor))
-  );
+  // The colour of a tile (docs/visual-language-foundation.md decisions 2, 4 and 5): a tile whose source is auto or manual is filled with a soft colour made
+  // from its stored colour (the hue and the saturation are variables, the theme tokens in the CSS pick the lightness); a tile whose source is none stays the card
+  // colour and carries the soft colour of its domain for the letter circle and the pending chip.
+  if (item.backgroundColorSource === "auto" || item.backgroundColorSource === "manual") {
+    const { hue, saturation } = tileFillChannels(item.backgroundColor);
+    button.dataset.fill = "color";
+    button.style.setProperty("--tile-hue", String(hue));
+    button.style.setProperty("--tile-saturation", String(saturation));
+  } else {
+    const { hue, saturation } = tileFillChannels(fallbackColorForDomain(item.domain));
+    button.style.setProperty("--chip-hue", String(hue));
+    button.style.setProperty("--chip-saturation", String(saturation));
+  }
   button.appendChild(createFavoriteIconNode(iconModel, item));
   // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
   // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
@@ -666,27 +674,41 @@ function createFavoriteForm(item) {
   const customIconRow = createFormRow("Custom icon", customIconUrl);
   customIconRow.classList.add("favorite-form__row--custom-icon");
 
+  // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
   const backgroundColorSource = createSegmentedControl(
     "backgroundColorSource",
     [
+      ["none", "None"],
       ["auto", "Auto"],
       ["manual", "Manual"]
     ],
-    isEdit ? item.backgroundColorSource : "auto"
+    isEdit ? item.backgroundColorSource : "none"
   );
 
+  // The hint under the control, shown (CSS) while Auto or Manual is checked; the radiogroup names it with aria-describedby only while it is shown.
+  const colorHint = createNode("p", "favorite-form__hint", "Softened so the tile reads well in light and dark.");
+  colorHint.id = `favorite-form-color-hint-${formRowIdSeq++}`;
+  const syncColorHint = () => {
+    if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value === "none") backgroundColorSource.removeAttribute("aria-describedby");
+    else backgroundColorSource.setAttribute("aria-describedby", colorHint.id);
+  };
+  backgroundColorSource.addEventListener("change", syncColorHint);
+
+  const colorControls = createNode("div", "favorite-form__color-controls");
+  colorControls.append(backgroundColorSource, colorHint);
+  const colorRow = createFormRow("Color", colorControls);
+
+  // The `Manual color` row, in the layout only while Manual is checked (the pattern of the Custom icon row). The colour it opens with: the last manual colour, else the stored one.
   const color = createNode("input", "favorite-color-input");
   color.name = "backgroundColor";
   color.type = "color";
-  color.setAttribute("aria-label", "Background color"); // the row label "Color" names the Auto/Manual radiogroup
-  color.value = isEdit ? item.backgroundColor : "#24292f";
-
-  const colorControls = createNode("div", "favorite-form__color-controls");
-  colorControls.append(backgroundColorSource, color);
-  const colorRow = createFormRow("Color", colorControls);
+  color.setAttribute("aria-label", "Manual color");
+  color.value = isEdit ? item.manualColor ?? item.backgroundColor : "#24292f";
+  const manualColorRow = createFormRow("Manual color", color);
+  manualColorRow.classList.add("favorite-form__row--manual-color");
 
   const footer = createNode("div", "favorite-form__footer");
-  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow];
+  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow, manualColorRow];
   rows.push(
     createFormRow("Size", createSizeControl(isEdit ? displayedSize(item) : { w: 1, h: 1 }))
   );
@@ -712,6 +734,7 @@ function createFavoriteForm(item) {
   footer.append(cancel, save);
 
   form.append(...rows, createDialogErrorSlot(), footer); // both branches carry the dialog's role=alert slot above the buttons
+  syncColorHint();
 
   return form;
 }
@@ -753,8 +776,8 @@ function readSize(value) {
 }
 
 function readFavoriteFormPayload(data) {
-  const backgroundColorSource =
-    data.get("backgroundColorSource") === "manual" ? "manual" : "auto";
+  const picked = data.get("backgroundColorSource");
+  const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
   const payload = {
     url: data.get("url"),
     label: data.get("label"),
@@ -823,8 +846,9 @@ async function refreshAutoAccent(id) {
     return;
   }
 
+  // Only a link whose source is Auto reads its icon for colour (docs/visual-language-foundation.md decision 7): a None or Manual link makes no favicon read.
   const item = widgetsState?.items.find((entry) => entry.id === id);
-  if (!item) {
+  if (!item || item.backgroundColorSource !== "auto") {
     return;
   }
 
@@ -832,8 +856,8 @@ async function refreshAutoAccent(id) {
     const autoColor = await resolveAutoBackgroundColor(item);
 
     // Re-read the item after the async resolve: the user may have switched it to
-    // manual (or deleted it) while the favicon was being fetched/analyzed. A late
-    // auto write must never clobber a manual color the user just chose.
+    // none or manual (or deleted it) while the favicon was being fetched/analyzed. A late
+    // auto write must never clobber a source or a color the user just chose.
     const current = widgetsState?.items.find((entry) => entry.id === id);
     if (!current || current.backgroundColorSource !== "auto") {
       return;
@@ -2350,7 +2374,7 @@ function applyJustAdded(tile, id) {
   tile.dataset.justAdded = "true";
   tile.style.setProperty("--added-delay", `${-Math.round(elapsed)}ms`);
   tile.addEventListener("animationend", (event) => {
-    if (event.target === tile && event.animationName === "tile-added") clearJustAdded();
+    if (event.target === tile && event.animationName.startsWith("tile-added")) clearJustAdded(); // tile-added or tile-added-lifted (two sets of keyframes, decision 13)
   });
 }
 

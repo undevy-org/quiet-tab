@@ -25,7 +25,10 @@ For links, the extension may ask Chromium for a site's favicon through
 the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
 The check that replaces Chromium's default grey globe with a letter runs locally
-on the page and still requests only `_favicon`.
+on the page and still requests only `_favicon`. The favicon is also sampled on the
+page, through the same `_favicon` endpoint, to choose a tile's colour, and only for a
+link whose colour is set to Auto; a link whose colour is None or Manual makes no such
+read.
 
 Location data is not sold or used for advertising.
 
@@ -46,7 +49,7 @@ The extension stores the following in `chrome.storage.sync`:
 - labels;
 - domains;
 - icon mode and optional custom image URLs;
-- tile background colors and tile size;
+- tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
 - creation and update timestamps.

@@ -324,11 +324,10 @@ const ALLOWED = {
   ],
   "class name": [
     "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
-    "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__row--custom-icon", "favorite-form__color-controls", "favorite-form__footer", "favorite-input",
+    "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__row--custom-icon", "favorite-form__row--manual-color", "favorite-form__hint", "favorite-form__color-controls", "favorite-form__footer", "favorite-input",
     "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],
-  id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
-  "style property": ["--favorite-accent-rgb"],
+  id: ["favorite-form-row-label-", "favorite-form-color-hint-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
   "type value": ["favorite"],
   "lock name": ["quiet-tab:widgets-mutation"]
 };

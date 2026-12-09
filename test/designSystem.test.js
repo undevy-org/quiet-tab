@@ -12,7 +12,7 @@ describe("design system wiring", () => {
   it("defines core control tokens", async () => {
     const css = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(css, /--control-height:\s*40px;/);
-    assert.match(css, /--radius-control:\s*8px;/);
+    assert.match(css, /--radius-control:\s*14px;/);
     assert.match(css, /--title-margin-bottom:\s*12px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
@@ -21,9 +21,13 @@ describe("design system wiring", () => {
 describe("grid / page chrome tokens (AS-DS-16)", () => {
   it("declares Phase 2 grid and page chrome tokens in design-tokens.css", async () => {
     const css = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
-    assert.match(css, /--radius-tile:\s*13px;/);
-    assert.match(css, /--radius-drop-highlight:\s*14px;/);
-    assert.match(css, /--radius-status-chip:\s*10px;/);
+    // run 60 (docs/visual-language-foundation.md decision 10): the radius follows the cell and the role
+    assert.match(css, /--radius-tile:\s*19px;/);
+    assert.match(css, /--radius-drop-highlight:\s*calc\(var\(--radius-tile\) \+ 1px\);/);
+    assert.match(css, /--radius-status-chip:\s*20px;/);
+    assert.match(css, /--radius-popover:\s*20px;/);
+    assert.match(css, /--radius-modal:\s*28px;/);
+    assert.match(css, /--radius-wizard-row:\s*13px;/);
     assert.match(css, /--shadow-status:\s*var\(--shadow-popover\);/);
     assert.match(css, /--status-chip-padding-y:\s*10px;/);
     assert.match(css, /--status-chip-padding-x:\s*14px;/);
@@ -71,8 +75,7 @@ describe("newtab.css grid chrome tokens (AS-DS-17)", () => {
     assert.match(css, /\.desktop-grid > \.tile-remove \{[^}]*width:\s*var\(--tile-remove-size\)/s);
     assert.match(css, /\.desktop-grid > \.tile-remove \{[^}]*height:\s*var\(--tile-remove-size\)/s);
     assert.match(css, /\.desktop-grid > \.tile-remove \{[^}]*- var\(--tile-remove-offset\)/s);
-    assert.doesNotMatch(css, /border-radius:\s*13px/);
-    assert.doesNotMatch(css, /border-radius:\s*14px/);
+    assert.doesNotMatch(css, /border-radius:\s*(?:13|14|15|17|19)px/);
     assert.doesNotMatch(css, /\.desktop-status \{[^}]*padding:\s*10px 14px/s);
     assert.doesNotMatch(css, /\.desktop-status \{[^}]*bottom:\s*16px/s);
     assert.doesNotMatch(css, /\.desktop-status \{[^}]*box-shadow:\s*0 12px 32px/s);
@@ -209,5 +212,137 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     assert.ok(tile.length >= 10, `newtab.css still sizes tile text in px (${tile.length} declarations)`);
     assert.match(css, /\.favorite-letter[^{}]*\{[^}]*font-size:\s*15px;/s);
     assert.match(css, /\.city-hint-tile \{[^}]*font-size:\s*13px;/s);
+  });
+});
+
+// Run 60 (docs/visual-language-foundation.md decisions 1, 4, 5, 8, 10, 11; AS-VLF-01, AS-VLF-12).
+describe("visual language tokens (run 60)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const split = (css) => {
+    const start = css.indexOf("@media (prefers-color-scheme: dark)");
+    const end = css.indexOf("\n}\n", start);
+    return { light: css.slice(0, start), dark: css.slice(start, end) };
+  };
+  const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
+
+  // The table of decision 1 and the tone and fill tables: [light, dark], every row has two different values, so each is declared in its own block.
+  const TABLE = {
+    "--color-bg": ["#f3f1ed", "#151310"],
+    "--color-surface": ["#ffffff", "#25221d"],
+    "--color-text": ["#15130f", "#f5f2ec"],
+    "--color-text-muted": ["#625d55", "#a9a297"],
+    "--color-border": ["#e2ded6", "#38342d"],
+    "--color-border-control": ["#827c72", "#8d867a"],
+    "--color-primary": ["#15130f", "#f5f2ec"],
+    "--color-primary-hover": ["#34302a", "#dcd8d0"],
+    "--color-on-primary": ["#ffffff", "#151310"],
+    "--color-danger": ["#b3261e", "#ff8f85"],
+    "--color-fill-soft": ["#ece9e3", "#2f2b25"],
+    "--color-fill-soft-strong": ["#e0dcd4", "#3a362f"],
+    "--color-fill-quiet": ["#e8e5df", "#1e1b17"],
+    "--focus-ring": ["#15130f", "#f5f2ec"],
+    "--soft-ring": ["rgb(21 19 15 / 55%)", "rgb(245 242 236 / 60%)"],
+    "--icon-backdrop": ["transparent", "#efece6"],
+    "--icon-outline": ["transparent", "#46413a"],
+    "--letter-fill": ["rgb(0 0 0 / 6%)", "rgb(255 255 255 / 12%)"],
+    "--shadow-tile": ["0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)", "none"],
+    "--tile-fill-lightness": ["88%", "24%"],
+    "--tile-fill-saturation": ["0.85", "0.45"],
+    "--chip-fill-lightness": ["86%", "30%"],
+    "--chip-fill-saturation": ["0.85", "0.4"],
+    "--tone-green": ["#cfeccd", "#26402a"],
+    "--tone-yellow": ["#f8e9a6", "#4a4018"],
+    "--tone-orange": ["#fbd7b0", "#4d3218"],
+    "--tone-red": ["#f9c9c4", "#522622"],
+    "--tone-purple": ["#e4d3f5", "#3b2a52"],
+    "--tone-maroon": ["#e3b4ba", "#5c1f29"],
+    "--tone-rain-1": ["#e3edfc", "#1b2940"],
+    "--tone-rain-2": ["#cfe0fa", "#1f3354"],
+    "--tone-rain-3": ["#bcd3f7", "#213a63"],
+    "--tone-rain-4": ["#a8c5f4", "#264476"],
+    "--tone-rain-5": ["#93b7f0", "#2a4d85"]
+  };
+  const SAME = {
+    "--color-accent": "#f2ce3c",
+    "--color-on-accent": "#15130f",
+    "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
+    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)"
+  };
+
+  it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    for (const [name, [l, d]] of Object.entries(TABLE)) {
+      assert.deepEqual(declared(light, name), [l], `${name} light`);
+      assert.notEqual(d, l, `${name}: the table row has two different values`);
+      assert.deepEqual(declared(dark, name), [d], `${name} dark`);
+    }
+  });
+
+  it("the accent, the on-accent colour, the fill text and the tile edge are one expression in both themes (declared once, in :root)", async () => {
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    for (const [name, value] of Object.entries(SAME)) {
+      assert.deepEqual(declared(light, name), [value], name);
+      assert.deepEqual(declared(dark, name), [], `${name} is not redeclared in the dark block`);
+    }
+    assert.deepEqual(declared(light, "--focus"), ["rgb(0 0 0 / 24%)"]);
+    assert.deepEqual(declared(dark, "--focus"), ["rgb(255 255 255 / 28%)"]);
+  });
+
+  it("the legacy aliases keep pointing at the semantic names", async () => {
+    const css = strip(await read("design-tokens.css"));
+    for (const [alias, name] of [["--bg", "--color-bg"], ["--panel", "--color-surface"], ["--text", "--color-text"], ["--muted", "--color-text-muted"], ["--border", "--color-border"], ["--border-control", "--color-border-control"], ["--primary", "--color-primary"], ["--primary-hover", "--color-primary-hover"], ["--primary-contrast", "--color-on-primary"], ["--danger", "--color-danger"], ["--soft-fill", "--color-fill-soft"], ["--soft-fill-strong", "--color-fill-soft-strong"]]) {
+      assert.match(css, new RegExp(`${alias}:\\s*var\\(${name}\\);`), alias);
+    }
+  });
+
+  it("the overlay shadows and the backdrop keep their values of the base (decision 1)", async () => {
+    const css = strip(await read("design-tokens.css"));
+    assert.match(css, /--surface-backdrop:\s*rgb\(0 0 0 \/ 50%\);/);
+    assert.match(css, /--shadow-modal:\s*0 24px 70px rgb\(0 0 0 \/ 32%\);/);
+    assert.match(css, /--shadow-popover:\s*0 12px 32px rgb\(0 0 0 \/ 18%\);/);
+    assert.match(css, /--shadow-tooltip:\s*0 18px 50px rgb\(0 0 0 \/ 10%\);/);
+    assert.match(css, /--shadow-status:\s*var\(--shadow-popover\);/);
+  });
+
+  it("the tile radius follows the cell: 15, 17 and 19 px under three :root[data-cell] rules, the default is 19 px", async () => {
+    const css = strip(await read("design-tokens.css"));
+    for (const [cell, px] of [["56", "15"], ["64", "17"], ["72", "19"]]) {
+      assert.match(css, new RegExp(`:root\\[data-cell="${cell}"\\]\\s*\\{\\s*--radius-tile:\\s*${px}px;\\s*\\}`), `data-cell ${cell}`);
+    }
+    assert.match(css, /--radius-tile:\s*19px;/);
+    assert.match(css, /--radius-drop-highlight:\s*calc\(var\(--radius-tile\) \+ 1px\);/);
+  });
+
+  it("the radius literals of a tile (15, 17, 19 px and the old 13 and 14 px) live only in design-tokens.css, never in a border-radius of the other sheets", async () => {
+    for (const file of ["newtab.css", "surfaces.css", "controls.css"]) {
+      const css = strip(await read(file));
+      assert.doesNotMatch(css, /border-radius:\s*(?:13|14|15|17|19)px/, file);
+    }
+    const tokens = strip(await read("design-tokens.css"));
+    assert.match(tokens, /--radius-wizard-row:\s*13px;/, "--radius-wizard-row is declared as 13px");
+  });
+
+  it("the first-run wizard rows take --radius-wizard-row, not --radius-tile, and keep the ordinary arc (L0-01)", async () => {
+    const css = strip(await read("surfaces.css"));
+    const rule = css.match(/\.onboarding-wizard__starter-surface \{[^}]*\}/)[0];
+    assert.match(rule, /border-radius:\s*var\(--radius-wizard-row\);/);
+    assert.doesNotMatch(rule, /--radius-tile|corner-shape/);
+  });
+
+  it("one @supports (corner-shape: squircle) block per sheet lists the tiles, the highlight, the dialog cards and the popovers, and no control (decision 11)", async () => {
+    const block = (css) => css.match(/@supports \(corner-shape: squircle\) \{([\s\S]*?)\n\}\n/);
+    const selectors = (css) => block(css)[1].match(/([^{}]+)\{/)[1].split(",").map((x) => x.trim()).sort();
+    const grid = strip(await read("newtab.css"));
+    const surfaces = strip(await read("surfaces.css"));
+    assert.equal([...grid.matchAll(/@supports \(corner-shape: squircle\)/g)].length, 1);
+    assert.equal([...surfaces.matchAll(/@supports \(corner-shape: squircle\)/g)].length, 1);
+    assert.deepEqual(selectors(grid), [".chrome-tile", ".city-hint-tile", ".desktop-grid > .drop-highlight", ".favorite-tile", ".weather-tile"]);
+    assert.deepEqual(selectors(surfaces), [".add-menu", ".city-modal__dialog", ".desktop-dialog", ".weather-form__suggestions"]);
+    assert.match(block(grid)[1], /corner-shape:\s*squircle;/);
+    assert.match(block(surfaces)[1], /corner-shape:\s*squircle;/);
+    assert.doesNotMatch(strip(await read("controls.css")), /corner-shape/);
+    assert.doesNotMatch(surfaces.replace(block(surfaces)[0], ""), /corner-shape/);
+    assert.doesNotMatch(grid.replace(block(grid)[0], ""), /corner-shape/);
   });
 });

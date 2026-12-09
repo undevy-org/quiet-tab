@@ -4,6 +4,16 @@
 
 `implemented` (merged in `b263cc8`)
 
+> **Superseded in part (run 60, `docs/visual-language-foundation.md` decisions 3 and 9):** tiles no longer have a border at rest, so the parts of this spec that
+> give a tile a `--color-border-control` border no longer hold: **AS-CT-02** (the Settings and Add tiles draw no border; their edge is a 1 px outline
+> in `--tile-edge`, shown on hover, on keyboard focus replaced by the ring, and in edit mode, 3:1 against the tile fill and the page; the pressed Settings tile
+> is the accent), the one sentence of **AS-CT-03** that says the colour field is dimmed while Auto is selected (the colour field is now in its own row,
+> `Manual color`, which exists only while Manual is checked, and is never dimmed), and in **AS-CT-05** the `.weather-tile` row (a weather tile has no border:
+> a neutral card or a solid tone fill; only a stale tile has a dashed `--tile-edge` border) and the clause that hover on `.chrome-tile` gives `--primary`
+> (hover gives the `--tile-edge` outline). The scope item that lists `.chrome-tile` among the surfaces that use `--color-border-control` is superseded
+> with them. **AS-CT-04 holds:** the first-run hint tile keeps its dashed `--color-border-control` edge. Fields, the colour field, the segmented control and
+> buttons keep `--color-border-control` exactly as this spec says. The token values quoted below are those of the time; today's are in `docs/design-system.md`.
+
 ## Intake log
 
 | Date | Raw note (design-review final gate, run `2026-10-03-33140c5-final-r1`) | Verdict | Reference |

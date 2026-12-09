@@ -6,6 +6,11 @@
 
 **Data compatibility: not required** (no storage change; no-users policy, `agent-config/CLAUDE.md`).
 
+> **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 5):** the fill of the letter. `--letter-fill` stays (`rgb(0 0 0 / 6%)` light,
+> `rgb(255 255 255 / 12%)` dark) but now fills the letter circle and the pending chip only on a filled tile (colour `Auto` or `Manual`). On a neutral tile (colour `None`,
+> the default) they are a circle of the soft colour of the link's domain, and the shape is a circle (`border-radius: 50%`), not a rounded square. The token, the
+> single source for the letter and the chip, and "chip and letter look the same" hold.
+
 Related: `docs/favicon-letter-pending.md`, `docs/favicon-globe-fallback.md`, `src/design-tokens.css`, `src/newtab.css`.
 
 ## Intake log

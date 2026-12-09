@@ -53,7 +53,7 @@ describe("AS-BB-01: .button draws its border with the control token; variants ke
       assert.deepEqual(offenders, []);
     }
   });
-  for (const [label, scope, oldBorder] of [["light", light, "#d8dee6"], ["dark", dark, "#343b45"]]) {
+  for (const [label, scope, oldBorder] of [["light", light, "#e2ded6"], ["dark", dark, "#38342d"]]) {
     it(`${label}: --color-border-control and --color-danger clear 3:1 against the panel (unrounded)`, () => {
       const panel = rgb(token(scope, "--color-surface"));
       for (const name of ["--color-border-control", "--color-danger"]) {
@@ -115,11 +115,12 @@ describe("AS-BB-10: docs and changelog reflect the change", () => {
     assert.match(borderDoc, /\bsix\b/);
     assert.match(borderDoc, /docs\/button-border-contrast\.md/);
   });
-  it("test/borderContrast.test.js lists .button among the control-boundary rules, six of them", async () => {
+  it("test/borderContrast.test.js lists .button among the control-boundary rules and not .chrome-tile (decision 9: the system tiles have no border)", async () => {
     const src = await read("test/borderContrast.test.js");
-    assert.match(src, /only the six control-boundary rules/);
-    assert.match(src, /"\.button"/);
-    assert.doesNotMatch(src, /\bfive\b/i);
+    const list = src.match(/const controlBoundary = \[([^\]]*)\]/)?.[1] ?? "";
+    assert.match(list, /"\.button"/);
+    assert.doesNotMatch(list, /\.chrome-tile/);
+    assert.doesNotMatch(src, /\.chrome-tile", "\.city-hint-tile"/);
   });
   it("CHANGELOG [Unreleased] has a Changed entry for the secondary-button outline, with the E2E name", () => {
     const start = changelog.indexOf("## [Unreleased]");

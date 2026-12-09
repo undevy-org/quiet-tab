@@ -145,7 +145,7 @@ describe("newtab weather source", () => {
     const styles = await css();
 
     assert.match(code, /if \(model\.stale\) tile\.dataset\.stale = "true";/);
-    assert.match(styles, /\.weather-tile\[data-stale="true"\]\s*\{[^}]*border-style: dashed;/s);
+    assert.match(styles, /\.weather-tile\[data-stale="true"\]\s*\{[^}]*border: 1px dashed var\(--tile-edge\);/s); // docs/visual-language-foundation.md decision 3, Ruling 11
   });
   it("wires searchCities for live city suggestions with debounce, minimum length, and request cancellation", async () => {
     const code = await source();

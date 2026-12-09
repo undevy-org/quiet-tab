@@ -115,19 +115,26 @@ html {
 
 /* A new link's tile that was off screen (docs/link-dialog-validation.md decision 4): a 3 px ring just outside the tile, drawn as
    one more box-shadow layer (the tile's own overflow: hidden would clip a pseudo-element), full strength until 60 % and then
-   fading out. The resting layers come first in every keyframe so the shadow lists interpolate. --added-delay (negative ms, set
-   inline by newtab.js) keeps the fade going across a re-render. */
+   fading out. --added-delay (negative ms, set inline by newtab.js) keeps the fade going across a re-render.
+   Two sets of keyframes (docs/visual-language-foundation.md decision 13): a `none` cannot be one layer of a box-shadow list (the whole
+   list computes to `none` and the ring is lost), so a neutral tile in the light theme lists the two layers of --shadow-tile written
+   out, then the ring; a neutral tile in the dark theme and every filled tile (resting shadow none) list the ring alone. */
 @keyframes tile-added {
+  0%, 60% { box-shadow: 0 0 0 3px var(--focus-ring); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+@keyframes tile-added-lifted {
   0%, 60% {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px var(--focus-ring);
   }
   100% {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px transparent;
   }
 }
@@ -146,6 +153,28 @@ html {
 
 .desktop[data-edit="true"] .desktop-grid > [data-just-added]:nth-child(2n) {
   animation-delay: -0.14s, var(--added-delay);
+}
+
+/* A neutral link tile in the light theme takes the keyframes that list the resting layers; the dark theme and a filled tile keep the ring alone.
+   Only where motion is allowed: the reduced-motion rules below set `animation: none` with a weaker selector. */
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+    animation-name: tile-added-lifted;
+  }
+
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+    animation-name: tile-jiggle, tile-added-lifted;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      animation-name: tile-added;
+    }
+
+    .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      animation-name: tile-jiggle, tile-added;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -312,31 +341,42 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--border-control);
+  /* A system tile (docs/visual-language-foundation.md decisions 3 and 9): the quiet fill, no border, no shadow, the transparent 1 px outline that is
+     its edge (--tile-edge on hover and in edit mode, see the edge rules below). */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--panel);
-  color: var(--text);
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  transition: outline-color 160ms ease;
 }
 
-.chrome-tile:hover {
-  border-color: var(--primary);
-}
-
+/* The one deliberate exception (decision 9): the Settings tile while edit mode is on is the accent, its icon and its edge --color-on-accent.
+   The hover edge rules below exclude a pressed tile (:not([aria-pressed="true"])), the hover rule is more specific than this edge and would win otherwise. */
 .chrome-tile[aria-pressed="true"] {
-  border-color: var(--primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.chrome-tile[aria-pressed="true"]:not(:disabled):not(:focus-visible) {
+  outline-color: var(--color-on-accent);
 }
 
 .chrome-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+  transition: none;
 }
 
 /* Spec § Tile content by size: 1-wide = icon only; 2x1 = icon left, one-line label; 2x2 = 40 px icon, two-line label,
    muted host line. Labels never overflow the tile (ellipsis). */
 .favorite-tile {
-  --favorite-accent-rgb: 105, 168, 255;
+  /* The colour of the letter circle (decision 5): the soft colour of the link's domain on a neutral tile (--chip-hue and --chip-saturation are set by
+     newtab.js on a tile whose source is none), --letter-fill on a filled one. The letter and the pending chip of the favicon check share it. */
+  --letter-circle: hsl(var(--chip-hue, 0) calc(var(--chip-saturation, 0) * var(--chip-fill-saturation) * 100%) var(--chip-fill-lightness));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,21 +384,26 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   min-width: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(var(--favorite-accent-rgb), 0.78);
+  /* A neutral tile (docs/visual-language-foundation.md decisions 2 and 3): the card colour, no border, a soft shadow (none in the dark theme). The
+     edge is a 1 px outline inside the border box, transparent at rest so forced colors draw it with no extra rule. */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--favorite-accent-rgb), 0.18),
-    rgba(var(--favorite-accent-rgb), 0.06)
-  );
+  background: var(--color-surface);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 10%),
-    0 1px 4px rgba(var(--favorite-accent-rgb), 0.18);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  box-shadow: var(--shadow-tile);
+  transition: outline-color 160ms ease;
+}
+
+/* A filled tile (decision 4): the stored colour picks the hue and a share of the saturation, the theme tokens pick the lightness. No border, no shadow. */
+.favorite-tile[data-fill="color"] {
+  --letter-circle: var(--letter-fill);
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  box-shadow: none;
 }
 
 .favorite-tile[data-w="2"] {
@@ -420,17 +465,32 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .favorite-tile__host {
   font-size: 12px;
   line-height: 1.3;
-  /* A little closer to the text color than --muted: on a tinted link tile the plain muted line fell to 4.09-4.31:1 for the
-     red, black and dark accents in the light theme (docs/stale-link-and-host-contrast.md decision 4). */
-  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  /* Muted on the card; on a filled tile a little closer to the text colour (docs/visual-language-foundation.md decision 2). */
+  color: var(--color-text-muted);
 }
 
-.favorite-tile:hover:not(:disabled),
-.favorite-tile:focus-visible {
-  border-color: rgba(var(--favorite-accent-rgb), 1);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 16%),
-    0 2px 6px rgba(var(--favorite-accent-rgb), 0.28);
+.favorite-tile[data-fill="color"] .favorite-tile__host {
+  color: var(--color-text-on-fill);
+}
+
+/* The edge (decision 3): 1 px inside the border box in --tile-edge while a pointer hovers a tile that is not disabled, and, where motion is allowed,
+   on every link tile in edit mode. Keyboard focus keeps its ring, which replaces the edge while it is shown. */
+.favorite-tile:hover:not(:disabled):not(:focus-visible) {
+  outline-color: var(--tile-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not(:focus-visible) {
+    outline-color: var(--tile-edge);
+  }
+}
+
+/* Reduced motion, edit mode (decision 3): the static dashed 2 px outline stays on every tile and replaces the solid edge, so the pointer must not repaint it:
+   the hover rule above (same specificity, later) would, so this rule, more specific, gives the dashed colour back. */
+@media (prefers-reduced-motion: reduce) {
+  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:hover:not(:disabled):not(:focus-visible) {
+    outline-color: var(--edit-outline, currentColor);
+  }
 }
 
 .favorite-tile:disabled {
@@ -438,16 +498,26 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   opacity: 0.55;
 }
 
-/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The
-   resting layers are listed again, and the selector is not weaker than .favorite-tile:hover:not(:disabled) and comes after it. */
+/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The same two sets of
+   shadow lists as the keyframes (decision 13): a neutral tile in the light theme lists the layers of --shadow-tile and the ring, the dark theme and a
+   filled tile the ring alone. */
 @media (prefers-reduced-motion: reduce) {
   .desktop-grid > .favorite-tile[data-just-added] {
     animation: none;
-    transition: border-color 160ms ease; /* the ring must be at full strength at once, not fade in over the box-shadow transition */
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 10%),
-      0 1px 4px rgba(var(--favorite-accent-rgb), 0.18),
+      0 1px 2px rgb(60 50 30 / 5%),
+      0 6px 18px rgb(60 50 30 / 7%),
       0 0 0 3px var(--focus-ring);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
   }
 }
 
@@ -462,21 +532,23 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   object-fit: contain;
 }
 
-/* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the themed fill, `--letter-fill`, and the radius of
-   `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
+/* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the circle colour `--letter-circle`: the domain colour
+   on a neutral tile, `--letter-fill` on a filled one, and the radius of `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
    (docs/favicon-letter-pending.md, docs/favicon-globe-fallback.md). No `visibility` here on purpose: the first-run veil hides the desk with
    `visibility: hidden` and the image must inherit it. The onboarding starter icon has its own rules in surfaces.css. */
 .favorite-icon[data-icon-check="pending"] {
-  background: var(--letter-fill);
-  border-radius: 7px;
+  background: var(--letter-circle, var(--letter-fill));
+  border-radius: 50%;
   object-position: 100px 0;
 }
 
+/* The letter is a circle (docs/visual-language-foundation.md decision 5): the pending chip above follows this rule (same shape, size and colour), so the
+   step chip to letter changes only the glyph. */
 .favorite-letter {
   display: grid;
   place-items: center;
-  border-radius: 7px;
-  background: var(--letter-fill);
+  border-radius: 50%;
+  background: var(--letter-circle, var(--letter-fill));
   color: var(--text);
   font-size: 15px;
   font-weight: 800;
@@ -559,6 +631,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .favorite-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
+  /* The 160 ms colour transition belongs to the edge (decision 3): the keyboard focus ring must not fade in from transparent. */
+  transition: none;
 }
 
 .status {
@@ -633,16 +707,22 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   gap: 2px;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  /* A neutral weather tile (decision 8) is drawn as a neutral link tile: the card colour, no border, the soft shadow. The solid edge is the transparent
+     1 px outline of decision 3; a tone fill and the standing dashed edge of a stale tile are set below. */
+  border: 0;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  transition: outline-color 160ms ease;
 }
 
 /* Glyph sized by the tile: small above the value at 1 wide, beside it at 2x1, larger on top at 2x2. */
 .weather-tile__glyph {
   display: inline-flex;
   flex: none;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .weather-tile__glyph svg {
@@ -740,33 +820,61 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   padding: 0 var(--space-grid-10);
   overflow: hidden;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The standing edge (decision 3, Ruling 11): a stale tile keeps its tone fill (or the card) and adds a dashed 1 px border in --tile-edge in every state.
+   It takes no transparent outline, no hover edge and no edit-mode edge: the dashed border is its edge, and what forced colors draw. */
 .weather-tile[data-stale="true"] {
-  border-style: dashed;
+  border: 1px dashed var(--tile-edge);
+  outline: none;
 }
 
 .weather-tile:focus-visible,
 .city-hint-tile:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  /* The 160 ms colour transition belongs to the weather tile's edge: its keyboard focus ring must not fade in from transparent. The hint tile has no transition;
+     the declaration is shared only because the two tiles share the ring. */
+  transition: none;
 }
 
-.weather-tile[data-weather-tone]:focus-visible {
-  border-color: rgba(var(--weather-tone-rgb), 1);
+/* The solid edge (decision 3) of the weather tile that is not stale, and of Settings and Add: --tile-edge while a pointer hovers one that is not
+   disabled (a retry tile in the retrying or cooldown phase is aria-disabled), and, where motion is allowed, on every one of them in edit mode.
+   Keyboard focus keeps its ring, which replaces the edge while it is shown. */
+.weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
+.chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(:focus-visible) {
+  outline-color: var(--tile-edge);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desktop[data-edit="true"] .desktop-grid > .weather-tile:not([data-stale="true"]):not(:focus-visible),
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:not([aria-pressed="true"]):not(:focus-visible) {
+    outline-color: var(--tile-edge);
+  }
+}
+
+/* Reduced motion, edit mode: the static dashed 2 px outline stays on every tile and the pointer must not repaint it (the hover rule above would). */
+@media (prefers-reduced-motion: reduce) {
+  .desktop[data-edit="true"] .desktop-grid > .weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(:focus-visible) {
+    outline-color: var(--edit-outline, currentColor);
+  }
+
+  /* The pressed Settings tile (decision 9): its dashed outline is drawn on the accent, inside the border box, in --color-on-accent. Outside the tile (offset 2px)
+     the dashed line would sit on the page, and --color-on-accent is the page colour in the dark theme. Pointer or not, the same. */
+  .desktop[data-edit="true"] .desktop-grid > .chrome-tile[aria-pressed="true"]:not(:focus-visible) {
+    outline-color: var(--color-on-accent);
+    outline-offset: -6px;
+  }
 }
 
 /* Retry: an error or stale tile in normal mode is one native button; the corner glyph says "press to try again".
    The glyph is a direct child of the tile (never of .weather-tile__values, which clips) and takes no space from the content. */
 .weather-tile--retry {
   cursor: pointer;
-}
-
-.weather-tile--retry[data-retry="ready"]:hover {
-  border-color: var(--border-control);
 }
 
 .weather-tile--retry[data-retry="retrying"],
@@ -779,7 +887,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   top: 4px;
   right: 4px;
   display: inline-flex;
-  color: var(--text);
+  color: var(--color-text);
   line-height: 0;
   pointer-events: none;
 }
@@ -829,10 +937,11 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px dashed var(--border-control);
+  /* The hint tile (decisions 3 and 9): the quiet fill and a standing dashed 1 px edge in --color-border-control; no outline, no hover or edit-mode edge. */
+  border: 1px dashed var(--border-control); /* = --color-border-control */
   border-radius: var(--radius-tile);
-  background: var(--panel);
-  color: var(--text);
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -866,38 +975,32 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 .weather-tile__secondary {
   font-size: 11px;
   font-weight: 500;
-  color: var(--text);
+  color: var(--color-text);
 }
 
-.weather-tile[data-weather-tone="green"] { --weather-tone-rgb: 68, 179, 105; }
-.weather-tile[data-weather-tone="yellow"] { --weather-tone-rgb: 214, 172, 39; }
-.weather-tile[data-weather-tone="orange"] { --weather-tone-rgb: 224, 122, 45; }
-.weather-tile[data-weather-tone="red"] { --weather-tone-rgb: 214, 69, 69; }
-.weather-tile[data-weather-tone="purple"] { --weather-tone-rgb: 143, 79, 191; }
-.weather-tile[data-weather-tone="maroon"] { --weather-tone-rgb: 128, 34, 34; }
-.weather-tile[data-weather-tone="neutral"] { --weather-tone-rgb: 148, 158, 171; }
-.weather-tile[data-weather-tone^="rain-"] { --weather-tone-rgb: 58, 130, 214; }
+/* Decision 8: a tile with a tone is a filled tile, a solid fill from the tokens, no border, no shadow, no gradient. The tone `neutral` (and a tile with no
+   tone) is drawn as a neutral link tile above. */
+.weather-tile[data-weather-tone="green"] { background: var(--tone-green); }
+.weather-tile[data-weather-tone="yellow"] { background: var(--tone-yellow); }
+.weather-tile[data-weather-tone="orange"] { background: var(--tone-orange); }
+.weather-tile[data-weather-tone="red"] { background: var(--tone-red); }
+.weather-tile[data-weather-tone="purple"] { background: var(--tone-purple); }
+.weather-tile[data-weather-tone="maroon"] { background: var(--tone-maroon); }
+.weather-tile[data-weather-tone="rain-1"] { background: var(--tone-rain-1); }
+.weather-tile[data-weather-tone="rain-2"] { background: var(--tone-rain-2); }
+.weather-tile[data-weather-tone="rain-3"] { background: var(--tone-rain-3); }
+.weather-tile[data-weather-tone="rain-4"] { background: var(--tone-rain-4); }
+.weather-tile[data-weather-tone="rain-5"] { background: var(--tone-rain-5); }
 
-.weather-tile[data-weather-tone] {
-  border-color: rgba(var(--weather-tone-rgb), 0.6);
-  background: linear-gradient(
-    135deg,
-    rgba(var(--weather-tone-rgb), 0.18),
-    rgba(var(--weather-tone-rgb), 0.06)
-  );
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
+  box-shadow: none;
 }
-
-.weather-tile[data-weather-tone="rain-1"] { background: rgba(var(--weather-tone-rgb), 0.12); }
-.weather-tile[data-weather-tone="rain-2"] { background: rgba(var(--weather-tone-rgb), 0.24); }
-.weather-tile[data-weather-tone="rain-3"] { background: rgba(var(--weather-tone-rgb), 0.36); }
-.weather-tile[data-weather-tone="rain-4"] { background: rgba(var(--weather-tone-rgb), 0.48); }
-.weather-tile[data-weather-tone="rain-5"] { background: rgba(var(--weather-tone-rgb), 0.6); }
 
 /* docs/tile-size-followups.md decision 4: the muted city line and metric glyph fail WCAG contrast on a toned background
    (rain-5 2.59:1; rain-2..4, orange, red, purple, maroon between 3.0 and 4.5), so a toned tile uses the full text color. */
-.weather-tile[data-weather-tone] .weather-tile__city,
-.weather-tile[data-weather-tone] .weather-tile__glyph {
-  color: var(--text);
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
+  color: var(--color-text);
 }
 
 /* Weather type follows the cell size that newtab.js sets from gridMetrics (R4: :root[data-cell] next to --cell-size),
@@ -928,11 +1031,26 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 /* Forced colors drop box-shadow: the new tile's ring is a solid outline (also in edit mode over the dashed one, and with reduced
-   motion). Placed after the reduced-motion blocks; the edit-mode selector is not weaker than their dashed-outline rules. */
+   motion). Placed after the reduced-motion blocks; the edit-mode selector is not weaker than their dashed-outline rules. No colour transition here: forced
+   colors paint the resting transparent outline in CanvasText, and the 160 ms transition of the edge (decision 3) would start from that black, so the ring
+   would read black for the first 160 ms instead of Highlight. */
 @media (forced-colors: active) {
   .desktop-grid > .favorite-tile[data-just-added],
   .desktop[data-edit="true"] .desktop-grid > .favorite-tile[data-just-added] {
     outline: 3px solid Highlight;
     outline-offset: 0;
+    transition: none;
+  }
+}
+
+/* docs/visual-language-foundation.md decision 11: the tiles of the grid and the drop highlight have a squircle corner where Chrome
+   supports `corner-shape`; elsewhere the ordinary arc of the same radius stays (no fallback rule). */
+@supports (corner-shape: squircle) {
+  .favorite-tile,
+  .weather-tile,
+  .chrome-tile,
+  .city-hint-tile,
+  .desktop-grid > .drop-highlight {
+    corner-shape: squircle;
   }
 }

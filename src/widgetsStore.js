@@ -71,6 +71,14 @@ function isOptionalBoolean(value, key) {
   return !Object.hasOwn(value, key) || typeof value[key] === "boolean";
 }
 
+// `manualColor` (docs/visual-language-foundation.md decision 7) is the last colour saved with Manual: absent or a hex, never required.
+function isOptionalManualColor(value) {
+  return (
+    !Object.hasOwn(value, "manualColor") ||
+    (typeof value.manualColor === "string" && HEX_COLOR_VALIDATION_PATTERN.test(value.manualColor))
+  );
+}
+
 function isFavoriteWidgetItem(value) {
   const requiredFields = [
     "id",
@@ -99,6 +107,7 @@ function isFavoriteWidgetItem(value) {
     typeof value.backgroundColor === "string" &&
     HEX_COLOR_VALIDATION_PATTERN.test(value.backgroundColor) &&
     BACKGROUND_COLOR_SOURCES.has(value.backgroundColorSource) &&
+    isOptionalManualColor(value) &&
     isParseableTimestamp(value.createdAt) &&
     isParseableTimestamp(value.updatedAt) &&
     isOptionalBoolean(value, "showName") &&

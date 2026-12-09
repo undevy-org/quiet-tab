@@ -3,9 +3,8 @@ import { describe, it } from "node:test";
 import {
   extractImageBackgroundColor,
   fallbackColorForDomain,
-  hexToRgbChannels,
-  normalizeAccentLightness,
-  pickDominantColorFromPixels
+  pickDominantColorFromPixels,
+  tileFillChannels
 } from "../src/favoriteColor.js";
 
 describe("favoriteColor", () => {
@@ -119,43 +118,80 @@ describe("favoriteColor", () => {
   });
 });
 
-describe("hexToRgbChannels", () => {
-  it("returns comma-separated channels for a valid hex", () => {
-    assert.equal(hexToRgbChannels("#69a8ff"), "105, 168, 255");
+// docs/visual-language-foundation.md decision 4. The expected values are literals computed by a separate script
+// (Python colorsys, rounded to a whole degree and two decimals), not by the function under test.
+describe("tileFillChannels", () => {
+  const SIXTEEN = [
+    ["#69a8ff", 215, 1],
+    ["#ffffff", 0, 0],
+    ["#ffd400", 50, 1],
+    ["#ff3b30", 3, 1],
+    ["#d32f2f", 0, 0.65],
+    ["#000000", 0, 0],
+    ["#24292f", 213, 0.13],
+    ["#0969da", 212, 0.92],
+    ["#1a7f64", 164, 0.66],
+    ["#9a6700", 40, 1],
+    ["#bc4c00", 24, 1],
+    ["#8250df", 261, 0.69],
+    ["#bf3989", 324, 0.54],
+    ["#cf222e", 356, 0.72],
+    ["#00ff00", 120, 1],
+    ["#1a73e8", 214, 0.82]
+  ];
+
+  for (const [hex, hue, saturation] of SIXTEEN) {
+    it(`${hex} gives hue ${hue} and saturation ${saturation}`, () => {
+      assert.deepEqual(tileFillChannels(hex), { hue, saturation });
+    });
+  }
+
+  it("white and black have saturation 0 (the theme's grey fill)", () => {
+    assert.equal(tileFillChannels("#ffffff").saturation, 0);
+    assert.equal(tileFillChannels("#000000").saturation, 0);
+  });
+
+  it("#24292f keeps a faint tint, not grey (saturation 0.13, above the threshold)", () => {
+    const { hue, saturation } = tileFillChannels("#24292f");
+    assert.equal(hue, 213);
+    assert.equal(saturation, 0.13);
+  });
+
+  it("a saturation under 0.08 gives 0 and a saturation of 0.08 or more is kept, on both sides of the threshold", () => {
+    // (100, 100, 117): 17 / 217 = 0.0783, under. (100, 100, 118): 18 / 218 = 0.0826, over. (23, 23, 27): 4 / 50 = 0.08 exactly.
+    assert.equal(tileFillChannels("#646475").saturation, 0);
+    assert.deepEqual(tileFillChannels("#646476"), { hue: 240, saturation: 0.08 });
+    assert.deepEqual(tileFillChannels("#17171b"), { hue: 240, saturation: 0.08 });
+  });
+
+  it("a pure grey has saturation 0", () => {
+    assert.equal(tileFillChannels("#808080").saturation, 0);
+  });
+
+  it("rounds the hue to the nearest whole degree and a result of 360 is 0", () => {
+    assert.equal(tileFillChannels("#ff0001").hue, 0, "359.76 rounds to 360, which is 0");
+    assert.equal(tileFillChannels("#ff0003").hue, 359, "359.29 rounds to 359");
+    for (const [hex] of SIXTEEN) {
+      const { hue } = tileFillChannels(hex);
+      assert.equal(Number.isInteger(hue) && hue >= 0 && hue <= 359, true, hex);
+    }
+  });
+
+  it("rounds the saturation to two decimals", () => {
+    for (const [hex] of SIXTEEN) {
+      const { saturation } = tileFillChannels(hex);
+      assert.equal(saturation, Math.round(saturation * 100) / 100, hex);
+    }
   });
 
   it("is case-insensitive", () => {
-    assert.equal(hexToRgbChannels("#69A8FF"), "105, 168, 255");
+    assert.deepEqual(tileFillChannels("#69A8FF"), tileFillChannels("#69a8ff"));
   });
 
-  it("throws on an invalid hex", () => {
-    assert.throws(() => hexToRgbChannels("nope"), /hex color/);
-  });
-});
-
-describe("normalizeAccentLightness", () => {
-  const lightnessOf = (hex) => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return (Math.max(r, g, b) + Math.min(r, g, b)) / 2 / 255;
-  };
-
-  it("lightens a too-dark accent into the visible band", () => {
-    const result = normalizeAccentLightness("#24292f");
-    assert.notEqual(result, "#24292f");
-    assert.ok(lightnessOf(result) >= 0.44, `lightness ${lightnessOf(result)}`);
-    assert.match(result, /^#[0-9a-f]{6}$/);
-  });
-
-  it("darkens a too-light accent into the visible band", () => {
-    const result = normalizeAccentLightness("#f3f5f7");
-    assert.notEqual(result, "#f3f5f7");
-    assert.ok(lightnessOf(result) <= 0.71, `lightness ${lightnessOf(result)}`);
-    assert.match(result, /^#[0-9a-f]{6}$/);
-  });
-
-  it("leaves a mid-lightness accent unchanged", () => {
-    assert.equal(normalizeAccentLightness("#4d9aff"), "#4d9aff");
+  it("throws on a value that is not a six-digit hex", () => {
+    assert.throws(() => tileFillChannels("nope"), /hex color/);
+    assert.throws(() => tileFillChannels("#fff"), /hex color/);
+    assert.throws(() => tileFillChannels(""), /hex color/);
+    assert.throws(() => tileFillChannels(null), /hex color/);
   });
 });
