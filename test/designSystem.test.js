@@ -406,6 +406,11 @@ describe("the vendored font Onest (run 61)", () => {
     const body = [...app.matchAll(/(?:^|\})\s*body\s*\{([^}]*)\}/g)].map((m) => m[1]).join("\n");
     assert.match(body, /font-family:\s*var\(--font-family\);/);
     assert.match(body, /font-variant-numeric:\s*var\(--font-numeric\);/);
+    // the one exception (the spec's Ruling 3, checkpoint L1-01): the air quality tile's value keeps proportional digits; no other rule sets font-variant-numeric
+    assert.match(tokens, /--font-numeric-air-quality:\s*normal;/);
+    const numericRules = [];
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) for (const m of strip(await read(sheet)).matchAll(/([^{}]+)\{([^{}]*font-variant-numeric:[^{}]*)\}/g)) numericRules.push(`${m[1].trim()} { ${/font-variant-numeric:\s*([^;]+);/.exec(m[2])[1].trim()} }`);
+    assert.deepEqual(numericRules.sort(), ['[data-widget-id="weather:airQuality"] .weather-tile__values { var(--font-numeric-air-quality) }', "body { var(--font-numeric) }"]);
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
       const families = [...strip(await read(sheet)).matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
       for (const f of families) assert.equal(f, "var(--font-family)", `${sheet}: no second family`);

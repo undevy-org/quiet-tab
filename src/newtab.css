@@ -1011,6 +1011,12 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   white-space: nowrap;
 }
 
+/* The air quality tile alone keeps proportional digits (docs/visual-language-font-glow.md Ruling 3, the exception): its wide value is the longest of the four
+   ("111 111.1 PM2.5" from PM2.5 100 up), and with tabular digits it is cut where the base held it, by up to 17 px in the narrow cells. */
+[data-widget-id="weather:airQuality"] .weather-tile__values {
+  font-variant-numeric: var(--font-numeric-air-quality);
+}
+
 .weather-tile__primary {
   font-size: 18px;
   font-weight: 700;
