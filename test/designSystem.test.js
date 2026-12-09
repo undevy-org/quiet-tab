@@ -389,11 +389,13 @@ describe("the vendored font Onest (run 61)", () => {
 
   it("every url() in every sheet is a file of the package or an inline svg: nothing is remote", async () => {
     for (const sheet of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]) {
-      const targets = [...strip(await read(sheet)).matchAll(/url\(\s*(["']?)([^)"']*)\1\s*\)/g)].map((m) => m[2]);
+      // a quoted data URI is one target: its own inner url(%23n) (the grain tile's filter reference) is part of the image, not a request
+      const targets = [...strip(await read(sheet)).matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
       for (const target of targets) assert.ok(target.startsWith("./fonts/") || target.startsWith("data:image/svg+xml"), `${sheet}: ${target.slice(0, 40)}`);
     }
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) assert.doesNotMatch(strip(await read(sheet)), /@font-face|@import/, sheet);
-    assert.doesNotMatch(strip(await read("design-tokens.css")), /@import|https?:\/\//);
+    // the only address in the tokens is the SVG namespace of the grain tile (an identifier inside a data URI, never requested)
+    assert.doesNotMatch(strip(await read("design-tokens.css")).replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /@import|https?:\/\//);
   });
 
   it("--font-family starts with Onest and keeps the system stack behind it; --font-numeric is tabular-nums and body uses it", async () => {
@@ -454,5 +456,84 @@ describe("the icon stroke token (run 61, decision 5, AS-VLG-15)", () => {
         assert.match(m[1].trim(), /^var\(--icon-stroke(-lg)?\)$/, `${sheet}: ${m[0]}`);
       }
     }
+  });
+});
+
+describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 to 13)", () => {
+  const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  // the body of the first rule whose selector is exactly `selector` (the :root block of the light theme) and of the same rule inside a media query
+  const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
+  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+  const moreBlock = (css) => /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(css)?.[1] ?? "";
+
+  it("declares the switch, the strengths, the four hues and the images in the light theme", async () => {
+    const root = rootBlock(await read());
+    assert.match(root, /--page-texture:\s*1;/);
+    assert.match(root, /--page-glow-strength:\s*0\.35;/);
+    assert.match(root, /--page-glow-cool:\s*#96b4ff;/);
+    assert.match(root, /--page-glow-violet:\s*#cdb9f5;/);
+    assert.match(root, /--page-glow-warm:\s*#f7d650;/);
+    assert.match(root, /--page-glow-peach:\s*#fabe96;/);
+    assert.match(root, /--page-grain-strength:\s*0\.035;/);
+    assert.match(root, /--page-glow-image:/);
+    assert.match(root, /--page-grain-image:/);
+    assert.match(root, /--page-grain-mask:/);
+  });
+
+  it("the dark theme keeps the hues and dims the glow to 0.35 * 0.42 = 0.147; its grain starts at 0.05", async () => {
+    const dark = darkBlock(await read());
+    assert.match(dark, /--page-glow-strength:\s*0\.147;/);
+    assert.match(dark, /--page-grain-strength:\s*0\.05;/);
+    assert.doesNotMatch(dark, /--page-glow-(cool|violet|warm|peach):/, "the hues are the same in both themes");
+  });
+
+  it("the grain strength stays at or under the ceiling of decision 4 (0.035 light, 0.05 dark): design review may only lower it", async () => {
+    const css = await read();
+    const light = parseFloat(/--page-grain-strength:\s*([\d.]+);/.exec(rootBlock(css))[1]);
+    const dark = parseFloat(/--page-grain-strength:\s*([\d.]+);/.exec(darkBlock(css))[1]);
+    assert.ok(light > 0 && light <= 0.035, `light ${light}`);
+    assert.ok(dark > 0 && dark <= 0.05, `dark ${dark}`);
+  });
+
+  it("the glow is four radial gradients on the mockup geometry whose colours come from the hue tokens through color-mix", async () => {
+    const root = rootBlock(await read());
+    const image = /--page-glow-image:([\s\S]*?);\s*--/.exec(root)[1].replace(/\s+/g, " ");
+    assert.equal((image.match(/radial-gradient\(/g) ?? []).length, 4);
+    assert.match(image, /radial-gradient\(60vmax 46vmax at 0% 0%, color-mix\(in srgb, var\(--page-glow-cool\) 85%, transparent\), transparent 62%\)/);
+    assert.match(image, /radial-gradient\(40vmax 30vmax at 22% 0%, color-mix\(in srgb, var\(--page-glow-violet\) 55%, transparent\), transparent 65%\)/);
+    assert.match(image, /radial-gradient\(62vmax 48vmax at 100% 100%, color-mix\(in srgb, var\(--page-glow-warm\) 90%, transparent\), transparent 62%\)/);
+    assert.match(image, /radial-gradient\(40vmax 30vmax at 76% 100%, color-mix\(in srgb, var\(--page-glow-peach\) 50%, transparent\), transparent 66%\)/);
+  });
+
+  it("the grain is the 220 px fractal noise tile of the mockup as an inline data URI (no network, no image file)", async () => {
+    const root = rootBlock(await read());
+    const image = /--page-grain-image:\s*(url\([^;]*\));/.exec(root)[1];
+    assert.match(image, /^url\("data:image\/svg\+xml,/);
+    assert.match(image, /width='220'/);
+    assert.match(image, /height='220'/);
+    assert.match(image, /feTurbulence type='fractalNoise' baseFrequency='\.9' numOctaves='2' stitchTiles='stitch'/);
+    assert.match(image, /feColorMatrix values='0 0 0 0 \.5  0 0 0 0 \.5  0 0 0 0 \.5  0 0 0 \.9 0'/);
+    assert.doesNotMatch(image, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/, "the only address in the tile is the SVG namespace");
+  });
+
+  it("the grain mask is the same four ellipses in black at the same alphas, so the grain exists only where the glow does", async () => {
+    const root = rootBlock(await read());
+    const mask = /--page-grain-mask:([\s\S]*?);\s*(?:--|$)/.exec(root)[1].replace(/\s+/g, " ");
+    assert.equal((mask.match(/radial-gradient\(/g) ?? []).length, 4);
+    assert.match(mask, /radial-gradient\(60vmax 46vmax at 0% 0%, rgb\(0 0 0 \/ 85%\), transparent 62%\)/);
+    assert.match(mask, /radial-gradient\(40vmax 30vmax at 22% 0%, rgb\(0 0 0 \/ 55%\), transparent 65%\)/);
+    assert.match(mask, /radial-gradient\(62vmax 48vmax at 100% 100%, rgb\(0 0 0 \/ 90%\), transparent 62%\)/);
+    assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
+  });
+
+  it("prefers-contrast: more switches the page texture off in the tokens file, and it is the only token that block sets", async () => {
+    const more = moreBlock(await read());
+    assert.match(more, /--page-texture:\s*0;/);
+    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+  });
+
+  it("no token of the page texture is set to a remote address", async () => {
+    const css = await read();
+    for (const m of css.matchAll(/--page-[\w-]+:[^;]*;/g)) assert.doesNotMatch(m[0].replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /https?:\/\//, m[0].slice(0, 60));
   });
 });

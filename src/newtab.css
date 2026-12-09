@@ -30,6 +30,33 @@ html {
   scroll-padding-bottom: var(--status-reserve, 0px);
 }
 
+/* The page texture (docs/visual-language-font-glow.md decisions 3 and 4, Ruling 7): the glow and the grain are two fixed, inert layers drawn by the root element's
+   pseudo-elements behind everything, so no element is added to the page and nothing is hit-tested or announced. They rely on html having no background of its own: the
+   body background still reaches the canvas and the layers sit above it and below all content. Static: no animation, no transition, no will-change, no blend mode.
+   Strengths, images and the switch are tokens (src/design-tokens.css). */
+html::before,
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+html::before {
+  background-image: var(--page-glow-image);
+  opacity: calc(var(--page-glow-strength) * var(--page-texture));
+}
+
+/* The grain lies only in the glow zones: the mask is the glow's own four ellipses. */
+html::after {
+  background-image: var(--page-grain-image);
+  background-repeat: repeat;
+  -webkit-mask-image: var(--page-grain-mask); /* Chrome before 120 knows only the prefixed name; without the mask the grain would cover the calm centre */
+  mask-image: var(--page-grain-mask);
+  opacity: calc(var(--page-grain-strength) * var(--page-texture));
+}
+
 .desktop {
   min-height: 100vh;
   box-sizing: border-box;
@@ -1057,6 +1084,12 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
     outline: 3px solid Highlight;
     outline-offset: 0;
     transition: none;
+  }
+
+  /* The page texture is not drawn under forced colors: the page is the system Canvas (docs/visual-language-font-glow.md decision 3, AS-VLG-13). */
+  html::before,
+  html::after {
+    display: none;
   }
 }
 

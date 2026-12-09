@@ -64,6 +64,30 @@
   --icon-stroke-lg: 1.5;
   --shadow-tile: 0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%); /* a neutral link or weather tile; none in the dark theme */
 
+  /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
+     zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
+     strength has a ceiling (0.035 light, 0.05 dark): design review may lower it, never raise it (AS-VLG-11 and AS-VLG-12 are the contract). */
+  --page-texture: 1;
+  --page-glow-strength: 0.35;
+  --page-glow-cool: #96b4ff;
+  --page-glow-violet: #cdb9f5;
+  --page-glow-warm: #f7d650;
+  --page-glow-peach: #fabe96;
+  --page-glow-image:
+    radial-gradient(60vmax 46vmax at 0% 0%, color-mix(in srgb, var(--page-glow-cool) 85%, transparent), transparent 62%),
+    radial-gradient(40vmax 30vmax at 22% 0%, color-mix(in srgb, var(--page-glow-violet) 55%, transparent), transparent 65%),
+    radial-gradient(62vmax 48vmax at 100% 100%, color-mix(in srgb, var(--page-glow-warm) 90%, transparent), transparent 62%),
+    radial-gradient(40vmax 30vmax at 76% 100%, color-mix(in srgb, var(--page-glow-peach) 50%, transparent), transparent 66%);
+  --page-grain-strength: 0.035;
+  /* A 220 px tile of fractal noise as one grey with alpha (the mockup's own); inline, so nothing is requested. The filter works in linearRGB, so the grey is drawn as sRGB 188. */
+  --page-grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* The same four ellipses as the glow, in black at the same alphas: the grain is visible only where the glow is. */
+  --page-grain-mask:
+    radial-gradient(60vmax 46vmax at 0% 0%, rgb(0 0 0 / 85%), transparent 62%),
+    radial-gradient(40vmax 30vmax at 22% 0%, rgb(0 0 0 / 55%), transparent 65%),
+    radial-gradient(62vmax 48vmax at 100% 100%, rgb(0 0 0 / 90%), transparent 62%),
+    radial-gradient(40vmax 30vmax at 76% 100%, rgb(0 0 0 / 50%), transparent 66%);
+
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
   --panel: var(--color-surface);
@@ -206,6 +230,8 @@
     --color-fill-soft-strong: #3a362f;
     --color-fill-quiet: #1e1b17;
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
+    --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
+    --page-grain-strength: 0.05;
     --icon-backdrop: #efece6;
     --letter-fill: rgb(255 255 255 / 12%);
     --icon-outline: #46413a;
@@ -230,6 +256,13 @@
     --tone-rain-3: #213a63;
     --tone-rain-4: #264476;
     --tone-rain-5: #2a4d85;
+  }
+}
+
+/* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9). */
+@media (prefers-contrast: more) {
+  :root {
+    --page-texture: 0;
   }
 }
 

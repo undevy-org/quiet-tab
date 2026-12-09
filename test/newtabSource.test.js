@@ -4261,3 +4261,61 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
   });
 });
+
+describe("the page layers of the glow and the grain (run 61, decisions 3 and 4, AS-VLG-09, 13, 14)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+
+  it("html has no background of its own, so the body background still reaches the canvas under the layers (Ruling 7)", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /(^|,\s*)html(,|$)/.test(x.selector) && !/::/.test(x.selector))) assert.doesNotMatch(r.body, /(^|[; ])background(-color|-image)?\s*:/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("html::before and html::after are inert, fixed, full-window layers behind everything", async () => {
+    const list = await rules();
+    const both = ruleFor(list, "html::before, html::after").filter((r) => /content:/.test(r.body));
+    assert.equal(both.length, 1, "one shared rule of the two layers");
+    const body = both[0].body;
+    assert.match(body, /content:\s*"";/);
+    assert.match(body, /position:\s*fixed;/);
+    assert.match(body, /inset:\s*0;/);
+    assert.match(body, /z-index:\s*-1;/);
+    assert.match(body, /pointer-events:\s*none;/);
+  });
+
+  it("the glow layer paints the glow image at the strength times the switch, the grain layer the noise tile through the mask at its strength times the switch", async () => {
+    const list = await rules();
+    const before = ruleFor(list, "html::before");
+    const after = ruleFor(list, "html::after");
+    assert.equal(before.length, 1);
+    assert.equal(after.length, 1);
+    assert.match(before[0].body, /background-image:\s*var\(--page-glow-image\);/);
+    assert.match(before[0].body, /opacity:\s*calc\(var\(--page-glow-strength\) \* var\(--page-texture\)\);/);
+    assert.match(after[0].body, /background-image:\s*var\(--page-grain-image\);/);
+    assert.match(after[0].body, /background-repeat:\s*repeat;/);
+    assert.match(after[0].body, /mask-image:\s*var\(--page-grain-mask\);/);
+    assert.match(after[0].body, /-webkit-mask-image:\s*var\(--page-grain-mask\);\s*mask-image:\s*var\(--page-grain-mask\);/, "the prefixed mask comes first, for Chrome before 120");
+    assert.match(after[0].body, /opacity:\s*calc\(var\(--page-grain-strength\) \* var\(--page-texture\)\);/);
+  });
+
+  it("neither layer has an animation, a transition, will-change, a blend mode, a filter or contain (the properties that make a full-window layer costly)", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /html::(before|after)/.test(x.selector) && !/forced/.test(x.selector))) {
+      if (r.body === "display: none;") continue; // the forced-colors rule below
+      assert.doesNotMatch(r.body, /animation|transition|will-change|mix-blend-mode|filter|backdrop-filter|contain\s*:|isolation|transform/, `${r.selector} { ${r.body} }`);
+    }
+  });
+
+  it("forced colors hide both layers, and no prefers-reduced-motion rule mentions them (nothing animates)", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const forced = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g;
+    const blocks = [...css.matchAll(forced)].map((m) => m[1].replace(/\s+/g, " "));
+    assert.ok(blocks.some((b) => /html::before,\s*html::after \{ display: none; \}/.test(b)), blocks.join(" | "));
+    for (const m of css.matchAll(/@media \(prefers-reduced-motion[^)]*\) \{([\s\S]*?)\n\}/g)) assert.doesNotMatch(m[1], /html::(before|after)/);
+  });
+
+  it("the layers read only tokens: no colour, image or address is written in newtab.css for them", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /html::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+});
