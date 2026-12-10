@@ -337,7 +337,11 @@ for (const [reason, literals] of Object.entries(ALLOWED)) for (const literal of 
 const SRC_DIR = new URL("../src/", import.meta.url);
 async function srcJsFiles() {
   const entries = await readdir(SRC_DIR, { withFileTypes: true });
-  assert.deepEqual(entries.filter((e) => e.isDirectory()).map((e) => e.name), [], "src has no subfolder: the scan reads src/*.js only, a script in a subfolder would escape it");
+  // Run 61 (docs/visual-language-font-glow.md decision 1): the one subfolder is src/fonts, and it holds the four font files and the licence text, nothing a script or a page
+  // could hold a string in. A script in any subfolder would escape the scan, so the folder's content is pinned by name.
+  assert.deepEqual(entries.filter((e) => e.isDirectory()).map((e) => e.name), ["fonts"], "src has one subfolder, fonts: the scan reads src/*.js only, a script in a subfolder would escape it");
+  const fontFiles = (await readdir(new URL("fonts/", SRC_DIR), { withFileTypes: true })).map((e) => `${e.isFile() ? "" : "dir:"}${e.name}`).sort();
+  assert.deepEqual(fontFiles, ["OFL.txt", "onest-cyrillic-ext.woff2", "onest-cyrillic.woff2", "onest-latin-ext.woff2", "onest-latin.woff2"], "src/fonts holds the four font files and OFL.txt only");
   const names = entries.filter((e) => e.isFile() && e.name.endsWith(".js")).map((e) => e.name).sort();
   assert.ok(names.length > 20, `src has its ${names.length} script files`);
   return Promise.all(names.map(async (name) => ({ name, text: await readFile(new URL(name, SRC_DIR), "utf8") })));

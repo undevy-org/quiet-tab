@@ -152,7 +152,7 @@ describe("newtab favorites source", () => {
 
   it("drives the desktop UI from the pure desktopUiState module, not a mode string", async () => {
     const code = await source();
-    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
+    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*dialogRowScrollDelta,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
     assert.match(code, /let desktopUi = createDesktopUiState\(\);/);
     assert.doesNotMatch(code, /favoritesMode/);
     assert.doesNotMatch(code, /favoritesUiState\.js/);
@@ -335,7 +335,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(css, /--tile-height/);
     assert.match(css, /\.weather-tile__values\s*\{[^}]*max-width: 100%;[^}]*overflow: hidden;/s);
     assert.match(css, /\.weather-tile__secondary\s*\{[^}]*color: var\(--color-text\);/s);
-    assert.match(css, /\.weather-tile\[data-h="2"\] \.weather-tile__primary\s*\{/);
+    assert.match(css, /\.weather-tile\[data-w="2"\]\[data-h="2"\] \.weather-tile__primary\s*\{/);
     assert.match(css, /\.sr-only\s*\{/);
   });
   it("derives tile size from the displayed cell and reuses the shared icon module for the chrome tiles and the badge", async () => {
@@ -1327,6 +1327,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       );
     }
     for (const block of css.matchAll(/@media \(max-width: \d+px\) \{[\s\S]*?\n\}/g)) assert.doesNotMatch(block[0], /weather-tile/);
+    // 2x2 weather: per-cell tokens, no literal px (Ruling 6 extended, docs/visual-language-font-glow.md)
+    for (const part of ["primary", "secondary"]) {
+      assert.match(css, new RegExp(`\\.weather-tile\\[data-w="2"\\]\\[data-h="2"\\] \\.weather-tile__${part} \\{\\s*font-size: var\\(--font-size-weather-${part}-2x2-cell-72\\);`));
+      for (const cell of ["64", "56"]) {
+        assert.match(css, new RegExp(`:root\\[data-cell="${cell}"\\] \\.weather-tile\\[data-w="2"\\]\\[data-h="2"\\] \\.weather-tile__${part} \\{ font-size: var\\(--font-size-weather-${part}-2x2-cell-${cell}\\); \\}`));
+      }
+    }
     assert.match(css, /\.desktop-status \{[^}]*width: max-content;[^}]*max-width: min\(560px, calc\(100vw - 32px\)\);/s);
     assert.match(styles, /\.desktop-dialog__error \{\s*margin: 8px 0 0;/);
     assert.doesNotMatch(css, /--metric-(on|off)/);
@@ -1857,10 +1864,10 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     for (const rule of starter) assert.doesNotMatch(rule.body, /transition/, `${rule.selector} must not carry a transition`);
   });
 
-  it("SRP pin 2: the letter chip takes --soft-fill-strong on hover, in the same (hover: hover) block", async () => {
+  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, run 61: light --soft-fill-strong as before) on hover, in the same (hover: hover) block", async () => {
     const chip = cssRules(mediaBlock(await surfaces(), "@media (hover: hover)")).find((r) => r.selector === `${HOVER} ${LETTER}`);
     assert.ok(chip, "chip hover rule inside the (hover: hover) block");
-    assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
+    assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
   });
 
   it("SRP pin 3: an off row keeps the dialog colour (no filter on any starter rule but the two icon rules), the icon alone is greyed: favicon 0.4, letter 0.6", async () => {
@@ -2078,10 +2085,10 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const by = (selector) => pending.find((r) => r.selector === selector).body;
     const letterFill = cssRules(css).find((r) => r.selector === LETTER && /(?:^|[;\s])background:/.test(r.body)).body.match(/(?:^|[;\s])background:\s*([^;]+);/)[1].trim();
     assert.equal(by(CHIP_BASE).match(/(?:^|[;\s])background:\s*([^;]+);/)?.[1]?.trim(), letterFill, "the chip fill is the letter's fill");
-    assert.equal(letterFill, "var(--soft-fill)");
+    assert.equal(letterFill, "var(--wizard-chip-fill)"); // run 61 decision 10: the token whose light value is --soft-fill, as before
     assert.match(by(CHIP_BASE), /(?:^|[;\s])box-shadow:\s*none;/);
     assert.match(by(CHIP_OFF), /(?:^|[;\s])opacity:\s*0\.6;/);
-    assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
+    assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
     assert.ok(pushOut(by(CHIP_BASE)) >= 40, "rule (1) pushes the content out by at least the biggest box (40 px)");
     for (const rule of pending) {
       assert.doesNotMatch(rule.body, /visibility|transition|animation|filter/, `${rule.selector}: no visibility (the first-run veil must hide the chip), motion or filter`);
@@ -2171,11 +2178,11 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(offenders, [], "the grid letter fill lives only in --letter-fill");
   });
 
-  it("LLF pin 4: the wizard letter and chip still take --soft-fill (this run does not touch them)", async () => {
+  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, whose light value is --soft-fill (run 61 decision 10 moved the dark theme off --soft-fill)", async () => {
     const rules = cssRules(await surfaces());
     const letter = rules.find((r) => r.selector === LETTER && BG.test(r.body));
     assert.ok(letter, "the wizard letter rule");
-    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--soft-fill\);/);
+    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill\);/);
     assert.ok(!/letter-fill/.test(stripCss(await surfaces())), "surfaces.css does not use --letter-fill");
   });
 });
@@ -2430,9 +2437,10 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   }
   const newtabCss = async () => stripCss(await readFile(new URL("../src/newtab.css", import.meta.url), "utf8"));
   const RING = "0 0 0 3px var(--focus-ring)";
-  // The two layers of --shadow-tile (light theme) written out: the keyframes of a neutral tile in the light theme list them, then the ring (decision 13).
-  const LAYER_NEAR = "0 1px 2px rgb(60 50 30 / 5%)";
-  const LAYER_FAR = "0 6px 18px rgb(60 50 30 / 7%)";
+  // The two layer tokens of --shadow-tile (light theme): the keyframes of a neutral tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
+  // docs/visual-language-font-glow.md: tokens instead of the layers written out; the values of the tokens are pinned in designSystem.test.js).
+  const LAYER_NEAR = "var(--shadow-tile-near)";
+  const LAYER_FAR = "var(--shadow-tile-far)";
 
   it("the limits are constants in favoritesShared.js, imported and used by the service (decision 2)", async () => {
     const shared = await readFile(new URL("../src/favoritesShared.js", import.meta.url), "utf8");
@@ -2499,7 +2507,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(addCase[1], /findLast\([^;]*!previousIds\.has|\.filter\([^;]*!previousIds\.has[^;]*\)\s*\.(?:at\(-1\)|pop\(\))/);
   });
 
-  it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layers of --shadow-tile written out then the ring; var(--shadow-tile) is never inside a list", async () => {
+  it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layer tokens of --shadow-tile then the ring; var(--shadow-tile) is never inside a list and no colour is written out", async () => {
     const css = await newtabCss();
     const ringOnly = norm(atBlock(css, "@keyframes tile-added {").text);
     assert.match(ringOnly, /0%, 60% \{ box-shadow: 0 0 0 3px var\(--focus-ring\); \}/, "full strength until 60 %");
@@ -2510,6 +2518,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(lifted, /100% \{[^}]*transparent/);
     assert.equal(lifted.includes(RING), true, "the ring layer");
     assert.ok(lifted.indexOf(LAYER_NEAR) < lifted.indexOf(LAYER_FAR) && lifted.indexOf(LAYER_FAR) < lifted.indexOf("0 0 0 3px"), "the two resting layers come first, the ring layer last");
+    for (const text of [ringOnly, lifted]) assert.ok(!/rgba?\(/.test(text), "no colour literal in a keyframe: the layers are tokens (Ruling 13)");
     for (const text of [ringOnly, lifted]) assert.ok(!/box-shadow:[^;}]*var\(--shadow-tile\)/.test(text), "no var(--shadow-tile) inside a keyframe box-shadow list (a none would drop the ring)");
     assert.ok(!/RESTING|favorite-accent/.test(lifted + ringOnly), "no accent layer of the old look");
   });
@@ -2568,7 +2577,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.ok(rule, "a rule with animation: none whose selector list covers the edit-mode [data-just-added]");
   });
 
-  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the layers of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
+  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the two layer tokens of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
     const css = await newtabCss();
     const hoverAt = css.indexOf(".favorite-tile:hover:not(:disabled)");
     assert.notEqual(hoverAt, -1);
@@ -2591,6 +2600,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
     assert.equal(neutral.length, 2, "a neutral tile: the light rule, then the dark override");
     assert.ok(neutral[0].body.includes(LAYER_NEAR) && neutral[0].body.includes(LAYER_FAR) && neutral[0].body.includes(RING), "light: the two layers and the ring");
+    assert.ok(!/rgba?\(/.test(neutral[0].body), "no colour literal: the layers are tokens (Ruling 13)");
     assert.ok(neutral[0].body.indexOf(LAYER_FAR) < neutral[0].body.indexOf("0 0 0 3px"), "the ring layer comes last");
     assert.equal(neutral[1].body, "box-shadow: 0 0 0 3px var(--focus-ring);", "dark: the ring alone");
     assert.ok(hit.block.text.indexOf("@media (prefers-color-scheme: dark)") > hit.block.text.indexOf(LAYER_NEAR), "the dark override follows the light rule");
@@ -3143,7 +3153,7 @@ describe("typography and copy source pins (run 49)", () => {
     assert.equal(controls.split("segmented__label::after").length - 1, 1, "one reserve rule, inside the media query");
     assert.doesNotMatch(surfaces, /segmented__label/, "the nowrap block (surfaces.css) has no rule of the reserve: it has no reserve");
     // 4 px above and below a label that wraps: the option and, beside its control, the row label; 0 where the label stands above its control
-    assert.match(controls, /\.segmented__option \{[^}]*padding: 4px 8px;/s);
+    assert.match(controls, /\.segmented__option \{[^}]*padding: 4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/s);
     assert.match(controls, /\.favorite-form__row-label \{[^}]*padding-block: 4px;/s);
     assert.match(surfaces, /@media \(max-width: 451px\) \{\s*\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
   });
@@ -3580,7 +3590,8 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.match(follow, /slot\.getBoundingClientRect\(\)\.bottom \+ DIALOG_SCROLL_MARGIN_PX <= footerTop\) return;/, "a slot above the footer moves nothing");
     assert.match(follow, /dialogErrorTargets\.get\(root\)/, "the target is the remembered one");
     assert.match(follow, /box\.width === 0 && box\.height === 0/, "a hidden target has a zero rectangle");
-    assert.equal(follow.split("getBoundingClientRect()").length - 1, 4, "the target's rectangle is read once");
+    assert.match(follow, /const \{ footerTop \} = dialogEdges\(root\);/, "the footer's edge comes from the shared dialogEdges (run 61 task 5 fix)");
+    assert.equal(follow.split("getBoundingClientRect()").length - 1, 2, "the slot's and the target's rectangles are read once each");
     assert.match(follow, /root\.querySelector\('button\[type="submit"\]'\)/, "the submit button replaces a hidden target");
     assert.match(follow, /scrollDialogErrorIntoView\(root, slot, target\);/, "the same function as the error's first scroll");
     assert.doesNotMatch(follow, /invalidFieldFor\(|focus\(|aria-invalid|setAttribute|textContent/, "no recomputing of the target, no focus, no attribute or text change");
@@ -4142,15 +4153,15 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(footerButtons.map((r) => r.selector).sort(), [".city-modal__actions .button", ".favorite-form__footer .button"]);
   });
 
-  it("decision 9: a (max-width: 14rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 4px; }, and nothing else in it", async () => {
+  it("decision 9: a (max-width: 14.4rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 1px; }, and nothing else in it", async () => {
     const css = await readCss("surfaces.css");
     const narrow = mediaBlock(css, "@media (max-width: 451px)");
-    const enlarged = mediaBlock(css, "@media (max-width: 14rem)");
+    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)");
     assert.ok(enlarged.start > narrow.start, "the rem block comes after the 451 px block, so it wins at the same specificity");
     const rules = cssRules(enlarged.inner);
     assert.equal(rules.length, 1, "one rule in the block");
     assert.equal(rules[0].selector, ".desktop-dialog .segmented__option");
-    assert.deepEqual(decls(rules[0]), ["padding-inline: 4px"], "the side padding only: a font of 33 px and more makes 14rem wider than 451 px, and the vertical 4 px of the wide block must survive");
+    assert.deepEqual(decls(rules[0]), ["padding-inline: 1px"], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
     assert.doesNotMatch(enlarged.inner, /padding:/, "no shorthand in the block");
     // the 451 px block is as it was: the 5 px padding, no wrapping, the glyph unit
     const base = cssRules(narrow.inner).find((r) => r.selector === ".desktop-dialog .segmented__option");
@@ -4160,10 +4171,10 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
 
   it("decision 9: the toggles and the radio groups are one selector (no .segmented--toggle override), so the On tile toggles become 4 px with the rest", async () => {
     const css = await readCss("surfaces.css");
-    const enlarged = mediaBlock(css, "@media (max-width: 14rem)").inner;
+    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)").inner;
     assert.doesNotMatch(enlarged, /segmented--toggle/);
     const all = cssRules(css).filter((r) => r.selector.includes("segmented__option") && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
-    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 4px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 4 px at 14rem");
+    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 1px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 1 px at 14.4rem");
   });
 });
 
@@ -4252,5 +4263,109 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     assert.ok(firstCheck < read, "the source check stands before the favicon read");
     assert.ok(read < second, "the re-check after the await stays");
     assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
+  });
+});
+
+describe("the page layers of the glow and the grain (run 61, decisions 3 and 4, AS-VLG-09, 13, 14)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+
+  it("html has no background of its own, so the body background still reaches the canvas under the layers (Ruling 7)", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /(^|,\s*)html(,|$)/.test(x.selector) && !/::/.test(x.selector))) assert.doesNotMatch(r.body, /(^|[; ])background(-color|-image)?\s*:/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("html::before and html::after are inert, fixed, full-window layers behind everything", async () => {
+    const list = await rules();
+    const both = ruleFor(list, "html::before, html::after").filter((r) => /content:/.test(r.body));
+    assert.equal(both.length, 1, "one shared rule of the two layers");
+    const body = both[0].body;
+    assert.match(body, /content:\s*"";/);
+    assert.match(body, /position:\s*fixed;/);
+    assert.match(body, /inset:\s*0;/);
+    assert.match(body, /z-index:\s*-1;/);
+    assert.match(body, /pointer-events:\s*none;/);
+  });
+
+  it("the glow layer paints the glow image at the strength times the switch, the grain layer the noise tile through the mask at its strength times the switch", async () => {
+    const list = await rules();
+    const before = ruleFor(list, "html::before");
+    const after = ruleFor(list, "html::after");
+    assert.equal(before.length, 1);
+    assert.equal(after.length, 1);
+    assert.match(before[0].body, /background-image:\s*var\(--page-glow-image\);/);
+    assert.match(before[0].body, /opacity:\s*calc\(var\(--page-glow-strength\) \* var\(--page-texture\)\);/);
+    assert.match(after[0].body, /background-image:\s*var\(--page-grain-image\);/);
+    assert.match(after[0].body, /background-repeat:\s*repeat;/);
+    assert.match(after[0].body, /mask-image:\s*var\(--page-grain-mask\);/);
+    assert.match(after[0].body, /-webkit-mask-image:\s*var\(--page-grain-mask\);\s*mask-image:\s*var\(--page-grain-mask\);/, "the prefixed mask comes first, for Chrome before 120");
+    assert.match(after[0].body, /opacity:\s*calc\(var\(--page-grain-strength\) \* var\(--page-texture\)\);/);
+  });
+
+  it("neither layer has an animation, a transition, will-change, a blend mode, a filter or contain (the properties that make a full-window layer costly)", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /html::(before|after)/.test(x.selector) && !/forced/.test(x.selector))) {
+      if (r.body === "display: none;") continue; // the forced-colors rule below
+      assert.doesNotMatch(r.body, /animation|transition|will-change|mix-blend-mode|filter|backdrop-filter|contain\s*:|isolation|transform/, `${r.selector} { ${r.body} }`);
+    }
+  });
+
+  it("forced colors hide both layers, and no prefers-reduced-motion rule mentions them (nothing animates)", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const forced = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g;
+    const blocks = [...css.matchAll(forced)].map((m) => m[1].replace(/\s+/g, " "));
+    assert.ok(blocks.some((b) => /html::before,\s*html::after \{ display: none; \}/.test(b)), blocks.join(" | "));
+    for (const m of css.matchAll(/@media \(prefers-reduced-motion[^)]*\) \{([\s\S]*?)\n\}/g)) assert.doesNotMatch(m[1], /html::(before|after)/);
+  });
+
+  it("the layers read only tokens: no colour, image or address is written in newtab.css for them", async () => {
+    const list = await rules();
+    for (const r of list.filter((x) => /html::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+});
+
+describe("the Manual color row is scrolled into view and the Color hint wraps without a lone word (run 61 task 5, decisions 8 and 9, AS-VLG-17, 18)", () => {
+  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
+  const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollManualColorRowIntoView"));
+  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+
+  it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
+    const f = await form();
+    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", color);');
+    const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollManualColorRowIntoView\(root, manualColorRow\)/);
+    assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollManualColorRowIntoView(root, manualColorRow)");
+    const body = f.slice(handler, f.indexOf("});", handler));
+    assert.match(body, /\.value !== "manual"\) return;|\.value === "manual"/, "only Manual scrolls; Auto and None do not");
+    assert.match(body, /const root = desktopDialogRoot;[^\n]*\n\s*if \(root\?\.contains\(form\)\) scrollManualColorRowIntoView\(root, manualColorRow\);/, "the scrolling box is the open dialog, and only when it holds the form");
+    assert.doesNotMatch(body, /\.focus\(/, "the focus stays on the Manual option");
+  });
+
+  it("scrollManualColorRowIntoView: the error scroll's arithmetic with the row in place of the slot, synchronised first, instant, never up, no scrollIntoView", async () => {
+    const code = await scrollFn();
+    assert.match(code, /function scrollManualColorRowIntoView\(root, row\) \{\s*syncDialogScrolls\(root\);/, "the first statement synchronises the footer (decision 8)");
+    assert.match(code, /DIALOG_SCROLL_MARGIN_PX/, "the margin is the shared constant");
+    assert.match(code, /dialogEdges\(root\)/, "the edges come from the shared helper");
+    assert.match(code, /dialogRowScrollDelta\(\{ rowTop: rowRect\.top, rowBottom: rowRect\.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX \}\)/, "the arithmetic is the pure dialogRowScrollDelta");
+    assert.doesNotMatch(code, /scrollIntoView|scrollTo\(|behavior|smooth/, "no scrollIntoView (it ignores the sticky footer), no smooth scroll (Ruling 14)");
+    assert.match(code, /if \(delta > 0\) root\.scrollTop \+= delta;/, "one adjustment of scrollTop, by an amount that is never negative");
+    assert.doesNotMatch(code, /root\.scrollTop -=|root\.scrollTop = /, "never scrolls up");
+    assert.doesNotMatch(code, /\.focus\(|style\.|classList|append|remove\(/, "no focus, no layout change: the row appears and goes by CSS only");
+    assert.match(code, /root\.dataset\.scrolls !== "true"\) return;/, "a dialog that fits is left alone");
+  });
+
+  it("DIALOG_SCROLL_MARGIN_PX is declared once and shared by scrollDialogErrorIntoView and the Manual row scroll", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/const DIALOG_SCROLL_MARGIN_PX = 5;/g) ?? []).length, 1);
+    assert.match(topLevelFunction(code, "scrollDialogErrorIntoView"), /DIALOG_SCROLL_MARGIN_PX/);
+    assert.equal((code.match(/function scrollManualColorRowIntoView\(/g) ?? []).length, 1);
+  });
+
+  it("the Color hint has text-wrap: pretty (no lone last word), and only the wrap changed", async () => {
+    const rule = cssRulesOf(await controlsCss()).find((r) => r.selector === ".favorite-form__hint");
+    assert.ok(rule, ".favorite-form__hint rule");
+    assert.match(rule.body, /text-wrap: pretty;/);
+    assert.match(rule.body, /display: none;/);
+    assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
+    assert.match(rule.body, /color: var\(--color-text-muted\);/);
   });
 });

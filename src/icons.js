@@ -32,6 +32,10 @@ export const ICON_PATHS = {
   mapPin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'
 };
 
+// An icon created at this size or larger is a large icon: the class icon--lg gives it the lighter stroke token (src/newtab.css). The rule goes by the size the icon is
+// created with, not by the size CSS draws it at (a weather glyph drawn at 24 px on a 2x2 tile keeps the stroke 2).
+export const LARGE_ICON_MIN = 20;
+
 export function createIconNode(name, { size = 18, className = "" } = {}) {
   const inner = ICON_PATHS[name];
 
@@ -41,10 +45,11 @@ export function createIconNode(name, { size = 18, className = "" } = {}) {
 
   const wrapper = document.createElement("span");
   wrapper.className = className ? `icon ${className}` : "icon";
+  if (size >= LARGE_ICON_MIN) wrapper.className += " icon--lg";
   wrapper.setAttribute("aria-hidden", "true");
   wrapper.innerHTML =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
-    `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ` +
+    `viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
     `stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 
   return wrapper;

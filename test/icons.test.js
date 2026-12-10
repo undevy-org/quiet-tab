@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFile } from "node:fs/promises";
-import { ICON_PATHS, createIconNode } from "../src/icons.js";
+import { ICON_PATHS, LARGE_ICON_MIN, createIconNode } from "../src/icons.js";
 
 const ICON_NAMES = [
   "settings",
@@ -55,5 +55,36 @@ describe("icons", () => {
   it("has the minus glyph for the remove badge, drawn like plus without the vertical stroke", () => {
     assert.equal(ICON_PATHS.minus, '<path d="M5 12h14"/>');
     assert.ok(ICON_PATHS.plus.startsWith(ICON_PATHS.minus));
+  });
+
+  // run 61, decision 5 (AS-VLG-15): the stroke is a CSS token, set by the class, never an attribute in the markup
+  it("writes no stroke-width into the svg markup", async () => {
+    const code = await readFile(new URL("../src/icons.js", import.meta.url), "utf8");
+    assert.doesNotMatch(code, /stroke-width/);
+  });
+
+  it("LARGE_ICON_MIN is 20 and an icon created at that size or larger carries the class icon--lg", async () => {
+    assert.equal(LARGE_ICON_MIN, 20);
+    const code = await readFile(new URL("../src/icons.js", import.meta.url), "utf8");
+    assert.match(code, /size >= LARGE_ICON_MIN/);
+    assert.match(code, /icon--lg/);
+  });
+
+  it("createIconNode puts icon--lg on icons of 20 px and more only (a fake DOM, no browser)", () => {
+    const made = [];
+    globalThis.document = { createElement: () => { const el = { className: "", attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, innerHTML: "" }; made.push(el); return el; } };
+    try {
+      const at = (size, opts = {}) => { const node = createIconNode("plus", { size, ...opts }); return node; };
+      assert.equal(at(20).className, "icon icon--lg");
+      assert.equal(at(24).className, "icon icon--lg");
+      assert.equal(at(18).className, "icon");
+      assert.equal(at(12).className, "icon");
+      assert.equal(createIconNode("plus").className, "icon");
+      assert.equal(at(20, { className: "x" }).className, "icon x icon--lg");
+      assert.doesNotMatch(at(20).innerHTML, /stroke-width/);
+      assert.match(at(20).innerHTML, /width="20" height="20"/);
+    } finally {
+      delete globalThis.document;
+    }
   });
 });

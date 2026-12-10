@@ -45,6 +45,15 @@ describe("manifest", () => {
     ]);
   });
 
+  it("sets no content security policy and exposes no web-accessible resource: the font is used by the extension's own page only (run 61, AS-VLG-01)", async () => {
+    const manifest = await readManifest();
+
+    assert.equal(Object.hasOwn(manifest, "content_security_policy"), false);
+    assert.equal(Object.hasOwn(manifest, "web_accessible_resources"), false);
+    assert.equal(Object.hasOwn(manifest, "background"), false);
+    assert.equal(Object.hasOwn(manifest, "content_scripts"), false);
+  });
+
   it("pins the extension id with a manifest key (see docs/architecture.md)", async () => {
     const manifest = await readManifest();
 

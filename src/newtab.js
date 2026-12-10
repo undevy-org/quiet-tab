@@ -26,6 +26,7 @@ import {
   deskRefreshBlocker,
   deskRefreshDecision,
   healNotice,
+  dialogRowScrollDelta,
   isSwapSecondPress,
   openDialog,
   openMenu,
@@ -706,6 +707,12 @@ function createFavoriteForm(item) {
   color.value = isEdit ? item.manualColor ?? item.backgroundColor : "#24292f";
   const manualColorRow = createFormRow("Manual color", color);
   manualColorRow.classList.add("favorite-form__row--manual-color");
+  // Choosing Manual shows the row; where the dialog scrolls it may end under the sticky footer, so the dialog scrolls to it (docs/visual-language-font-glow.md decision 8).
+  backgroundColorSource.addEventListener("change", () => {
+    if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual") return;
+    const root = desktopDialogRoot; // the open dialog; the form is inside it (a form that is not, has nothing to scroll)
+    if (root?.contains(form)) scrollManualColorRowIntoView(root, manualColorRow);
+  });
 
   const footer = createNode("div", "favorite-form__footer");
   const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow, manualColorRow];
@@ -3017,6 +3024,16 @@ function showDialogError(root, message, field) {
   scrollDialogErrorIntoView(root, slot, target);
 }
 
+// The edges of the visible part of an open `.desktop-dialog` (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer
+// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer.
+function dialogEdges(root) {
+  const footer = root.querySelector(".favorite-form__footer");
+  const portTop = root.getBoundingClientRect().top + root.clientTop;
+  const portBottom = portTop + root.clientHeight;
+  const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
+  return { portTop, portBottom, footerTop };
+}
+
 // A window resize (a zoom fires it too) while the open `.desktop-dialog` shows its error slot (docs/layers-weather-polish.md decision 1): `data-scrolls`
 // is synchronised at once (the size observer runs a frame later) and, when the slot's bottom plus its 5px margin lies below the footer's top, the dialog
 // scrolls by the rule of `scrollDialogErrorIntoView` to the remembered target (the submit button when that target is hidden). A slot already above
@@ -3027,9 +3044,7 @@ function followDialogErrorOnResize() {
   syncDialogScrolls(root);
   const slot = root.querySelector("[data-dialog-error]");
   if (!slot || slot.hidden || root.dataset.scrolls !== "true") return;
-  const footer = root.querySelector(".favorite-form__footer");
-  const portBottom = root.getBoundingClientRect().top + root.clientTop + root.clientHeight;
-  const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
+  const { footerTop } = dialogEdges(root);
   if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= footerTop) return;
   let target = dialogErrorTargets.get(root);
   const box = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
@@ -3043,10 +3058,7 @@ function followDialogErrorOnResize() {
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
 function scrollDialogErrorIntoView(root, slot, target) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
-  const footer = root.querySelector(".favorite-form__footer");
-  const portTop = root.getBoundingClientRect().top + root.clientTop;
-  const portBottom = portTop + root.clientHeight;
-  const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
+  const { portTop, footerTop } = dialogEdges(root);
   const slotRect = slot.getBoundingClientRect();
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
@@ -3061,6 +3073,19 @@ function scrollDialogErrorIntoView(root, slot, target) {
     delta = Math.min(0, slotRect.top - margin - portTop);
   }
   if (delta !== 0) root.scrollTop = root.scrollTop + delta;
+}
+
+// Decision 8 of docs/visual-language-font-glow.md: after `Manual` is chosen the dialog scrolls, instantly and by the least amount, so that the whole `Manual color` row
+// and DIALOG_SCROLL_MARGIN_PX are above the top of the sticky footer. The arithmetic of `scrollDialogErrorIntoView` with the row in place of the alert slot; never up, nothing
+// when the row is already whole or the dialog fits, no focus move (the focus stays on the Manual option) and no layout change (the row appears by CSS, no space is reserved).
+// `scrollIntoView` is not used: it ignores the sticky footer, which would cover the bottom of the row.
+function scrollManualColorRowIntoView(root, row) {
+  syncDialogScrolls(root); // the row may have made the dialog scroll: the footer is sticky only through the next frame's observer, so read it in the layout now
+  if (root.dataset.scrolls !== "true") return;
+  const rowRect = row.getBoundingClientRect();
+  const { portTop, footerTop } = dialogEdges(root);
+  const delta = dialogRowScrollDelta({ rowTop: rowRect.top, rowBottom: rowRect.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX });
+  if (delta > 0) root.scrollTop += delta;
 }
 
 const LAYOUT_RESET_MESSAGE = "Your layout was reset in another tab.";

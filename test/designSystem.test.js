@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { describe, it } from "node:test";
 
 describe("design system wiring", () => {
@@ -35,9 +35,12 @@ describe("grid / page chrome tokens (AS-DS-16)", () => {
     assert.match(css, /--tile-remove-size:\s*24px;/);
     assert.match(css, /--tile-remove-offset:\s*8px;/);
     assert.match(css, /--font-size-weather-primary-cell-64:\s*16px;/);
-    assert.match(css, /--font-size-weather-secondary-cell-64:\s*10px;/);
+    assert.match(css, /--font-size-weather-secondary-cell-64:\s*9px;/);
     assert.match(css, /--font-size-weather-primary-cell-56:\s*14px;/);
     assert.match(css, /--font-size-weather-secondary-cell-56:\s*9px;/);
+    for (const [name, px] of [["primary-2x2-cell-72", 28], ["secondary-2x2-cell-72", 13], ["primary-2x2-cell-64", 28], ["secondary-2x2-cell-64", 12], ["primary-2x2-cell-56", 26], ["secondary-2x2-cell-56", 12]]) {
+      assert.match(css, new RegExp(`--font-size-weather-${name}:\\s*${px}px;`), name);
+    }
     assert.match(css, /--line-height-page:\s*1\.45;/);
     assert.match(css, /--space-grid-8:\s*8px;/);
     assert.match(css, /--space-grid-10:\s*10px;/);
@@ -201,7 +204,7 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     const surfaces = await read("surfaces.css");
     assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*font-size:\s*12px;/s);
     const tokens = await read("design-tokens.css");
-    for (const name of ["primary-cell-64", "secondary-cell-64", "primary-cell-56", "secondary-cell-56"]) {
+    for (const name of ["primary-cell-64", "secondary-cell-64", "primary-cell-56", "secondary-cell-56", "primary-2x2-cell-72", "secondary-2x2-cell-72", "primary-2x2-cell-64", "secondary-2x2-cell-64", "primary-2x2-cell-56", "secondary-2x2-cell-56"]) {
       assert.match(tokens, new RegExp(`--font-size-weather-${name}:\\s*\\d+px;`), name);
     }
   });
@@ -246,7 +249,7 @@ describe("visual language tokens (run 60)", () => {
     "--icon-backdrop": ["transparent", "#efece6"],
     "--icon-outline": ["transparent", "#46413a"],
     "--letter-fill": ["rgb(0 0 0 / 6%)", "rgb(255 255 255 / 12%)"],
-    "--shadow-tile": ["0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)", "none"],
+    "--shadow-tile": ["var(--shadow-tile-near), var(--shadow-tile-far)", "none"],
     "--tile-fill-lightness": ["88%", "24%"],
     "--tile-fill-saturation": ["0.85", "0.45"],
     "--chip-fill-lightness": ["86%", "30%"],
@@ -267,7 +270,11 @@ describe("visual language tokens (run 60)", () => {
     "--color-accent": "#f2ce3c",
     "--color-on-accent": "#15130f",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
-    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)"
+    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
+    // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
+    "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 5%)",
+    "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 7%)",
+    "--radius-pill": "999px"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
@@ -287,6 +294,14 @@ describe("visual language tokens (run 60)", () => {
     }
     assert.deepEqual(declared(light, "--focus"), ["rgb(0 0 0 / 24%)"]);
     assert.deepEqual(declared(dark, "--focus"), ["rgb(255 255 255 / 28%)"]);
+  });
+
+  it("--shadow-tile still resolves to the same two layers as before the layer tokens (Ruling 13: the rendered shadow does not change)", async () => {
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    const near = declared(light, "--shadow-tile-near")[0];
+    const far = declared(light, "--shadow-tile-far")[0];
+    assert.equal(declared(light, "--shadow-tile")[0].replace("var(--shadow-tile-near)", near).replace("var(--shadow-tile-far)", far), "0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)");
+    assert.deepEqual(declared(dark, "--shadow-tile"), ["none"]);
   });
 
   it("the legacy aliases keep pointing at the semantic names", async () => {
@@ -344,5 +359,243 @@ describe("visual language tokens (run 60)", () => {
     assert.doesNotMatch(strip(await read("controls.css")), /corner-shape/);
     assert.doesNotMatch(surfaces.replace(block(surfaces)[0], ""), /corner-shape/);
     assert.doesNotMatch(grid.replace(block(grid)[0], ""), /corner-shape/);
+  });
+});
+
+// Run 61 (docs/visual-language-font-glow.md decision 1, AS-VLG-01, AS-VLG-03, AS-VLG-04): the vendored font Onest. The sizes and the unicode ranges are literals of the
+// spec (K11 and the Google Fonts CSS for family=Onest:wght@100..900), not read from the files under test.
+describe("the vendored font Onest (run 61)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const FILES = [
+    { file: "onest-cyrillic-ext.woff2", bytes: 10504, range: "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F" },
+    { file: "onest-cyrillic.woff2", bytes: 15828, range: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" },
+    { file: "onest-latin-ext.woff2", bytes: 28428, range: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF" },
+    { file: "onest-latin.woff2", bytes: 33808, range: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD" }
+  ];
+  const faces = (css) => [...strip(css).matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const prop = (body, name) => body.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1].trim();
+
+  it("src/fonts holds the four files of K11 with their byte sizes and the OFL text", async () => {
+    for (const { file, bytes } of FILES) assert.equal((await stat(new URL(`../src/fonts/${file}`, import.meta.url))).size, bytes, file);
+    assert.equal((await stat(new URL("../src/fonts/OFL.txt", import.meta.url))).size, 4384);
+    assert.match(await read("fonts/OFL.txt"), /SIL OPEN FONT LICENSE Version 1\.1/i);
+    assert.match(await read("fonts/OFL.txt"), /Copyright 2021 The Onest Project Authors/);
+  });
+
+  it("design-tokens.css declares four @font-face rules, one per subset, each with the unicode-range of Google's CSS", async () => {
+    const css = await read("design-tokens.css");
+    const found = faces(css);
+    assert.equal(found.length, 4, "exactly four @font-face rules");
+    for (const { file, range } of FILES) {
+      const rules = found.filter((body) => body.includes(`url("./fonts/${file}")`));
+      assert.equal(rules.length, 1, `${file} is declared once`);
+      assert.equal(prop(rules[0], "unicode-range"), range, `${file} range`);
+      assert.equal(prop(rules[0], "font-family"), '"Onest"');
+      assert.equal(prop(rules[0], "font-style"), "normal");
+      assert.equal(prop(rules[0], "font-weight"), "100 900", "the whole weight axis of the variable file");
+      assert.equal(prop(rules[0], "font-display"), "block", "block, never swap: no flash of the system font (Ruling 2)");
+      assert.match(prop(rules[0], "src"), /^url\("\.\/fonts\/onest-[a-z-]+\.woff2"\) format\("woff2"\)$/);
+    }
+  });
+
+  it("every url() in every sheet is a file of the package or an inline svg: nothing is remote", async () => {
+    for (const sheet of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]) {
+      // a quoted data URI is one target: its own inner url(%23n) (the grain tile's filter reference) is part of the image, not a request
+      const targets = [...strip(await read(sheet)).matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+      for (const target of targets) assert.ok(target.startsWith("./fonts/") || target.startsWith("data:image/svg+xml"), `${sheet}: ${target.slice(0, 40)}`);
+    }
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) assert.doesNotMatch(strip(await read(sheet)), /@font-face|@import/, sheet);
+    // the only address in the tokens is the SVG namespace of the grain tile (an identifier inside a data URI, never requested)
+    assert.doesNotMatch(strip(await read("design-tokens.css")).replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /@import|https?:\/\//);
+  });
+
+  it("--font-family starts with Onest and keeps the system stack behind it; --font-numeric is tabular-nums and body uses it", async () => {
+    const tokens = strip(await read("design-tokens.css"));
+    assert.match(tokens, /--font-family:\s*"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;/);
+    assert.match(tokens, /--font-numeric:\s*tabular-nums;/);
+    const app = strip(await read("newtab.css"));
+    const body = [...app.matchAll(/(?:^|\})\s*body\s*\{([^}]*)\}/g)].map((m) => m[1]).join("\n");
+    assert.match(body, /font-family:\s*var\(--font-family\);/);
+    assert.match(body, /font-variant-numeric:\s*var\(--font-numeric\);/);
+    // the one exception (the spec's Ruling 3, checkpoint L1-01): the air quality tile's value keeps proportional digits; no other rule sets font-variant-numeric
+    assert.match(tokens, /--font-numeric-air-quality:\s*normal;/);
+    const numericRules = [];
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) for (const m of strip(await read(sheet)).matchAll(/([^{}]+)\{([^{}]*font-variant-numeric:[^{}]*)\}/g)) numericRules.push(`${m[1].trim()} { ${/font-variant-numeric:\s*([^;]+);/.exec(m[2])[1].trim()} }`);
+    assert.deepEqual(numericRules.sort(), ['[data-widget-id="weather:airQuality"] .weather-tile__values { var(--font-numeric-air-quality) }', "body { var(--font-numeric) }"]);
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
+      const families = [...strip(await read(sheet)).matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
+      for (const f of families) assert.equal(f, "var(--font-family)", `${sheet}: no second family`);
+    }
+  });
+
+  it("newtab.html preloads only the latin file, as a font, crossorigin, before the stylesheets", async () => {
+    const html = await read("newtab.html");
+    const links = [...html.matchAll(/<link[^>]*rel="preload"[^>]*>/g)].map((m) => m[0]);
+    assert.equal(links.length, 1, "one preload link");
+    assert.match(links[0], /as="font"/);
+    assert.match(links[0], /type="font\/woff2"/);
+    assert.match(links[0], /\bcrossorigin\b/);
+    assert.match(links[0], /href="\.\/fonts\/onest-latin\.woff2"/);
+    assert.ok(html.indexOf(links[0]) < html.indexOf('<link rel="stylesheet"'), "before the first stylesheet");
+    assert.doesNotMatch(html, /https?:\/\//, "no remote address in the page");
+  });
+  it("the segmented option's side padding follows the browser font: 8 px at 16, 6 at 20, 4 from 24 (run 61 fix round)", async () => {
+    const css = strip(await read("controls.css"));
+    const rule = /\.segmented__option \{([^}]*)\}/.exec(css)[1];
+    assert.match(rule, /padding:\s*4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/);
+    const f = (rem) => Math.min(8, Math.max(4, 16 - 0.5 * rem));
+    assert.deepEqual([16, 20, 24, 32].map(f), [8, 6, 4, 4]);
+  });
+});
+
+describe("the icon stroke token (run 61, decision 5, AS-VLG-15)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("design-tokens.css declares --icon-stroke: 2 and --icon-stroke-lg: 1.5 as unitless numbers", async () => {
+    const tokens = strip(await read("design-tokens.css"));
+    assert.match(tokens, /--icon-stroke:\s*2;/);
+    assert.match(tokens, /--icon-stroke-lg:\s*1\.5;/);
+  });
+
+  it("newtab.css sets the stroke of an icon from the tokens: .icon svg and .icon--lg svg", async () => {
+    const app = strip(await read("newtab.css"));
+    assert.match(app, /\.icon svg \{[^}]*stroke-width:\s*var\(--icon-stroke\);/);
+    assert.match(app, /\.icon--lg svg \{[^}]*stroke-width:\s*var\(--icon-stroke-lg\);/);
+    // Both rules have the same specificity: the large one wins only by standing later.
+    assert.ok(app.indexOf(".icon--lg svg {") > app.indexOf(".icon svg {"), ".icon--lg svg must come after .icon svg");
+  });
+
+  it("no sheet sets a literal stroke-width on an icon", async () => {
+    for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
+      for (const m of strip(await read(sheet)).matchAll(/stroke-width:\s*([^;]+);/g)) {
+        assert.match(m[1].trim(), /^var\(--icon-stroke(-lg)?\)$/, `${sheet}: ${m[0]}`);
+      }
+    }
+  });
+});
+
+describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 to 13)", () => {
+  const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  // the body of the first rule whose selector is exactly `selector` (the :root block of the light theme) and of the same rule inside a media query
+  const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
+  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+  const moreBlock = (css) => /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(css)?.[1] ?? "";
+
+  it("declares the switch, the strengths, the four hues and the images in the light theme", async () => {
+    const root = rootBlock(await read());
+    assert.match(root, /--page-texture:\s*1;/);
+    assert.match(root, /--page-glow-strength:\s*0\.35;/);
+    assert.match(root, /--page-glow-cool:\s*#96b4ff;/);
+    assert.match(root, /--page-glow-violet:\s*#cdb9f5;/);
+    assert.match(root, /--page-glow-warm:\s*#f7d650;/);
+    assert.match(root, /--page-glow-peach:\s*#fabe96;/);
+    assert.match(root, /--page-grain-strength:\s*0\.035;/);
+    assert.match(root, /--page-glow-image:/);
+    assert.match(root, /--page-grain-image:/);
+    assert.match(root, /--page-grain-mask:/);
+  });
+
+  it("the dark theme keeps the hues and dims the glow to 0.35 * 0.42 = 0.147; its grain starts at 0.05", async () => {
+    const dark = darkBlock(await read());
+    assert.match(dark, /--page-glow-strength:\s*0\.147;/);
+    assert.match(dark, /--page-grain-strength:\s*0\.05;/);
+    assert.doesNotMatch(dark, /--page-glow-(cool|violet|warm|peach):/, "the hues are the same in both themes");
+  });
+
+  it("the grain strength stays at or under the ceiling of decision 4 (0.035 light, 0.05 dark): design review may only lower it", async () => {
+    const css = await read();
+    const light = parseFloat(/--page-grain-strength:\s*([\d.]+);/.exec(rootBlock(css))[1]);
+    const dark = parseFloat(/--page-grain-strength:\s*([\d.]+);/.exec(darkBlock(css))[1]);
+    assert.ok(light > 0 && light <= 0.035, `light ${light}`);
+    assert.ok(dark > 0 && dark <= 0.05, `dark ${dark}`);
+  });
+
+  it("the glow is four radial gradients on the mockup geometry whose colours come from the hue tokens through color-mix", async () => {
+    const root = rootBlock(await read());
+    const image = /--page-glow-image:([\s\S]*?);\s*--/.exec(root)[1].replace(/\s+/g, " ");
+    assert.equal((image.match(/radial-gradient\(/g) ?? []).length, 4);
+    assert.match(image, /radial-gradient\(60vmax 46vmax at 0% 0%, color-mix\(in srgb, var\(--page-glow-cool\) 85%, transparent\), transparent 62%\)/);
+    assert.match(image, /radial-gradient\(40vmax 30vmax at 22% 0%, color-mix\(in srgb, var\(--page-glow-violet\) 55%, transparent\), transparent 65%\)/);
+    assert.match(image, /radial-gradient\(62vmax 48vmax at 100% 100%, color-mix\(in srgb, var\(--page-glow-warm\) 90%, transparent\), transparent 62%\)/);
+    assert.match(image, /radial-gradient\(40vmax 30vmax at 76% 100%, color-mix\(in srgb, var\(--page-glow-peach\) 50%, transparent\), transparent 66%\)/);
+  });
+
+  it("the grain is the 220 px fractal noise tile of the mockup as an inline data URI (no network, no image file)", async () => {
+    const root = rootBlock(await read());
+    const image = /--page-grain-image:\s*(url\([^;]*\));/.exec(root)[1];
+    assert.match(image, /^url\("data:image\/svg\+xml,/);
+    assert.match(image, /width='220'/);
+    assert.match(image, /height='220'/);
+    assert.match(image, /feTurbulence type='fractalNoise' baseFrequency='\.9' numOctaves='2' stitchTiles='stitch'/);
+    assert.match(image, /feColorMatrix values='0 0 0 0 \.5  0 0 0 0 \.5  0 0 0 0 \.5  0 0 0 \.9 0'/);
+    assert.doesNotMatch(image, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/, "the only address in the tile is the SVG namespace");
+  });
+
+  it("the grain mask is the same four ellipses in black at the same alphas, so the grain exists only where the glow does", async () => {
+    const root = rootBlock(await read());
+    const mask = /--page-grain-mask:([\s\S]*?);\s*(?:--|$)/.exec(root)[1].replace(/\s+/g, " ");
+    assert.equal((mask.match(/radial-gradient\(/g) ?? []).length, 4);
+    assert.match(mask, /radial-gradient\(60vmax 46vmax at 0% 0%, rgb\(0 0 0 \/ 85%\), transparent 62%\)/);
+    assert.match(mask, /radial-gradient\(40vmax 30vmax at 22% 0%, rgb\(0 0 0 \/ 55%\), transparent 65%\)/);
+    assert.match(mask, /radial-gradient\(62vmax 48vmax at 100% 100%, rgb\(0 0 0 \/ 90%\), transparent 62%\)/);
+    assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
+  });
+
+  it("prefers-contrast: more switches the page texture off in the tokens file, and it is the only token that block sets", async () => {
+    const more = moreBlock(await read());
+    assert.match(more, /--page-texture:\s*0;/);
+    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+  });
+
+  it("no token of the page texture is set to a remote address", async () => {
+    const css = await read();
+    for (const m of css.matchAll(/--page-[\w-]+:[^;]*;/g)) assert.doesNotMatch(m[0].replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /https?:\/\//, m[0].slice(0, 60));
+  });
+});
+
+describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const darkStart = (css) => css.indexOf("@media (prefers-color-scheme: dark)");
+  const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
+
+  it("--wizard-chip-fill and --wizard-chip-fill-hover: the light values are the soft fills as before, the dark values move off --soft-fill", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const dark = css.slice(darkStart(css), css.indexOf("\n}\n", darkStart(css)));
+    const light = css.slice(0, darkStart(css));
+    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill)"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), ["#46413a"]);
+  });
+
+  it("the starter letter and the pending chip are painted with the two tokens, at rest and on a hovered row; no chip rule keeps --soft-fill", async () => {
+    const css = strip(await read("surfaces.css"));
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
+    const chip = rules.filter((r) => /starter-icon--letter|data-icon-check="pending"\]/.test(r.selector) && /background:/.test(r.body) && !/opacity: 0\.4/.test(r.body));
+    assert.ok(chip.length >= 4, `the four chip fills are found (${chip.length})`);
+    const hover = chip.filter((r) => /:hover/.test(r.selector));
+    const rest = chip.filter((r) => !/:hover/.test(r.selector));
+    assert.equal(hover.length, 2, "the letter and the pending chip on a hovered row");
+    assert.equal(rest.length, 2, "the letter and the pending chip at rest");
+    for (const r of rest) assert.match(r.body, /background: var\(--wizard-chip-fill\);/, r.selector);
+    for (const r of hover) assert.match(r.body, /background: var\(--wizard-chip-fill-hover\);/, r.selector);
+    for (const r of chip) assert.doesNotMatch(r.body, /--soft-fill/, r.selector);
+  });
+});
+
+describe("the design system document names every token (run 61, AS-VLG-23)", () => {
+  // Every custom property declared in src/design-tokens.css is named in docs/design-system.md, as a whole name (`--radius-tile`
+  // does not excuse `--radius-tile-x`). Comments are cut first, so a name that only a comment mentions is not a token.
+  it("names every custom property declared in design-tokens.css", async () => {
+    const css = (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const doc = await readFile(new URL("../docs/design-system.md", import.meta.url), "utf8");
+    const declared = [...new Set([...css.matchAll(/(?:^|[;{}\s])(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]))];
+    assert.ok(declared.length > 100, `the scan reads the tokens file (${declared.length} custom properties found)`);
+    const named = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(doc);
+    const missing = declared.filter((name) => !named(name));
+    assert.deepEqual(missing, [], `custom properties of design-tokens.css that docs/design-system.md does not name: ${missing.join(", ")}`);
   });
 });

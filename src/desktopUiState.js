@@ -122,3 +122,13 @@ export function isSwapSecondPress(record, press) {
   if (elapsed < 0 || elapsed > ADD_MENU_DOUBLE_PRESS_MS) return false;
   return Math.hypot(press.x - record.x, press.y - record.y) <= ADD_MENU_DOUBLE_PRESS_SLOP_PX;
 }
+
+// Decision 8 of docs/visual-language-font-glow.md: how far a scrolling dialog moves DOWN so that the whole `Manual color` row and `margin` px are above the top
+// of the sticky footer. Inputs are viewport coordinates (px). 0 when the row is already whole or has no height; never negative; never so far that the row's top
+// leaves the top of the view (a row taller than the room above the footer keeps its top in view).
+export function dialogRowScrollDelta({ rowTop, rowBottom, portTop, footerTop, margin }) {
+  if (!(rowBottom > rowTop)) return 0;
+  const down = rowBottom + margin - footerTop;
+  if (down <= 0) return 0;
+  return Math.min(Math.ceil(down), Math.max(0, Math.floor(rowTop - portTop)));
+}

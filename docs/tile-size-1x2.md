@@ -63,7 +63,7 @@ Terms: **footprint** = stored `grid.w` × `grid.h` (each 1 or 2). **1×2** = `w:
 7. **Weather tile DOM/CSS at 1×2.** `createWeatherMetricTile`: city line when `cell.h === 2` (already); retry glyph **12px** at 1-high **and at 1×2**, **14px** only at **2×2** (`createIconNode("refresh", { size: cell.w === 2 && cell.h === 2 ? 14 : 12 })`; see the retry bullet below). CSS selectors use **`[data-w="1"][data-h="2"]`** for tall-only rules so **2×2** keeps existing rules. Approved layout:
    - Glyph top (**18px** SVG), flex-shrink 0.
    - `.weather-tile__values`: `flex: 1`, column, **justify-content: center** (values band vertically centered between glyph and city).
-   - Primary **20px**, secondary **11px**, centered — at the **72px** cell. (The mockup's 22px leaves `100%` 60.4px wide in a 60px content box, clipped by a fraction of a pixel, design review r2; 20px is about 55px.) At **64px** and **56px** cells the 1×2 tile uses the existing per-cell weather tokens (`--font-size-weather-primary-cell-64` 16px / `-secondary-cell-64` 10px; `-cell-56` 14px / 9px). These need **explicit** 1×2 rules, e.g. `:root[data-cell="64"] .weather-tile[data-w="1"][data-h="2"] .weather-tile__primary`, because today's `.weather-tile[data-h="2"] .weather-tile__primary` (28px, specificity 0,3,0) beats the `:where(:root[data-cell])` token rules (0,1,0).
+   - Primary **20px**, secondary **11px**, centered — at the **72px** cell. (The mockup's 22px leaves `100%` 60.4px wide in a 60px content box, clipped by a fraction of a pixel, design review r2; 20px is about 55px.) At **64px** and **56px** cells the 1×2 tile uses the existing per-cell weather tokens (`--font-size-weather-primary-cell-64` 16px / `-secondary-cell-64` 10px, 9px since run 61, `docs/visual-language-font-glow.md`; `-cell-56` 14px / 9px). These need **explicit** 1×2 rules, e.g. `:root[data-cell="64"] .weather-tile[data-w="1"][data-h="2"] .weather-tile__primary`, because today's `.weather-tile[data-h="2"] .weather-tile__primary` (28px, specificity 0,3,0) beats the `:where(:root[data-cell])` token rules (0,1,0).
    - Secondary may wrap to **2** lines (e.g. `12.3 PM2.5` wraps at the 64px and 56px cells); it is never clipped.
    - City **10px**, up to **2** lines, bottom band.
    - Padding **8px 4px 6px**; tone borders/gradients unchanged.
@@ -172,7 +172,7 @@ Common setup: harness **1280×800** unless noted; `gridMetrics` → cell **72**,
 ### AS-1X2-10 1×2 weather at the 64px cell
 - Given: viewport 500×800 (cell 64, gap 8), precipitation and air quality at 1×2, fixture with a `100%` primary.
 - When: page load.
-- Then: tiles 64×136; primary 16px, secondary 10px; no primary or secondary has `scrollWidth > clientWidth`; secondary at most 2 lines.
+- Then: tiles 64×136; primary 16px, secondary 10px (9px since run 61, `docs/visual-language-font-glow.md`); no primary or secondary has `scrollWidth > clientWidth`; secondary at most 2 lines.
 - Verified by: E2E group 9.
 
 ### AS-1X2-11 Resize an existing tile to 1×2 and back

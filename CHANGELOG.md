@@ -55,6 +55,20 @@ weather are tiles in four sizes that you place yourself.
   - Add link starts with the colour `None`. The grid's starter links from the first-run wizard are neutral too. A link tile saved with the
     colour `Auto` or `Manual` is painted by the new soft fill; stored data is not migrated.
   - A link reads its favicon for a colour only while its colour is `Auto`; a link with `None` or `Manual` makes no such read.
+- Visual language, part 2 (`docs/visual-language-font-glow.md`): the font, the page and the icon stroke.
+  - The interface font is Onest, vendored in the package (`src/fonts/`, SIL Open Font License 1.1); it is never requested from the network, so
+    the page makes no request for it. Until a font file has loaded its characters are invisible, not drawn in another font and moved
+    afterwards. Digits are tabular (one width), except the air quality value, which keeps proportional digits so it stays as wide as before.
+    Greek, Arabic and CJK text still comes from the fonts of the system. Onest is wider than the font it replaces, so the side padding of a
+    segmented option follows the browser font size, the narrow-window block starts at `14.4rem`, and the 2×2 weather tile has its own type
+    size per cell; the second line of every weather tile is 9 px instead of 10 px at cell 64, and the letter of a link without an icon
+    stands 1 px lower in its circle (`docs/design-system.md`, Typography).
+  - The page has a weak colour glow in two opposite corners (cool and violet at the top left, warm and peach at the bottom right) and a
+    faint grain inside the glow only; the centre stays flat. Both are fixed, static and inert, drawn behind everything, and are off with
+    more contrast asked for by the system and under forced colors. Text keeps 4.5:1 and the edge of a control or of the hint tile keeps 3:1
+    on the glowing page.
+  - The stroke of an icon is a token (`--icon-stroke`, 2; `--icon-stroke-lg`, 1.5 for an icon created at 20 px or more, so the Settings and
+    Add tiles are a little lighter).
 - Custom icon (`docs/tile-text-options.md` decisions 6 to 8): the hint in the field is `https://example.com/icon` and names no format (the field
   takes any link to an image the browser draws: SVG, PNG, JPEG, WebP, GIF, ICO; a raw `.svg` link served as plain text still shows the letter).
   An icon link with a space or other whitespace in it is refused with `Enter a valid image URL`, as the main link is (write `%20` for a space).
@@ -110,6 +124,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- A unit test that forbids raw values in every stylesheet except the tokens file (`test/tokenOnly.test.js`): no hex or named colour, no
+  literal radius, no written-out shadow blur, no font family of its own, no `stroke-width`, no remote address; six reviewed exceptions in an
+  allowlist whose size is pinned. `test/designSystem.test.js` fails when a token of `design-tokens.css` is missing from
+  `docs/design-system.md`, which is rewritten as a whole (the principles, every token in both themes, the font, the tiles, the page
+  layers, the icons). New tokens: `--font-numeric`, `--font-numeric-air-quality`, `--icon-stroke`, `--icon-stroke-lg`,
+  `--shadow-tile-near`, `--shadow-tile-far`, `--radius-pill`, `--wizard-chip-fill`, `--wizard-chip-fill-hover` and the `--page-*` tokens.
 - The `Color` row of Add link and Edit link has three options, `None`, `Auto` and `Manual` (`None` is the default of a new link), with the hint
   `Softened so the tile reads well in light and dark.` under it while `Auto` or `Manual` is checked. The colour field moves to its own row,
   `Manual color`, which is shown only while `Manual` is checked. The last colour saved with `Manual` is remembered (the optional stored field
@@ -186,6 +206,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- Choosing `Manual` in the `Color` row of a link dialog that scrolls (a low or narrow window, or a large browser font) scrolls the dialog,
+  by the least amount, so that the `Manual color` row ends above the sticky footer; before, the new row could end under it. Focus stays on
+  the `Manual` option and nothing moves when the row is already in view (`docs/visual-language-font-glow.md` decision 8). E2E: `dg-97`.
+- The hint under the `Color` row (`Softened so the tile reads well in light and dark.`) no longer ends on a lone word (`text-wrap: pretty`).
+- The letter and the pending chip of a starter row in the first-run wizard are visible in the dark theme: they have their own fill tokens
+  (`--wizard-chip-fill`, `--wizard-chip-fill-hover`) instead of a fill that was almost the colour of the row.
 - A render during a drag (a weather answer, a retry, a tab-return re-read) no longer shifts the page by a row under the held pointer (the pressed tile has the
   focus and its re-focus clamped the page): the new grid keeps the drag grid's height, the outline stays on the cell under the pointer, and the drop lands on it
   (`docs/backlog-closeout.md` decision 1). E2E: `dg-95-backlog-closeout.mjs` group g1.

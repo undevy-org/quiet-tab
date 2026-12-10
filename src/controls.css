@@ -103,6 +103,7 @@
   margin: 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+  text-wrap: pretty; /* no lone word on the last line (docs/visual-language-font-glow.md decision 9) */
 }
 
 .favorite-form:has(input[name="backgroundColorSource"][value="auto"]:checked) .favorite-form__hint,
@@ -156,8 +157,8 @@
   gap: var(--control-gap-icon);
   /* min-height, not height: a label that wraps at a larger browser font grows the whole group instead of being clipped by .segmented's overflow: hidden (docs/typography-copy.md decision 3). */
   min-height: calc(var(--control-height) - 2 * var(--control-border-width));
-  /* 4 px above and below a label that wraps (docs/layers-weather-polish.md decision 12); invisible for one line, which the min-height above is taller than. */
-  padding: 4px 8px;
+  /* 4 px above and below a label that wraps (docs/layers-weather-polish.md decision 12); invisible for one line, which the min-height above is taller than. The side padding is 8 px at the default browser font, 6 at 20 px and 4 at 24 px and above (`rem` is the root font): Onest is wider than the system font, so at 24 px the 2×2 label lost 1.1 px in a dialog capped at 420 px (docs/visual-language-font-glow.md AS-VLG-05); the 14.4rem block of surfaces.css goes down to 1 px in a narrow window. */
+  padding: 4px clamp(4px, calc(16px - 0.5rem), 8px);
   border-right: var(--control-border-width) solid var(--border);
   font-size: var(--font-size-sm);
   color: var(--muted);
