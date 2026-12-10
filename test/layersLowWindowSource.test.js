@@ -179,7 +179,8 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.match(helper, /scrollTop\s*=|scrollTo\(|scrollBy\(|scrollIntoView\(/, "the dialog is scrolled by code");
     assert.doesNotMatch(helper, /smooth/, "the scroll is instant");
     assert.match(helper, /slot/, "the slot is what is scrolled to");
-    assert.match(helper, /\.favorite-form__footer/, "the sticky footer is the lower bound");
+    assert.match(helper, /dialogEdges\(root\)/, "the sticky footer is the lower bound, read through the shared dialogEdges (run 61 task 5 fix)");
+    assert.match(fn(code, "dialogEdges"), /\.favorite-form__footer/, "dialogEdges reads the sticky footer");
   });
 
   it("decision 7: focusWidgetTarget focuses the opener with preventScroll: true and reveals a neighbour by the nearest edge, instant", async () => {

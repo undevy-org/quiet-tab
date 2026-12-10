@@ -105,6 +105,10 @@
   --danger: var(--color-danger);
   --soft-fill: var(--color-fill-soft);
   --soft-fill-strong: var(--color-fill-soft-strong);
+  /* The fill of the starter letter and of the pending chip in the wizard rows, at rest and on a hovered row (docs/visual-language-font-glow.md decision 10).
+     In the dark theme --soft-fill is too near the row surface, so the chip takes the stronger fill. */
+  --wizard-chip-fill: var(--soft-fill);
+  --wizard-chip-fill-hover: var(--soft-fill-strong);
   /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
      dark favicon on the dark panel is unreadable at any opacity. */
   --icon-backdrop: transparent;
@@ -235,6 +239,8 @@
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
     --color-fill-quiet: #1e1b17;
+    --wizard-chip-fill: var(--soft-fill-strong);
+    --wizard-chip-fill-hover: #46413a;
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;

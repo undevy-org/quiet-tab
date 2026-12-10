@@ -152,7 +152,7 @@ describe("newtab favorites source", () => {
 
   it("drives the desktop UI from the pure desktopUiState module, not a mode string", async () => {
     const code = await source();
-    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
+    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*dialogRowScrollDelta,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
     assert.match(code, /let desktopUi = createDesktopUiState\(\);/);
     assert.doesNotMatch(code, /favoritesMode/);
     assert.doesNotMatch(code, /favoritesUiState\.js/);
@@ -1864,10 +1864,10 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     for (const rule of starter) assert.doesNotMatch(rule.body, /transition/, `${rule.selector} must not carry a transition`);
   });
 
-  it("SRP pin 2: the letter chip takes --soft-fill-strong on hover, in the same (hover: hover) block", async () => {
+  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, run 61: light --soft-fill-strong as before) on hover, in the same (hover: hover) block", async () => {
     const chip = cssRules(mediaBlock(await surfaces(), "@media (hover: hover)")).find((r) => r.selector === `${HOVER} ${LETTER}`);
     assert.ok(chip, "chip hover rule inside the (hover: hover) block");
-    assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
+    assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
   });
 
   it("SRP pin 3: an off row keeps the dialog colour (no filter on any starter rule but the two icon rules), the icon alone is greyed: favicon 0.4, letter 0.6", async () => {
@@ -2085,10 +2085,10 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const by = (selector) => pending.find((r) => r.selector === selector).body;
     const letterFill = cssRules(css).find((r) => r.selector === LETTER && /(?:^|[;\s])background:/.test(r.body)).body.match(/(?:^|[;\s])background:\s*([^;]+);/)[1].trim();
     assert.equal(by(CHIP_BASE).match(/(?:^|[;\s])background:\s*([^;]+);/)?.[1]?.trim(), letterFill, "the chip fill is the letter's fill");
-    assert.equal(letterFill, "var(--soft-fill)");
+    assert.equal(letterFill, "var(--wizard-chip-fill)"); // run 61 decision 10: the token whose light value is --soft-fill, as before
     assert.match(by(CHIP_BASE), /(?:^|[;\s])box-shadow:\s*none;/);
     assert.match(by(CHIP_OFF), /(?:^|[;\s])opacity:\s*0\.6;/);
-    assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
+    assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
     assert.ok(pushOut(by(CHIP_BASE)) >= 40, "rule (1) pushes the content out by at least the biggest box (40 px)");
     for (const rule of pending) {
       assert.doesNotMatch(rule.body, /visibility|transition|animation|filter/, `${rule.selector}: no visibility (the first-run veil must hide the chip), motion or filter`);
@@ -2178,11 +2178,11 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(offenders, [], "the grid letter fill lives only in --letter-fill");
   });
 
-  it("LLF pin 4: the wizard letter and chip still take --soft-fill (this run does not touch them)", async () => {
+  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, whose light value is --soft-fill (run 61 decision 10 moved the dark theme off --soft-fill)", async () => {
     const rules = cssRules(await surfaces());
     const letter = rules.find((r) => r.selector === LETTER && BG.test(r.body));
     assert.ok(letter, "the wizard letter rule");
-    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--soft-fill\);/);
+    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill\);/);
     assert.ok(!/letter-fill/.test(stripCss(await surfaces())), "surfaces.css does not use --letter-fill");
   });
 });
@@ -3590,7 +3590,8 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.match(follow, /slot\.getBoundingClientRect\(\)\.bottom \+ DIALOG_SCROLL_MARGIN_PX <= footerTop\) return;/, "a slot above the footer moves nothing");
     assert.match(follow, /dialogErrorTargets\.get\(root\)/, "the target is the remembered one");
     assert.match(follow, /box\.width === 0 && box\.height === 0/, "a hidden target has a zero rectangle");
-    assert.equal(follow.split("getBoundingClientRect()").length - 1, 4, "the target's rectangle is read once");
+    assert.match(follow, /const \{ footerTop \} = dialogEdges\(root\);/, "the footer's edge comes from the shared dialogEdges (run 61 task 5 fix)");
+    assert.equal(follow.split("getBoundingClientRect()").length - 1, 2, "the slot's and the target's rectangles are read once each");
     assert.match(follow, /root\.querySelector\('button\[type="submit"\]'\)/, "the submit button replaces a hidden target");
     assert.match(follow, /scrollDialogErrorIntoView\(root, slot, target\);/, "the same function as the error's first scroll");
     assert.doesNotMatch(follow, /invalidFieldFor\(|focus\(|aria-invalid|setAttribute|textContent/, "no recomputing of the target, no focus, no attribute or text change");
@@ -4320,5 +4321,51 @@ describe("the page layers of the glow and the grain (run 61, decisions 3 and 4, 
   it("the layers read only tokens: no colour, image or address is written in newtab.css for them", async () => {
     const list = await rules();
     for (const r of list.filter((x) => /html::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+});
+
+describe("the Manual color row is scrolled into view and the Color hint wraps without a lone word (run 61 task 5, decisions 8 and 9, AS-VLG-17, 18)", () => {
+  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
+  const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollManualColorRowIntoView"));
+  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+
+  it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
+    const f = await form();
+    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", color);');
+    const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollManualColorRowIntoView\(root, manualColorRow\)/);
+    assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollManualColorRowIntoView(root, manualColorRow)");
+    const body = f.slice(handler, f.indexOf("});", handler));
+    assert.match(body, /\.value !== "manual"\) return;|\.value === "manual"/, "only Manual scrolls; Auto and None do not");
+    assert.match(body, /const root = desktopDialogRoot;[^\n]*\n\s*if \(root\?\.contains\(form\)\) scrollManualColorRowIntoView\(root, manualColorRow\);/, "the scrolling box is the open dialog, and only when it holds the form");
+    assert.doesNotMatch(body, /\.focus\(/, "the focus stays on the Manual option");
+  });
+
+  it("scrollManualColorRowIntoView: the error scroll's arithmetic with the row in place of the slot, synchronised first, instant, never up, no scrollIntoView", async () => {
+    const code = await scrollFn();
+    assert.match(code, /function scrollManualColorRowIntoView\(root, row\) \{\s*syncDialogScrolls\(root\);/, "the first statement synchronises the footer (decision 8)");
+    assert.match(code, /DIALOG_SCROLL_MARGIN_PX/, "the margin is the shared constant");
+    assert.match(code, /dialogEdges\(root\)/, "the edges come from the shared helper");
+    assert.match(code, /dialogRowScrollDelta\(\{ rowTop: rowRect\.top, rowBottom: rowRect\.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX \}\)/, "the arithmetic is the pure dialogRowScrollDelta");
+    assert.doesNotMatch(code, /scrollIntoView|scrollTo\(|behavior|smooth/, "no scrollIntoView (it ignores the sticky footer), no smooth scroll (Ruling 14)");
+    assert.match(code, /if \(delta > 0\) root\.scrollTop \+= delta;/, "one adjustment of scrollTop, by an amount that is never negative");
+    assert.doesNotMatch(code, /root\.scrollTop -=|root\.scrollTop = /, "never scrolls up");
+    assert.doesNotMatch(code, /\.focus\(|style\.|classList|append|remove\(/, "no focus, no layout change: the row appears and goes by CSS only");
+    assert.match(code, /root\.dataset\.scrolls !== "true"\) return;/, "a dialog that fits is left alone");
+  });
+
+  it("DIALOG_SCROLL_MARGIN_PX is declared once and shared by scrollDialogErrorIntoView and the Manual row scroll", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/const DIALOG_SCROLL_MARGIN_PX = 5;/g) ?? []).length, 1);
+    assert.match(topLevelFunction(code, "scrollDialogErrorIntoView"), /DIALOG_SCROLL_MARGIN_PX/);
+    assert.equal((code.match(/function scrollManualColorRowIntoView\(/g) ?? []).length, 1);
+  });
+
+  it("the Color hint has text-wrap: pretty (no lone last word), and only the wrap changed", async () => {
+    const rule = cssRulesOf(await controlsCss()).find((r) => r.selector === ".favorite-form__hint");
+    assert.ok(rule, ".favorite-form__hint rule");
+    assert.match(rule.body, /text-wrap: pretty;/);
+    assert.match(rule.body, /display: none;/);
+    assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
+    assert.match(rule.body, /color: var\(--color-text-muted\);/);
   });
 });

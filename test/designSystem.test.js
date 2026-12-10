@@ -554,3 +554,34 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
     for (const m of css.matchAll(/--page-[\w-]+:[^;]*;/g)) assert.doesNotMatch(m[0].replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /https?:\/\//, m[0].slice(0, 60));
   });
 });
+
+describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const darkStart = (css) => css.indexOf("@media (prefers-color-scheme: dark)");
+  const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
+
+  it("--wizard-chip-fill and --wizard-chip-fill-hover: the light values are the soft fills as before, the dark values move off --soft-fill", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const dark = css.slice(darkStart(css), css.indexOf("\n}\n", darkStart(css)));
+    const light = css.slice(0, darkStart(css));
+    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill)"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), ["#46413a"]);
+  });
+
+  it("the starter letter and the pending chip are painted with the two tokens, at rest and on a hovered row; no chip rule keeps --soft-fill", async () => {
+    const css = strip(await read("surfaces.css"));
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
+    const chip = rules.filter((r) => /starter-icon--letter|data-icon-check="pending"\]/.test(r.selector) && /background:/.test(r.body) && !/opacity: 0\.4/.test(r.body));
+    assert.ok(chip.length >= 4, `the four chip fills are found (${chip.length})`);
+    const hover = chip.filter((r) => /:hover/.test(r.selector));
+    const rest = chip.filter((r) => !/:hover/.test(r.selector));
+    assert.equal(hover.length, 2, "the letter and the pending chip on a hovered row");
+    assert.equal(rest.length, 2, "the letter and the pending chip at rest");
+    for (const r of rest) assert.match(r.body, /background: var\(--wizard-chip-fill\);/, r.selector);
+    for (const r of hover) assert.match(r.body, /background: var\(--wizard-chip-fill-hover\);/, r.selector);
+    for (const r of chip) assert.doesNotMatch(r.body, /--soft-fill/, r.selector);
+  });
+});

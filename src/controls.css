@@ -103,6 +103,7 @@
   margin: 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+  text-wrap: pretty; /* no lone word on the last line (docs/visual-language-font-glow.md decision 9) */
 }
 
 .favorite-form:has(input[name="backgroundColorSource"][value="auto"]:checked) .favorite-form__hint,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   ADD_MENU_DOUBLE_PRESS_MS, ADD_MENU_DOUBLE_PRESS_SLOP_PX, DIALOG_KINDS, closeDialog, closeMenu, createDesktopUiState, deskRefreshBlocker, deskRefreshDecision, endDrag, enterEditMode, escapeLayer, exitEditMode,
-  healNotice, isSwapSecondPress, openDialog, openMenu, startDrag, toggleEditMode, updateDrag
+  dialogRowScrollDelta, healNotice, isSwapSecondPress, openDialog, openMenu, startDrag, toggleEditMode, updateDrag
 } from "../src/desktopUiState.js";
 
 const edit = () => enterEditMode(createDesktopUiState());
@@ -320,5 +320,26 @@ describe("isSwapSecondPress (run 59, AS-BC-12, decision 12, 183 variant A)", () 
     assert.equal(isSwapSecondPress({ x: NaN, y: 200, t: 1000 }, press(10)), false);
     assert.equal(isSwapSecondPress(record, { x: 100, y: 200, t: undefined }), false);
     assert.equal(isSwapSecondPress(record, null), false);
+  });
+});
+
+describe("dialogRowScrollDelta (run 61 decision 8: the Manual color row above the sticky footer)", () => {
+  const base = { portTop: 100, footerTop: 500, margin: 5 };
+  it("scrolls down by the part of the row (and the margin) that is under the footer, rounded up", () => {
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 460, rowBottom: 520.2 }), 26); // 520.2 + 5 - 500 = 25.2
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 480, rowBottom: 500 }), 5); // touching the footer still needs the margin
+  });
+  it("does nothing when the row is whole with the margin above the footer, even exactly", () => {
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 400, rowBottom: 450 }), 0);
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 400, rowBottom: 495 }), 0);
+  });
+  it("never moves the row's top out of the view: a row taller than the room is capped", () => {
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 300, rowBottom: 900 }), 200); // would need 405, the top may rise only 200
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 100, rowBottom: 900 }), 0);
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 80, rowBottom: 900 }), 0); // already above the port: never a negative delta
+  });
+  it("does nothing for a row without height", () => {
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 600, rowBottom: 600 }), 0);
+    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 0, rowBottom: 0 }), 0);
   });
 });
