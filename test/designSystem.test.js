@@ -585,3 +585,17 @@ describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
     for (const r of chip) assert.doesNotMatch(r.body, /--soft-fill/, r.selector);
   });
 });
+
+describe("the design system document names every token (run 61, AS-VLG-23)", () => {
+  // Every custom property declared in src/design-tokens.css is named in docs/design-system.md, as a whole name (`--radius-tile`
+  // does not excuse `--radius-tile-x`). Comments are cut first, so a name that only a comment mentions is not a token.
+  it("names every custom property declared in design-tokens.css", async () => {
+    const css = (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const doc = await readFile(new URL("../docs/design-system.md", import.meta.url), "utf8");
+    const declared = [...new Set([...css.matchAll(/(?:^|[;{}\s])(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]))];
+    assert.ok(declared.length > 100, `the scan reads the tokens file (${declared.length} custom properties found)`);
+    const named = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(doc);
+    const missing = declared.filter((name) => !named(name));
+    assert.deepEqual(missing, [], `custom properties of design-tokens.css that docs/design-system.md does not name: ${missing.join(", ")}`);
+  });
+});

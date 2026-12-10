@@ -450,7 +450,7 @@ The new tab page loads CSS in dependency order from `src/newtab.html`:
 | `surfaces.css` | Dialog and modal shells, backdrops, popovers, and the focus rings scoped to `.desktop-dialog` / `.city-modal`. |
 | `newtab.css` | Desktop grid, tiles, weather presentation, tooltip, page chrome (Phase 2: grid radii, shadows, spacing, and typography via tokens). |
 
-Public spec: [`docs/design-system.md`](design-system.md) (phase 1: controls + surfaces; phase 2: grid/tile/page chrome in `design-tokens.css` + `newtab.css`).
+Public spec: [`docs/design-system.md`](design-system.md) (the visual language: every token in `design-tokens.css` in both themes, the vendored font Onest, tiles, the page glow and grain, icons, controls and surfaces, and the token-only rule for the other stylesheets).
 
 ## Extension id
 
