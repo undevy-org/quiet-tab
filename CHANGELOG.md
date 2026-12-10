@@ -61,7 +61,8 @@ weather are tiles in four sizes that you place yourself.
     afterwards. Digits are tabular (one width), except the air quality value, which keeps proportional digits so it stays as wide as before.
     Greek, Arabic and CJK text still comes from the fonts of the system. Onest is wider than the font it replaces, so the side padding of a
     segmented option follows the browser font size, the narrow-window block starts at `14.4rem`, and the 2×2 weather tile has its own type
-    size per cell (`docs/design-system.md`, Typography).
+    size per cell; the second line of every weather tile is 9 px instead of 10 px at cell 64, and the letter of a link without an icon
+    stands 1 px lower in its circle (`docs/design-system.md`, Typography).
   - The page has a weak colour glow in two opposite corners (cool and violet at the top left, warm and peach at the bottom right) and a
     faint grain inside the glow only; the centre stays flat. Both are fixed, static and inert, drawn behind everything, and are off with
     more contrast asked for by the system and under forced colors. Text keeps 4.5:1 and the edge of a control or of the hint tile keeps 3:1
