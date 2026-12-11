@@ -67,15 +67,20 @@ describe("AS-BB-01: .button draws its border with the control token; variants ke
   }
 });
 
-describe("AS-BB-04: hover and focus rules are untouched, no :active rule", () => {
-  it("there is no .button:active rule anywhere", () => {
-    for (const [file, css] of Object.entries(sources)) {
-      assert.doesNotMatch(stripped(css), /\.button[^{}]*:active/, file);
-    }
-  });
-  it(".button:hover:not(:disabled) still gives var(--primary)", () => {
+describe("AS-BB-04 (replaced by run 62, docs/visual-language-controls.md decision 1): hover and pressed change the fill, never the edge of a secondary or danger button", () => {
+  it("`.button:hover:not(:disabled)` gives the soft fill and no border-color; `.button:active:not(:disabled)` the strong soft fill and no border-color", () => {
     const hover = rules(controlsCss).find((r) => r.selector === ".button:hover:not(:disabled)");
-    assert.equal(decl(hover, "border-color"), "var(--primary)");
+    const active = rules(controlsCss).find((r) => r.selector === ".button:active:not(:disabled)");
+    assert.equal(decl(hover, "background"), "var(--soft-fill)");
+    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(hover, "border-color"), undefined);
+    assert.equal(decl(active, "border-color"), undefined);
+  });
+  it("no rule gives a non-primary button the primary edge on hover or press (a hovered danger button keeps its red edge)", () => {
+    for (const [file, css] of Object.entries(sources)) {
+      const bad = rules(css).filter((r) => /\.button(?!--primary)[^,]*:(hover|active)/.test(r.selector) && /border-color:\s*var\(--primary\)/.test(r.body));
+      assert.deepEqual(bad.map((r) => r.selector), [], file);
+    }
   });
 });
 

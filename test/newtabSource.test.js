@@ -2004,12 +2004,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(adjust, [], "forced-color-adjust must stay at its default for the starter icon and img (it would keep the dark backdrop)");
   });
 
-  it("SRP pin 4: busy rows are muted by the design-system disabled tokens and the real input shows cursor wait; the enabled input keeps cursor pointer", async () => {
+  it("SRP pin 4: busy rows are muted by the design-system disabled tokens and the ROW shows cursor wait while Finish writes (run 62 decision 7: the disabled box takes no pointer events, so its own rule is gone); the enabled input keeps cursor pointer", async () => {
     const all = cssRules(await surfaces());
-    const input = all.find((r) => r.selector === `${INPUT}:disabled`);
-    assert.ok(input, "disabled input rule");
-    assert.match(input.body, /(?:^|[;\s])cursor:\s*wait;/);
-    assert.doesNotMatch(input.body, /(?:^|[;\s])opacity:/, "the disabled input stays transparent from its base rule (no opacity here)");
+    // Comments are stripped by cssRules; every selector of a group counts, so `a:disabled, b:disabled { cursor: wait }` is caught as well as the lone selector.
+    const busyBox = all.filter((r) => r.selector.split(",").some((part) => /^\.onboarding-wizard__starters?\b[^+]*input\[type="checkbox"\]:disabled$/.test(part.trim())) && /(?:^|[;\s])cursor:\s*wait\b/.test(r.body));
+    assert.deepEqual(busyBox.map((r) => r.selector), [], "no cursor: wait rule of the disabled box: the pointer never reaches it while busy (run 62 decision 7)");
+    const row = all.find((r) => r.selector === '.onboarding-wizard [aria-busy="true"] .onboarding-wizard__starter');
+    assert.ok(row, "the busy cursor comes from a rule of the row under the pointer");
+    assert.match(row.body, /(?:^|[;\s])cursor:\s*wait;/);
     const surface = all.find((r) => r.selector === `${INPUT}:disabled + ${SURFACE}`);
     assert.ok(surface, "disabled surface rule");
     assert.match(surface.body, /(?:^|[;\s])opacity:\s*var\(--control-disabled-opacity\);/);
@@ -2388,7 +2390,8 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
       css,
       /\.onboarding-wizard__starters\[data-starters-locked="true"\] input\[type="checkbox"\]:disabled \{\s*cursor: default;\s*\}/
     );
-    assert.match(css, /\.onboarding-wizard__starter input\[type="checkbox"\]:disabled \{\s*cursor: wait;\s*\}/, "the busy rule is untouched");
+    assert.doesNotMatch(css, /\.onboarding-wizard__starter input\[type="checkbox"\]:disabled \{\s*cursor: wait;\s*\}/, "the unreachable busy rule of the disabled box is gone (run 62 decision 7)");
+    assert.match(css, /\.onboarding-wizard \[aria-busy="true"\] \.onboarding-wizard__starter \{\s*cursor: wait;\s*\}/, "the busy cursor is on the starter row");
   });
 
   it("AS-OWP-13: Back/Skip after the commit keeps the error and focuses an enabled row or Finish", async () => {
@@ -4367,5 +4370,110 @@ describe("the Manual color row is scrolled into view and the Color hint wraps wi
     assert.match(rule.body, /display: none;/);
     assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
     assert.match(rule.body, /color: var\(--color-text-muted\);/);
+  });
+});
+
+
+// Run 62, Task 1 (docs/visual-language-controls.md decisions 1, 7 and 13; AS-VLC-01, 02, 03, 23): capsule buttons, the edge of each variant on hover, the busy cursor.
+describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const rulesOf = async (name) => cssRulesOf(await read(name));
+  const decl = (rule, prop) => rule.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it(".button is a capsule: border-radius var(--radius-pill), and its height, padding, weight and gap are the ones of the base (AS-VLC-01)", async () => {
+    const button = (await rulesOf("controls.css")).find((r) => r.selector === ".button");
+    assert.ok(button, ".button rule");
+    assert.equal(decl(button, "border-radius"), "var(--radius-pill)");
+    assert.equal(decl(button, "min-height"), "var(--control-height)");
+    assert.equal(decl(button, "padding"), "0 var(--control-padding-x-button)");
+    assert.equal(decl(button, "font-weight"), "var(--font-weight-control)");
+    assert.equal(decl(button, "gap"), "var(--control-gap-icon)");
+    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--border-control)");
+  });
+
+  it("the fields, the icon button and the rows keep the 14px radius: only .button became a capsule (decision 4)", async () => {
+    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
+    for (const selector of [".favorite-input", ".favorite-color-input", ".icon-button", ".weather-form__suggestion", ".add-menu__item", ".city-field"]) {
+      const rule = all.find((r) => r.selector === selector && /border-radius:/.test(r.body));
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "border-radius"), "var(--radius-control)", selector);
+    }
+  });
+
+  it("hover and pressed: a secondary and a danger button change the fill and keep their own edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
+    const all = await rulesOf("controls.css");
+    const by = (selector) => all.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
+    const hover = by(".button:hover:not(:disabled)");
+    const active = by(".button:active:not(:disabled)");
+    assert.ok(hover, "hover rule");
+    assert.ok(active, "pressed rule");
+    assert.equal(decl(hover, "background"), "var(--soft-fill)");
+    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    for (const rule of [hover, active]) assert.equal(decl(rule, "border-color"), undefined, `${rule.selector} sets no edge: the variant's own edge stays`);
+    for (const state of ["hover", "active"]) {
+      const primary = by(`.button--primary:${state}:not(:disabled)`);
+      assert.ok(primary, `primary ${state} rule`);
+      assert.equal(decl(primary, "background"), "var(--primary-hover)");
+      assert.equal(decl(primary, "border-color"), "var(--primary-hover)");
+    }
+    // no rule of the stylesheets that mentions a button in :hover or :active gives a non-primary button the primary edge
+    const bad = all.filter((r) => /\.button(?!--primary)\b[^,]*:(hover|active)/.test(r.selector) && /border-color:\s*var\(--primary\)/.test(r.body)).map((r) => r.selector);
+    assert.deepEqual(bad, []);
+    const order = all.map((r) => r.selector);
+    assert.ok(order.indexOf(".button:active:not(:disabled)") > order.indexOf(".button:hover:not(:disabled)"), "pressed after hover (same specificity: order decides)");
+    assert.ok(all.indexOf(by(".button--primary:hover:not(:disabled)")) > all.indexOf(hover), "primary after the shared rule");
+    assert.ok(order.indexOf(".button--danger") > order.indexOf(".button"), "danger after .button (the border shorthand would win otherwise)");
+    assert.doesNotMatch(stripCssComments(await read("controls.css")), /\.button[^{}]*\{[^}]*transition/, "no transition on a button");
+  });
+
+  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` except the locating rule (AS-VLC-03)", async () => {
+    const controls = await rulesOf("controls.css");
+    const disabled = controls.find((r) => r.selector === ".button:disabled");
+    assert.ok(disabled, ".button:disabled");
+    assert.equal(decl(disabled, "cursor"), "default");
+    assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
+    const waiting = [...controls, ...(await rulesOf("surfaces.css")), ...(await rulesOf("newtab.css"))]
+      .filter((r) => /(^|[\s,>])\.button\b[^,{]*:disabled/.test(r.selector) && /cursor:\s*wait/.test(r.body)).map((r) => r.selector);
+    const locatingRules = [
+      '.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled',
+      '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled'
+    ];
+    const selectors = waiting.flatMap((selector) => selector.split(/,\s*(?![^(]*\))/).map((x) => x.trim()));
+    assert.deepEqual(selectors.filter((selector) => !locatingRules.includes(selector)), [], "only the locating rules give a disabled button the busy cursor");
+  });
+
+  it("the busy container shows `cursor: wait` and takes the pointer events of its disabled controls: the city window, the wizard and now the desktop dialog (decision 7)", async () => {
+    const css = stripCssComments(await read("surfaces.css")).replace(/\s+/g, " ");
+    assert.match(css, /\.desktop-dialog\[aria-busy="true"\] \{ cursor: wait; \}/);
+    assert.match(css, /\.desktop-dialog\[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
+    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\],\s*\.onboarding-wizard \[aria-busy="true"\] \{ cursor: wait; \}/);
+    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\] :disabled,\s*\.onboarding-wizard \[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
+  });
+
+  it("while the location answer is awaited the disabled Save and Cancel keep the busy cursor by a rule of their own, in the city window and the wizard; the dialog is still not aria-busy", async () => {
+    const rules = await rulesOf("surfaces.css");
+    for (const selector of ['.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled', '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled']) {
+      const rule = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "cursor"), "wait", selector);
+    }
+    const code = await source();
+    assert.match(code, /setAttribute\("aria-busy", String\(weatherBusy && !locating\)\)/, "the contract of aria-busy in the locating state does not change");
+  });
+
+  it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
+    const code = await source();
+    assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place sets aria-busy on a desktop dialog");
+    assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
+  });
+
+  it(".city-field:disabled and .icon-button:disabled keep cursor default", async () => {
+    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
+    for (const selector of [".city-field:disabled", ".icon-button:disabled"]) {
+      const rule = all.find((r) => r.selector === selector);
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "cursor"), "default", selector);
+    }
   });
 });

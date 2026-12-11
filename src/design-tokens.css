@@ -68,6 +68,13 @@
   --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 7%);
   --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
 
+  /* Controls (docs/visual-language-controls.md decision 13): the segmented control, its thumb and the second tone of a dialog title. The dark theme overrides the track, the thumb and the shadow below. */
+  --segment-track: var(--color-fill-soft); /* the track of a segmented control */
+  --segment-thumb: var(--color-surface); /* its selected segment */
+  --segment-thumb-edge: var(--color-text); /* the 1px edge of the selected segment */
+  --shadow-thumb: 0 1px 3px rgb(60 50 30 / 14%);
+  --color-title-tail: var(--color-text-muted); /* the second tone of a two-tone dialog title */
+
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
      zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
      strength has a ceiling (0.035 light, 0.05 dark): design review may lower it, never raise it (AS-VLG-11 and AS-VLG-12 are the contract). */
@@ -132,6 +139,8 @@
   --font-size-md: 0.875rem;
   --font-size-title: 1.125rem;
   --font-weight-control: 600;
+  --font-weight-title: 700; /* the first tone of a two-tone dialog title */
+  --font-weight-title-tail: 500; /* its second tone */
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
@@ -210,6 +219,8 @@
   --status-chip-offset-bottom: 16px;
   --tile-remove-size: 24px;
   --tile-remove-offset: 8px;
+  /* Between a tile and its tooltip. Its value equals the default of `gap` in placeTooltip (src/widgetsLayout.js, the placement the tooltip code in src/newtab.js uses); test/designSystem.test.js pins the two together. */
+  --tooltip-gap: 8px;
 
   /*
    * Runtime grid metrics (values from newtab.js gridMetrics(), not declared here):
@@ -239,6 +250,9 @@
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
     --color-fill-quiet: #1e1b17;
+    --segment-track: var(--color-fill-quiet);
+    --segment-thumb: var(--color-fill-soft-strong);
+    --shadow-thumb: none;
     --wizard-chip-fill: var(--soft-fill-strong);
     --wizard-chip-fill-hover: #46413a;
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */

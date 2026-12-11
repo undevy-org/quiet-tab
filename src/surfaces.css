@@ -132,6 +132,21 @@
   pointer-events: none;
 }
 
+/* The same for a desktop dialog while it works (the Reset grid dialog sets aria-busy while it removes). */
+.desktop-dialog[aria-busy="true"] {
+  cursor: wait;
+}
+
+.desktop-dialog[aria-busy="true"] :disabled {
+  pointer-events: none;
+}
+
+/* While the location answer is awaited the dialog is not aria-busy (its link must stay usable), but Save and Cancel are disabled: they keep the busy cursor. */
+.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled,
+.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled {
+  cursor: wait;
+}
+
 /* The title takes the focus while a city request runs (tabindex -1): the ring of the dialog, not the system blue. */
 .city-modal__title:focus-visible,
 .onboarding-wizard__step-title:focus-visible {
@@ -434,12 +449,13 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 }
 
-/* Busy (Finish is writing, the boxes are disabled): rows are muted by the design-system disabled tokens. The opacity is
-   on the surface, so the focus ring is dimmed with it; a disabled row cannot take focus, so the dimmed ring never shows. */
-.onboarding-wizard__starter input[type="checkbox"]:disabled {
+/* Busy (Finish is writing, the boxes are disabled): the disabled box takes no pointer events, so the row under the pointer carries the busy cursor. */
+.onboarding-wizard [aria-busy="true"] .onboarding-wizard__starter {
   cursor: wait;
 }
 
+/* Disabled rows are muted by the design-system disabled tokens. The opacity is on the surface, so the focus ring is dimmed with it;
+   a disabled row cannot take focus, so the dimmed ring never shows. */
 .onboarding-wizard__starter input[type="checkbox"]:disabled + .onboarding-wizard__starter-surface {
   opacity: var(--control-disabled-opacity);
 }

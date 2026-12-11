@@ -316,7 +316,7 @@
   min-height: var(--control-height);
   padding: 0 var(--control-padding-x-button);
   border: var(--control-border-width) solid var(--border-control);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill); /* a capsule (docs/visual-language-controls.md decision 1); the fields keep --radius-control */
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -325,8 +325,13 @@
   cursor: pointer;
 }
 
+/* Hover and pressed change the fill only: the edge stays the variant's own (primary changes its fill and edge together below). */
 .button:hover:not(:disabled) {
-  border-color: var(--primary);
+  background: var(--soft-fill);
+}
+
+.button:active:not(:disabled) {
+  background: var(--soft-fill-strong);
 }
 
 .button:focus-visible {
@@ -335,7 +340,7 @@
 }
 
 .button:disabled {
-  cursor: wait;
+  cursor: default; /* the busy cursor comes from a busy container (surfaces.css), never from a disabled button alone */
   opacity: var(--control-disabled-opacity);
 }
 
@@ -345,7 +350,8 @@
   color: var(--primary-contrast);
 }
 
-.button--primary:hover:not(:disabled) {
+.button--primary:hover:not(:disabled),
+.button--primary:active:not(:disabled) {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
 }

@@ -599,3 +599,61 @@ describe("the design system document names every token (run 61, AS-VLG-23)", () 
     assert.deepEqual(missing, [], `custom properties of design-tokens.css that docs/design-system.md does not name: ${missing.join(", ")}`);
   });
 });
+
+// Run 62, Task 1 (docs/visual-language-controls.md decision 13; AS-VLC-23): the eight new tokens, in both themes; the tile shadows are still the old values (decision 9 is Task 6).
+describe("visual language tokens of run 62 (controls)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const split = (css) => {
+    const start = css.indexOf("@media (prefers-color-scheme: dark)");
+    const end = css.indexOf("\n}\n", start);
+    return { light: css.slice(0, start), dark: css.slice(start, end) };
+  };
+  const declared = (scope, name) => [...scope.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
+  // [token, light, dark]; a dark value of `null` means the token is declared once, in :root, and not in the dark block
+  const NEW = [
+    ["--segment-track", "var(--color-fill-soft)", "var(--color-fill-quiet)"],
+    ["--segment-thumb", "var(--color-surface)", "var(--color-fill-soft-strong)"],
+    ["--segment-thumb-edge", "var(--color-text)", null],
+    ["--shadow-thumb", "0 1px 3px rgb(60 50 30 / 14%)", "none"],
+    ["--color-title-tail", "var(--color-text-muted)", null],
+    ["--font-weight-title", "700", null],
+    ["--font-weight-title-tail", "500", null],
+    ["--tooltip-gap", "8px", null]
+  ];
+
+  it("declares the eight new tokens of decision 13 with the light and the dark values of the table", async () => {
+    assert.equal(NEW.length, 8);
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    for (const [name, l, d] of NEW) {
+      assert.deepEqual(declared(light, name), [l], `${name} light`);
+      assert.deepEqual(declared(dark, name), d === null ? [] : [d], `${name} dark`);
+    }
+  });
+
+  it("the thumb's shadow token holds one shadow alone, so that `none` is valid in the dark theme", async () => {
+    const { light, dark } = split(strip(await read("design-tokens.css")));
+    assert.doesNotMatch(declared(light, "--shadow-thumb")[0], /,/);
+    assert.deepEqual(declared(dark, "--shadow-thumb"), ["none"]);
+  });
+
+  it("the tile shadows are still the values of run 61 in Task 1 (the soft shadow of decision 9 lands in Task 6)", async () => {
+    const { light } = split(strip(await read("design-tokens.css")));
+    assert.deepEqual(declared(light, "--shadow-tile-near"), ["0 1px 2px rgb(60 50 30 / 5%)"]);
+    assert.deepEqual(declared(light, "--shadow-tile-far"), ["0 6px 18px rgb(60 50 30 / 7%)"]);
+  });
+
+  it("the capsule is the existing --radius-pill (999px), not a new token; the control radius stays 14px for fields", async () => {
+    const { light } = split(strip(await read("design-tokens.css")));
+    assert.deepEqual(declared(light, "--radius-pill"), ["999px"]);
+    assert.deepEqual(declared(light, "--radius-control"), ["14px"]);
+  });
+
+  it("the tooltip gap equals the default gap of placeTooltip (8px)", async () => {
+    const { light } = split(strip(await read("design-tokens.css")));
+    const layout = await readFile(new URL("../src/widgetsLayout.js", import.meta.url), "utf8");
+    const m = /export function placeTooltip\([^)]*\{[^}]*\bgap\s*=\s*(\d+)/.exec(layout);
+    assert.ok(m, "placeTooltip has a default gap");
+    assert.deepEqual(declared(light, "--tooltip-gap"), [`${m[1]}px`]);
+  });
+});

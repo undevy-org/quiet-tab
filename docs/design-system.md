@@ -80,6 +80,10 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |
 | `--focus` | 3px focus outline on buttons, inputs and segmented options outside overlays (legacy name, no semantic token) |
+| `--segment-track` | The track of a segmented control: `--color-fill-soft` in light, `--color-fill-quiet` in dark (`docs/visual-language-controls.md` decision 13) |
+| `--segment-thumb` | Its selected segment: `--color-surface` in light, `--color-fill-soft-strong` in dark |
+| `--segment-thumb-edge` | The 1px edge of the selected segment: `--color-text` |
+| `--color-title-tail` | The second tone of a two-tone dialog title: `--color-text-muted` |
 
 ### Colour values, both themes
 
@@ -158,6 +162,8 @@ are not.
 | `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu and suggestion rows), status, dialog body, page status line |
 | `--font-size-title` | `1.125rem` (18px) | Modal titles |
 | `--font-weight-control` | `600` | Buttons, checked segmented |
+| `--font-weight-title` | `700` | The first tone of a two-tone dialog title |
+| `--font-weight-title-tail` | `500` | Its second tone |
 | `--line-height-control` | `1.2` | Buttons |
 | `--line-height-body` | `1.4` | Status and error text (`.status`, `.desktop-status`) |
 | `--line-height-page` | `1.45` | `body`; not the same as `--line-height-body` |
@@ -186,6 +192,7 @@ The weather type tokens of the grid are in the Grid tokens table below.
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
 | `--surface-popover-padding` | `6px` | Inner padding of the menu and suggestion panel |
 | `--surface-popover-gap` | `6px` | Gap between the field and the floating suggestion list |
+| `--tooltip-gap` | `8px` | Between a tile and its tooltip |
 | `--space-grid-8` | `8px` | Tile gaps, tooltip vertical padding, remove-badge offset |
 | `--space-grid-10` | `10px` | Tile and tooltip horizontal or block padding where it ships as 10px |
 | `--space-grid-12` | `12px` | Tile inline padding |
@@ -224,6 +231,7 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
 | `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus, suggestions |
 | `--shadow-tooltip` | `0 18px 50px rgb(0 0 0 / 10%)` | Hover tooltip |
+| `--shadow-thumb` | `0 1px 3px rgb(60 50 30 / 14%)` in light, `none` in dark | The selected segment of a segmented control |
 | `--shadow-status` | `var(--shadow-popover)` | Page status chip (same elevation as popovers) |
 
 The two layers of the tile shadow are separate tokens because the keyframes of a new tile and its reduced-motion rule list them before the
