@@ -117,3 +117,24 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
     assert.match(ruleFor(".desktop-dialog .segmented__option:has(input:focus-visible)").body, /outline: none;/);
   });
 });
+
+describe("run 62 Task 2: the focus ring of a segmented group follows the capsule (AS-VLC-04, AS-VLC-05)", () => {
+  const rules = [...stripSegCss(overlayCss).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map((x) => x.trim().replace(/\s+/g, " ")), body: m[2] }));
+  it("the group is a pill (the ring is its box-shadow and follows the radius) and carries the 2px soft ring plus the transparent outline", () => {
+    const track = rules.find((r) => r.selectors.includes(".segmented") && /border-radius:/.test(r.body));
+    assert.match(track.body, /border-radius: var\(--radius-pill\);/);
+    const ring = rules.find((r) => r.selectors.includes(".desktop-dialog .segmented:has(input:focus-visible)"));
+    assert.match(ring.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
+    assert.match(ring.body, /outline: 2px solid transparent;/);
+  });
+  it("in dialogs the option has no inner outline (a rule of its own), and no rule of the group sets an outline on the option except the On tile toggle", () => {
+    const inner = rules.filter((r) => r.selectors.some((s) => /segmented__option:has\(input:focus-visible\)$/.test(s)));
+    assert.ok(inner.some((r) => r.selectors.includes(".desktop-dialog .segmented__option:has(input:focus-visible)") && /outline: none;/.test(r.body)));
+    const OWN = ".desktop-dialog .segmented__option:has(input:focus-visible)";
+    const BASE = ".segmented__option:has(input:focus-visible)"; // the outline outside dialogs; OWN's `outline: none` overrides it in a dialog (checked above)
+    const withOutline = rules.filter((r) => r.selectors.some((sel) => sel.includes("segmented__option")) && /(^|[;\s])outline(-[a-z]+)?:/.test(r.body));
+    const stray = withOutline.filter((r) => !r.selectors.every((sel) => sel.includes("segmented--toggle") || sel === OWN || sel === BASE));
+    assert.deepEqual(stray.map((r) => r.selectors.join(",")), [], "only the dialog option's own `outline: none` rule, the base rule outside dialogs and the rules of .segmented--toggle may set an outline on an option");
+  });
+});
+function stripSegCss(text) { return text.replace(/\/\*[\s\S]*?\*\//g, ""); }

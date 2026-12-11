@@ -135,15 +135,17 @@
 }
 
 /* The two sides of the Size shape glyph and the side of the toggle check box: the one place of the numbers, read by .segmented__glyph--size-*,
-   .segmented__glyph--check and by the reserve (--glyph-room). */
+   .segmented__glyph--check and by the reserve (--glyph-room). --segment-thumb-inset is the gap between the thumb and the track: the thumb rule reads it as its `inset`. */
 .segmented {
   --glyph-short: 5px;
   --glyph-long: 11px;
   --glyph-check: 12px;
+  --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
   border: var(--control-border-width) solid var(--border-control);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
+  background: var(--segment-track);
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -159,7 +161,6 @@
   min-height: calc(var(--control-height) - 2 * var(--control-border-width));
   /* 4 px above and below a label that wraps (docs/layers-weather-polish.md decision 12); invisible for one line, which the min-height above is taller than. The side padding is 8 px at the default browser font, 6 at 20 px and 4 at 24 px and above (`rem` is the root font): Onest is wider than the system font, so at 24 px the 2×2 label lost 1.1 px in a dialog capped at 420 px (docs/visual-language-font-glow.md AS-VLG-05); the 14.4rem block of surfaces.css goes down to 1 px in a narrow window. */
   padding: 4px clamp(4px, calc(16px - 0.5rem), 8px);
-  border-right: var(--control-border-width) solid var(--border);
   font-size: var(--font-size-sm);
   color: var(--muted);
   cursor: pointer;
@@ -173,6 +174,8 @@
    the option come from the bold face, so neither depends on which option is selected (docs/layers-weather-polish.md decision 12). The visible content
    is centred in the room the bold face needs, glyph and text together, so at a size where nothing wraps it stands where it stood without the reserve. */
 .segmented__label {
+  position: relative;
+  z-index: 1; /* above the thumb, so no text is painted under it */
   display: grid;
   font-weight: inherit; /* a <b>, see createSegmentedControl */
 }
@@ -253,10 +256,6 @@
   transform: translate(-50%, -62%) rotate(45deg);
 }
 
-.segmented__option:last-child {
-  border-right: none;
-}
-
 .segmented__option input {
   position: absolute;
   width: 1px;
@@ -267,10 +266,27 @@
   white-space: nowrap;
 }
 
+.segmented__option:hover {
+  color: var(--text);
+}
+
 .segmented__option:has(input:checked) {
-  background: var(--primary);
-  color: var(--primary-contrast);
+  color: var(--text);
   font-weight: var(--font-weight-control);
+}
+
+/* The thumb of the selected option (docs/visual-language-controls.md decision 2): it appears on the chosen option at once, no transition (Ruling 3). Forced colors draw
+   the option itself in Highlight instead (surfaces.css). */
+.segmented__option:has(input:checked)::before {
+  content: "";
+  position: absolute;
+  inset: var(--segment-thumb-inset);
+  box-sizing: border-box;
+  border: 1px solid var(--segment-thumb-edge);
+  border-radius: var(--radius-pill);
+  background: var(--segment-thumb);
+  box-shadow: var(--shadow-thumb);
+  pointer-events: none; /* the whole option stays the hit target */
 }
 
 .segmented__option:has(input:focus-visible) {

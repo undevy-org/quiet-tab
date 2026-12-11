@@ -1419,11 +1419,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(wrap, /segmented__option/);
   });
 
-  it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6)", async () => {
-    const surfaces = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\}/;
+  it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6, docs/visual-language-controls.md decision 2): Highlight on HighlightText, and the thumb is not drawn", async () => {
+    const surfaces = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}\s*\}/;
     assert.match(surfaces, rule);
-    assert.ok(surfaces.search(rule) > surfaces.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"), "after the rule it overrides");
   });
 
   it("pins the link host color: --color-text-muted on a neutral tile, --color-text-on-fill on a filled one (docs/visual-language-foundation.md decision 2)", async () => {
@@ -1642,20 +1641,15 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.doesNotMatch(css, /\.city-modal__feedback \{[^}]*min-height/);
   });
 
-  it("AS-MO-11: the global checked segmented rule stays primary; the soft fill is scoped to .desktop-dialog", async () => {
+  it("AS-MO-11 (run 62, decision 2): the one checked-option rule is in controls.css and is neither primary nor soft: the fill is the thumb; no soft checked fill is left in any sheet", async () => {
     const controls = await read("controls.css");
     const surfaces = await read("surfaces.css");
     const global = ruleBody(controls, ".segmented__option:has(input:checked)");
-    assert.match(global, /background: var\(--primary\);/);
-    assert.match(global, /color: var\(--primary-contrast\);/);
-    assert.doesNotMatch(global, /soft-fill/);
-    const scoped = ruleBody(surfaces, ".desktop-dialog .segmented__option:has(input:checked)");
-    assert.match(scoped, /background: var\(--soft-fill-strong\);/);
-    assert.match(scoped, /color: var\(--text\);/);
-    assert.match(scoped, /font-weight: var\(--font-weight-control\);/);
-    assert.match(scoped, /box-shadow: inset 0 0 0 1px var\(--border-control\);/);
+    assert.match(global, /color: var\(--text\);/);
+    assert.match(global, /font-weight: var\(--font-weight-control\);/);
+    assert.doesNotMatch(global, /background|primary|soft-fill|box-shadow/);
     const soft = [...stripCss(controls + surfaces).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /soft-fill-strong/.test(m[2]) && /:checked/.test(m[1]));
-    assert.ok(soft.length > 0 && soft.every((m) => m[1].trim().startsWith(".desktop-dialog ")), "soft checked fill only under .desktop-dialog");
+    assert.deepEqual(soft.map((m) => m[1].trim()), [], "no checked rule paints --soft-fill-strong any more (the dark thumb takes it through --segment-thumb)");
   });
 
   it("city-field: a 40px bordered control with 8px value-hint gap and a disabled look", async () => {
@@ -3146,7 +3140,7 @@ describe("typography and copy source pins (run 49)", () => {
     assert.match(segmented, /createNode\("b", glyph \? `segmented__label segmented__label--\$\{glyph\}` : "segmented__label"\)/);
     assert.match(segmented, /content\.appendChild\(mark\);\s*\}\s*content\.appendChild\(createNode\("span", null, text\)\);/);
     assert.doesNotMatch(segmented, /innerHTML/);
-    assert.match(controls, /\.segmented__label \{\s*display: grid;\s*font-weight: inherit;/);
+    assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
     assert.match(controls, /\.segmented__content \{\s*grid-area: 1 \/ 1;\s*font-style: normal;[^}]*display: flex;[^}]*justify-self: center;\s*align-self: center;/);
     assert.match(controls, /\.segmented__label--size-1x1,\s*\.segmented__label--size-1x2 \{\s*--glyph-room: calc\(var\(--glyph-short\) \+ var\(--control-gap-icon\)\);/);
     assert.match(controls, /\.segmented__label--size-2x1,\s*\.segmented__label--size-2x2 \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);/);
@@ -3772,8 +3766,10 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(rule[1], /border-right-color: var\(--border-control\);/);
     assert.match(rule[1], /box-shadow: inset 1px 0 0 0 var\(--border-control\), inset 0 1px 0 0 var\(--border-control\), inset 0 -1px 0 0 var\(--border-control\);/, "left, top and bottom strokes, none on the right");
     assert.doesNotMatch(rule[1], /width|height|padding|margin|border-right-width/, "no box moves: dg-86 and dg-92 compare the groups with zero tolerance");
-    // it comes after the selected-option rule of the dialog, so its box-shadow replaces that rule's all-sides stroke
-    assert.ok(surfaces.indexOf(rule[0]) > surfaces.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"));
+    // run 62 (docs/visual-language-controls.md decision 2): the dialog's all-sides stroke rule that this one replaced is gone with the thumb; the toggle rule itself goes with the chips (Task 3)
+    const dialogOnly = [...surfaces.matchAll(/\.desktop-dialog \.segmented__option:has\(input:checked\) \{([^}]*)\}/g)].map((m) => m[1]);
+    assert.equal(dialogOnly.length, 1, "exactly one dialog-only selected-option rule is left");
+    assert.ok(/Highlight/.test(dialogOnly[0]), "and it is the forced-colors one (Highlight)");
   });
 
   it("the 12 px of the check glyph is written once: the box and the reserve both read --glyph-check", async () => {
@@ -4475,5 +4471,92 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
       assert.ok(rule, selector);
       assert.equal(decl(rule, "cursor"), "default", selector);
     }
+  });
+});
+
+// Run 62, Task 2 (docs/visual-language-controls.md decision 2, AS-VLC-04, 05): the segmented control is a capsule track with a thumb. Every pin reads the CSS WITHOUT comments and
+// finds a rule by its whole selector LIST, so a selector group that still carries an old look (`a, b { ... }`) is found too.
+describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)", () => {
+  const srcCss = async (name) => stripCssComments(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const rulesIn = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map((x) => x.trim().replace(/\s+/g, " ")), body: m[2].replace(/\s+/g, " ").trim() }));
+  const ruleWith = (rules, selector) => rules.filter((r) => r.selectors.includes(selector));
+  const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
+  const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
+
+  it("the track: a pill, the --segment-track fill, a 1px --border-control edge, overflow hidden, 40px high", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [track] = ruleWith(controls, ".segmented");
+    assert.ok(track, ".segmented rule");
+    assert.equal(declOf(track, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(track, "background"), "var(--segment-track)");
+    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(track, "overflow"), "hidden");
+    assert.equal(declOf(track, "min-height"), "var(--control-height)");
+    assert.equal(declOf(track, "--segment-thumb-inset"), "3px", "the inset is a length written once, here");
+    assert.equal((await srcCss("controls.css")).split("--segment-thumb-inset:").length - 1, 1, "declared once");
+  });
+
+  it("no divider: no option and no rule of the group sets a border-right, and the last-child rule is gone", async () => {
+    // the On tile toggle's seam rule is retired with the chips (Task 3 of run 62): it is the one rule left that names a border colour on an option, and it is named here, not hidden
+    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented__option") && !s.includes("segmented--toggle")));
+    assert.ok(all.length > 5);
+    assert.deepEqual(all.filter((r) => decls(r).some((d) => /^border-(right|left|inline(-start|-end)?)(-color|-width|-style)?:/.test(d))).map((r) => r.selectors.join(",")), [], "no divider declaration on an option");
+    assert.deepEqual(all.filter((r) => r.selectors.some((s) => /segmented__option(:has\([^)]*\)|:[a-z-]+)*::after$/.test(s))).map((r) => r.selectors.join(",")), [], "no ::after pseudo-element on an option (it could draw a divider)");
+    assert.deepEqual(all.filter((r) => r.selectors.some((s) => s.endsWith(":last-child"))).map((r) => r.selectors.join(",")), [], "no :last-child rule on an option");
+  });
+
+  it("the selected option: --text colour, weight --font-weight-control, and no fill of its own (the thumb is the fill)", async () => {
+    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))];
+    const checked = all.filter((r) => r.selectors.includes(".segmented__option:has(input:checked)"));
+    assert.equal(checked.length, 1, "one rule of the selected option, in controls.css");
+    assert.equal(declOf(checked[0], "color"), "var(--text)");
+    assert.equal(declOf(checked[0], "font-weight"), "var(--font-weight-control)");
+    assert.equal(declOf(checked[0], "background"), undefined);
+    assert.equal(declOf(checked[0], "box-shadow"), undefined);
+    const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
+    const outsideForced = [...rulesIn(dropMedia(await srcCss("controls.css"), "@media (forced-colors")), ...rulesIn(dropMedia(await srcCss("surfaces.css"), "@media (forced-colors"))];
+    const dialogScoped = outsideForced.filter((r) => r.selectors.some((s) => s.startsWith(".desktop-dialog .segmented__option:has(input:checked)") && !s.includes("::before") && !s.includes("segmented--toggle")));
+    const forced = (await srcCss("surfaces.css")).match(/@media \(forced-colors: active\) \{[^@]*?\.desktop-dialog \.segmented__option:has\(input:checked\) \{[^}]*\}/);
+    assert.ok(forced, "the forced-colors rule of the selected option");
+    assert.equal(dialogScoped.filter((r) => decls(r).some((d) => /^(background|box-shadow):/.test(d))).length, 0, "no dialog-only fill or ring outside the forced-colors blocks: the old direction B block is gone");
+    assert.doesNotMatch(await srcCss("surfaces.css"), /soft-fill-strong\)?;\s*color: var\(--text\);\s*font-weight/, "no direction B rule");
+  });
+
+  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --segment-thumb-edge ring, --shadow-thumb, no transition", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [thumb] = ruleWith(controls, ".segmented__option:has(input:checked)::before");
+    assert.ok(thumb, "the thumb rule");
+    assert.equal(declOf(thumb, "content"), '""');
+    assert.equal(declOf(thumb, "position"), "absolute");
+    assert.equal(declOf(thumb, "inset"), "var(--segment-thumb-inset)");
+    assert.equal(declOf(thumb, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(thumb, "background"), "var(--segment-thumb)");
+    assert.equal(declOf(thumb, "border"), "1px solid var(--segment-thumb-edge)");
+    assert.equal(declOf(thumb, "box-shadow"), "var(--shadow-thumb)");
+    assert.equal(declOf(thumb, "pointer-events"), "none", "the whole option stays the hit target");
+    const everything = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented")));
+    assert.deepEqual(everything.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on the group, the options or the thumb (Ruling 3)");
+  });
+
+  it("the label is above the thumb (positioned, z-index 1); an unselected option takes --text on hover; the option is positioned for the thumb", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [label] = ruleWith(controls, ".segmented__label");
+    assert.equal(declOf(label, "position"), "relative");
+    assert.equal(declOf(label, "z-index"), "1");
+    const [hover] = ruleWith(controls, ".segmented__option:hover");
+    assert.ok(hover, "the hover rule");
+    assert.equal(declOf(hover, "color"), "var(--text)");
+    assert.equal(declOf(ruleWith(controls, ".segmented__option")[0], "position"), "relative");
+  });
+
+  it("forced colors: the selected option is Highlight on HighlightText and the thumb is not drawn", async () => {
+    const css = await srcCss("surfaces.css");
+    const from = css.indexOf("@media (forced-colors: active) {", css.indexOf(".city-field:focus-visible"));
+    let depth = 0;
+    let end = css.indexOf("{", from);
+    for (; end < css.length; end += 1) { if (css[end] === "{") depth += 1; else if (css[end] === "}" && --depth === 0) break; }
+    const block = css.slice(from, end + 1); // this @media block only, not the rest of the file
+    assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;\s*background: Highlight;\s*color: HighlightText;\s*\}/);
+    assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}/);
   });
 });

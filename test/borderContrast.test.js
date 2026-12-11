@@ -79,12 +79,12 @@ describe("AS-CT-05: only the five control-boundary rules use --border-control (d
     const users = all.filter((r) => /var\(--border-control\)/.test(r.body)).map((r) => r.selector);
     // Decision 3 of docs/visual-language-foundation.md removed the border colour change of the weather retry tile on hover: no hover state uses it now.
     const hoverStates = [];
-    // docs/modal-overlay-design.md: the city-field is a bordered control (Direction D); the selected dialog segment draws an inset 1px ring.
+    // docs/modal-overlay-design.md: the city-field is a bordered control (Direction D). Run 62 (docs/visual-language-controls.md decision 2): the selected segment no longer draws
+    // an inset --border-control ring, its ring is the thumb's --segment-thumb-edge.
     // run 58 (L2-01, docs/tile-text-options.md): the first of two checked toggle options keeps the ring on three sides and paints its divider in --border-control,
-    // so the seam of the pair is one line of the selected ring's colour; it is the same inset ring as the rule above, on a pair of neighbours.
+    // so the seam of the pair is one line of the selected ring's colour; the rule goes with the chips (Task 3 of run 62).
     const modalOverlay = [
       ".city-field",
-      ".desktop-dialog .segmented__option:has(input:checked)",
       ".desktop-dialog .segmented--toggle .segmented__option:has(input:checked):has(+ .segmented__option input:checked)",
       ".onboarding-wizard__pill--active",
       ".onboarding-wizard__starter-check"
@@ -122,9 +122,9 @@ describe("AS-CT-05: only the five control-boundary rules use --border-control (d
     assert.doesNotMatch(hint.body, /outline:/);
     assert.equal(all.filter((r) => /\.city-hint-tile/.test(r.selector) && /:hover/.test(r.selector)).length, 0);
   });
-  it(".segmented__option keeps the decorative divider", () => {
+  it(".segmented__option has no divider since run 62 (decision 2: the thumb says where the choice is): no border of any side", () => {
     const option = all.find((r) => r.selector === ".segmented__option");
-    assert.match(option.body, /border-right:[^;]*var\(--border\)/);
+    assert.doesNotMatch(option.body, /(?:^|[;\s])border[a-z-]*:/);
   });
 });
 
