@@ -543,21 +543,23 @@ function createFavoriteTile(item, cell) {
   return button;
 }
 
-// One option of a segmented control or a toggle group: label.segmented__option > input + b.segmented__label[data-text] > i.segmented__content (glyph + the one text span).
+// One option of a segmented control (variant "segment") or one chip of the On tile row (variant "chip"): label.segmented__option / label.chip > input + b.segmented__label[data-text] > i.segmented__content (glyph + the one text span).
 // The glyph and the text are one unit (content), centred in a label that is as wide as the bold face needs: data-text feeds the bold-face reserve
 // (controls.css .segmented__label::after); the visible text stays one textContent node (docs/layers-weather-polish.md decision 12). The label and the
 // unit are <b> and <i> (styled back to normal in controls.css), not <span>, so that the text span stays the option's first span and its only one.
-function createSegmentedOption(input, text, glyph) {
-  const option = createNode("label", "segmented__option");
+function createSegmentedOption(input, text, glyph, variant = "segment") {
+  const chip = variant === "chip";
+  const kind = chip ? "check" : glyph; // a chip always carries the check glyph; the caller's glyph is for segments only
+  const option = createNode("label", chip ? "chip" : "segmented__option");
   option.appendChild(input);
   const content = createNode("i", "segmented__content");
-  if (glyph) {
-    const mark = createNode("i", `segmented__glyph segmented__glyph--${glyph}`);
+  if (kind) {
+    const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
     mark.setAttribute("aria-hidden", "true");
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
-  const label = createNode("b", glyph ? `segmented__label segmented__label--${glyph}` : "segmented__label");
+  const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
   label.dataset.text = text;
   label.appendChild(content);
   option.appendChild(label);
@@ -581,11 +583,11 @@ function createSegmentedControl(name, options, selectedValue) {
   return group;
 }
 
-// A group of independent on/off options (docs/tile-text-options.md decision 4): the look of a segmented control with a checkbox in each option. Two checkboxes
-// are a role=group, not a radiogroup, so it is its own function; the option itself comes from createSegmentedOption. Items: [name, visible text,
+// A group of independent on/off options (docs/tile-text-options.md decision 4, docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in
+// each. Two checkboxes are a role=group, not a radiogroup, so it is its own function; the chip itself comes from createSegmentedOption. Items: [name, visible text,
 // accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state); its mark is CSS.
 function createToggleGroup(items) {
-  const group = createNode("div", "segmented segmented--toggle");
+  const group = createNode("div", "chip-group");
   group.setAttribute("role", "group");
 
   for (const [name, text, accessibleName, checked] of items) {
@@ -594,7 +596,7 @@ function createToggleGroup(items) {
     input.name = name;
     input.checked = checked;
     input.setAttribute("aria-label", accessibleName);
-    group.appendChild(createSegmentedOption(input, text, "check"));
+    group.appendChild(createSegmentedOption(input, text, null, "chip"));
   }
 
   return group;

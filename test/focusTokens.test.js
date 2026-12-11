@@ -127,14 +127,14 @@ describe("run 62 Task 2: the focus ring of a segmented group follows the capsule
     assert.match(ring.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
     assert.match(ring.body, /outline: 2px solid transparent;/);
   });
-  it("in dialogs the option has no inner outline (a rule of its own), and no rule of the group sets an outline on the option except the On tile toggle", () => {
+  it("in dialogs the option has no inner outline (a rule of its own), and no rule of the group sets an outline on the option except the base rule outside dialogs", () => {
     const inner = rules.filter((r) => r.selectors.some((s) => /segmented__option:has\(input:focus-visible\)$/.test(s)));
     assert.ok(inner.some((r) => r.selectors.includes(".desktop-dialog .segmented__option:has(input:focus-visible)") && /outline: none;/.test(r.body)));
     const OWN = ".desktop-dialog .segmented__option:has(input:focus-visible)";
     const BASE = ".segmented__option:has(input:focus-visible)"; // the outline outside dialogs; OWN's `outline: none` overrides it in a dialog (checked above)
     const withOutline = rules.filter((r) => r.selectors.some((sel) => sel.includes("segmented__option")) && /(^|[;\s])outline(-[a-z]+)?:/.test(r.body));
-    const stray = withOutline.filter((r) => !r.selectors.every((sel) => sel.includes("segmented--toggle") || sel === OWN || sel === BASE));
-    assert.deepEqual(stray.map((r) => r.selectors.join(",")), [], "only the dialog option's own `outline: none` rule, the base rule outside dialogs and the rules of .segmented--toggle may set an outline on an option");
+    const stray = withOutline.filter((r) => !r.selectors.every((sel) => sel === OWN || sel === BASE));
+    assert.deepEqual(stray.map((r) => r.selectors.join(",")), [], "only the dialog option's own `outline: none` rule and the base rule outside dialogs may set an outline on an option (the chips draw their own ring on .chip, not on an option)");
   });
 });
 function stripSegCss(text) { return text.replace(/\/\*[\s\S]*?\*\//g, ""); }

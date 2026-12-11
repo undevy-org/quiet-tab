@@ -1421,7 +1421,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6, docs/visual-language-controls.md decision 2): Highlight on HighlightText, and the thumb is not drawn", async () => {
     const surfaces = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
-    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}\s*\}/;
+    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}\s*\.desktop-dialog \.chip:has\(input:checked\) \{/; // the same block goes on with the included chip (run 62 Task 3, pinned below)
     assert.match(surfaces, rule);
   });
 
@@ -3137,7 +3137,7 @@ describe("typography and copy source pins (run 49)", () => {
     // the label is a grid whose one cell holds the visible text and the hidden bold copy; the text itself is one textContent node (createNode's third argument)
     assert.match(segmented, /label\.dataset\.text = text;/);
     assert.match(segmented, /createNode\("i", "segmented__content"\)/);
-    assert.match(segmented, /createNode\("b", glyph \? `segmented__label segmented__label--\$\{glyph\}` : "segmented__label"\)/);
+    assert.match(segmented, /createNode\("b", kind \? `segmented__label segmented__label--\$\{kind\}` : "segmented__label"\)/);
     assert.match(segmented, /content\.appendChild\(mark\);\s*\}\s*content\.appendChild\(createNode\("span", null, text\)\);/);
     assert.doesNotMatch(segmented, /innerHTML/);
     assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
@@ -3711,19 +3711,25 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.doesNotMatch(payload, /showName: data\.get|showLink: data\.get/);
   });
 
-  it("createToggleGroup builds div.segmented.segmented--toggle[role=group] of checkbox inputs with an accessible name, each option from the shared createSegmentedOption with a check glyph", async () => {
+  it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the check glyph comes from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
     const code = await source();
     const group = stripComments(topLevelFunction(code, "createToggleGroup"));
-    assert.match(group, /createNode\("div", "segmented segmented--toggle"\)/);
+    assert.match(group, /createNode\("div", "chip-group"\)/);
+    assert.doesNotMatch(group, /segmented/, "the group is no longer a segmented control");
     assert.match(group, /group\.setAttribute\("role", "group"\)/);
     assert.match(group, /input\.type = "checkbox";/);
     assert.match(group, /input\.setAttribute\("aria-label", accessibleName\);/);
-    assert.match(group, /group\.appendChild\(createSegmentedOption\(input, text, "check"\)\);/);
+    assert.match(group, /group\.appendChild\(createSegmentedOption\(input, text, null, "chip"\)\);/);
     assert.doesNotMatch(group, /innerHTML/);
     assert.doesNotMatch(group, /radio/);
     // the option is built in one place, for both groups; the radio loop and its aria-label line stay in createSegmentedControl
     const option = stripComments(topLevelFunction(code, "createSegmentedOption"));
-    assert.match(option, /segmented__glyph segmented__glyph--\$\{glyph\}/);
+    assert.match(option, /function createSegmentedOption\(input, text, glyph, variant = "segment"\)/);
+    assert.match(option, /const chip = variant === "chip";/);
+    assert.match(option, /const kind = chip \? "check" : glyph;/);
+    assert.match(option, /createNode\("label", chip \? "chip" : "segmented__option"\)/);
+    assert.match(option, /createNode\("i", chip \? "chip__glyph" : `segmented__glyph segmented__glyph--\$\{kind\}`\)/);
+    assert.doesNotMatch(option, /optionClass/);
     assert.match(option, /mark\.setAttribute\("aria-hidden", "true"\);/);
     const control = stripComments(topLevelFunction(code, "createSegmentedControl"));
     assert.match(control, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
@@ -3737,36 +3743,32 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
-  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while checked, and the reserve counts its room (controls.css)", async () => {
+  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
     const controls = stripCss(await read("controls.css"));
-    assert.match(controls, /\.segmented \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
-    assert.match(controls, /\.segmented__glyph--check \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
-    assert.match(controls, /\.segmented__option:has\(input:checked\) \.segmented__glyph--check::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
-    const glyphRules = [...controls.matchAll(/(\.segmented__glyph--check[^{]*)\{([^}]*)\}/g)];
+    assert.match(controls, /\.chip \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
+    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
+    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
+    const glyphRules = [...controls.matchAll(/(\.chip[^{,]*\.chip__glyph[^{,]*|\.chip__glyph[^{,]*)\{([^}]*)\}/g)];
     assert.equal(glyphRules.length, 2, "the glyph rule and the mark rule");
     for (const [, selector, body] of glyphRules) assert.doesNotMatch(body, /background|mask|url\(/, `no image, mask or background in ${selector.trim()}`);
     assert.match(controls, /\.segmented__label--check \{\s*--glyph-room: calc\(var\(--glyph-check\) \+ var\(--control-gap-icon\)\);\s*\}/);
+    assert.doesNotMatch(controls, /segmented__glyph--check/, "the old selector of the toggle glyph is gone");
   });
 
-  it("the own ring of the focused option of a toggle group: 2 px solid --focus-ring, 4 px inside the option, with a HighlightText rule for a checked option in forced colors (surfaces.css)", async () => {
+  it("the ring of a focused chip: 2 px --focus-overlay-ring around the capsule plus the transparent outline, no inner ring and no ring on the group; a checked chip keeps its outline visible in forced colors (surfaces.css)", async () => {
     const surfaces = stripCss(await read("surfaces.css"));
-    assert.match(surfaces, /\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:focus-visible\) \{\s*outline: 2px solid var\(--focus-ring\);\s*outline-offset: -4px;\s*\}/);
-    assert.match(surfaces, /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:checked\):has\(input:focus-visible\) \{\s*outline-color: HighlightText;\s*\}\s*\}/);
-    // the old rule of a radio option stays (focusTokens.test.js pins it) and is less specific than the new one
-    assert.match(surfaces, /\.desktop-dialog \.segmented__option:has\(input:focus-visible\) \{\s*outline: none;\s*\}/);
-    const ring = surfaces.match(/\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:focus-visible\) \{[^}]*\}/)[0];
-    const forced = surfaces.match(/@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented--toggle[^}]*\}\s*\}/)[0];
-    assert.doesNotMatch(ring + forced, /--focus:|var\(--focus\)/, "the translucent --focus token cannot reach 3:1");
+    assert.match(surfaces, /\.desktop-dialog \.chip:has\(input:focus-visible\) \{\s*outline: 2px solid transparent;[^}]*outline-offset: 2px;\s*box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);\s*\}/);
+    assert.match(surfaces, /@media \(forced-colors: active\) \{[^@]*\.desktop-dialog \.chip:has\(input:checked\):has\(input:focus-visible\) \{\s*outline-color: CanvasText;\s*\}/);
+    const ring = surfaces.match(/\.desktop-dialog \.chip:has\(input:focus-visible\) \{[^}]*\}/)[0];
+    assert.doesNotMatch(ring, /--focus:|var\(--focus\)|--focus-ring/, "the translucent --focus token cannot reach 3:1, and the inner solid ring is retired");
+    assert.doesNotMatch(surfaces, /segmented--toggle/, "no rule of the old toggle group is left in surfaces.css");
+    assert.doesNotMatch(await read("controls.css"), /segmented--toggle/, "none in controls.css either");
   });
 
-  it("two checked neighbours of a toggle group share one seam: the first option draws no right stroke and paints its divider in --border-control (L2-01, surfaces.css)", async () => {
+  it("no seam rule is left: the two chips are separate capsules, so no rule names a border colour or an inset stroke on an option, and exactly one dialog-only selected-option rule is left (the forced-colors one)", async () => {
     const surfaces = stripCss(await read("surfaces.css"));
-    const rule = surfaces.match(/\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:checked\):has\(\+ \.segmented__option input:checked\) \{([^}]*)\}/);
-    assert.ok(rule, "the rule for a checked option followed by a checked option");
-    assert.match(rule[1], /border-right-color: var\(--border-control\);/);
-    assert.match(rule[1], /box-shadow: inset 1px 0 0 0 var\(--border-control\), inset 0 1px 0 0 var\(--border-control\), inset 0 -1px 0 0 var\(--border-control\);/, "left, top and bottom strokes, none on the right");
-    assert.doesNotMatch(rule[1], /width|height|padding|margin|border-right-width/, "no box moves: dg-86 and dg-92 compare the groups with zero tolerance");
-    // run 62 (docs/visual-language-controls.md decision 2): the dialog's all-sides stroke rule that this one replaced is gone with the thumb; the toggle rule itself goes with the chips (Task 3)
+    assert.doesNotMatch(surfaces, /border-right-color/, "the dead border-right-color of the seam rule is gone");
+    assert.doesNotMatch(surfaces, /inset 1px 0 0 0|inset 0 1px 0 0|inset 0 -1px 0 0/, "no inset stroke drawn over a thumb");
     const dialogOnly = [...surfaces.matchAll(/\.desktop-dialog \.segmented__option:has\(input:checked\) \{([^}]*)\}/g)].map((m) => m[1]);
     assert.equal(dialogOnly.length, 1, "exactly one dialog-only selected-option rule is left");
     assert.ok(/Highlight/.test(dialogOnly[0]), "and it is the forced-colors one (Highlight)");
@@ -4152,28 +4154,40 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(footerButtons.map((r) => r.selector).sort(), [".city-modal__actions .button", ".favorite-form__footer .button"]);
   });
 
-  it("decision 9: a (max-width: 14.4rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 1px; }, and nothing else in it", async () => {
+  it("decision 9 (run 62 Task 3): a (max-width: 14.4rem) block after the 451 px block with two rules, the segments' 1px and the chips' 4px, and nothing else in it", async () => {
     const css = await readCss("surfaces.css");
     const narrow = mediaBlock(css, "@media (max-width: 451px)");
     const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)");
     assert.ok(enlarged.start > narrow.start, "the rem block comes after the 451 px block, so it wins at the same specificity");
     const rules = cssRules(enlarged.inner);
-    assert.equal(rules.length, 1, "one rule in the block");
-    assert.equal(rules[0].selector, ".desktop-dialog .segmented__option");
-    assert.deepEqual(decls(rules[0]), ["padding-inline: 1px"], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
+    assert.deepEqual(rules.map((r) => [r.selector, decls(r)]), [
+      [".desktop-dialog .segmented__option", ["padding-inline: 1px"]],
+      [".desktop-dialog .chip", ["padding-inline: 4px"]]
+    ], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
     assert.doesNotMatch(enlarged.inner, /padding:/, "no shorthand in the block");
-    // the 451 px block is as it was: the 5 px padding, no wrapping, the glyph unit
+    // the 451 px block: the segments' 5 px padding and no wrapping, the glyph unit, and the chips' 8 px (docs/visual-language-controls.md decision 3, Ruling 14)
     const base = cssRules(narrow.inner).find((r) => r.selector === ".desktop-dialog .segmented__option");
     assert.deepEqual(decls(base), ["padding: 0 5px", "white-space: nowrap"]);
-    assert.equal(cssRules(narrow.inner).length, 5, "the 451 px block keeps its five rules");
+    const chip = cssRules(narrow.inner).filter((r) => r.selector === ".desktop-dialog .chip");
+    assert.equal(chip.length, 1, "one chip rule in the 451 px block");
+    assert.deepEqual(decls(chip[0]), ["padding-inline: 8px", "white-space: nowrap"], "8px at 451px, a label never wraps in a chip below it");
+    assert.equal(cssRules(narrow.inner).length, 6, "the 451 px block keeps its five rules and gains the chip's");
   });
 
-  it("decision 9: the toggles and the radio groups are one selector (no .segmented--toggle override), so the On tile toggles become 4 px with the rest", async () => {
+  it("decision 9 (run 62 Task 3): the chips and the segments take their side padding from the same two thresholds, with no .segmented--toggle override; the chip's 14px is the base rule", async () => {
     const css = await readCss("surfaces.css");
-    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)").inner;
-    assert.doesNotMatch(enlarged, /segmented--toggle/);
-    const all = cssRules(css).filter((r) => r.selector.includes("segmented__option") && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
-    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 1px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 1 px at 14.4rem");
+    assert.doesNotMatch(css, /segmented--toggle/);
+    const padRules = cssRules(css).filter((r) => (r.selector.includes("segmented__option") || r.selector.includes(".chip")) && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
+    assert.deepEqual(padRules.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [
+      [".desktop-dialog .segmented__option", "padding: 0 5px"],
+      [".desktop-dialog .chip", "padding-inline: 8px"],
+      [".desktop-dialog .segmented__option", "padding-inline: 1px"],
+      [".desktop-dialog .chip", "padding-inline: 4px"]
+    ], "the four padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, 1 and 4 px at 14.4rem");
+    const controls = stripCss(await readCss("controls.css"));
+    const chipRule = [...controls.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => norm(m[1]) === ".chip");
+    assert.ok(chipRule, ".chip rule in controls.css");
+    assert.match(norm(chipRule[2]), /padding: 4px var\(--control-padding-x-button\);/, "14px at the default width, 4px above and below a label that wraps");
   });
 });
 
@@ -4497,8 +4511,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
   });
 
   it("no divider: no option and no rule of the group sets a border-right, and the last-child rule is gone", async () => {
-    // the On tile toggle's seam rule is retired with the chips (Task 3 of run 62): it is the one rule left that names a border colour on an option, and it is named here, not hidden
-    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented__option") && !s.includes("segmented--toggle")));
+    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented__option")));
     assert.ok(all.length > 5);
     assert.deepEqual(all.filter((r) => decls(r).some((d) => /^border-(right|left|inline(-start|-end)?)(-color|-width|-style)?:/.test(d))).map((r) => r.selectors.join(",")), [], "no divider declaration on an option");
     assert.deepEqual(all.filter((r) => r.selectors.some((s) => /segmented__option(:has\([^)]*\)|:[a-z-]+)*::after$/.test(s))).map((r) => r.selectors.join(",")), [], "no ::after pseudo-element on an option (it could draw a divider)");
@@ -4515,7 +4528,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
     assert.equal(declOf(checked[0], "box-shadow"), undefined);
     const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
     const outsideForced = [...rulesIn(dropMedia(await srcCss("controls.css"), "@media (forced-colors")), ...rulesIn(dropMedia(await srcCss("surfaces.css"), "@media (forced-colors"))];
-    const dialogScoped = outsideForced.filter((r) => r.selectors.some((s) => s.startsWith(".desktop-dialog .segmented__option:has(input:checked)") && !s.includes("::before") && !s.includes("segmented--toggle")));
+    const dialogScoped = outsideForced.filter((r) => r.selectors.some((s) => s.startsWith(".desktop-dialog .segmented__option:has(input:checked)") && !s.includes("::before")));
     const forced = (await srcCss("surfaces.css")).match(/@media \(forced-colors: active\) \{[^@]*?\.desktop-dialog \.segmented__option:has\(input:checked\) \{[^}]*\}/);
     assert.ok(forced, "the forced-colors rule of the selected option");
     assert.equal(dialogScoped.filter((r) => decls(r).some((d) => /^(background|box-shadow):/.test(d))).length, 0, "no dialog-only fill or ring outside the forced-colors blocks: the old direction B block is gone");
@@ -4551,12 +4564,119 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
 
   it("forced colors: the selected option is Highlight on HighlightText and the thumb is not drawn", async () => {
     const css = await srcCss("surfaces.css");
-    const from = css.indexOf("@media (forced-colors: active) {", css.indexOf(".city-field:focus-visible"));
+    const from = css.lastIndexOf("@media (forced-colors: active) {", css.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"));
+    assert.ok(from >= 0, "the forced-colors block that holds .desktop-dialog .segmented__option:has(input:checked)");
     let depth = 0;
     let end = css.indexOf("{", from);
     for (; end < css.length; end += 1) { if (css[end] === "{") depth += 1; else if (css[end] === "}" && --depth === 0) break; }
     const block = css.slice(from, end + 1); // this @media block only, not the rest of the file
     assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;\s*background: Highlight;\s*color: HighlightText;\s*\}/);
     assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}/);
+  });
+});
+
+// Run 62, Task 3 (docs/visual-language-controls.md decision 3, AS-VLC-07, AS-VLC-08): the `On tile` row is two chips. Every pin reads the CSS WITHOUT comments and finds a rule by its
+// whole selector LIST, so a selector group that still carries an old look is found too. The forced-colors blocks are cut out by brace balance.
+describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", () => {
+  const srcCss = async (name) => stripCssComments(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const rulesIn = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map((x) => x.trim().replace(/\s+/g, " ")), body: m[2].replace(/\s+/g, " ").trim() }));
+  const ruleWith = (rules, selector) => rules.filter((r) => r.selectors.includes(selector));
+  const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
+  const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
+  const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
+  const mediaInner = (css, header) => { const i = css.indexOf(header); assert.ok(i >= 0, header); let d = 0; let j = css.indexOf("{", i); const open = j; for (; j < css.length; j += 1) { if (css[j] === "{") d += 1; else if (css[j] === "}" && --d === 0) break; } return css.slice(open + 1, j); };
+
+  it("the group is a flex row with the 8px footer gap and each chip takes an equal share; it stands in the form row like a segmented control (flex 1, min-width 0, full width when the row stacks)", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [group] = ruleWith(controls, ".chip-group");
+    assert.ok(group, ".chip-group rule");
+    assert.equal(declOf(group, "display"), "flex");
+    assert.equal(declOf(group, "gap"), "var(--form-footer-gap)");
+    const row = controls.find((r) => r.selectors.includes(".favorite-form__row > .chip-group"));
+    assert.ok(row, "the row rule names .chip-group");
+    assert.equal(declOf(row, "flex"), "1");
+    assert.equal(declOf(row, "min-width"), "0");
+    const surfaces = rulesIn(await srcCss("surfaces.css"));
+    const stacked = surfaces.find((r) => r.selectors.includes(".desktop-dialog .favorite-form__row > .chip-group"));
+    assert.ok(stacked, "the stacking block names .chip-group");
+    assert.equal(declOf(stacked, "flex"), "1 1 100%");
+  });
+
+  it(".chip: a capsule of --control-height with a 1px --border-control edge on the panel colour, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
+    const [chip] = ruleWith(rulesIn(await srcCss("controls.css")), ".chip");
+    assert.ok(chip, ".chip rule");
+    assert.equal(declOf(chip, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(chip, "min-height"), "var(--control-height)");
+    assert.equal(declOf(chip, "box-sizing"), "border-box");
+    assert.equal(declOf(chip, "flex"), "1");
+    assert.equal(declOf(chip, "min-width"), "0");
+    assert.equal(declOf(chip, "padding"), "4px var(--control-padding-x-button)");
+    assert.equal(declOf(chip, "background"), "var(--panel)");
+    assert.equal(declOf(chip, "color"), "var(--text)");
+    assert.equal(declOf(chip, "cursor"), "pointer");
+    assert.equal(declOf(chip, "font-weight"), undefined, "an excluded chip is the regular weight");
+    const both = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes(".chip")));
+    assert.deepEqual(both.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on a chip");
+  });
+
+  it("an included chip (:has(input:checked)) is the primary fill and edge with --primary-contrast text and weight --font-weight-control; hover is --primary-hover on an included chip and --soft-fill on an excluded one", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [on] = ruleWith(controls, ".chip:has(input:checked)");
+    assert.ok(on, "the included rule");
+    assert.equal(declOf(on, "border-color"), "var(--primary)");
+    assert.equal(declOf(on, "background"), "var(--primary)");
+    assert.equal(declOf(on, "color"), "var(--primary-contrast)");
+    assert.equal(declOf(on, "font-weight"), "var(--font-weight-control)");
+    const [hover] = ruleWith(controls, ".chip:hover");
+    assert.equal(declOf(hover, "background"), "var(--soft-fill)");
+    const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
+    assert.equal(declOf(onHover, "border-color"), "var(--primary-hover)");
+    assert.equal(declOf(onHover, "background"), "var(--primary-hover)");
+  });
+
+  it("the checkbox is visually hidden but not removed (the whole chip is the hit target), and the label keeps the bold-face reserve and sits above nothing (the shared .segmented__label)", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const hidden = controls.find((r) => r.selectors.includes(".chip input"));
+    assert.ok(hidden, "the hidden-input rule names .chip input");
+    assert.equal(declOf(hidden, "position"), "absolute");
+    assert.equal(declOf(hidden, "width"), "1px");
+    assert.equal(declOf(hidden, "clip"), "rect(0, 0, 0, 0)");
+    assert.equal(declOf(ruleWith(controls, ".chip")[0], "position"), "relative");
+    // the bold-face reserve: the shared rule outside the nowrap block, hidden, bold, fed by data-text, with no alternative text
+    const css = await srcCss("controls.css");
+    const reserveRules = rulesIn(mediaInner(css, "@media not all and (max-width: 451px)")).filter((r) => r.selectors.includes(".segmented__label::after"));
+    assert.equal(reserveRules.length, 1, "one reserve rule, inside the complement of the nowrap query");
+    const reserve = reserveRules[0];
+    assert.deepEqual(decls(reserve).filter((d) => d.startsWith("content:")), ["content: attr(data-text)", 'content: attr(data-text) / ""'], "the fallback first, then the form with an empty alternative text");
+    assert.equal(declOf(reserve, "visibility"), "hidden");
+    assert.equal(declOf(reserve, "font-weight"), "var(--font-weight-control)");
+    assert.equal(declOf(reserve, "grid-area"), "1 / 1");
+    assert.equal(declOf(reserve, "padding-inline-start"), "var(--glyph-room, 0)");
+  });
+
+  it("the padding steps: 8px and no wrapping in the 451px block, 4px in the 14.4rem block, both for .desktop-dialog .chip", async () => {
+    const css = await srcCss("surfaces.css");
+    const narrow = rulesIn(mediaInner(css, "@media (max-width: 451px)")).find((r) => r.selectors.includes(".desktop-dialog .chip"));
+    assert.deepEqual(decls(narrow), ["padding-inline: 8px", "white-space: nowrap"]);
+    const enlarged = rulesIn(mediaInner(css, "@media (max-width: 14.4rem)")).find((r) => r.selectors.includes(".desktop-dialog .chip"));
+    assert.deepEqual(decls(enlarged), ["padding-inline: 4px"]);
+  });
+
+  it("forced colors: an included chip is Highlight on HighlightText with forced-color-adjust none, and its focus outline is CanvasText (the transparent outline would stay transparent under none)", async () => {
+    const css = await srcCss("surfaces.css");
+    const blocks = [...css.matchAll(/@media \(forced-colors: active\) \{/g)].map((m) => mediaInner(css.slice(m.index), "@media (forced-colors: active) {"));
+    const chipBlock = blocks.find((b) => b.includes(".desktop-dialog .chip:has(input:checked)"));
+    assert.ok(chipBlock, "a forced-colors block with the included chip");
+    const rules = rulesIn(chipBlock);
+    const [on] = ruleWith(rules, ".desktop-dialog .chip:has(input:checked)");
+    assert.equal(declOf(on, "forced-color-adjust"), "none");
+    assert.equal(declOf(on, "background"), "Highlight");
+    assert.equal(declOf(on, "border-color"), "Highlight");
+    assert.equal(declOf(on, "color"), "HighlightText");
+    const [ring] = ruleWith(rules, ".desktop-dialog .chip:has(input:checked):has(input:focus-visible)");
+    assert.equal(declOf(ring, "outline-color"), "CanvasText");
+    const outside = rulesIn(dropMedia(css, "@media (forced-colors"));
+    assert.deepEqual(outside.filter((r) => r.selectors.some((s) => s.includes(".chip")) && decls(r).some((d) => /Highlight|CanvasText|ButtonText/.test(d))).map((r) => r.selectors.join(",")), [], "no system colour outside the forced-colors blocks");
   });
 });

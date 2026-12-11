@@ -576,7 +576,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   scroll-margin: 5px;
 }
 
-.desktop-dialog .segmented__option input {
+.desktop-dialog :is(.segmented__option, .chip) input {
   /* The 1x1 clipped radio sits at the centre of its option, half a control height from the group's edge; the group's ring is that
      plus 4px (forced colors) plus the pixel for integer scroll offsets. */
   scroll-margin-block: calc(var(--control-height) / 2 + 5px);
@@ -603,6 +603,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 
   .desktop-dialog .favorite-form__row > .segmented,
+  .desktop-dialog .favorite-form__row > .chip-group,
   .desktop-dialog .favorite-form__row > .favorite-input,
   .desktop-dialog .favorite-form__row > .city-field,
   .desktop-dialog .favorite-form__color-controls {
@@ -623,6 +624,12 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .segmented__glyph--size-1x2 { width: 4px; height: 9px; }
   .segmented__glyph--size-2x1 { width: 9px; height: 4px; }
   .segmented__glyph--size-2x2 { width: 9px; height: 9px; }
+
+  /* A chip of the On tile row (docs/visual-language-controls.md decision 3): 8 px at the sides, and the label cannot wrap. */
+  .desktop-dialog .chip {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
 }
 
 /* Run 61 (Onest, docs/visual-language-font-glow.md decision 2, measured): the font is wider than the system one, so the threshold is 14.4rem (288 px at 20 px, where 14rem left the 2×2 label cut by 0.6 to 6.6 px in 280 to 287 px) and the side padding is 1 px (2 px left the Custom and 2×2 labels cut by 20.5 px against 18.7 px on the system font at 24 px in a 280 px window, which was already cut). Before the font: 14rem and 4 px.
@@ -633,6 +640,10 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 @media (max-width: 14.4rem) {
   .desktop-dialog .segmented__option {
     padding-inline: 1px;
+  }
+
+  .desktop-dialog .chip {
+    padding-inline: 4px;
   }
 }
 
@@ -693,21 +704,12 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   outline: none;
 }
 
-/* A toggle group (the `On tile` row, docs/tile-text-options.md decision 4): its options are two independent checkboxes, so the focused option is not always the
-   checked one and the ring of the whole group cannot say which of the two holds the focus. The focused option also draws its own ring: 2 px, from 2 to 4 px
-   inside the option (the group clips with overflow: hidden). The solid --focus-ring, not --focus (24 % alpha cannot reach 3:1). One class more than the rule
-   above, so it wins over `outline: none` and the pin on that rule stays. */
-.desktop-dialog .segmented--toggle .segmented__option:has(input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -4px;
-}
-
-/* A checked option keeps its authored colours in forced colors (forced-color-adjust: none, Highlight as its background), so the ring it draws is HighlightText;
-   an unchecked option gets its system colour from the browser. */
-@media (forced-colors: active) {
-  .desktop-dialog .segmented--toggle .segmented__option:has(input:checked):has(input:focus-visible) {
-    outline-color: HighlightText;
-  }
+/* A focused chip of the On tile row (docs/visual-language-controls.md decision 3) draws the ring of the other controls on its own capsule: 2 px of --focus-overlay-ring around it, so the ring
+   says which of the two chips holds the focus; the group draws none. The transparent outline turns into a visible one in forced colors. The chip keeps its fill: included stays primary. */
+.desktop-dialog .chip:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
 /* Confirm dialogs (delete, hide): no bottom margin, the 16px to the actions comes from --modal-actions-margin-top. */
@@ -764,15 +766,6 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
-/* Two checked neighbours in a toggle group (docs/tile-text-options.md, "Changes since the review of Task 2 and Task 3", L2-01): the seam is one line. Left as it is, it
-   is three: the inset stroke of the first option, its 1 px divider in the lighter --border, the inset stroke of the second. The first option then draws no stroke on its
-   right and paints the divider in --border-control, so the seam is that divider and the second option's own left stroke: 2 px of one colour, no lighter pixel between
-   two lines, the same thickness as the seam of a checked and an unchecked option (its inset stroke and the divider). Sizes and borders are the same, so no box moves. */
-.desktop-dialog .segmented--toggle .segmented__option:has(input:checked):has(+ .segmented__option input:checked) {
-  border-right-color: var(--border-control);
-  box-shadow: inset 1px 0 0 0 var(--border-control), inset 0 1px 0 0 var(--border-control), inset 0 -1px 0 0 var(--border-control);
-}
-
 /* Forced colors drop the thumb's fill, ring and shadow, which would leave the selected segment marked by weight alone
    (docs/tile-size-followups.md decision 6d): the option takes the system selection colors, clipped to the capsule by the group's overflow, and the thumb is not drawn
    (the shape glyph follows through currentColor). */
@@ -785,6 +778,19 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
   .desktop-dialog .segmented__option:has(input:checked)::before {
     display: none;
+  }
+
+  /* An included chip is Highlight on HighlightText with its edge in Highlight; an excluded chip takes the system colours from the browser (a ButtonBorder edge). The adjust is none, so the
+     transparent focus outline stays transparent: it is CanvasText here. */
+  .desktop-dialog .chip:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .desktop-dialog .chip:has(input:checked):has(input:focus-visible) {
+    outline-color: CanvasText;
   }
 }
 

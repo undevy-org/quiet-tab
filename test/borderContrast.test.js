@@ -64,8 +64,8 @@ function rules(css) {
   return out;
 }
 
-describe("AS-CT-05: only the five control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
-  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button"];
+describe("AS-CT-05: only the six control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
+  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button", ".chip"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
   for (const selector of controlBoundary) {
@@ -81,11 +81,10 @@ describe("AS-CT-05: only the five control-boundary rules use --border-control (d
     const hoverStates = [];
     // docs/modal-overlay-design.md: the city-field is a bordered control (Direction D). Run 62 (docs/visual-language-controls.md decision 2): the selected segment no longer draws
     // an inset --border-control ring, its ring is the thumb's --segment-thumb-edge.
-    // run 58 (L2-01, docs/tile-text-options.md): the first of two checked toggle options keeps the ring on three sides and paints its divider in --border-control,
-    // so the seam of the pair is one line of the selected ring's colour; the rule goes with the chips (Task 3 of run 62).
+    // run 62 Task 3 (docs/visual-language-controls.md decision 3): the seam rule of two checked toggle options is gone with the chips; an excluded chip draws its own
+    // 1px --border-control edge, so `.chip` is a control boundary of its own (below).
     const modalOverlay = [
       ".city-field",
-      ".desktop-dialog .segmented--toggle .segmented__option:has(input:checked):has(+ .segmented__option input:checked)",
       ".onboarding-wizard__pill--active",
       ".onboarding-wizard__starter-check"
     ];
