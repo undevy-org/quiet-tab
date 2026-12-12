@@ -272,8 +272,8 @@ describe("visual language tokens (run 60)", () => {
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
     "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
-    "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 5%)",
-    "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 7%)",
+    "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 8%)",
+    "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 10%)",
     "--radius-pill": "999px"
   };
 
@@ -296,11 +296,11 @@ describe("visual language tokens (run 60)", () => {
     assert.deepEqual(declared(dark, "--focus"), ["rgb(255 255 255 / 28%)"]);
   });
 
-  it("--shadow-tile still resolves to the same two layers as before the layer tokens (Ruling 13: the rendered shadow does not change)", async () => {
+  it("--shadow-tile resolves to the two layers of decision 9 of run 62 (8 % and 10 %; the layers are tokens, declared once)", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
     const near = declared(light, "--shadow-tile-near")[0];
     const far = declared(light, "--shadow-tile-far")[0];
-    assert.equal(declared(light, "--shadow-tile")[0].replace("var(--shadow-tile-near)", near).replace("var(--shadow-tile-far)", far), "0 1px 2px rgb(60 50 30 / 5%), 0 6px 18px rgb(60 50 30 / 7%)");
+    assert.equal(declared(light, "--shadow-tile")[0].replace("var(--shadow-tile-near)", near).replace("var(--shadow-tile-far)", far), "0 1px 2px rgb(60 50 30 / 8%), 0 6px 18px rgb(60 50 30 / 10%)");
     assert.deepEqual(declared(dark, "--shadow-tile"), ["none"]);
   });
 
@@ -637,10 +637,12 @@ describe("visual language tokens of run 62 (controls)", () => {
     assert.deepEqual(declared(dark, "--shadow-thumb"), ["none"]);
   });
 
-  it("the tile shadows are still the values of run 61 in Task 1 (the soft shadow of decision 9 lands in Task 6)", async () => {
+  it("the tile shadows are the soft values of decision 9 (8 % and 10 %), under the ceiling of Ruling 11 (10 % and 12 %)", async () => {
     const { light } = split(strip(await read("design-tokens.css")));
-    assert.deepEqual(declared(light, "--shadow-tile-near"), ["0 1px 2px rgb(60 50 30 / 5%)"]);
-    assert.deepEqual(declared(light, "--shadow-tile-far"), ["0 6px 18px rgb(60 50 30 / 7%)"]);
+    assert.deepEqual(declared(light, "--shadow-tile-near"), ["0 1px 2px rgb(60 50 30 / 8%)"]);
+    assert.deepEqual(declared(light, "--shadow-tile-far"), ["0 6px 18px rgb(60 50 30 / 10%)"]);
+    const alpha = (v) => Number(v.match(/\/ (\d+)%\)/)[1]);
+    assert.ok(alpha(declared(light, "--shadow-tile-near")[0]) <= 10 && alpha(declared(light, "--shadow-tile-far")[0]) <= 12, "no layer above the ceiling");
   });
 
   it("the capsule is the existing --radius-pill (999px), not a new token; the control radius stays 14px for fields", async () => {

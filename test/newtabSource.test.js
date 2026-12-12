@@ -1223,11 +1223,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // Run 44 (AS-CMF-13/14): the same resting sentences, but the words around the link are separate nodes (so the busy state can hide
     // them): append(<before node>, link, <after node>, status). Order of the arguments is pinned.
     const description = topLevelFunction(stripComments(code), "createCityLocationDescription");
-    const wizard = description.match(/paragraph\.append\(\s*(\w+),\s*link,\s*(\w+),\s*status\s*\);/);
-    assert.ok(wizard, "append(<node>, link, <node>, status) exists for the wizard step");
-    const modal = [...description.matchAll(/paragraph\.append\(\s*(\w+),\s*link,\s*(\w+),\s*status\s*\);/g)];
-    assert.ok(modal.length >= 1, "the append(<node>, link, <node>, status) shape exists");
-    for (const text of ["Enter a city, ", ", or skip for now.", "Search for a city or ", "."]) {
+    // Run 62 (decision 11): the link and the character after it are one no-break group, so the order of the arguments is append(<before>, <group>, <after>, status).
+    const wizard = description.match(/paragraph\.append\(\s*(\w+),\s*(\w+),\s*(\w+),\s*status\s*\);/);
+    assert.ok(wizard, "append(<node>, <group>, <node>, status) exists");
+    assert.equal(wizard[2], "group", "the middle argument is the group of the link and the character after it");
+    assert.match(description, /group\.append\(link, leadText\);/, "the group holds the link first and the character after it second");
+    for (const text of ["Enter a city, ", ",", " or skip for now.", "Search for a city or ", "."]) {
       assert.ok(description.includes(JSON.stringify(text)), `${JSON.stringify(text)} is still built`);
       assert.doesNotMatch(
         description,
@@ -1235,9 +1236,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
         `${JSON.stringify(text)} is a node of its own, not a bare string argument`
       );
     }
+    assert.doesNotMatch(description, /\\u2060|\u2060/, "no word joiner: the text of the paragraph is today's string");
     const indexOfText = (text) => description.indexOf(JSON.stringify(text));
-    assert.ok(indexOfText("Enter a city, ") < indexOfText(", or skip for now."), "wizard: before-node precedes after-node");
-    assert.ok(indexOfText("Search for a city or ") < description.lastIndexOf(JSON.stringify(".")), "modal: before-node precedes after-node");
+    assert.ok(indexOfText("Enter a city, ") < indexOfText(","), "wizard: before-node precedes the character after the link");
+    assert.ok(indexOfText(",") < indexOfText(" or skip for now."), "wizard: the character after the link precedes the rest");
+    assert.ok(indexOfText("Search for a city or ") < description.lastIndexOf(JSON.stringify(".")), "modal: before-node precedes the character after the link");
+    assert.match(description, /leadText\.dataset\.cityLocationWords/, "the character after the link is hidden with the words around it while locating");
     assert.match(code, /dataset\.weatherAction = "use-location"/);
     assert.match(code, /dataset\.cityLocationStatus/);
     assert.match(code, /function createCityLocationDescription/);
@@ -4781,5 +4785,36 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
     const activate = topLevelFunction(code, "activateAddTile");
     assert.doesNotMatch(activate, /aria-haspopup/);
     assert.match(code, /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
+  });
+
+  it("row 202 (decision 10): the plus of the Add tile is moved by half a CSS pixel in both axes, by one rule for the plus of a .chrome-tile alone; no other rule moves an icon", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    const moving = rules.filter((r) => /\btransform:\s*translate\(/.test(r.body) && /\.icon\b/.test(r.selector));
+    assert.equal(moving.length, 1, `one rule shifts an icon: ${JSON.stringify(moving)}`);
+    assert.match(moving[0].selector, /\.chrome-tile\[data-widget-id="chrome:add"\] \.icon svg/);
+    assert.match(moving[0].body, /(?:^|; )transform: translate\(0\.5px, 0\.5px\);/);
+    const stroke = rules.find((r) => r.selector === ".icon--lg svg");
+    assert.equal(stroke?.body, "stroke-width: var(--icon-stroke-lg);", "the stroke rule by creation size is not changed for any icon");
+  });
+
+  it("row 204 (decision 11): the link and the character after it are one no-break group; the link wraps inside itself and is held 0.3em narrower than the line", async () => {
+    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    const group = rules.find((r) => r.selector === ".city-location-group");
+    assert.ok(group, ".city-location-group has a rule");
+    assert.match(group.body, /(?:^|; )white-space: nowrap;/);
+    const link = rules.find((r) => r.selector === ".city-location-group .city-location-link");
+    assert.ok(link, "the link inside the group has a rule");
+    assert.match(link.body, /(?:^|; )white-space: normal;/, "the link still wraps inside itself");
+    assert.match(link.body, /(?:^|; )max-width: calc\(100% - 0\.3em\);/, "the room of the character after the link (0.27em wide)");
+  });
+
+  it("row 204 (decision 11): both description paragraphs of the city window and the wizard wrap with text-wrap: pretty and keep overflow-wrap: anywhere", async () => {
+    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    for (const selector of [".city-modal__description", ".onboarding-wizard__step-description"]) {
+      const rule = rules.find((r) => r.selector === selector);
+      assert.ok(rule, `${selector} has a rule`);
+      assert.match(rule.body, /(?:^|; )text-wrap: pretty;/, `${selector} wraps with pretty`);
+      assert.match(rule.body, /(?:^|; )overflow-wrap: anywhere;/, `${selector} still breaks a very long word`);
+    }
   });
 });

@@ -64,8 +64,8 @@
   --icon-stroke-lg: 1.5;
   /* The two layers of a neutral tile's resting shadow, kept apart because the keyframes and the reduced-motion rule of a new tile list them before the ring
      (a `none` cannot be one layer of a list; docs/visual-language-font-glow.md Ruling 13). The dark theme lists the ring alone and never mentions them. */
-  --shadow-tile-near: 0 1px 2px rgb(60 50 30 / 5%);
-  --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 7%);
+  --shadow-tile-near: 0 1px 2px rgb(60 50 30 / 8%);
+  --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 10%);
   --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
 
   /* Controls (docs/visual-language-controls.md decision 13): the segmented control, its thumb and the second tone of a dialog title. The dark theme overrides the track, the thumb and the shadow below. */

@@ -966,9 +966,14 @@ function createCityLocationDescription(variant) {
   // The words around the link are nodes of their own: while the position is looked up they are hidden (they leave the
   // accessibility tree) and the link alone is the line (syncLocationLink).
   const beforeText = createNode("span", null, onboarding ? "Enter a city, " : "Search for a city or ");
-  const afterText = createNode("span", null, onboarding ? ", or skip for now." : ".");
-  beforeText.dataset.cityLocationWords = afterText.dataset.cityLocationWords = "";
-  paragraph.append(beforeText, link, afterText, status);
+  // The first character after the link (the "." or the ",") shares a no-break group with the link, so a line never starts with it or holds it alone
+  // (docs/visual-language-controls.md decision 11); the rest of the sentence is a node of its own.
+  const leadText = createNode("span", null, onboarding ? "," : ".");
+  const group = createNode("span", "city-location-group", "");
+  group.append(link, leadText);
+  const afterText = createNode("span", null, onboarding ? " or skip for now." : "");
+  beforeText.dataset.cityLocationWords = leadText.dataset.cityLocationWords = afterText.dataset.cityLocationWords = "";
+  paragraph.append(beforeText, group, afterText, status);
   return paragraph;
 }
 
@@ -1386,7 +1391,7 @@ function syncLocationLink(host) {
   if (!(link instanceof HTMLButtonElement)) return;
   // While locating, the whole description line is the status: only the link (inactive, keeps focus) is shown. The line keeps
   // the height it had just before the switch so the field below does not jump; the height is released on every exit.
-  const paragraph = link.parentElement;
+  const paragraph = link.closest("p");
   if (locating) {
     if (paragraph && !pinnedDescription && paragraph.offsetHeight > 0) {
       pinnedDescription = paragraph;

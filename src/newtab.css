@@ -666,6 +666,12 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   stroke-width: var(--icon-stroke-lg);
 }
 
+/* Row 202 (docs/visual-language-controls.md decision 10, step a): the 1.25px line of the plus sits on a pixel boundary at device scale 1 and is drawn as two grey rows;
+   half a CSS pixel in both axes puts it on whole pixels. The plus of the Add tile only. */
+.chrome-tile[data-widget-id="chrome:add"] .icon svg {
+  transform: translate(0.5px, 0.5px);
+}
+
 .favorite-tile:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;

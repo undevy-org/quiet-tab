@@ -104,6 +104,19 @@
   margin: 0 0 12px;
   color: var(--muted);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* Row 204 (docs/visual-language-controls.md decision 11): the link and the character after it ("." or ",") never part, so a line never holds that character
+   alone or starts with it. The link keeps its own wrapping and is held 0.3em (the character is 0.27em wide) narrower than the line, so the character
+   always has room beside the last line of the link and the dialog does not scroll sideways. */
+.city-location-group {
+  white-space: nowrap;
+}
+
+.city-location-group .city-location-link {
+  white-space: normal;
+  max-width: calc(100% - 0.3em);
 }
 
 .city-location-link {
@@ -276,6 +289,7 @@
   margin: 0 0 12px;
   color: var(--muted);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* Locked list = keyboard scroll stop. The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the

@@ -224,8 +224,8 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 5%)` | The near layer of a neutral tile's resting shadow |
-| `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 7%)` | The far layer |
+| `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 8%)` | The near layer of a neutral tile's resting shadow |
+| `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 10%)` | The far layer |
 | `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
