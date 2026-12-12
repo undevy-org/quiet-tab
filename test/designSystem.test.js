@@ -656,4 +656,12 @@ describe("visual language tokens of run 62 (controls)", () => {
     assert.ok(m, "placeTooltip has a default gap");
     assert.deepEqual(declared(light, "--tooltip-gap"), [`${m[1]}px`]);
   });
+
+  it("the tooltip gap equals the default gap of tooltipPassesThrough (8px), the one it takes the strip height from", async () => {
+    const { light } = split(strip(await read("design-tokens.css")));
+    const layout = await readFile(new URL("../src/widgetsLayout.js", import.meta.url), "utf8");
+    const m = /export function tooltipPassesThrough\([^)]*\{[^}]*\bgap\s*=\s*(\d+)/.exec(layout);
+    assert.ok(m, "tooltipPassesThrough has a default gap");
+    assert.deepEqual(declared(light, "--tooltip-gap"), [`${m[1]}px`]);
+  });
 });

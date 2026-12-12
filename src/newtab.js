@@ -43,7 +43,7 @@ import {
   inspectWidgetsMeta,
   resetUnreadableWidgets
 } from "./widgetsStore.js";
-import { placeTooltip } from "./widgetsLayout.js";
+import { placeTooltip, tooltipPassesThrough } from "./widgetsLayout.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, weatherMetricKey } from "./widgetsShared.js";
 import { getBrowserPosition, BrowserLocationError } from "./browserGeolocation.js";
 import { locationErrorMessage, roundCoordinate } from "./cityLocation.js";
@@ -180,6 +180,8 @@ tooltipLayer.hidden = true;
 document.body.appendChild(tooltipLayer);
 
 let tooltipTrigger = null;
+// Who opened the tooltip, remembered when it is shown: "keyboard" (focus-visible focus) or "pointer". Never worked out again later (decision 6, Ruling 8).
+let tooltipOwner = null;
 let suppressTooltipOnFocus = false;
 // The scroll that a tooltip's own focus (or the render that brought it back) causes must not hide it (docs/backlog-closeout.md decision 7).
 // The window is the clock (250 ms) or a flag held until the next frame, whichever still covers the event: the scroll event of a scroll caused by a
@@ -203,6 +205,7 @@ const tooltipScrollWindowOpen = () => ignoreNextScroll || performance.now() < ig
 function hideTooltip() {
   tooltipLayer.hidden = true;
   tooltipTrigger = null;
+  tooltipOwner = null;
 }
 
 function hideTooltipIfVisible() {
@@ -211,24 +214,36 @@ function hideTooltipIfVisible() {
   return true;
 }
 
-function showTooltipFor(trigger) {
+function showTooltipFor(trigger, owner) {
   if (desktopUi.editMode || dragSession) return; // tooltips are for normal mode only
   // the text is the trigger's data-tooltip-label (a tile with no text node: the 1×1 city hint) or the [data-tooltip-text] child of a weather tile
   const text = trigger.dataset.tooltipLabel ?? trigger.querySelector("[data-tooltip-text]")?.textContent;
   if (!text) return;
   tooltipTrigger = trigger;
+  tooltipOwner = owner;
   tooltipLayer.textContent = text;
   tooltipLayer.style.visibility = "hidden";
   tooltipLayer.hidden = false;
   const t = trigger.getBoundingClientRect();
   const w = tooltipLayer.getBoundingClientRect();
-  const { left, top } = placeTooltip({
+  const { left, top, side } = placeTooltip({
     trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
     tooltip: { width: w.width, height: w.height },
     viewport: { width: window.innerWidth, height: window.innerHeight }
   });
   tooltipLayer.style.left = `${left}px`;
   tooltipLayer.style.top = `${top}px`;
+  tooltipLayer.dataset.side = side; // the strip of the tooltip's ::before faces the trigger
+  // Not hoverable (pass-through, as on the base): a tooltip the keyboard owns, one the clamp left over its trigger, and one with less than the gap
+  // between it and the trigger (its strip would cover the tile's edge). Only a tooltip the pointer opened is hoverable (decision 6, Ruling 8).
+  tooltipLayer.toggleAttribute(
+    "data-passthrough",
+    owner === "keyboard" ||
+      tooltipPassesThrough({
+        trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
+        tooltip: { left, top, width: w.width, height: w.height }
+      })
+  );
   tooltipLayer.style.visibility = "";
 }
 
@@ -237,11 +252,22 @@ const tooltipTriggerOf = (event) =>
 
 favoritesRoot?.addEventListener("pointerover", (event) => {
   const trigger = tooltipTriggerOf(event);
-  if (trigger && trigger !== tooltipTrigger) showTooltipFor(trigger);
+  if (trigger && trigger !== tooltipTrigger) showTooltipFor(trigger, "pointer");
 });
+// A tooltip the keyboard owns stays while the focus stays, whatever the pointer does, and it takes no pointer events (decision 6).
+const keyboardOwnsTooltip = () => tooltipOwner === "keyboard";
+
+// The trigger keeps the tooltip when the pointer goes onto it (the strip included); the tooltip's own pointerout closes it when the pointer
+// goes anywhere but the trigger or itself. No timer (Ruling 8).
 favoritesRoot?.addEventListener("pointerout", (event) => {
   const trigger = tooltipTriggerOf(event);
-  if (trigger && trigger === tooltipTrigger && !trigger.contains(event.relatedTarget)) hideTooltip();
+  if (!trigger || trigger !== tooltipTrigger || trigger.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
+  if (tooltipLayer.contains(event.relatedTarget)) return;
+  hideTooltip();
+});
+tooltipLayer.addEventListener("pointerout", (event) => {
+  if (tooltipLayer.contains(event.relatedTarget) || tooltipTrigger?.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
+  hideTooltip();
 });
 favoritesRoot?.addEventListener("focusin", (event) => {
   if (suppressTooltipOnFocus) return;
@@ -249,7 +275,7 @@ favoritesRoot?.addEventListener("focusin", (event) => {
   if (!trigger || !trigger.matches(":focus-visible")) return;
   openTooltipScrollWindow();
   requestAnimationFrame(() => {
-    if (document.activeElement === trigger) showTooltipFor(trigger);
+    if (document.activeElement === trigger) showTooltipFor(trigger, "keyboard");
   });
 });
 favoritesRoot?.addEventListener("focusout", (event) => {
@@ -265,6 +291,9 @@ favoritesRoot?.addEventListener(
 favoritesRoot?.addEventListener("wheel", hideTooltip, { passive: true });
 favoritesRoot?.addEventListener("touchmove", hideTooltip, { passive: true });
 window.addEventListener("resize", hideTooltip);
+// The tooltip is outside #favorites, so a wheel turn or a touch move over it needs its own listener
+tooltipLayer.addEventListener("wheel", hideTooltip, { passive: true });
+tooltipLayer.addEventListener("touchmove", hideTooltip, { passive: true });
 
 function createStatus(text, { error = false, live = "polite", full = false } = {}) {
   const status = createNode(
@@ -3616,7 +3645,7 @@ function restoreKeyboardTooltip(id) {
   const root = document.documentElement;
   if (box.bottom <= 0 || box.top >= root.clientHeight || box.right <= 0 || box.left >= root.clientWidth) return;
   openTooltipScrollWindow();
-  showTooltipFor(tile);
+  showTooltipFor(tile, "keyboard"); // the owner is the keyboard: the tooltip stays pass-through and closes with the focus only
 }
 
 // A resize only re-renders (when the column count or the cell size changed); it never writes.

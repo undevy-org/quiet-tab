@@ -533,7 +533,7 @@ describe("newtab favorites source", () => {
   });
   it("shows tooltips in normal mode only: guard in showTooltipFor, hidden on edit toggle and drag press", async () => {
     const code = await source();
-    assert.match(code, /function showTooltipFor\(trigger\) \{\s*if \(desktopUi\.editMode \|\| dragSession\) return;/);
+    assert.match(code, /function showTooltipFor\(trigger, owner\) \{\s*if \(desktopUi\.editMode \|\| dragSession\) return;/);
     assert.match(code, /function setEditMode\(on\) \{[\s\S]*?hideTooltip\(\);/);
     assert.match(code, /function beginPointerDrag\([\s\S]*?hideTooltip\(\);[\s\S]*?dragSession = \{/);
   });
@@ -3883,7 +3883,7 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
     assert.match(back, /if \(desktopUi\.editMode \|\| dragSession\) return;/);
     // checkpoint L1-01: a tile wholly outside the window (another tab carried it away; restoreFocus does not scroll to it) gets no tooltip; the test is
     // the intersection of its rectangle with the window and comes before the scroll window opens and before the show
-    assert.match(back, /const box = tile\.getBoundingClientRect\(\);\s*const root = document\.documentElement;\s*if \(box\.bottom <= 0 \|\| box\.top >= root\.clientHeight \|\| box\.right <= 0 \|\| box\.left >= root\.clientWidth\) return;\s*openTooltipScrollWindow\(\);\s*showTooltipFor\(tile\);/);
+    assert.match(back, /const box = tile\.getBoundingClientRect\(\);\s*const root = document\.documentElement;\s*if \(box\.bottom <= 0 \|\| box\.top >= root\.clientHeight \|\| box\.right <= 0 \|\| box\.left >= root\.clientWidth\) return;\s*openTooltipScrollWindow\(\);\s*showTooltipFor\(tile, "keyboard"\);/);
     // a window resize is not covered: its listener hides the tooltip before the render, so nothing is remembered and the resize handler stays as it is
     assert.match(code, /window\.addEventListener\("resize", hideTooltip\);/);
   });
@@ -3903,7 +3903,7 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
     assert.match(code, /favoritesRoot\?\.addEventListener\("wheel", hideTooltip, \{ passive: true \}\);/);
     assert.match(code, /favoritesRoot\?\.addEventListener\("touchmove", hideTooltip, \{ passive: true \}\);/);
     // the focusin handler opens the window (the scroll its focus causes) before it schedules the show
-    assert.match(code, /openTooltipScrollWindow\(\);\s*requestAnimationFrame\(\(\) => \{\s*if \(document\.activeElement === trigger\) showTooltipFor\(trigger\);/);
+    assert.match(code, /openTooltipScrollWindow\(\);\s*requestAnimationFrame\(\(\) => \{\s*if \(document\.activeElement === trigger\) showTooltipFor\(trigger, "keyboard"\);/);
   });
 });
 
@@ -4678,5 +4678,108 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
     assert.equal(declOf(ring, "outline-color"), "CanvasText");
     const outside = rulesIn(dropMedia(css, "@media (forced-colors"));
     assert.deepEqual(outside.filter((r) => r.selectors.some((s) => s.includes(".chip")) && decls(r).some((d) => /Highlight|CanvasText|ButtonText/.test(d))).map((r) => r.selectors.join(",")), [], "no system colour outside the forced-colors blocks");
+  });
+});
+
+describe("the hoverable tooltip and the Add menu's second level (run 62, decisions 6 and 8)", () => {
+  const tooltipPart = (code) => {
+    const start = code.indexOf("const tooltipLayer = createNode");
+    const end = code.indexOf("function createStatus(", start);
+    assert.ok(start > -1 && end > start, "the tooltip part of newtab.js");
+    return code.slice(start, end);
+  };
+  const ruleBody = (rules, selector) => {
+    const r = rules.filter((x) => x.selector === selector);
+    assert.equal(r.length, 1, `exactly one rule for ${selector}, found ${r.length}`);
+    return r[0].body;
+  };
+
+  it(".tooltip takes pointer events; only a [data-passthrough] tooltip lets them through", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    assert.match(ruleBody(rules, ".tooltip"), /(^|; )pointer-events: auto;/);
+    assert.doesNotMatch(ruleBody(rules, ".tooltip"), /pointer-events: none/);
+    assert.match(ruleBody(rules, ".tooltip[data-passthrough]"), /pointer-events: none;/);
+  });
+
+  it("the strip between the tile and the tooltip is the tooltip's ::before, as high as --tooltip-gap, on the side that faces the trigger", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    const base = ruleBody(rules, ".tooltip::before");
+    assert.match(base, /content: "";/);
+    assert.match(base, /position: absolute;/);
+    assert.match(base, /height: var\(--tooltip-gap\);/);
+    assert.match(base, /left: 0;/);
+    assert.match(base, /right: 0;/);
+    assert.doesNotMatch(base, /pointer-events: none/, "the strip is hit-testable");
+    // the tooltip above its trigger (side top): the strip hangs below it; the tooltip below its trigger (side bottom): the strip stands above it
+    assert.match(ruleBody(rules, '.tooltip[data-side="top"]::before'), /bottom: calc\(-1px - var\(--tooltip-gap\)\);/);
+    assert.match(ruleBody(rules, '.tooltip[data-side="bottom"]::before'), /top: calc\(-1px - var\(--tooltip-gap\)\);/);
+  });
+
+  it("showTooltipFor writes the side of placeTooltip to data-side and marks a tooltip that would overlap its trigger as pass-through", async () => {
+    const code = stripComments(await source());
+    assert.match(code, /import \{ placeTooltip, tooltipPassesThrough \} from "\.\/widgetsLayout\.js";/);
+    const show = topLevelFunction(code, "showTooltipFor");
+    assert.match(show, /const \{ left, top, side \} = placeTooltip\(/);
+    assert.match(show, /tooltipLayer\.dataset\.side = side;/);
+    assert.match(show, /tooltipPassesThrough\(/);
+    assert.match(show, /tooltipLayer\.toggleAttribute\(\s*"data-passthrough",\s*owner === "keyboard" \|\|\s*tooltipPassesThrough\(/);
+    assert.ok(show.indexOf("tooltipLayer.style.left") < show.indexOf("tooltipPassesThrough("), "the overlap and the gap are tested on the placed box");
+  });
+
+  it("every call of showTooltipFor in newtab.js names its owner, \"pointer\" or \"keyboard\" (a call without one would leave the owner undefined, round 2)", async () => {
+    const code = stripComments(await source());
+    const calls = [...code.matchAll(/(?<!function )\bshowTooltipFor\(([^)]*)\)/g)].map((m) => m[1].trim());
+    assert.ok(calls.length >= 3, `the pointer, the focus and the restore call it: ${calls.length}`);
+    for (const args of calls) assert.match(args, /^[\w.]+,\s*"(pointer|keyboard)"$/, `showTooltipFor(${args}) names no owner`);
+    assert.ok(calls.some((c) => /"pointer"/.test(c)) && calls.filter((c) => /"keyboard"/.test(c)).length >= 2, "the pointer call and both keyboard calls exist");
+  });
+
+  it("the trigger keeps the tooltip when the pointer goes onto it; the tooltip closes when the pointer leaves it for anything but its trigger; there is no timer", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
+    assert.match(part, /tooltipLayer\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?tooltipTrigger\?\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
+    assert.doesNotMatch(part, /setTimeout|setInterval/, "no grace timer (Ruling 8)");
+  });
+
+  it("the owner of a tooltip is remembered when it is shown (pointer or keyboard), never worked out from :focus-visible later; a tooltip the keyboard owns ignores the pointer and takes none", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /let tooltipOwner = null;/);
+    assert.match(part, /function showTooltipFor\(trigger, owner\) \{/);
+    assert.match(part, /tooltipOwner = owner;/);
+    assert.match(part, /function hideTooltip\(\) \{[^}]*tooltipOwner = null;/);
+    assert.match(part, /if \(trigger && trigger !== tooltipTrigger\) showTooltipFor\(trigger, "pointer"\);/);
+    assert.match(part, /if \(document\.activeElement === trigger\) showTooltipFor\(trigger, "keyboard"\);/);
+    assert.match(part, /const keyboardOwnsTooltip = \(\) => tooltipOwner === "keyboard";/);
+    assert.doesNotMatch(part, /keyboardOwnsTooltip = [^;]*focus-visible/, "the owner is not read from :focus-visible when the pointer leaves");
+    assert.equal((part.match(/keyboardOwnsTooltip\(\)/g) ?? []).length, 2, "both pointerout handlers ask it");
+    assert.equal((part.match(/showTooltipFor\(/g) ?? []).length, 3, "the definition and the two callers; each names its owner");
+  });
+
+  it("a wheel turn or a touch move over the tooltip hides it as over the grid; Escape and the focus rules are unchanged", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /tooltipLayer\.addEventListener\("wheel", hideTooltip, \{ passive: true \}\);/);
+    assert.match(part, /tooltipLayer\.addEventListener\("touchmove", hideTooltip, \{ passive: true \}\);/);
+    assert.match(part, /favoritesRoot\?\.addEventListener\("focusout", \(event\) => \{\s*if \(tooltipTriggerOf\(event\) === tooltipTrigger\) hideTooltip\(\);/);
+    assert.match(code, /if \(layer === "tooltip"\) \{\s*hideTooltipIfVisible\(\);/);
+  });
+
+  it("the tooltip is not a control: it has no click, press or focus handler and no tabindex", async () => {
+    const code = stripComments(await source());
+    assert.doesNotMatch(code, /tooltipLayer\.addEventListener\("(?:click|pointerdown|mousedown|keydown|focus)"/);
+    assert.doesNotMatch(code, /tooltipLayer\.tabIndex|tooltipLayer\.setAttribute\("tabindex"/);
+  });
+
+  it("the Add menu's second level is a replacement: no menu item carries aria-haspopup or aria-expanded, the menu is named for its level (decision 8)", async () => {
+    const code = stripComments(await source());
+    const fill = topLevelFunction(code, "fillAddMenu");
+    assert.doesNotMatch(fill, /aria-haspopup|aria-expanded|ariaHasPopup|ariaExpanded/);
+    assert.match(fill, /addMenuRoot\.setAttribute\("aria-label", kind === "add" \? "Add" : "Add weather tile"\);/);
+    assert.match(fill, /addMenuRoot\.replaceChildren\(/);
+    const activate = topLevelFunction(code, "activateAddTile");
+    assert.doesNotMatch(activate, /aria-haspopup/);
+    assert.match(code, /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
   });
 });

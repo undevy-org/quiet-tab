@@ -729,7 +729,30 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   line-height: 1.35;
   text-align: center;
   text-wrap: pretty; /* no lone word at the end of the tooltip (docs/layers-weather-polish.md decision 8) */
+  pointer-events: auto; /* hoverable: the pointer may leave the tile for the tooltip (docs/visual-language-controls.md decision 6) */
+}
+
+/* Where the clamp leaves the tooltip over its own trigger it would hide the tile it explains: it stays pass-through (Ruling 8). */
+.tooltip[data-passthrough] {
   pointer-events: none;
+}
+
+/* The strip between the tile and the tooltip, as high as the gap placeTooltip leaves, is part of the tooltip, so the path from the tile to the tooltip
+   is one continuous hover target (no timer). It starts at the tooltip's outer edge (1px border) on the side that faces the trigger (data-side). */
+.tooltip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--tooltip-gap);
+}
+
+.tooltip[data-side="top"]::before {
+  bottom: calc(-1px - var(--tooltip-gap));
+}
+
+.tooltip[data-side="bottom"]::before {
+  top: calc(-1px - var(--tooltip-gap));
 }
 
 .tooltip[hidden] {
