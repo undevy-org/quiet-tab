@@ -80,6 +80,24 @@
 .city-modal__title {
   margin: 0 0 var(--title-margin-bottom);
   font-size: var(--font-size-title);
+  font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
+}
+
+/* The two tones of a confirm dialog's or a wizard step's title (docs/visual-language-controls.md decision 5), both at the size of the heading.
+   Lead: the dark first part, in the title weight; the heading's own colour is kept. */
+.two-tone-title__lead {
+  font-weight: var(--font-weight-title);
+}
+
+/* Tail: the grey second line. A block of at most two lines (the link's name in the Delete dialog), cut with an ellipsis; a very long word is broken, so it never widens the card. */
+.two-tone-title__tail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--color-title-tail);
+  font-weight: var(--font-weight-title-tail);
 }
 
 .city-modal__description {
@@ -251,6 +269,7 @@
 .onboarding-wizard__step-title {
   margin: 0 0 var(--title-margin-bottom);
   font-size: var(--font-size-title);
+  font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
 .onboarding-wizard__step-description {
@@ -585,6 +604,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 .desktop-dialog__title {
   margin: 0 0 var(--title-margin-bottom);
   font-size: var(--font-size-title);
+  font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
 /* Narrow viewports: the 100 px row label leaves too little for a segmented control, so the label sits above its control. The second

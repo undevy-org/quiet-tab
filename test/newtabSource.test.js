@@ -1145,7 +1145,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const build = fn(code, "buildDialogContent");
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
-    assert.match(build, /title\.textContent = "Delete link\?";/);
+    assert.match(build, /createTwoToneTitle\(title, `Delete link\? \$\{item\.label\.trim\(\) \|\| item\.domain\}`, 2\);/); // run 62 (decision 5): the lead "Delete link?" and the link's name as the tail
     assert.match(build, /createNode\("p", "desktop-dialog__body", "This removes the link from your grid\."\)/);
     assert.match(build, /createIconButton\("button button--danger", "Delete", "trash2"\)/);
     assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
@@ -3451,7 +3451,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the dialog case builds the title, the body, the error slot and the footer with Cancel and a danger Reset grid; the click calls resetGrid", async () => {
     const build = topLevelFunction(await code(), "buildDialogContent");
     const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
-    assert.match(body, /title\.textContent = "Reset grid\?";/);
+    assert.match(body, /createTwoToneTitle\(title, "Reset grid\?", 1\);/); // run 62 (decision 5): the lead "Reset" and the tail "grid?"
     assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links will be removed\."\)/);
     assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
     assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);
