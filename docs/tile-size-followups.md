@@ -8,6 +8,8 @@
 
 > **Changed by run 50** (`docs/tab-return-refresh.md`): live sync (`chrome.storage.onChanged`) stays a Non-goal, but a tab that is shown again re-reads the grid once, heals a cleared storage through the same `healClearedDesk`, and leaves a `newer` or `invalid` meta alone.
 
+> **Note (run 62, `docs/visual-language-controls.md` decision 2):** the segmented control is now a capsule track with a thumb on the chosen option and no dividers; the Size shape glyphs, the accessible names and the forced-colors rule (the selected option is `Highlight` on `HighlightText`) described here hold, but the "selected segment" look and the 14 px group radius are superseded by that spec.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`); storage shape unchanged.
 
 ## Intake log

@@ -69,6 +69,30 @@ weather are tiles in four sizes that you place yourself.
     on the glowing page.
   - The stroke of an icon is a token (`--icon-stroke`, 2; `--icon-stroke-lg`, 1.5 for an icon created at 20 px or more, so the Settings and
     Add tiles are a little lighter).
+- Visual language, part 3 (`docs/visual-language-controls.md`): capsule controls, the two-tone title and six backlog defects.
+  - Buttons are capsules (the same 40 px height and 14 px side padding, so no dialog row changes height). A hovered or pressed button keeps its
+    own edge: a hovered danger button stays red instead of turning black. A disabled button shows the ordinary arrow; the waiting cursor shows
+    only while a request runs (the city window, the first-run wizard, the Reset grid dialog, and the wizard's starter rows while Finish writes).
+  - A segmented control (Icon, Color, Size, City label) is a capsule track with a white thumb on the chosen option (a lighter card in the dark
+    theme) and no dividers between options. The thumb does not slide. The selected state is told by the thumb's ring, the weight and the text
+    colour, never by the fill alone.
+  - The `On tile` row (Name, Link) is two separate capsule chips, each with a check box: an included chip is filled (black in the light theme), an
+    excluded one has an outline. Each chip has its own focus ring. What the row does and its names are unchanged.
+  - The confirmations (Delete link?, Hide a weather tile, Reset grid?) and both steps of the first-run wizard have a two-tone title: a dark first
+    part and the rest on a second, grey line (the link's name in the Delete title, up to two lines). A dialog with such a title is taller by the
+    lines it gains. The forms keep one line. The accessible name of a title is the same sentence as before.
+  - The tooltip of a tile is hoverable: it stays open while the pointer is on the tile, on the tooltip or on the 8 px between them, and closes when
+    the pointer leaves all three (no timer). A tooltip opened by the keyboard, and one that would cover its own tile in a low window, still takes
+    no pointer events. While a tooltip is open it covers a part of the tile above or below the trigger.
+  - `Add weather tile…` is a replacement of the menu, not a submenu, and says so: it has no `aria-haspopup` or `aria-expanded`; the menu's name
+    changes to `Add weather tile` and the focus moves into it.
+  - The shadow of a neutral tile in the light theme is a little more visible (8 % and 10 % instead of 5 % and 7 %), so the edge reads over the
+    glow and over the beige. The plus of the Add tile is drawn on whole pixels (moved by half a pixel), so it is as dark as the Settings gear.
+  - In the city window and in wizard step 1 the full stop or comma after `use your location` no longer stands alone on a line or starts one: the
+    link and that character wrap together, and in a city window of 318 to 321 px the link starts the second line with its full stop.
+  - New tokens: `--segment-track`, `--segment-thumb`, `--segment-thumb-edge`, `--shadow-thumb`, `--color-title-tail`, `--font-weight-title`,
+    `--font-weight-title-tail`, `--tooltip-gap`; the document is `docs/design-system.md`. No stored data and no text changes, and the package lists the same files.
+    E2E: `dg-98-visual-language-controls.mjs`.
 - Custom icon (`docs/tile-text-options.md` decisions 6 to 8): the hint in the field is `https://example.com/icon` and names no format (the field
   takes any link to an image the browser draws: SVG, PNG, JPEG, WebP, GIF, ICO; a raw `.svg` link served as plain text still shows the letter).
   An icon link with a space or other whitespace in it is refused with `Enter a valid image URL`, as the main link is (write `%20` for a space).
