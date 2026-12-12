@@ -197,7 +197,7 @@
   --radius-tile: 19px;
   --radius-drop-highlight: calc(var(--radius-tile) + 1px);
   --radius-status-chip: 20px;
-  --radius-pill: 999px; /* the progress pills of the first-run wizard */
+  --radius-pill: 999px; /* the capsule: buttons, the segmented track and thumb, chips and the progress pills of the first-run wizard */
   --radius-wizard-row: 13px; /* the rows of the first-run wizard keep the tile radius the base had, at every cell size */
 
   /* Grid chrome typography (Phase 2) */

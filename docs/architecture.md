@@ -21,7 +21,7 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the six system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
 | `src/widgetsService.js` | Add/update/delete for links, `updateWeatherMetric` (size, shown/hidden, city label) and `moveWidget` (drop at a cell, `PlacementError` when the block is taken). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
-| `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement). |
+| `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger) and `tooltipPassesThrough` (must it be pass-through, by overlap or by a gap under 8px). |
 | `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
 | `src/favoriteIcon.js` | Chooses a favicon, custom image, or letter icon for a tile. (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
@@ -420,7 +420,10 @@ keyboard focus (`:focus-visible`), copies the text of the tile's hidden
 description node (`[data-tooltip-text]`) or, for the 1×1 hint, which has no text
 node, its `data-tooltip-label` (`docs/typography-copy.md` decision 6), and is
 placed by `placeTooltip`: above the tile when there is room, otherwise below,
-centered on the tile and clamped to an 8px margin inside the viewport. It hides on leave,
+centered on the tile and clamped to an 8px margin inside the viewport. A tooltip the pointer opened is hoverable (WCAG 1.4.13): it stays open while the
+pointer is on the tile, on the tooltip or on the 8px bridge strip between them, and `showTooltipFor(trigger, owner)` records who owns it (`keyboard` or
+`pointer`) when it is shown. A tooltip the keyboard owns, or one that overlaps its trigger or leaves less than the gap over it
+(`tooltipOverlapsTrigger`, `tooltipPassesThrough`), is pass-through and does not take presses; see "The tooltip" in `docs/design-system.md`. It hides on leave,
 blur, Escape, any scroll of the document (arrow keys, Page Down, the scrollbar; except the scroll that focusing a tile
 itself causes, which the 250 ms of the focus or one frame after it covers), wheel, touch scroll, window resize, entering
 edit mode or a drag, and every grid render. A render brings it back for a tile that is the focused element and matches

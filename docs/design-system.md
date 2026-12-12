@@ -67,7 +67,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--color-fill-soft` | Hover list rows, focused input background; alias `--soft-fill` |
-| `--color-fill-soft-strong` | Focused button background, the checked segment in a dialog; alias `--soft-fill-strong` |
+| `--color-fill-soft-strong` | Pressed and focused button background, a pressed suggestion row, a focused Add menu item, the dark theme's selected segment (`--segment-thumb`); alias `--soft-fill-strong` |
 | `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
 | `--color-accent` | The pressed Settings tile while edit mode is on: a rare accent for an active mode |
 | `--color-on-accent` | The icon and the edge on `--color-accent` |
@@ -521,7 +521,7 @@ The heading of the three confirm dialogs (Delete link?, Hide <metric>?, Reset gr
 
 - Markup: the `h2` keeps its id, its classes and (the wizard step 1 and the city window) its `tabindex="-1"` and focus ring, and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence and the text is the string the product always had. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
 - Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and its 12px bottom margin
-- The tail is a clamped box: `display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`, `overflow-wrap: anywhere` (computed `display` is `flow-root`). A long link name in the Delete dialog takes two lines at most and ends with an ellipsis, and a very long word never widens the card
+- The tail is a clamped box: `display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`, `overflow-wrap: anywhere` (computed `display` is `flow-root`, measured in Chromium 153). A long link name in the Delete dialog takes two lines at most and ends with an ellipsis, and a very long word never widens the card
 - The splits: Delete confirm `Delete link?` and the link's name (`item.label`, else `item.domain`); Hide `Hide` and the rest (`temperature?`, `precipitation?`, `air quality?`, `UV index?`); Reset `Reset` and `grid?`; wizard step 1 `Where should we show` and `weather?`; step 2 `Add starter` and `links`
 - A dialog with a two-tone title is taller by the title lines it gains (26.1px a line at the default font), and by nothing else. Wizard step 1 now scrolls in two more low windows (366 to 419px wide and lower than 290px or 270px); both buttons are reached
 - Forced colors: both parts take the system text colour; the second line is still a second line
@@ -628,7 +628,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 ## Adding new UI
 
 1. Use existing classes from `controls.css` / `surfaces.css` before adding rules.
-2. New overlay controls must use `--control-height` and `--radius-control`.
+2. New overlay controls must use `--control-height`, and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
 3. A new colour, radius, shadow layer, font family or icon stroke is a token in `design-tokens.css` with a row in this document, and the
    rule that uses it says `var(--...)`. `test/tokenOnly.test.js` reads every `src/*.css` except `design-tokens.css` (the list is a glob,
    pinned equal to the `<link>`s of `newtab.html` minus the tokens file) and fails on a hex colour, a colour function with only literal
@@ -681,6 +681,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
+| A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
 ## Archive: Phase 1 and Phase 2
 

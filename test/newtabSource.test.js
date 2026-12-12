@@ -4741,7 +4741,7 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
   it("the trigger keeps the tooltip when the pointer goes onto it; the tooltip closes when the pointer leaves it for anything but its trigger; there is no timer", async () => {
     const code = stripComments(await source());
     const part = tooltipPart(code);
-    assert.match(part, /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
+    assert.match(part, /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?[^.]trigger\.contains\(event\.relatedTarget\)[\s\S]*?keyboardOwnsTooltip\(\)[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
     assert.match(part, /tooltipLayer\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?tooltipTrigger\?\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
     assert.doesNotMatch(part, /setTimeout|setInterval/, "no grace timer (Ruling 8)");
   });
