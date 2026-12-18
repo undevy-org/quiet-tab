@@ -2779,11 +2779,9 @@ function followWizardOnResize() {
   const parts = wizardStepParts();
   if (!parts?.footer) return;
   const { card, slot, footer } = parts;
-  if (slot && !slot.hidden) {
-    if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= dialogEdges(card, footer).footerTop) return;
-    showWizardError();
-    return;
-  }
+  if (!slot || slot.hidden) return; // no error shown: nothing to follow
+  if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= dialogEdges(card, footer).footerTop) return;
+  showWizardError();
 }
 
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
@@ -3215,9 +3213,9 @@ function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySele
   const slotRect = slot.getBoundingClientRect();
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
-  const slotDown = slotRect.bottom + margin - footerTop;
+  const slotDown = slotRect.bottom + margin - footerTop; // > 0: the slot is under the footer
   // The wizard's rule (docs/small-defects.md decision 1): an error that is already whole between the top of the card and the row moves nothing, whatever the focused field does.
-  if (stayIfInView && slotDown <= 0 && slotRect.top >= portTop) return; // > 0: the slot is under the footer
+  if (stayIfInView && slotDown <= 0 && slotRect.top >= portTop) return;
   let delta;
   if (fieldRect && slotRect.bottom - fieldRect.top + 2 * margin <= footerTop - portTop) {
     const fieldLimit = Math.floor(fieldRect.top - margin - portTop); // the most the dialog may scroll down before the field leaves the top
