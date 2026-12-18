@@ -285,8 +285,8 @@ const ALLOWLIST = [
     reason: "The corner of a 12 px CSS-drawn glyph of a segmented option, tied to that fixed shape and not to a role; not an icon of the set."
   },
   {
-    file: "controls.css", selector: ".segmented__glyph--check", property: "border-radius", valueContains: "3px",
-    reason: "The corner of the 12 px on/off glyph of a toggle option, tied to that fixed shape and not to a role."
+    file: "controls.css", selector: ".chip__glyph", property: "border-radius", valueContains: "3px",
+    reason: "The corner of the 12 px on/off glyph of a chip, tied to that fixed shape and not to a role."
   },
   {
     file: "surfaces.css", selector: ".onboarding-wizard__starter-icon", property: "border-radius", valueContains: "4px",

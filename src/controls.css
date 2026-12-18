@@ -49,7 +49,8 @@
 }
 
 .favorite-form__row > .favorite-input,
-.favorite-form__row > .segmented {
+.favorite-form__row > .segmented,
+.favorite-form__row > .chip-group {
   flex: 1;
   min-width: 0;
 }
@@ -134,16 +135,17 @@
   gap: var(--form-footer-gap);
 }
 
-/* The two sides of the Size shape glyph and the side of the toggle check box: the one place of the numbers, read by .segmented__glyph--size-*,
-   .segmented__glyph--check and by the reserve (--glyph-room). */
+/* The two sides of the Size shape glyph: the one place of the numbers, read by .segmented__glyph--size-* and by the reserve (--glyph-room). --segment-thumb-inset is the
+   gap between the thumb and the track: the thumb rule reads it as its `inset`. */
 .segmented {
   --glyph-short: 5px;
   --glyph-long: 11px;
-  --glyph-check: 12px;
+  --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
   border: var(--control-border-width) solid var(--border-control);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
+  background: var(--segment-track);
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -159,7 +161,6 @@
   min-height: calc(var(--control-height) - 2 * var(--control-border-width));
   /* 4 px above and below a label that wraps (docs/layers-weather-polish.md decision 12); invisible for one line, which the min-height above is taller than. The side padding is 8 px at the default browser font, 6 at 20 px and 4 at 24 px and above (`rem` is the root font): Onest is wider than the system font, so at 24 px the 2×2 label lost 1.1 px in a dialog capped at 420 px (docs/visual-language-font-glow.md AS-VLG-05); the 14.4rem block of surfaces.css goes down to 1 px in a narrow window. */
   padding: 4px clamp(4px, calc(16px - 0.5rem), 8px);
-  border-right: var(--control-border-width) solid var(--border);
   font-size: var(--font-size-sm);
   color: var(--muted);
   cursor: pointer;
@@ -173,6 +174,8 @@
    the option come from the bold face, so neither depends on which option is selected (docs/layers-weather-polish.md decision 12). The visible content
    is centred in the room the bold face needs, glyph and text together, so at a size where nothing wraps it stands where it stood without the reserve. */
 .segmented__label {
+  position: relative;
+  z-index: 1; /* above the thumb, so no text is painted under it */
   display: grid;
   font-weight: inherit; /* a <b>, see createSegmentedControl */
 }
@@ -189,6 +192,76 @@
   max-width: 100%;
 }
 
+/* The `On tile` row (docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in each, side by side with the footer's gap. --glyph-check is the side of
+   the on/off box: the one place of the number, read by .chip__glyph and by the reserve (--glyph-room). An excluded chip is the card colour with a 1 px edge of 3:1, an included chip is
+   the primary fill; the box is drawn in both states, so a chip keeps its width. Hover and the included look are the rules below; there is no transition. */
+.chip-group {
+  display: flex;
+  gap: var(--form-footer-gap);
+}
+
+.chip {
+  --glyph-check: 12px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap-icon);
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 4px var(--control-padding-x-button);
+  border: var(--control-border-width) solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  text-align: center;
+}
+
+.chip:hover {
+  background: var(--soft-fill);
+}
+
+.chip:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-weight: var(--font-weight-control);
+}
+
+.chip:has(input:checked):hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+/* The on/off box of a chip: --glyph-check square with a 3 px corner, always drawn; the check mark is its ::after, drawn only while the chip is included. Both are currentColor (no
+   image, mask or background), so an included chip in forced colors, which paints HighlightText, keeps the mark visible. */
+.chip__glyph {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--glyph-check);
+  height: var(--glyph-check);
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+
+.chip:has(input:checked) .chip__glyph::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: 3px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translate(-50%, -62%) rotate(45deg);
+}
+
 /* The room of the shape glyph in the reserve (the width of .segmented__glyph--size-* below plus the gap of .segmented__content). */
 .segmented__label--size-1x1,
 .segmented__label--size-1x2 {
@@ -200,7 +273,7 @@
   --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
 }
 
-/* The glyph of a toggle option is --glyph-check wide (.segmented__glyph--check below) whatever the window is. */
+/* The glyph of a chip is --glyph-check wide (.chip__glyph below) whatever the window is. */
 .segmented__label--check {
   --glyph-room: calc(var(--glyph-check) + var(--control-gap-icon));
 }
@@ -230,34 +303,8 @@
 .segmented__glyph--size-2x1 { width: var(--glyph-long); height: var(--glyph-short); }
 .segmented__glyph--size-2x2 { width: var(--glyph-long); height: var(--glyph-long); }
 
-/* The on/off glyph of a toggle option (docs/tile-text-options.md decision 4): a 12 px box with a 3 px radius, always drawn, so the option keeps its width
-   in both states; the check mark is its ::after, drawn only while the option is checked. Both are currentColor (no image, mask or background), so a checked
-   option in forced colors, which paints HighlightText, keeps the mark visible. No transition: reduced motion changes nothing. */
-.segmented__glyph--check {
-  position: relative;
-  width: var(--glyph-check);
-  height: var(--glyph-check);
-  border-radius: 3px;
-}
-
-.segmented__option:has(input:checked) .segmented__glyph--check::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  box-sizing: border-box;
-  width: 3px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: translate(-50%, -62%) rotate(45deg);
-}
-
-.segmented__option:last-child {
-  border-right: none;
-}
-
-.segmented__option input {
+.segmented__option input,
+.chip input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -267,10 +314,27 @@
   white-space: nowrap;
 }
 
+.segmented__option:hover {
+  color: var(--text);
+}
+
 .segmented__option:has(input:checked) {
-  background: var(--primary);
-  color: var(--primary-contrast);
+  color: var(--text);
   font-weight: var(--font-weight-control);
+}
+
+/* The thumb of the selected option (docs/visual-language-controls.md decision 2): it appears on the chosen option at once, no transition (Ruling 3). Forced colors draw
+   the option itself in Highlight instead (surfaces.css). */
+.segmented__option:has(input:checked)::before {
+  content: "";
+  position: absolute;
+  inset: var(--segment-thumb-inset);
+  box-sizing: border-box;
+  border: 1px solid var(--segment-thumb-edge);
+  border-radius: var(--radius-pill);
+  background: var(--segment-thumb);
+  box-shadow: var(--shadow-thumb);
+  pointer-events: none; /* the whole option stays the hit target */
 }
 
 .segmented__option:has(input:focus-visible) {
@@ -316,7 +380,7 @@
   min-height: var(--control-height);
   padding: 0 var(--control-padding-x-button);
   border: var(--control-border-width) solid var(--border-control);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill); /* a capsule (docs/visual-language-controls.md decision 1); the fields keep --radius-control */
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -325,8 +389,13 @@
   cursor: pointer;
 }
 
+/* Hover and pressed change the fill only: the edge stays the variant's own (primary changes its fill and edge together below). */
 .button:hover:not(:disabled) {
-  border-color: var(--primary);
+  background: var(--soft-fill);
+}
+
+.button:active:not(:disabled) {
+  background: var(--soft-fill-strong);
 }
 
 .button:focus-visible {
@@ -335,7 +404,7 @@
 }
 
 .button:disabled {
-  cursor: wait;
+  cursor: default; /* the busy cursor comes from a busy container (surfaces.css), never from a disabled button alone */
   opacity: var(--control-disabled-opacity);
 }
 
@@ -345,7 +414,8 @@
   color: var(--primary-contrast);
 }
 
-.button--primary:hover:not(:disabled) {
+.button--primary:hover:not(:disabled),
+.button--primary:active:not(:disabled) {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
 }

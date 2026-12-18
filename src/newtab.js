@@ -9,7 +9,7 @@ import {
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, splitTwoToneTitle } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, viewportRows
@@ -43,7 +43,7 @@ import {
   inspectWidgetsMeta,
   resetUnreadableWidgets
 } from "./widgetsStore.js";
-import { placeTooltip } from "./widgetsLayout.js";
+import { placeTooltip, tooltipPassesThrough } from "./widgetsLayout.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, weatherMetricKey } from "./widgetsShared.js";
 import { getBrowserPosition, BrowserLocationError } from "./browserGeolocation.js";
 import { locationErrorMessage, roundCoordinate } from "./cityLocation.js";
@@ -180,6 +180,8 @@ tooltipLayer.hidden = true;
 document.body.appendChild(tooltipLayer);
 
 let tooltipTrigger = null;
+// Who opened the tooltip, remembered when it is shown: "keyboard" (focus-visible focus) or "pointer". Never worked out again later (decision 6, Ruling 8).
+let tooltipOwner = null;
 let suppressTooltipOnFocus = false;
 // The scroll that a tooltip's own focus (or the render that brought it back) causes must not hide it (docs/backlog-closeout.md decision 7).
 // The window is the clock (250 ms) or a flag held until the next frame, whichever still covers the event: the scroll event of a scroll caused by a
@@ -203,6 +205,7 @@ const tooltipScrollWindowOpen = () => ignoreNextScroll || performance.now() < ig
 function hideTooltip() {
   tooltipLayer.hidden = true;
   tooltipTrigger = null;
+  tooltipOwner = null;
 }
 
 function hideTooltipIfVisible() {
@@ -211,24 +214,48 @@ function hideTooltipIfVisible() {
   return true;
 }
 
-function showTooltipFor(trigger) {
+// The boxes of every other tile of the grid (a link, a weather tile, Settings, Add, the hint tile), for the tooltip that covers one of them.
+function otherTileBoxes(trigger) {
+  return [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])]
+    .filter((tile) => tile !== trigger)
+    .map((tile) => {
+      const r = tile.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    });
+}
+
+function showTooltipFor(trigger, owner) {
   if (desktopUi.editMode || dragSession) return; // tooltips are for normal mode only
   // the text is the trigger's data-tooltip-label (a tile with no text node: the 1×1 city hint) or the [data-tooltip-text] child of a weather tile
   const text = trigger.dataset.tooltipLabel ?? trigger.querySelector("[data-tooltip-text]")?.textContent;
   if (!text) return;
   tooltipTrigger = trigger;
+  tooltipOwner = owner;
   tooltipLayer.textContent = text;
   tooltipLayer.style.visibility = "hidden";
   tooltipLayer.hidden = false;
   const t = trigger.getBoundingClientRect();
   const w = tooltipLayer.getBoundingClientRect();
-  const { left, top } = placeTooltip({
+  const { left, top, side } = placeTooltip({
     trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
     tooltip: { width: w.width, height: w.height },
     viewport: { width: window.innerWidth, height: window.innerHeight }
   });
   tooltipLayer.style.left = `${left}px`;
   tooltipLayer.style.top = `${top}px`;
+  tooltipLayer.dataset.side = side; // the strip of the tooltip's ::before faces the trigger
+  // Not hoverable (pass-through, as on the base): a tooltip the keyboard owns, one the clamp left over its trigger, one with less than the gap
+  // between it and the trigger (its strip would cover the tile's edge), and one that covers another tile (stage 5; it closes when the pointer
+  // leaves the trigger, the pointerout of #favorites). Only a tooltip the pointer opened is hoverable (decision 6, Ruling 8).
+  tooltipLayer.toggleAttribute(
+    "data-passthrough",
+    owner === "keyboard" ||
+      tooltipPassesThrough({
+        trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
+        tooltip: { left, top, width: w.width, height: w.height },
+        others: otherTileBoxes(trigger)
+      })
+  );
   tooltipLayer.style.visibility = "";
 }
 
@@ -237,11 +264,22 @@ const tooltipTriggerOf = (event) =>
 
 favoritesRoot?.addEventListener("pointerover", (event) => {
   const trigger = tooltipTriggerOf(event);
-  if (trigger && trigger !== tooltipTrigger) showTooltipFor(trigger);
+  if (trigger && trigger !== tooltipTrigger) showTooltipFor(trigger, "pointer");
 });
+// A tooltip the keyboard owns stays while the focus stays, whatever the pointer does, and it takes no pointer events (decision 6).
+const keyboardOwnsTooltip = () => tooltipOwner === "keyboard";
+
+// The trigger keeps the tooltip when the pointer goes onto it (the strip included); the tooltip's own pointerout closes it when the pointer
+// goes anywhere but the trigger or itself. No timer (Ruling 8).
 favoritesRoot?.addEventListener("pointerout", (event) => {
   const trigger = tooltipTriggerOf(event);
-  if (trigger && trigger === tooltipTrigger && !trigger.contains(event.relatedTarget)) hideTooltip();
+  if (!trigger || trigger !== tooltipTrigger || trigger.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
+  if (tooltipLayer.contains(event.relatedTarget)) return;
+  hideTooltip();
+});
+tooltipLayer.addEventListener("pointerout", (event) => {
+  if (tooltipLayer.contains(event.relatedTarget) || tooltipTrigger?.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
+  hideTooltip();
 });
 favoritesRoot?.addEventListener("focusin", (event) => {
   if (suppressTooltipOnFocus) return;
@@ -249,7 +287,7 @@ favoritesRoot?.addEventListener("focusin", (event) => {
   if (!trigger || !trigger.matches(":focus-visible")) return;
   openTooltipScrollWindow();
   requestAnimationFrame(() => {
-    if (document.activeElement === trigger) showTooltipFor(trigger);
+    if (document.activeElement === trigger) showTooltipFor(trigger, "keyboard");
   });
 });
 favoritesRoot?.addEventListener("focusout", (event) => {
@@ -265,6 +303,9 @@ favoritesRoot?.addEventListener(
 favoritesRoot?.addEventListener("wheel", hideTooltip, { passive: true });
 favoritesRoot?.addEventListener("touchmove", hideTooltip, { passive: true });
 window.addEventListener("resize", hideTooltip);
+// The tooltip is outside #favorites, so a wheel turn or a touch move over it needs its own listener
+tooltipLayer.addEventListener("wheel", hideTooltip, { passive: true });
+tooltipLayer.addEventListener("touchmove", hideTooltip, { passive: true });
 
 function createStatus(text, { error = false, live = "polite", full = false } = {}) {
   const status = createNode(
@@ -543,21 +584,23 @@ function createFavoriteTile(item, cell) {
   return button;
 }
 
-// One option of a segmented control or a toggle group: label.segmented__option > input + b.segmented__label[data-text] > i.segmented__content (glyph + the one text span).
+// One option of a segmented control (variant "segment") or one chip of the On tile row (variant "chip"): label.segmented__option / label.chip > input + b.segmented__label[data-text] > i.segmented__content (glyph + the one text span).
 // The glyph and the text are one unit (content), centred in a label that is as wide as the bold face needs: data-text feeds the bold-face reserve
 // (controls.css .segmented__label::after); the visible text stays one textContent node (docs/layers-weather-polish.md decision 12). The label and the
 // unit are <b> and <i> (styled back to normal in controls.css), not <span>, so that the text span stays the option's first span and its only one.
-function createSegmentedOption(input, text, glyph) {
-  const option = createNode("label", "segmented__option");
+function createSegmentedOption(input, text, glyph, variant = "segment") {
+  const chip = variant === "chip";
+  const kind = chip ? "check" : glyph; // a chip always carries the check glyph; the caller's glyph is for segments only
+  const option = createNode("label", chip ? "chip" : "segmented__option");
   option.appendChild(input);
   const content = createNode("i", "segmented__content");
-  if (glyph) {
-    const mark = createNode("i", `segmented__glyph segmented__glyph--${glyph}`);
+  if (kind) {
+    const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
     mark.setAttribute("aria-hidden", "true");
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
-  const label = createNode("b", glyph ? `segmented__label segmented__label--${glyph}` : "segmented__label");
+  const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
   label.dataset.text = text;
   label.appendChild(content);
   option.appendChild(label);
@@ -581,11 +624,11 @@ function createSegmentedControl(name, options, selectedValue) {
   return group;
 }
 
-// A group of independent on/off options (docs/tile-text-options.md decision 4): the look of a segmented control with a checkbox in each option. Two checkboxes
-// are a role=group, not a radiogroup, so it is its own function; the option itself comes from createSegmentedOption. Items: [name, visible text,
+// A group of independent on/off options (docs/tile-text-options.md decision 4, docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in
+// each. Two checkboxes are a role=group, not a radiogroup, so it is its own function; the chip itself comes from createSegmentedOption. Items: [name, visible text,
 // accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state); its mark is CSS.
 function createToggleGroup(items) {
-  const group = createNode("div", "segmented segmented--toggle");
+  const group = createNode("div", "chip-group");
   group.setAttribute("role", "group");
 
   for (const [name, text, accessibleName, checked] of items) {
@@ -594,7 +637,7 @@ function createToggleGroup(items) {
     input.name = name;
     input.checked = checked;
     input.setAttribute("aria-label", accessibleName);
-    group.appendChild(createSegmentedOption(input, text, "check"));
+    group.appendChild(createSegmentedOption(input, text, null, "chip"));
   }
 
   return group;
@@ -908,6 +951,14 @@ function cityDisplayLabel(location) {
   return [location.name, location.country].filter((part) => part).join(", ");
 }
 
+// The two-tone title of a confirm dialog or a wizard step (docs/visual-language-controls.md decision 5): `heading` keeps its id, classes and tabindex and holds the dark lead,
+// one space and the grey tail on its own line, so its textContent is `text`. Strings go through text nodes only.
+function createTwoToneTitle(heading, text, leadWords) {
+  const { lead, tail } = splitTwoToneTitle(text, leadWords);
+  heading.replaceChildren(createNode("span", "two-tone-title__lead", lead), document.createTextNode(" "), createNode("span", "two-tone-title__tail", tail));
+  return heading;
+}
+
 function createCityLocationDescription(variant) {
   const onboarding = variant === "onboarding";
   const paragraph = createNode(
@@ -927,9 +978,14 @@ function createCityLocationDescription(variant) {
   // The words around the link are nodes of their own: while the position is looked up they are hidden (they leave the
   // accessibility tree) and the link alone is the line (syncLocationLink).
   const beforeText = createNode("span", null, onboarding ? "Enter a city, " : "Search for a city or ");
-  const afterText = createNode("span", null, onboarding ? ", or skip for now." : ".");
-  beforeText.dataset.cityLocationWords = afterText.dataset.cityLocationWords = "";
-  paragraph.append(beforeText, link, afterText, status);
+  // The first character after the link (the "." or the ",") shares a no-break group with the link, so a line never starts with it or holds it alone
+  // (docs/visual-language-controls.md decision 11); the rest of the sentence is a node of its own.
+  const leadText = createNode("span", null, onboarding ? "," : ".");
+  const group = createNode("span", "city-location-group", "");
+  group.append(link, leadText);
+  const afterText = createNode("span", null, onboarding ? " or skip for now." : "");
+  beforeText.dataset.cityLocationWords = leadText.dataset.cityLocationWords = afterText.dataset.cityLocationWords = "";
+  paragraph.append(beforeText, group, afterText, status);
   return paragraph;
 }
 
@@ -1347,7 +1403,7 @@ function syncLocationLink(host) {
   if (!(link instanceof HTMLButtonElement)) return;
   // While locating, the whole description line is the status: only the link (inactive, keeps focus) is shown. The line keeps
   // the height it had just before the switch so the field below does not jump; the height is released on every exit.
-  const paragraph = link.parentElement;
+  const paragraph = link.closest("p");
   if (locating) {
     if (paragraph && !pinnedDescription && paragraph.offsetHeight > 0) {
       pinnedDescription = paragraph;
@@ -1891,7 +1947,7 @@ function createOnboardingStarterIcon(row) {
 function buildOnboardingStep2() {
   const panel = createNode("div", "onboarding-wizard__step");
   panel.dataset.onboardingStep = "2";
-  const title = createNode("h2", "onboarding-wizard__step-title", "Add starter links");
+  const title = createTwoToneTitle(createNode("h2", "onboarding-wizard__step-title"), "Add starter links", 2);
   title.id = "onboarding-step2-title";
   title.dataset.onboardingStepTitle = "";
   const description = createNode("p", "onboarding-wizard__step-description", "Keep the ones you want on your grid.");
@@ -1944,7 +2000,7 @@ function buildOnboardingWizard() {
   progress.append(createNode("span", "onboarding-wizard__pill onboarding-wizard__pill--active"), createNode("span", "onboarding-wizard__pill"));
   const step1 = createNode("div", "onboarding-wizard__step");
   step1.dataset.onboardingStep = "1";
-  const title1 = createNode("h2", "onboarding-wizard__step-title", "Where should we show weather?");
+  const title1 = createTwoToneTitle(createNode("h2", "onboarding-wizard__step-title"), "Where should we show weather?", 4);
   title1.id = "onboarding-step1-title";
   title1.dataset.onboardingStepTitle = "";
   title1.tabIndex = -1;
@@ -2490,7 +2546,7 @@ function buildDialogContent(root, dialog) {
     case "confirm-delete": {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
-      title.textContent = "Delete link?";
+      createTwoToneTitle(title, `Delete link? ${item.label.trim() || item.domain}`, 2);
       const body = createNode("p", "desktop-dialog__body", "This removes the link from your grid.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
@@ -2502,7 +2558,7 @@ function buildDialogContent(root, dialog) {
       break;
     }
     case "confirm-reset-grid": {
-      title.textContent = "Reset grid?";
+      createTwoToneTitle(title, "Reset grid?", 1);
       const body = createNode("p", "desktop-dialog__body", "Your links will be removed.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
@@ -2516,7 +2572,7 @@ function buildDialogContent(root, dialog) {
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      title.textContent = HIDE_COPY[weatherMetricKey(item.id)].title;
+      createTwoToneTitle(title, HIDE_COPY[weatherMetricKey(item.id)].title, 1);
       const body = createNode("p", "desktop-dialog__body", "This hides the tile from your grid. You can add it again from Add.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
@@ -3606,7 +3662,7 @@ function restoreKeyboardTooltip(id) {
   const root = document.documentElement;
   if (box.bottom <= 0 || box.top >= root.clientHeight || box.right <= 0 || box.left >= root.clientWidth) return;
   openTooltipScrollWindow();
-  showTooltipFor(tile);
+  showTooltipFor(tile, "keyboard"); // the owner is the keyboard: the tooltip stays pass-through and closes with the focus only
 }
 
 // A resize only re-renders (when the column count or the cell size changed); it never writes.

@@ -34,3 +34,15 @@ export function favoriteTileName(item, size, editing) {
   const sameAsHost = String(item.label).trim().toLowerCase() === String(item.domain).trim().toLowerCase();
   return !lines.name && lines.host && !sameAsHost ? `${action} ${item.label}, ${item.domain}` : `${action} ${item.label}`;
 }
+
+// The two-tone title (docs/visual-language-controls.md decision 5): a heading's text split into the dark lead (its first `leadWords` words) and the grey tail
+// (the rest, kept as written), so that `${lead} ${tail}` is the text. The run of spaces between the two is part of neither. A text with no word after the lead, or a word
+// count that is not a whole number of at least 1, is a bug of the caller and is refused.
+export function splitTwoToneTitle(text, leadWords) {
+  if (typeof text !== "string" || !Number.isInteger(leadWords) || leadWords < 1) {
+    throw new RangeError("splitTwoToneTitle needs a text and a whole number of lead words of at least 1");
+  }
+  const match = new RegExp(`^(\\S+(?:\\s+\\S+){${leadWords - 1}})\\s+(\\S[\\s\\S]*)$`).exec(text);
+  if (!match) throw new RangeError(`"${text}" has no tail after ${leadWords} lead word(s)`);
+  return { lead: match[1], tail: match[2] };
+}

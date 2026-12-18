@@ -533,7 +533,7 @@ describe("newtab favorites source", () => {
   });
   it("shows tooltips in normal mode only: guard in showTooltipFor, hidden on edit toggle and drag press", async () => {
     const code = await source();
-    assert.match(code, /function showTooltipFor\(trigger\) \{\s*if \(desktopUi\.editMode \|\| dragSession\) return;/);
+    assert.match(code, /function showTooltipFor\(trigger, owner\) \{\s*if \(desktopUi\.editMode \|\| dragSession\) return;/);
     assert.match(code, /function setEditMode\(on\) \{[\s\S]*?hideTooltip\(\);/);
     assert.match(code, /function beginPointerDrag\([\s\S]*?hideTooltip\(\);[\s\S]*?dragSession = \{/);
   });
@@ -1145,7 +1145,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const build = fn(code, "buildDialogContent");
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
-    assert.match(build, /title\.textContent = "Delete link\?";/);
+    assert.match(build, /createTwoToneTitle\(title, `Delete link\? \$\{item\.label\.trim\(\) \|\| item\.domain\}`, 2\);/); // run 62 (decision 5): the lead "Delete link?" and the link's name as the tail
     assert.match(build, /createNode\("p", "desktop-dialog__body", "This removes the link from your grid\."\)/);
     assert.match(build, /createIconButton\("button button--danger", "Delete", "trash2"\)/);
     assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
@@ -1223,11 +1223,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // Run 44 (AS-CMF-13/14): the same resting sentences, but the words around the link are separate nodes (so the busy state can hide
     // them): append(<before node>, link, <after node>, status). Order of the arguments is pinned.
     const description = topLevelFunction(stripComments(code), "createCityLocationDescription");
-    const wizard = description.match(/paragraph\.append\(\s*(\w+),\s*link,\s*(\w+),\s*status\s*\);/);
-    assert.ok(wizard, "append(<node>, link, <node>, status) exists for the wizard step");
-    const modal = [...description.matchAll(/paragraph\.append\(\s*(\w+),\s*link,\s*(\w+),\s*status\s*\);/g)];
-    assert.ok(modal.length >= 1, "the append(<node>, link, <node>, status) shape exists");
-    for (const text of ["Enter a city, ", ", or skip for now.", "Search for a city or ", "."]) {
+    // Run 62 (decision 11): the link and the character after it are one no-break group, so the order of the arguments is append(<before>, <group>, <after>, status).
+    const wizard = description.match(/paragraph\.append\(\s*(\w+),\s*(\w+),\s*(\w+),\s*status\s*\);/);
+    assert.ok(wizard, "append(<node>, <group>, <node>, status) exists");
+    assert.equal(wizard[2], "group", "the middle argument is the group of the link and the character after it");
+    assert.match(description, /group\.append\(link, leadText\);/, "the group holds the link first and the character after it second");
+    for (const text of ["Enter a city, ", ",", " or skip for now.", "Search for a city or ", "."]) {
       assert.ok(description.includes(JSON.stringify(text)), `${JSON.stringify(text)} is still built`);
       assert.doesNotMatch(
         description,
@@ -1235,9 +1236,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
         `${JSON.stringify(text)} is a node of its own, not a bare string argument`
       );
     }
+    assert.doesNotMatch(description, /\\u2060|\u2060/, "no word joiner: the text of the paragraph is today's string");
     const indexOfText = (text) => description.indexOf(JSON.stringify(text));
-    assert.ok(indexOfText("Enter a city, ") < indexOfText(", or skip for now."), "wizard: before-node precedes after-node");
-    assert.ok(indexOfText("Search for a city or ") < description.lastIndexOf(JSON.stringify(".")), "modal: before-node precedes after-node");
+    assert.ok(indexOfText("Enter a city, ") < indexOfText(","), "wizard: before-node precedes the character after the link");
+    assert.ok(indexOfText(",") < indexOfText(" or skip for now."), "wizard: the character after the link precedes the rest");
+    assert.ok(indexOfText("Search for a city or ") < description.lastIndexOf(JSON.stringify(".")), "modal: before-node precedes the character after the link");
+    assert.match(description, /leadText\.dataset\.cityLocationWords/, "the character after the link is hidden with the words around it while locating");
     assert.match(code, /dataset\.weatherAction = "use-location"/);
     assert.match(code, /dataset\.cityLocationStatus/);
     assert.match(code, /function createCityLocationDescription/);
@@ -1419,11 +1423,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(wrap, /segmented__option/);
   });
 
-  it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6)", async () => {
-    const surfaces = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\}/;
+  it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6, docs/visual-language-controls.md decision 2): Highlight on HighlightText, and the thumb is not drawn", async () => {
+    const surfaces = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    const rule = /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;[^\n]*\n\s*background: Highlight;\s*color: HighlightText;\s*\}\s*\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}\s*\.desktop-dialog \.chip:has\(input:checked\) \{/; // the same block goes on with the included chip (run 62 Task 3, pinned below)
     assert.match(surfaces, rule);
-    assert.ok(surfaces.search(rule) > surfaces.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"), "after the rule it overrides");
   });
 
   it("pins the link host color: --color-text-muted on a neutral tile, --color-text-on-fill on a filled one (docs/visual-language-foundation.md decision 2)", async () => {
@@ -1642,20 +1645,15 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.doesNotMatch(css, /\.city-modal__feedback \{[^}]*min-height/);
   });
 
-  it("AS-MO-11: the global checked segmented rule stays primary; the soft fill is scoped to .desktop-dialog", async () => {
+  it("AS-MO-11 (run 62, decision 2): the one checked-option rule is in controls.css and is neither primary nor soft: the fill is the thumb; no soft checked fill is left in any sheet", async () => {
     const controls = await read("controls.css");
     const surfaces = await read("surfaces.css");
     const global = ruleBody(controls, ".segmented__option:has(input:checked)");
-    assert.match(global, /background: var\(--primary\);/);
-    assert.match(global, /color: var\(--primary-contrast\);/);
-    assert.doesNotMatch(global, /soft-fill/);
-    const scoped = ruleBody(surfaces, ".desktop-dialog .segmented__option:has(input:checked)");
-    assert.match(scoped, /background: var\(--soft-fill-strong\);/);
-    assert.match(scoped, /color: var\(--text\);/);
-    assert.match(scoped, /font-weight: var\(--font-weight-control\);/);
-    assert.match(scoped, /box-shadow: inset 0 0 0 1px var\(--border-control\);/);
+    assert.match(global, /color: var\(--text\);/);
+    assert.match(global, /font-weight: var\(--font-weight-control\);/);
+    assert.doesNotMatch(global, /background|primary|soft-fill|box-shadow/);
     const soft = [...stripCss(controls + surfaces).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /soft-fill-strong/.test(m[2]) && /:checked/.test(m[1]));
-    assert.ok(soft.length > 0 && soft.every((m) => m[1].trim().startsWith(".desktop-dialog ")), "soft checked fill only under .desktop-dialog");
+    assert.deepEqual(soft.map((m) => m[1].trim()), [], "no checked rule paints --soft-fill-strong any more (the dark thumb takes it through --segment-thumb)");
   });
 
   it("city-field: a 40px bordered control with 8px value-hint gap and a disabled look", async () => {
@@ -2004,12 +2002,14 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(adjust, [], "forced-color-adjust must stay at its default for the starter icon and img (it would keep the dark backdrop)");
   });
 
-  it("SRP pin 4: busy rows are muted by the design-system disabled tokens and the real input shows cursor wait; the enabled input keeps cursor pointer", async () => {
+  it("SRP pin 4: busy rows are muted by the design-system disabled tokens and the ROW shows cursor wait while Finish writes (run 62 decision 7: the disabled box takes no pointer events, so its own rule is gone); the enabled input keeps cursor pointer", async () => {
     const all = cssRules(await surfaces());
-    const input = all.find((r) => r.selector === `${INPUT}:disabled`);
-    assert.ok(input, "disabled input rule");
-    assert.match(input.body, /(?:^|[;\s])cursor:\s*wait;/);
-    assert.doesNotMatch(input.body, /(?:^|[;\s])opacity:/, "the disabled input stays transparent from its base rule (no opacity here)");
+    // Comments are stripped by cssRules; every selector of a group counts, so `a:disabled, b:disabled { cursor: wait }` is caught as well as the lone selector.
+    const busyBox = all.filter((r) => r.selector.split(",").some((part) => /^\.onboarding-wizard__starters?\b[^+]*input\[type="checkbox"\]:disabled$/.test(part.trim())) && /(?:^|[;\s])cursor:\s*wait\b/.test(r.body));
+    assert.deepEqual(busyBox.map((r) => r.selector), [], "no cursor: wait rule of the disabled box: the pointer never reaches it while busy (run 62 decision 7)");
+    const row = all.find((r) => r.selector === '.onboarding-wizard [aria-busy="true"] .onboarding-wizard__starter');
+    assert.ok(row, "the busy cursor comes from a rule of the row under the pointer");
+    assert.match(row.body, /(?:^|[;\s])cursor:\s*wait;/);
     const surface = all.find((r) => r.selector === `${INPUT}:disabled + ${SURFACE}`);
     assert.ok(surface, "disabled surface rule");
     assert.match(surface.body, /(?:^|[;\s])opacity:\s*var\(--control-disabled-opacity\);/);
@@ -2388,7 +2388,8 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
       css,
       /\.onboarding-wizard__starters\[data-starters-locked="true"\] input\[type="checkbox"\]:disabled \{\s*cursor: default;\s*\}/
     );
-    assert.match(css, /\.onboarding-wizard__starter input\[type="checkbox"\]:disabled \{\s*cursor: wait;\s*\}/, "the busy rule is untouched");
+    assert.doesNotMatch(css, /\.onboarding-wizard__starter input\[type="checkbox"\]:disabled \{\s*cursor: wait;\s*\}/, "the unreachable busy rule of the disabled box is gone (run 62 decision 7)");
+    assert.match(css, /\.onboarding-wizard \[aria-busy="true"\] \.onboarding-wizard__starter \{\s*cursor: wait;\s*\}/, "the busy cursor is on the starter row");
   });
 
   it("AS-OWP-13: Back/Skip after the commit keeps the error and focuses an enabled row or Finish", async () => {
@@ -3140,10 +3141,10 @@ describe("typography and copy source pins (run 49)", () => {
     // the label is a grid whose one cell holds the visible text and the hidden bold copy; the text itself is one textContent node (createNode's third argument)
     assert.match(segmented, /label\.dataset\.text = text;/);
     assert.match(segmented, /createNode\("i", "segmented__content"\)/);
-    assert.match(segmented, /createNode\("b", glyph \? `segmented__label segmented__label--\$\{glyph\}` : "segmented__label"\)/);
+    assert.match(segmented, /createNode\("b", kind \? `segmented__label segmented__label--\$\{kind\}` : "segmented__label"\)/);
     assert.match(segmented, /content\.appendChild\(mark\);\s*\}\s*content\.appendChild\(createNode\("span", null, text\)\);/);
     assert.doesNotMatch(segmented, /innerHTML/);
-    assert.match(controls, /\.segmented__label \{\s*display: grid;\s*font-weight: inherit;/);
+    assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
     assert.match(controls, /\.segmented__content \{\s*grid-area: 1 \/ 1;\s*font-style: normal;[^}]*display: flex;[^}]*justify-self: center;\s*align-self: center;/);
     assert.match(controls, /\.segmented__label--size-1x1,\s*\.segmented__label--size-1x2 \{\s*--glyph-room: calc\(var\(--glyph-short\) \+ var\(--control-gap-icon\)\);/);
     assert.match(controls, /\.segmented__label--size-2x1,\s*\.segmented__label--size-2x2 \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);/);
@@ -3454,7 +3455,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the dialog case builds the title, the body, the error slot and the footer with Cancel and a danger Reset grid; the click calls resetGrid", async () => {
     const build = topLevelFunction(await code(), "buildDialogContent");
     const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
-    assert.match(body, /title\.textContent = "Reset grid\?";/);
+    assert.match(body, /createTwoToneTitle\(title, "Reset grid\?", 1\);/); // run 62 (decision 5): the lead "Reset" and the tail "grid?"
     assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links will be removed\."\)/);
     assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
     assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);
@@ -3714,19 +3715,25 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.doesNotMatch(payload, /showName: data\.get|showLink: data\.get/);
   });
 
-  it("createToggleGroup builds div.segmented.segmented--toggle[role=group] of checkbox inputs with an accessible name, each option from the shared createSegmentedOption with a check glyph", async () => {
+  it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the check glyph comes from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
     const code = await source();
     const group = stripComments(topLevelFunction(code, "createToggleGroup"));
-    assert.match(group, /createNode\("div", "segmented segmented--toggle"\)/);
+    assert.match(group, /createNode\("div", "chip-group"\)/);
+    assert.doesNotMatch(group, /segmented/, "the group is no longer a segmented control");
     assert.match(group, /group\.setAttribute\("role", "group"\)/);
     assert.match(group, /input\.type = "checkbox";/);
     assert.match(group, /input\.setAttribute\("aria-label", accessibleName\);/);
-    assert.match(group, /group\.appendChild\(createSegmentedOption\(input, text, "check"\)\);/);
+    assert.match(group, /group\.appendChild\(createSegmentedOption\(input, text, null, "chip"\)\);/);
     assert.doesNotMatch(group, /innerHTML/);
     assert.doesNotMatch(group, /radio/);
     // the option is built in one place, for both groups; the radio loop and its aria-label line stay in createSegmentedControl
     const option = stripComments(topLevelFunction(code, "createSegmentedOption"));
-    assert.match(option, /segmented__glyph segmented__glyph--\$\{glyph\}/);
+    assert.match(option, /function createSegmentedOption\(input, text, glyph, variant = "segment"\)/);
+    assert.match(option, /const chip = variant === "chip";/);
+    assert.match(option, /const kind = chip \? "check" : glyph;/);
+    assert.match(option, /createNode\("label", chip \? "chip" : "segmented__option"\)/);
+    assert.match(option, /createNode\("i", chip \? "chip__glyph" : `segmented__glyph segmented__glyph--\$\{kind\}`\)/);
+    assert.doesNotMatch(option, /optionClass/);
     assert.match(option, /mark\.setAttribute\("aria-hidden", "true"\);/);
     const control = stripComments(topLevelFunction(code, "createSegmentedControl"));
     assert.match(control, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
@@ -3740,37 +3747,35 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
-  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while checked, and the reserve counts its room (controls.css)", async () => {
+  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
     const controls = stripCss(await read("controls.css"));
-    assert.match(controls, /\.segmented \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
-    assert.match(controls, /\.segmented__glyph--check \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
-    assert.match(controls, /\.segmented__option:has\(input:checked\) \.segmented__glyph--check::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
-    const glyphRules = [...controls.matchAll(/(\.segmented__glyph--check[^{]*)\{([^}]*)\}/g)];
+    assert.match(controls, /\.chip \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
+    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
+    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
+    const glyphRules = [...controls.matchAll(/(\.chip[^{,]*\.chip__glyph[^{,]*|\.chip__glyph[^{,]*)\{([^}]*)\}/g)];
     assert.equal(glyphRules.length, 2, "the glyph rule and the mark rule");
     for (const [, selector, body] of glyphRules) assert.doesNotMatch(body, /background|mask|url\(/, `no image, mask or background in ${selector.trim()}`);
     assert.match(controls, /\.segmented__label--check \{\s*--glyph-room: calc\(var\(--glyph-check\) \+ var\(--control-gap-icon\)\);\s*\}/);
+    assert.doesNotMatch(controls, /segmented__glyph--check/, "the old selector of the toggle glyph is gone");
   });
 
-  it("the own ring of the focused option of a toggle group: 2 px solid --focus-ring, 4 px inside the option, with a HighlightText rule for a checked option in forced colors (surfaces.css)", async () => {
+  it("the ring of a focused chip: 2 px --focus-overlay-ring around the capsule plus the transparent outline, no inner ring and no ring on the group; a checked chip keeps its outline visible in forced colors (surfaces.css)", async () => {
     const surfaces = stripCss(await read("surfaces.css"));
-    assert.match(surfaces, /\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:focus-visible\) \{\s*outline: 2px solid var\(--focus-ring\);\s*outline-offset: -4px;\s*\}/);
-    assert.match(surfaces, /@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:checked\):has\(input:focus-visible\) \{\s*outline-color: HighlightText;\s*\}\s*\}/);
-    // the old rule of a radio option stays (focusTokens.test.js pins it) and is less specific than the new one
-    assert.match(surfaces, /\.desktop-dialog \.segmented__option:has\(input:focus-visible\) \{\s*outline: none;\s*\}/);
-    const ring = surfaces.match(/\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:focus-visible\) \{[^}]*\}/)[0];
-    const forced = surfaces.match(/@media \(forced-colors: active\) \{\s*\.desktop-dialog \.segmented--toggle[^}]*\}\s*\}/)[0];
-    assert.doesNotMatch(ring + forced, /--focus:|var\(--focus\)/, "the translucent --focus token cannot reach 3:1");
+    assert.match(surfaces, /\.desktop-dialog \.chip:has\(input:focus-visible\) \{\s*outline: 2px solid transparent;[^}]*outline-offset: 2px;\s*box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);\s*\}/);
+    assert.match(surfaces, /@media \(forced-colors: active\) \{[^@]*\.desktop-dialog \.chip:has\(input:checked\):has\(input:focus-visible\) \{\s*outline-color: CanvasText;\s*\}/);
+    const ring = surfaces.match(/\.desktop-dialog \.chip:has\(input:focus-visible\) \{[^}]*\}/)[0];
+    assert.doesNotMatch(ring, /--focus:|var\(--focus\)|--focus-ring/, "the translucent --focus token cannot reach 3:1, and the inner solid ring is retired");
+    assert.doesNotMatch(surfaces, /segmented--toggle/, "no rule of the old toggle group is left in surfaces.css");
+    assert.doesNotMatch(await read("controls.css"), /segmented--toggle/, "none in controls.css either");
   });
 
-  it("two checked neighbours of a toggle group share one seam: the first option draws no right stroke and paints its divider in --border-control (L2-01, surfaces.css)", async () => {
+  it("no seam rule is left: the two chips are separate capsules, so no rule names a border colour or an inset stroke on an option, and exactly one dialog-only selected-option rule is left (the forced-colors one)", async () => {
     const surfaces = stripCss(await read("surfaces.css"));
-    const rule = surfaces.match(/\.desktop-dialog \.segmented--toggle \.segmented__option:has\(input:checked\):has\(\+ \.segmented__option input:checked\) \{([^}]*)\}/);
-    assert.ok(rule, "the rule for a checked option followed by a checked option");
-    assert.match(rule[1], /border-right-color: var\(--border-control\);/);
-    assert.match(rule[1], /box-shadow: inset 1px 0 0 0 var\(--border-control\), inset 0 1px 0 0 var\(--border-control\), inset 0 -1px 0 0 var\(--border-control\);/, "left, top and bottom strokes, none on the right");
-    assert.doesNotMatch(rule[1], /width|height|padding|margin|border-right-width/, "no box moves: dg-86 and dg-92 compare the groups with zero tolerance");
-    // it comes after the selected-option rule of the dialog, so its box-shadow replaces that rule's all-sides stroke
-    assert.ok(surfaces.indexOf(rule[0]) > surfaces.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"));
+    assert.doesNotMatch(surfaces, /border-right-color/, "the dead border-right-color of the seam rule is gone");
+    assert.doesNotMatch(surfaces, /inset 1px 0 0 0|inset 0 1px 0 0|inset 0 -1px 0 0/, "no inset stroke drawn over a thumb");
+    const dialogOnly = [...surfaces.matchAll(/\.desktop-dialog \.segmented__option:has\(input:checked\) \{([^}]*)\}/g)].map((m) => m[1]);
+    assert.equal(dialogOnly.length, 1, "exactly one dialog-only selected-option rule is left");
+    assert.ok(/Highlight/.test(dialogOnly[0]), "and it is the forced-colors one (Highlight)");
   });
 
   it("the 12 px of the check glyph is written once: the box and the reserve both read --glyph-check", async () => {
@@ -3882,7 +3887,7 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
     assert.match(back, /if \(desktopUi\.editMode \|\| dragSession\) return;/);
     // checkpoint L1-01: a tile wholly outside the window (another tab carried it away; restoreFocus does not scroll to it) gets no tooltip; the test is
     // the intersection of its rectangle with the window and comes before the scroll window opens and before the show
-    assert.match(back, /const box = tile\.getBoundingClientRect\(\);\s*const root = document\.documentElement;\s*if \(box\.bottom <= 0 \|\| box\.top >= root\.clientHeight \|\| box\.right <= 0 \|\| box\.left >= root\.clientWidth\) return;\s*openTooltipScrollWindow\(\);\s*showTooltipFor\(tile\);/);
+    assert.match(back, /const box = tile\.getBoundingClientRect\(\);\s*const root = document\.documentElement;\s*if \(box\.bottom <= 0 \|\| box\.top >= root\.clientHeight \|\| box\.right <= 0 \|\| box\.left >= root\.clientWidth\) return;\s*openTooltipScrollWindow\(\);\s*showTooltipFor\(tile, "keyboard"\);/);
     // a window resize is not covered: its listener hides the tooltip before the render, so nothing is remembered and the resize handler stays as it is
     assert.match(code, /window\.addEventListener\("resize", hideTooltip\);/);
   });
@@ -3902,7 +3907,7 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
     assert.match(code, /favoritesRoot\?\.addEventListener\("wheel", hideTooltip, \{ passive: true \}\);/);
     assert.match(code, /favoritesRoot\?\.addEventListener\("touchmove", hideTooltip, \{ passive: true \}\);/);
     // the focusin handler opens the window (the scroll its focus causes) before it schedules the show
-    assert.match(code, /openTooltipScrollWindow\(\);\s*requestAnimationFrame\(\(\) => \{\s*if \(document\.activeElement === trigger\) showTooltipFor\(trigger\);/);
+    assert.match(code, /openTooltipScrollWindow\(\);\s*requestAnimationFrame\(\(\) => \{\s*if \(document\.activeElement === trigger\) showTooltipFor\(trigger, "keyboard"\);/);
   });
 });
 
@@ -4153,28 +4158,40 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(footerButtons.map((r) => r.selector).sort(), [".city-modal__actions .button", ".favorite-form__footer .button"]);
   });
 
-  it("decision 9: a (max-width: 14.4rem) block after the 451 px block with one rule, .desktop-dialog .segmented__option { padding-inline: 1px; }, and nothing else in it", async () => {
+  it("decision 9 (run 62 Task 3): a (max-width: 14.4rem) block after the 451 px block with two rules, the segments' 1px and the chips' 4px, and nothing else in it", async () => {
     const css = await readCss("surfaces.css");
     const narrow = mediaBlock(css, "@media (max-width: 451px)");
     const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)");
     assert.ok(enlarged.start > narrow.start, "the rem block comes after the 451 px block, so it wins at the same specificity");
     const rules = cssRules(enlarged.inner);
-    assert.equal(rules.length, 1, "one rule in the block");
-    assert.equal(rules[0].selector, ".desktop-dialog .segmented__option");
-    assert.deepEqual(decls(rules[0]), ["padding-inline: 1px"], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
+    assert.deepEqual(rules.map((r) => [r.selector, decls(r)]), [
+      [".desktop-dialog .segmented__option", ["padding-inline: 1px"]],
+      [".desktop-dialog .chip", ["padding-inline: 4px"]]
+    ], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
     assert.doesNotMatch(enlarged.inner, /padding:/, "no shorthand in the block");
-    // the 451 px block is as it was: the 5 px padding, no wrapping, the glyph unit
+    // the 451 px block: the segments' 5 px padding and no wrapping, the glyph unit, and the chips' 8 px (docs/visual-language-controls.md decision 3, Ruling 14)
     const base = cssRules(narrow.inner).find((r) => r.selector === ".desktop-dialog .segmented__option");
     assert.deepEqual(decls(base), ["padding: 0 5px", "white-space: nowrap"]);
-    assert.equal(cssRules(narrow.inner).length, 5, "the 451 px block keeps its five rules");
+    const chip = cssRules(narrow.inner).filter((r) => r.selector === ".desktop-dialog .chip");
+    assert.equal(chip.length, 1, "one chip rule in the 451 px block");
+    assert.deepEqual(decls(chip[0]), ["padding-inline: 8px", "white-space: nowrap"], "8px at 451px, a label never wraps in a chip below it");
+    assert.equal(cssRules(narrow.inner).length, 6, "the 451 px block keeps its five rules and gains the chip's");
   });
 
-  it("decision 9: the toggles and the radio groups are one selector (no .segmented--toggle override), so the On tile toggles become 4 px with the rest", async () => {
+  it("decision 9 (run 62 Task 3): the chips and the segments take their side padding from the same two thresholds, with no .segmented--toggle override; the chip's 14px is the base rule", async () => {
     const css = await readCss("surfaces.css");
-    const enlarged = mediaBlock(css, "@media (max-width: 14.4rem)").inner;
-    assert.doesNotMatch(enlarged, /segmented--toggle/);
-    const all = cssRules(css).filter((r) => r.selector.includes("segmented__option") && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
-    assert.deepEqual(all.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [[".desktop-dialog .segmented__option", "padding: 0 5px"], [".desktop-dialog .segmented__option", "padding-inline: 1px"]], "the two padding rules of the dialogs' options, in source order: 5 px at 451 px, 1 px at 14.4rem");
+    assert.doesNotMatch(css, /segmented--toggle/);
+    const padRules = cssRules(css).filter((r) => (r.selector.includes("segmented__option") || r.selector.includes(".chip")) && decls(r).some((d) => /^padding(?:-inline)?:/.test(d)));
+    assert.deepEqual(padRules.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [
+      [".desktop-dialog .segmented__option", "padding: 0 5px"],
+      [".desktop-dialog .chip", "padding-inline: 8px"],
+      [".desktop-dialog .segmented__option", "padding-inline: 1px"],
+      [".desktop-dialog .chip", "padding-inline: 4px"]
+    ], "the four padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, 1 and 4 px at 14.4rem");
+    const controls = stripCss(await readCss("controls.css"));
+    const chipRule = [...controls.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => norm(m[1]) === ".chip");
+    assert.ok(chipRule, ".chip rule in controls.css");
+    assert.match(norm(chipRule[2]), /padding: 4px var\(--control-padding-x-button\);/, "14px at the default width, 4px above and below a label that wraps");
   });
 });
 
@@ -4367,5 +4384,455 @@ describe("the Manual color row is scrolled into view and the Color hint wraps wi
     assert.match(rule.body, /display: none;/);
     assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
     assert.match(rule.body, /color: var\(--color-text-muted\);/);
+  });
+});
+
+
+// Run 62, Task 1 (docs/visual-language-controls.md decisions 1, 7 and 13; AS-VLC-01, 02, 03, 23): capsule buttons, the edge of each variant on hover, the busy cursor.
+describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const rulesOf = async (name) => cssRulesOf(await read(name));
+  const decl = (rule, prop) => rule.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it(".button is a capsule: border-radius var(--radius-pill), and its height, padding, weight and gap are the ones of the base (AS-VLC-01)", async () => {
+    const button = (await rulesOf("controls.css")).find((r) => r.selector === ".button");
+    assert.ok(button, ".button rule");
+    assert.equal(decl(button, "border-radius"), "var(--radius-pill)");
+    assert.equal(decl(button, "min-height"), "var(--control-height)");
+    assert.equal(decl(button, "padding"), "0 var(--control-padding-x-button)");
+    assert.equal(decl(button, "font-weight"), "var(--font-weight-control)");
+    assert.equal(decl(button, "gap"), "var(--control-gap-icon)");
+    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--border-control)");
+  });
+
+  it("the fields, the icon button and the rows keep the 14px radius: only .button became a capsule (decision 4)", async () => {
+    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
+    for (const selector of [".favorite-input", ".favorite-color-input", ".icon-button", ".weather-form__suggestion", ".add-menu__item", ".city-field"]) {
+      const rule = all.find((r) => r.selector === selector && /border-radius:/.test(r.body));
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "border-radius"), "var(--radius-control)", selector);
+    }
+  });
+
+  it("hover and pressed: a secondary and a danger button change the fill and keep their own edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
+    const all = await rulesOf("controls.css");
+    const by = (selector) => all.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
+    const hover = by(".button:hover:not(:disabled)");
+    const active = by(".button:active:not(:disabled)");
+    assert.ok(hover, "hover rule");
+    assert.ok(active, "pressed rule");
+    assert.equal(decl(hover, "background"), "var(--soft-fill)");
+    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    for (const rule of [hover, active]) assert.equal(decl(rule, "border-color"), undefined, `${rule.selector} sets no edge: the variant's own edge stays`);
+    for (const state of ["hover", "active"]) {
+      const primary = by(`.button--primary:${state}:not(:disabled)`);
+      assert.ok(primary, `primary ${state} rule`);
+      assert.equal(decl(primary, "background"), "var(--primary-hover)");
+      assert.equal(decl(primary, "border-color"), "var(--primary-hover)");
+    }
+    // no rule of the stylesheets that mentions a button in :hover or :active gives a non-primary button the primary edge
+    const bad = all.filter((r) => /\.button(?!--primary)\b[^,]*:(hover|active)/.test(r.selector) && /border-color:\s*var\(--primary\)/.test(r.body)).map((r) => r.selector);
+    assert.deepEqual(bad, []);
+    const order = all.map((r) => r.selector);
+    assert.ok(order.indexOf(".button:active:not(:disabled)") > order.indexOf(".button:hover:not(:disabled)"), "pressed after hover (same specificity: order decides)");
+    assert.ok(all.indexOf(by(".button--primary:hover:not(:disabled)")) > all.indexOf(hover), "primary after the shared rule");
+    assert.ok(order.indexOf(".button--danger") > order.indexOf(".button"), "danger after .button (the border shorthand would win otherwise)");
+    assert.doesNotMatch(stripCssComments(await read("controls.css")), /\.button[^{}]*\{[^}]*transition/, "no transition on a button");
+  });
+
+  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` except the locating rule (AS-VLC-03)", async () => {
+    const controls = await rulesOf("controls.css");
+    const disabled = controls.find((r) => r.selector === ".button:disabled");
+    assert.ok(disabled, ".button:disabled");
+    assert.equal(decl(disabled, "cursor"), "default");
+    assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
+    const waiting = [...controls, ...(await rulesOf("surfaces.css")), ...(await rulesOf("newtab.css"))]
+      .filter((r) => /(^|[\s,>])\.button\b[^,{]*:disabled/.test(r.selector) && /cursor:\s*wait/.test(r.body)).map((r) => r.selector);
+    const locatingRules = [
+      '.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled',
+      '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled'
+    ];
+    const selectors = waiting.flatMap((selector) => selector.split(/,\s*(?![^(]*\))/).map((x) => x.trim()));
+    assert.deepEqual(selectors.filter((selector) => !locatingRules.includes(selector)), [], "only the locating rules give a disabled button the busy cursor");
+  });
+
+  it("the busy container shows `cursor: wait` and takes the pointer events of its disabled controls: the city window, the wizard and now the desktop dialog (decision 7)", async () => {
+    const css = stripCssComments(await read("surfaces.css")).replace(/\s+/g, " ");
+    assert.match(css, /\.desktop-dialog\[aria-busy="true"\] \{ cursor: wait; \}/);
+    assert.match(css, /\.desktop-dialog\[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
+    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\],\s*\.onboarding-wizard \[aria-busy="true"\] \{ cursor: wait; \}/);
+    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\] :disabled,\s*\.onboarding-wizard \[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
+  });
+
+  it("while the location answer is awaited the disabled Save and Cancel keep the busy cursor by a rule of their own, in the city window and the wizard; the dialog is still not aria-busy", async () => {
+    const rules = await rulesOf("surfaces.css");
+    for (const selector of ['.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled', '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled']) {
+      const rule = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "cursor"), "wait", selector);
+    }
+    const code = await source();
+    assert.match(code, /setAttribute\("aria-busy", String\(weatherBusy && !locating\)\)/, "the contract of aria-busy in the locating state does not change");
+  });
+
+  it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
+    const code = await source();
+    assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place sets aria-busy on a desktop dialog");
+    assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
+  });
+
+  it(".city-field:disabled and .icon-button:disabled keep cursor default", async () => {
+    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
+    for (const selector of [".city-field:disabled", ".icon-button:disabled"]) {
+      const rule = all.find((r) => r.selector === selector);
+      assert.ok(rule, selector);
+      assert.equal(decl(rule, "cursor"), "default", selector);
+    }
+  });
+});
+
+// Run 62, Task 2 (docs/visual-language-controls.md decision 2, AS-VLC-04, 05): the segmented control is a capsule track with a thumb. Every pin reads the CSS WITHOUT comments and
+// finds a rule by its whole selector LIST, so a selector group that still carries an old look (`a, b { ... }`) is found too.
+describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)", () => {
+  const srcCss = async (name) => stripCssComments(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const rulesIn = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map((x) => x.trim().replace(/\s+/g, " ")), body: m[2].replace(/\s+/g, " ").trim() }));
+  const ruleWith = (rules, selector) => rules.filter((r) => r.selectors.includes(selector));
+  const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
+  const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
+
+  it("the track: a pill, the --segment-track fill, a 1px --border-control edge, overflow hidden, 40px high", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [track] = ruleWith(controls, ".segmented");
+    assert.ok(track, ".segmented rule");
+    assert.equal(declOf(track, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(track, "background"), "var(--segment-track)");
+    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(track, "overflow"), "hidden");
+    assert.equal(declOf(track, "min-height"), "var(--control-height)");
+    assert.equal(declOf(track, "--segment-thumb-inset"), "3px", "the inset is a length written once, here");
+    assert.equal((await srcCss("controls.css")).split("--segment-thumb-inset:").length - 1, 1, "declared once");
+  });
+
+  it("no divider: no option and no rule of the group sets a border-right, and the last-child rule is gone", async () => {
+    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented__option")));
+    assert.ok(all.length > 5);
+    assert.deepEqual(all.filter((r) => decls(r).some((d) => /^border-(right|left|inline(-start|-end)?)(-color|-width|-style)?:/.test(d))).map((r) => r.selectors.join(",")), [], "no divider declaration on an option");
+    assert.deepEqual(all.filter((r) => r.selectors.some((s) => /segmented__option(:has\([^)]*\)|:[a-z-]+)*::after$/.test(s))).map((r) => r.selectors.join(",")), [], "no ::after pseudo-element on an option (it could draw a divider)");
+    assert.deepEqual(all.filter((r) => r.selectors.some((s) => s.endsWith(":last-child"))).map((r) => r.selectors.join(",")), [], "no :last-child rule on an option");
+  });
+
+  it("the selected option: --text colour, weight --font-weight-control, and no fill of its own (the thumb is the fill)", async () => {
+    const all = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))];
+    const checked = all.filter((r) => r.selectors.includes(".segmented__option:has(input:checked)"));
+    assert.equal(checked.length, 1, "one rule of the selected option, in controls.css");
+    assert.equal(declOf(checked[0], "color"), "var(--text)");
+    assert.equal(declOf(checked[0], "font-weight"), "var(--font-weight-control)");
+    assert.equal(declOf(checked[0], "background"), undefined);
+    assert.equal(declOf(checked[0], "box-shadow"), undefined);
+    const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
+    const outsideForced = [...rulesIn(dropMedia(await srcCss("controls.css"), "@media (forced-colors")), ...rulesIn(dropMedia(await srcCss("surfaces.css"), "@media (forced-colors"))];
+    const dialogScoped = outsideForced.filter((r) => r.selectors.some((s) => s.startsWith(".desktop-dialog .segmented__option:has(input:checked)") && !s.includes("::before")));
+    const forced = (await srcCss("surfaces.css")).match(/@media \(forced-colors: active\) \{[^@]*?\.desktop-dialog \.segmented__option:has\(input:checked\) \{[^}]*\}/);
+    assert.ok(forced, "the forced-colors rule of the selected option");
+    assert.equal(dialogScoped.filter((r) => decls(r).some((d) => /^(background|box-shadow):/.test(d))).length, 0, "no dialog-only fill or ring outside the forced-colors blocks: the old direction B block is gone");
+    assert.doesNotMatch(await srcCss("surfaces.css"), /soft-fill-strong\)?;\s*color: var\(--text\);\s*font-weight/, "no direction B rule");
+  });
+
+  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --segment-thumb-edge ring, --shadow-thumb, no transition", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [thumb] = ruleWith(controls, ".segmented__option:has(input:checked)::before");
+    assert.ok(thumb, "the thumb rule");
+    assert.equal(declOf(thumb, "content"), '""');
+    assert.equal(declOf(thumb, "position"), "absolute");
+    assert.equal(declOf(thumb, "inset"), "var(--segment-thumb-inset)");
+    assert.equal(declOf(thumb, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(thumb, "background"), "var(--segment-thumb)");
+    assert.equal(declOf(thumb, "border"), "1px solid var(--segment-thumb-edge)");
+    assert.equal(declOf(thumb, "box-shadow"), "var(--shadow-thumb)");
+    assert.equal(declOf(thumb, "pointer-events"), "none", "the whole option stays the hit target");
+    const everything = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented")));
+    assert.deepEqual(everything.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on the group, the options or the thumb (Ruling 3)");
+  });
+
+  it("the label is above the thumb (positioned, z-index 1); an unselected option takes --text on hover; the option is positioned for the thumb", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [label] = ruleWith(controls, ".segmented__label");
+    assert.equal(declOf(label, "position"), "relative");
+    assert.equal(declOf(label, "z-index"), "1");
+    const [hover] = ruleWith(controls, ".segmented__option:hover");
+    assert.ok(hover, "the hover rule");
+    assert.equal(declOf(hover, "color"), "var(--text)");
+    assert.equal(declOf(ruleWith(controls, ".segmented__option")[0], "position"), "relative");
+  });
+
+  it("forced colors: the selected option is Highlight on HighlightText and the thumb is not drawn", async () => {
+    const css = await srcCss("surfaces.css");
+    const from = css.lastIndexOf("@media (forced-colors: active) {", css.indexOf(".desktop-dialog .segmented__option:has(input:checked) {"));
+    assert.ok(from >= 0, "the forced-colors block that holds .desktop-dialog .segmented__option:has(input:checked)");
+    let depth = 0;
+    let end = css.indexOf("{", from);
+    for (; end < css.length; end += 1) { if (css[end] === "{") depth += 1; else if (css[end] === "}" && --depth === 0) break; }
+    const block = css.slice(from, end + 1); // this @media block only, not the rest of the file
+    assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\) \{\s*forced-color-adjust: none;\s*background: Highlight;\s*color: HighlightText;\s*\}/);
+    assert.match(block, /\.desktop-dialog \.segmented__option:has\(input:checked\)::before \{\s*display: none;\s*\}/);
+  });
+});
+
+// Run 62, Task 3 (docs/visual-language-controls.md decision 3, AS-VLC-07, AS-VLC-08): the `On tile` row is two chips. Every pin reads the CSS WITHOUT comments and finds a rule by its
+// whole selector LIST, so a selector group that still carries an old look is found too. The forced-colors blocks are cut out by brace balance.
+describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", () => {
+  const srcCss = async (name) => stripCssComments(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const rulesIn = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map((x) => x.trim().replace(/\s+/g, " ")), body: m[2].replace(/\s+/g, " ").trim() }));
+  const ruleWith = (rules, selector) => rules.filter((r) => r.selectors.includes(selector));
+  const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
+  const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
+  const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
+  const mediaInner = (css, header) => { const i = css.indexOf(header); assert.ok(i >= 0, header); let d = 0; let j = css.indexOf("{", i); const open = j; for (; j < css.length; j += 1) { if (css[j] === "{") d += 1; else if (css[j] === "}" && --d === 0) break; } return css.slice(open + 1, j); };
+
+  it("the group is a flex row with the 8px footer gap and each chip takes an equal share; it stands in the form row like a segmented control (flex 1, min-width 0, full width when the row stacks)", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [group] = ruleWith(controls, ".chip-group");
+    assert.ok(group, ".chip-group rule");
+    assert.equal(declOf(group, "display"), "flex");
+    assert.equal(declOf(group, "gap"), "var(--form-footer-gap)");
+    const row = controls.find((r) => r.selectors.includes(".favorite-form__row > .chip-group"));
+    assert.ok(row, "the row rule names .chip-group");
+    assert.equal(declOf(row, "flex"), "1");
+    assert.equal(declOf(row, "min-width"), "0");
+    const surfaces = rulesIn(await srcCss("surfaces.css"));
+    const stacked = surfaces.find((r) => r.selectors.includes(".desktop-dialog .favorite-form__row > .chip-group"));
+    assert.ok(stacked, "the stacking block names .chip-group");
+    assert.equal(declOf(stacked, "flex"), "1 1 100%");
+  });
+
+  it(".chip: a capsule of --control-height with a 1px --border-control edge on the panel colour, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
+    const [chip] = ruleWith(rulesIn(await srcCss("controls.css")), ".chip");
+    assert.ok(chip, ".chip rule");
+    assert.equal(declOf(chip, "border-radius"), "var(--radius-pill)");
+    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(chip, "min-height"), "var(--control-height)");
+    assert.equal(declOf(chip, "box-sizing"), "border-box");
+    assert.equal(declOf(chip, "flex"), "1");
+    assert.equal(declOf(chip, "min-width"), "0");
+    assert.equal(declOf(chip, "padding"), "4px var(--control-padding-x-button)");
+    assert.equal(declOf(chip, "background"), "var(--panel)");
+    assert.equal(declOf(chip, "color"), "var(--text)");
+    assert.equal(declOf(chip, "cursor"), "pointer");
+    assert.equal(declOf(chip, "font-weight"), undefined, "an excluded chip is the regular weight");
+    const both = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes(".chip")));
+    assert.deepEqual(both.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on a chip");
+  });
+
+  it("an included chip (:has(input:checked)) is the primary fill and edge with --primary-contrast text and weight --font-weight-control; hover is --primary-hover on an included chip and --soft-fill on an excluded one", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const [on] = ruleWith(controls, ".chip:has(input:checked)");
+    assert.ok(on, "the included rule");
+    assert.equal(declOf(on, "border-color"), "var(--primary)");
+    assert.equal(declOf(on, "background"), "var(--primary)");
+    assert.equal(declOf(on, "color"), "var(--primary-contrast)");
+    assert.equal(declOf(on, "font-weight"), "var(--font-weight-control)");
+    const [hover] = ruleWith(controls, ".chip:hover");
+    assert.equal(declOf(hover, "background"), "var(--soft-fill)");
+    const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
+    assert.equal(declOf(onHover, "border-color"), "var(--primary-hover)");
+    assert.equal(declOf(onHover, "background"), "var(--primary-hover)");
+  });
+
+  it("the checkbox is visually hidden but not removed (the whole chip is the hit target), and the label keeps the bold-face reserve and sits above nothing (the shared .segmented__label)", async () => {
+    const controls = rulesIn(await srcCss("controls.css"));
+    const hidden = controls.find((r) => r.selectors.includes(".chip input"));
+    assert.ok(hidden, "the hidden-input rule names .chip input");
+    assert.equal(declOf(hidden, "position"), "absolute");
+    assert.equal(declOf(hidden, "width"), "1px");
+    assert.equal(declOf(hidden, "clip"), "rect(0, 0, 0, 0)");
+    assert.equal(declOf(ruleWith(controls, ".chip")[0], "position"), "relative");
+    // the bold-face reserve: the shared rule outside the nowrap block, hidden, bold, fed by data-text, with no alternative text
+    const css = await srcCss("controls.css");
+    const reserveRules = rulesIn(mediaInner(css, "@media not all and (max-width: 451px)")).filter((r) => r.selectors.includes(".segmented__label::after"));
+    assert.equal(reserveRules.length, 1, "one reserve rule, inside the complement of the nowrap query");
+    const reserve = reserveRules[0];
+    assert.deepEqual(decls(reserve).filter((d) => d.startsWith("content:")), ["content: attr(data-text)", 'content: attr(data-text) / ""'], "the fallback first, then the form with an empty alternative text");
+    assert.equal(declOf(reserve, "visibility"), "hidden");
+    assert.equal(declOf(reserve, "font-weight"), "var(--font-weight-control)");
+    assert.equal(declOf(reserve, "grid-area"), "1 / 1");
+    assert.equal(declOf(reserve, "padding-inline-start"), "var(--glyph-room, 0)");
+  });
+
+  it("the padding steps: 8px and no wrapping in the 451px block, 4px in the 14.4rem block, both for .desktop-dialog .chip", async () => {
+    const css = await srcCss("surfaces.css");
+    const narrow = rulesIn(mediaInner(css, "@media (max-width: 451px)")).find((r) => r.selectors.includes(".desktop-dialog .chip"));
+    assert.deepEqual(decls(narrow), ["padding-inline: 8px", "white-space: nowrap"]);
+    const enlarged = rulesIn(mediaInner(css, "@media (max-width: 14.4rem)")).find((r) => r.selectors.includes(".desktop-dialog .chip"));
+    assert.deepEqual(decls(enlarged), ["padding-inline: 4px"]);
+  });
+
+  it("forced colors: an included chip is Highlight on HighlightText with forced-color-adjust none, and its focus outline is CanvasText (the transparent outline would stay transparent under none)", async () => {
+    const css = await srcCss("surfaces.css");
+    const blocks = [...css.matchAll(/@media \(forced-colors: active\) \{/g)].map((m) => mediaInner(css.slice(m.index), "@media (forced-colors: active) {"));
+    const chipBlock = blocks.find((b) => b.includes(".desktop-dialog .chip:has(input:checked)"));
+    assert.ok(chipBlock, "a forced-colors block with the included chip");
+    const rules = rulesIn(chipBlock);
+    const [on] = ruleWith(rules, ".desktop-dialog .chip:has(input:checked)");
+    assert.equal(declOf(on, "forced-color-adjust"), "none");
+    assert.equal(declOf(on, "background"), "Highlight");
+    assert.equal(declOf(on, "border-color"), "Highlight");
+    assert.equal(declOf(on, "color"), "HighlightText");
+    const [ring] = ruleWith(rules, ".desktop-dialog .chip:has(input:checked):has(input:focus-visible)");
+    assert.equal(declOf(ring, "outline-color"), "CanvasText");
+    const outside = rulesIn(dropMedia(css, "@media (forced-colors"));
+    assert.deepEqual(outside.filter((r) => r.selectors.some((s) => s.includes(".chip")) && decls(r).some((d) => /Highlight|CanvasText|ButtonText/.test(d))).map((r) => r.selectors.join(",")), [], "no system colour outside the forced-colors blocks");
+  });
+});
+
+describe("the hoverable tooltip and the Add menu's second level (run 62, decisions 6 and 8)", () => {
+  const tooltipPart = (code) => {
+    const start = code.indexOf("const tooltipLayer = createNode");
+    const end = code.indexOf("function createStatus(", start);
+    assert.ok(start > -1 && end > start, "the tooltip part of newtab.js");
+    return code.slice(start, end);
+  };
+  const ruleBody = (rules, selector) => {
+    const r = rules.filter((x) => x.selector === selector);
+    assert.equal(r.length, 1, `exactly one rule for ${selector}, found ${r.length}`);
+    return r[0].body;
+  };
+
+  it(".tooltip takes pointer events; only a [data-passthrough] tooltip lets them through", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    assert.match(ruleBody(rules, ".tooltip"), /(^|; )pointer-events: auto;/);
+    assert.doesNotMatch(ruleBody(rules, ".tooltip"), /pointer-events: none/);
+    assert.match(ruleBody(rules, ".tooltip[data-passthrough]"), /pointer-events: none;/);
+  });
+
+  it("the strip between the tile and the tooltip is the tooltip's ::before, as high as --tooltip-gap, on the side that faces the trigger", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    const base = ruleBody(rules, ".tooltip::before");
+    assert.match(base, /content: "";/);
+    assert.match(base, /position: absolute;/);
+    assert.match(base, /height: var\(--tooltip-gap\);/);
+    assert.match(base, /left: 0;/);
+    assert.match(base, /right: 0;/);
+    assert.doesNotMatch(base, /pointer-events: none/, "the strip is hit-testable");
+    // the tooltip above its trigger (side top): the strip hangs below it; the tooltip below its trigger (side bottom): the strip stands above it
+    assert.match(ruleBody(rules, '.tooltip[data-side="top"]::before'), /bottom: calc\(-1px - var\(--tooltip-gap\)\);/);
+    assert.match(ruleBody(rules, '.tooltip[data-side="bottom"]::before'), /top: calc\(-1px - var\(--tooltip-gap\)\);/);
+  });
+
+  it("showTooltipFor writes the side of placeTooltip to data-side and marks a tooltip that would overlap its trigger as pass-through", async () => {
+    const code = stripComments(await source());
+    assert.match(code, /import \{ placeTooltip, tooltipPassesThrough \} from "\.\/widgetsLayout\.js";/);
+    const show = topLevelFunction(code, "showTooltipFor");
+    assert.match(show, /const \{ left, top, side \} = placeTooltip\(/);
+    assert.match(show, /tooltipLayer\.dataset\.side = side;/);
+    assert.match(show, /tooltipPassesThrough\(/);
+    assert.match(show, /tooltipLayer\.toggleAttribute\(\s*"data-passthrough",\s*owner === "keyboard" \|\|\s*tooltipPassesThrough\(/);
+    assert.ok(show.indexOf("tooltipLayer.style.left") < show.indexOf("tooltipPassesThrough("), "the overlap and the gap are tested on the placed box");
+  });
+
+  it("a pointer tooltip that covers another tile is pass-through: showTooltipFor passes the boxes of the other tiles of the grid, the trigger left out (stage 5)", async () => {
+    const code = stripComments(await source());
+    const show = topLevelFunction(code, "showTooltipFor");
+    assert.match(show, /others: otherTileBoxes\(trigger\)/);
+    const boxes = topLevelFunction(code, "otherTileBoxes");
+    assert.match(boxes, /querySelectorAll\("\.desktop-grid > \[data-widget-id\]"\)/);
+    assert.match(boxes, /\.filter\(\(tile\) => tile !== trigger\)/);
+    assert.match(boxes, /getBoundingClientRect\(\)/);
+  });
+
+  it("a pass-through pointer tooltip closes when the pointer leaves its trigger: the pointerout of #favorites hides it whatever the tooltip's attribute (stage 5)", async () => {
+    const code = stripComments(await source());
+    const m = /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{([\s\S]*?)\n\}\);/.exec(code);
+    assert.ok(m, "the pointerout listener of favoritesRoot exists");
+    assert.match(m[1], /hideTooltip\(\);/);
+    assert.doesNotMatch(m[1], /passthrough/i, "the close does not depend on the pass-through attribute");
+  });
+
+  it("every call of showTooltipFor in newtab.js names its owner, \"pointer\" or \"keyboard\" (a call without one would leave the owner undefined, round 2)", async () => {
+    const code = stripComments(await source());
+    const calls = [...code.matchAll(/(?<!function )\bshowTooltipFor\(([^)]*)\)/g)].map((m) => m[1].trim());
+    assert.ok(calls.length >= 3, `the pointer, the focus and the restore call it: ${calls.length}`);
+    for (const args of calls) assert.match(args, /^[\w.]+,\s*"(pointer|keyboard)"$/, `showTooltipFor(${args}) names no owner`);
+    assert.ok(calls.some((c) => /"pointer"/.test(c)) && calls.filter((c) => /"keyboard"/.test(c)).length >= 2, "the pointer call and both keyboard calls exist");
+  });
+
+  it("the trigger keeps the tooltip when the pointer goes onto it; the tooltip closes when the pointer leaves it for anything but its trigger; there is no timer", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?[^.]trigger\.contains\(event\.relatedTarget\)[\s\S]*?keyboardOwnsTooltip\(\)[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
+    assert.match(part, /tooltipLayer\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?tooltipTrigger\?\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
+    assert.doesNotMatch(part, /setTimeout|setInterval/, "no grace timer (Ruling 8)");
+  });
+
+  it("the owner of a tooltip is remembered when it is shown (pointer or keyboard), never worked out from :focus-visible later; a tooltip the keyboard owns ignores the pointer and takes none", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /let tooltipOwner = null;/);
+    assert.match(part, /function showTooltipFor\(trigger, owner\) \{/);
+    assert.match(part, /tooltipOwner = owner;/);
+    assert.match(part, /function hideTooltip\(\) \{[^}]*tooltipOwner = null;/);
+    assert.match(part, /if \(trigger && trigger !== tooltipTrigger\) showTooltipFor\(trigger, "pointer"\);/);
+    assert.match(part, /if \(document\.activeElement === trigger\) showTooltipFor\(trigger, "keyboard"\);/);
+    assert.match(part, /const keyboardOwnsTooltip = \(\) => tooltipOwner === "keyboard";/);
+    assert.doesNotMatch(part, /keyboardOwnsTooltip = [^;]*focus-visible/, "the owner is not read from :focus-visible when the pointer leaves");
+    assert.equal((part.match(/keyboardOwnsTooltip\(\)/g) ?? []).length, 2, "both pointerout handlers ask it");
+    assert.equal((part.match(/showTooltipFor\(/g) ?? []).length, 3, "the definition and the two callers; each names its owner");
+  });
+
+  it("a wheel turn or a touch move over the tooltip hides it as over the grid; Escape and the focus rules are unchanged", async () => {
+    const code = stripComments(await source());
+    const part = tooltipPart(code);
+    assert.match(part, /tooltipLayer\.addEventListener\("wheel", hideTooltip, \{ passive: true \}\);/);
+    assert.match(part, /tooltipLayer\.addEventListener\("touchmove", hideTooltip, \{ passive: true \}\);/);
+    assert.match(part, /favoritesRoot\?\.addEventListener\("focusout", \(event\) => \{\s*if \(tooltipTriggerOf\(event\) === tooltipTrigger\) hideTooltip\(\);/);
+    assert.match(code, /if \(layer === "tooltip"\) \{\s*hideTooltipIfVisible\(\);/);
+  });
+
+  it("the tooltip is not a control: it has no click, press or focus handler and no tabindex", async () => {
+    const code = stripComments(await source());
+    assert.doesNotMatch(code, /tooltipLayer\.addEventListener\("(?:click|pointerdown|mousedown|keydown|focus)"/);
+    assert.doesNotMatch(code, /tooltipLayer\.tabIndex|tooltipLayer\.setAttribute\("tabindex"/);
+  });
+
+  it("the Add menu's second level is a replacement: no menu item carries aria-haspopup or aria-expanded, the menu is named for its level (decision 8)", async () => {
+    const code = stripComments(await source());
+    const fill = topLevelFunction(code, "fillAddMenu");
+    assert.doesNotMatch(fill, /aria-haspopup|aria-expanded|ariaHasPopup|ariaExpanded/);
+    assert.match(fill, /addMenuRoot\.setAttribute\("aria-label", kind === "add" \? "Add" : "Add weather tile"\);/);
+    assert.match(fill, /addMenuRoot\.replaceChildren\(/);
+    const activate = topLevelFunction(code, "activateAddTile");
+    assert.doesNotMatch(activate, /aria-haspopup/);
+    assert.match(code, /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
+  });
+
+  it("row 202 (decision 10): the plus of the Add tile is moved by half a CSS pixel in both axes, by one rule for the plus of a .chrome-tile alone; no other rule moves an icon", async () => {
+    const rules = cssRulesOf(await newtabCssText());
+    const moving = rules.filter((r) => /\btransform:\s*translate\(/.test(r.body) && /\.icon\b/.test(r.selector));
+    assert.equal(moving.length, 1, `one rule shifts an icon: ${JSON.stringify(moving)}`);
+    assert.match(moving[0].selector, /\.chrome-tile\[data-widget-id="chrome:add"\] \.icon svg/);
+    assert.match(moving[0].body, /(?:^|; )transform: translate\(0\.5px, 0\.5px\);/);
+    const stroke = rules.find((r) => r.selector === ".icon--lg svg");
+    assert.equal(stroke?.body, "stroke-width: var(--icon-stroke-lg);", "the stroke rule by creation size is not changed for any icon");
+  });
+
+  it("row 204 (decision 11): the link and the character after it are one no-break group; the link wraps inside itself and is held 0.3em narrower than the line", async () => {
+    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    const group = rules.find((r) => r.selector === ".city-location-group");
+    assert.ok(group, ".city-location-group has a rule");
+    assert.match(group.body, /(?:^|; )white-space: nowrap;/);
+    const link = rules.find((r) => r.selector === ".city-location-group .city-location-link");
+    assert.ok(link, "the link inside the group has a rule");
+    assert.match(link.body, /(?:^|; )white-space: normal;/, "the link still wraps inside itself");
+    assert.match(link.body, /(?:^|; )max-width: calc\(100% - 0\.3em\);/, "the room of the character after the link (0.27em wide)");
+  });
+
+  it("row 204 (decision 11): both description paragraphs of the city window and the wizard wrap with text-wrap: pretty and keep overflow-wrap: anywhere", async () => {
+    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    for (const selector of [".city-modal__description", ".onboarding-wizard__step-description"]) {
+      const rule = rules.find((r) => r.selector === selector);
+      assert.ok(rule, `${selector} has a rule`);
+      assert.match(rule.body, /(?:^|; )text-wrap: pretty;/, `${selector} wraps with pretty`);
+      assert.match(rule.body, /(?:^|; )overflow-wrap: anywhere;/, `${selector} still breaks a very long word`);
+    }
   });
 });
