@@ -4836,3 +4836,97 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
     }
   });
 });
+
+// Run 64, Task 1 (docs/small-defects.md decision 1, AS-SD-01..06): the first-run wizard's button row stays at the bottom of a card that scrolls. The behaviour is measured by
+// E2E dg-99 (g1..g6); here the structural facts of src/ that keep the change inside the wizard and tidy.
+describe("wizard button row pinned to the card (run 64, decision 1)", () => {
+  const surfacesCss = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+  const PIN = '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions';
+  const declared = (rule, decl) => rule.body.split(";").map((d) => d.trim()).includes(decl);
+
+  it("every rule that pins, lines or paints a row of `.city-modal__actions` is scoped under .onboarding-wizard: the change-city window keeps its own row (Ruling 1)", async () => {
+    const rules = cssRulesOf(await surfacesCss());
+    const own = rules.filter((r) => r.selector.split(",").some((s) => /\.city-modal__actions(?![\w-])/.test(s)));
+    assert.ok(own.length >= 5, "the wizard rules and the window's own rules exist");
+    for (const rule of own) {
+      for (const selector of rule.selector.split(",").map((s) => s.trim()).filter((s) => /\.city-modal__actions(?![\w-])/.test(s))) {
+        if (selector === ".city-modal__actions" || selector === ".city-modal__actions .button") continue;
+        assert.match(selector, /^\.onboarding-wizard /, `${selector} is a wizard selector`);
+      }
+    }
+    const plain = rules.find((r) => r.selector === ".city-modal__actions");
+    assert.ok(plain, "the window's own row rule is still there");
+    assert.doesNotMatch(plain.body, /sticky|border-top|background|padding|margin-bottom/, "the window's row has no sticky layer, line, background or moved padding");
+    assert.equal(rules.filter((r) => /\.city-modal__dialog\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
+  });
+
+  it("the wizard's row has the recipe of the link dialog's footer: the padding moves inside (negative margin), the sticky layer, the opaque panel and the 1px --border line belong to a scrolling card only", async () => {
+    const rules = cssRulesOf(await surfacesCss());
+    const rest = rules.find((r) => r.selector === ".onboarding-wizard .city-modal__actions");
+    assert.ok(rest, "the resting rule exists");
+    for (const d of ["margin-top: 0", "margin-bottom: calc(-1 * var(--surface-modal-padding))", "padding-top: var(--modal-actions-margin-top)", "padding-bottom: var(--surface-modal-padding)"]) assert.ok(declared(rest, d), `resting row: ${d}`);
+    assert.doesNotMatch(rest.body, /sticky|border-top|background/, "a card that fits has no sticky layer, line or background");
+    const pinned = rules.find((r) => r.selector === PIN);
+    assert.ok(pinned, "the pinned rule is keyed on data-scrolls of the wizard card");
+    for (const d of ["position: sticky", "bottom: calc(-1 * var(--surface-modal-padding))", "z-index: 1", "padding-top: calc(var(--modal-actions-margin-top) - 1px)", "border-top: 1px solid var(--border)", "background: var(--panel)"]) assert.ok(declared(pinned, d), `pinned row: ${d}`);
+    const padding = rules.find((r) => r.selector === ".onboarding-wizard .city-modal__dialog");
+    assert.ok(padding && declared(padding, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding))"), "scroll-padding-bottom is the row's full box");
+  });
+
+  it("a shown error keeps 5px above the line in the layout: 5px of margin-bottom, taken from the row's padding-top (16px - 6px), on both steps", async () => {
+    const rules = cssRulesOf(await surfacesCss());
+    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden])');
+    assert.ok(err && declared(err, "margin-bottom: 5px"), "the error's 5px");
+    const row = rules.find((r) => r.selector.includes('.onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions') && r.selector.includes(":has(> .status--error:not([hidden])) + .city-modal__actions"));
+    assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 6px)"), "the row gives the 5px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
+  });
+
+  it("data-scrolls of the wizard card is kept by a ResizeObserver on the card and both steps, started when the wizard opens, taken down when it closes, and read at the end of every sync", async () => {
+    const code = stripComments(await source());
+    const watch = topLevelFunction(code, "watchWizardScrolls");
+    assert.match(watch, /new ResizeObserver\(/);
+    assert.match(watch, /observe\(card\)/);
+    assert.match(watch, /querySelectorAll\("\[data-onboarding-step\]"\)/, "both steps are observed");
+    assert.match(topLevelFunction(code, "showOnboardingWizard"), /watchWizardScrolls\(root\);/);
+    const hide = topLevelFunction(code, "hideOnboardingWizard");
+    assert.ok(hide.indexOf("wizardScrollObserver?.disconnect()") !== -1 && hide.indexOf("wizardScrollObserver?.disconnect()") < hide.indexOf("onboardingWizardRoot.remove()"), "the observer is disconnected before the wizard is removed");
+    assert.match(topLevelFunction(code, "syncOnboardingWizardUi"), /syncWizardScrolls\(\);[^\n]*\n\}$/);
+  });
+
+  it("the error scroll is the dialog's one calculation with a parameter (the row of buttons), not a copy; the wizard passes its own row and keeps the first line of a tall error", async () => {
+    const code = stripComments(await source());
+    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root, footer = root\.querySelector\("\.favorite-form__footer"\)\)/);
+    const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
+    assert.match(scroll, /\{ footer = root\.querySelector\("\.favorite-form__footer"\), keepFirstLine = false \}/);
+    assert.match(scroll, /dialogEdges\(root, footer\)/);
+    assert.match(scroll, /if \(keepFirstLine\)/);
+    assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
+    const show = topLevelFunction(code, "showWizardError");
+    assert.match(show, /scrollDialogErrorIntoView\(card, slot, target, \{ footer, keepFirstLine: true \}\)/);
+    assert.match(show, /!footer\?\.contains\(active\)/, "a focus in the row itself is no target");
+  });
+
+  it("the card scrolls to an error only where one appears or is shown again: after the focus on each failure path, on step 2 with a kept error and on a resize; never from syncCityModal or the change-city window", async () => {
+    const code = stripComments(await source());
+    assert.match(topLevelFunction(code, "focusLocationLinkAfterError"), /focusLocationLink\(\);\s*if \(onboardingWizardRoot\) showWizardError\(\);/, "focus first, then the scroll");
+    assert.equal((code.match(/focusLocationLinkAfterError\(\);/g) ?? []).length, 3, "the three failed `use your location` paths");
+    const finish = topLevelFunction(code, "finishOnboardingWizard");
+    assert.equal((finish.match(/restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/g) ?? []).length, 2, "both failed Finish paths: focus, then the scroll");
+    assert.match(topLevelFunction(code, "goToOnboardingStep2"), /\.focus\(\);\s*if \(onboardingFinishError\) showWizardError\(\);/, "step 2 opens with a kept error in view");
+    assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardErrorOnResize\(\);/);
+    assert.doesNotMatch(topLevelFunction(code, "syncCityModal"), /showWizardError/);
+    assert.doesNotMatch(topLevelFunction(code, "syncOnboardingWizardUi"), /showWizardError/);
+    const modal = topLevelFunction(code, "attachCityModalListeners");
+    assert.doesNotMatch(modal, /showWizardError/, "the change-city window's listeners do not scroll");
+  });
+
+  it("a change of step starts at the top: the card's scroll position is reset after the step swap and before the focus", async () => {
+    const code = stripComments(await source());
+    assert.match(topLevelFunction(code, "resetWizardScroll"), /card\.scrollTop = 0;/);
+    const two = topLevelFunction(code, "goToOnboardingStep2");
+    assert.ok(two.indexOf("resetWizardScroll()") > two.indexOf("syncOnboardingWizardUi()") && two.indexOf("resetWizardScroll()") < two.indexOf(".focus()"), "step 2: swap, reset, focus");
+    const one = topLevelFunction(code, "goToOnboardingStep1");
+    assert.ok(one.indexOf("resetWizardScroll()") > one.indexOf("syncOnboardingWizardUi()") && one.indexOf("resetWizardScroll()") < one.indexOf("title.focus()"), "step 1: swap, reset, focus");
+  });
+});
+

@@ -1273,6 +1273,7 @@ function createCityForm(mode, location) {
       cityModalError = "Enter a city name";
       cityModalErrorInvalid = true;
       syncCityModal();
+      if (onboardingWizardRoot) showWizardError(); // the field keeps the focus; the change-city window is left alone
       return;
     }
     if (event.key === "ArrowDown" && isSuggestionsOpen(weatherUi) && !weatherBusy) {
@@ -1391,6 +1392,12 @@ function focusLocationLink() {
   if (link instanceof HTMLElement) link.focus();
 }
 
+// A refused or failed `use your location`: the focus returns to the link, then the wizard's card scrolls to the error (the change-city window is left alone).
+function focusLocationLinkAfterError() {
+  focusLocationLink();
+  if (onboardingWizardRoot) showWizardError();
+}
+
 // The paragraph whose height is pinned while locating; released through the node itself, wherever the form went.
 let pinnedDescription = null;
 function releaseDescriptionHeight() {
@@ -1465,7 +1472,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "position", code });
       cityModalErrorInvalid = false;
       finishAttempt();
-      focusLocationLink();
+      focusLocationLinkAfterError();
       return;
     }
     if (!stillValid()) return;
@@ -1488,7 +1495,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "reverse", kind });
       cityModalErrorInvalid = false;
       finishAttempt();
-      focusLocationLink();
+      focusLocationLinkAfterError();
       return;
     }
     if (!stillValid()) return;
@@ -1512,7 +1519,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "position", code: "unavailable" });
       cityModalErrorInvalid = false;
       syncCityModalUi();
-      focusLocationLink();
+      focusLocationLinkAfterError();
     }
   } finally {
     clearTimeout(locationReverseTimer);
@@ -1891,6 +1898,7 @@ function syncOnboardingWizardUi() {
   }
   onboardingWizardRoot.querySelector(".onboarding-wizard__progress")?.setAttribute("aria-label", `Step ${progressPillCount(onboardingStep)} of 2`);
   if (dialog) dialog.setAttribute("aria-busy", String((weatherBusy && !locating) || finishBusy));
+  syncWizardScrolls(); // after the step swap and the card's scroll class (syncCityModal placed the list): the row is pinned exactly while the card scrolls
 }
 
 function onboardingBackdropAllowed() {
@@ -1907,9 +1915,16 @@ function goToOnboardingStep2() {
   armPostCloseClickGuard(); // the second click of a double click on Skip/Continue lands on the row under the button
   if (!onboardingStartersCommitted) onboardingFinishError = ""; // locked rows keep their explanation
   syncOnboardingWizardUi();
+  resetWizardScroll(); // a change of step starts at the top, then the focus goes where it goes
   // a disabled row cannot take focus: with every row locked the focus goes to Finish
   const firstBox = onboardingWizardRoot?.querySelector('[data-onboarding-step="2"] input[type="checkbox"]:not(:disabled)');
   (firstBox ?? onboardingWizardRoot?.querySelector('[data-onboarding-action="finish"]'))?.focus();
+  if (onboardingFinishError) showWizardError(); // step 2 opens with the error that locked rows keep: it is the only explanation on the step (Ruling 11)
+}
+
+function resetWizardScroll() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  if (card) card.scrollTop = 0;
 }
 
 function goToOnboardingStep1({ focusTitle = false } = {}) {
@@ -1917,6 +1932,7 @@ function goToOnboardingStep1({ focusTitle = false } = {}) {
   armPostCloseClickGuard(); // the second click of a double click on Back lands on Skip, which sits at the same place
   if (!onboardingStartersCommitted) onboardingFinishError = "";
   syncOnboardingWizardUi();
+  resetWizardScroll();
   if (focusTitle) {
     const title = onboardingWizardRoot?.querySelector("#onboarding-step1-title");
     if (title instanceof HTMLElement) {
@@ -2091,6 +2107,7 @@ function attachOnboardingWizardListeners(root) {
       cityModalErrorInvalid = true;
       syncCityModal();
       form.querySelector(CITY_INPUT_SELECTOR)?.focus();
+      showWizardError();
       return;
     }
     const picked = activeCityForm?.chosen();
@@ -2119,6 +2136,8 @@ function hideOnboardingWizard({ completed = false } = {}) {
   activeCityForm?.dispose?.();
   activeCityForm = null;
   weatherFormGeneration += 1;
+  wizardScrollObserver?.disconnect();
+  wizardScrollObserver = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
   armPostCloseClickGuard();
@@ -2246,6 +2265,7 @@ async function finishOnboardingWizard() {
         syncOnboardingWizardUi();
         renderFavorites();
         restoreWizardFocusAfterFinishError();
+        showWizardError();
         return;
       }
     }
@@ -2260,6 +2280,7 @@ async function finishOnboardingWizard() {
     syncOnboardingWizardUi();
     renderFavorites();
     restoreWizardFocusAfterFinishError();
+    showWizardError();
   }
 }
 
@@ -2295,6 +2316,7 @@ function showOnboardingWizard() {
   closeAddMenu();
   if (favoritesRoot) favoritesRoot.inert = true;
   syncOnboardingWizardUi();
+  watchWizardScrolls(root);
   return true;
 }
 
@@ -2691,6 +2713,54 @@ function watchDialogScrolls(root) {
   if (form) desktopDialogScrollObserver.observe(form);
 }
 
+// docs/small-defects.md decision 1: the same `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and on both steps (a step's height changes
+// with an error, the suggestion list, the font; the card's own size is capped while it scrolls). Taken down when the wizard closes.
+let wizardScrollObserver = null;
+function syncWizardScrolls() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  if (card) syncDialogScrolls(card);
+}
+function watchWizardScrolls(root) {
+  wizardScrollObserver?.disconnect();
+  wizardScrollObserver = null;
+  const card = root.querySelector(".city-modal__dialog");
+  if (!card) return;
+  syncDialogScrolls(card);
+  if (typeof ResizeObserver !== "function") return;
+  wizardScrollObserver = new ResizeObserver(() => syncDialogScrolls(card));
+  wizardScrollObserver.observe(card);
+  for (const step of card.querySelectorAll("[data-onboarding-step]")) wizardScrollObserver.observe(step);
+}
+
+// Brings the error of the wizard step shown into view the way a dialog error is (`scrollDialogErrorIntoView`, the row of buttons of the step is the footer): at
+// once, by the least amount, the whole error at least 5px above the row. Called after the focus has gone where it goes (the focused control, if it is in the card
+// above the row, is kept in view together with the error when both fit). Not from every sync: only where an error appears or is shown again.
+function showWizardError() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  const step = onboardingWizardRoot?.querySelector("[data-onboarding-step]:not([hidden])");
+  if (!card || !step) return;
+  const slot = step.querySelector("[data-onboarding-finish-error], [data-city-modal-error]");
+  if (!slot || slot.hidden) return;
+  const footer = step.querySelector(".city-modal__actions");
+  const active = document.activeElement;
+  const target = active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
+  scrollDialogErrorIntoView(card, slot, target, { footer, keepFirstLine: true });
+}
+
+// A window resize (a zoom fires it too) while the wizard shows an error that now lies under the row: scroll to it by the same rule. An error already above the row
+// moves nothing, so someone who scrolled away from it is not pulled back.
+function followWizardErrorOnResize() {
+  if (!onboardingWizardRoot) return;
+  activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one
+  syncWizardScrolls();
+  const step = onboardingWizardRoot.querySelector("[data-onboarding-step]:not([hidden])");
+  const slot = step?.querySelector("[data-onboarding-finish-error], [data-city-modal-error]");
+  const footer = step?.querySelector(".city-modal__actions");
+  if (!slot || slot.hidden || !footer) return;
+  if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= dialogEdges(onboardingWizardRoot.querySelector(".city-modal__dialog"), footer).footerTop) return;
+  showWizardError();
+}
+
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
@@ -3081,9 +3151,9 @@ function showDialogError(root, message, field) {
 }
 
 // The edges of the visible part of an open `.desktop-dialog` (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer
-// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer.
-function dialogEdges(root) {
-  const footer = root.querySelector(".favorite-form__footer");
+// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer. `footer` names another row of buttons: the
+// first-run wizard's card (docs/small-defects.md decision 1) is `root` and the row of the step shown is its footer.
+function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")) {
   const portTop = root.getBoundingClientRect().top + root.clientTop;
   const portBottom = portTop + root.clientHeight;
   const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
@@ -3112,9 +3182,11 @@ function followDialogErrorOnResize() {
 // the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-function scrollDialogErrorIntoView(root, slot, target) {
+// `footer` and `keepFirstLine` are the wizard's (docs/small-defects.md decision 1): its card is `root`, the row of the step shown is `footer`, and an error taller
+// than the room above the row is scrolled only until its top reaches the top of the card, so its first line is shown (the link dialog keeps its own rule).
+function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false } = {}) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
-  const { portTop, footerTop } = dialogEdges(root);
+  const { portTop, footerTop } = dialogEdges(root, footer);
   const slotRect = slot.getBoundingClientRect();
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
@@ -3125,6 +3197,7 @@ function scrollDialogErrorIntoView(root, slot, target) {
     delta = Math.min(Math.max(0, Math.ceil(slotDown)), fieldLimit);
   } else if (slotDown > 0) {
     delta = Math.ceil(slotDown);
+    if (keepFirstLine) delta = Math.min(delta, Math.max(0, Math.floor(slotRect.top - portTop)));
   } else {
     delta = Math.min(0, slotRect.top - margin - portTop);
   }
@@ -3670,6 +3743,7 @@ let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
   followDialogErrorOnResize();
+  followWizardErrorOnResize();
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (!widgetsState || widgetsNewer || renderedColumns === 0) return; // nothing is rendered yet: the first render (after the first-run decision) lays the grid out
@@ -4652,6 +4726,7 @@ function changeCity(run, { onSuccess = null } = {}) {
         if (onboardingWizardRoot) syncOnboardingWizardUi();
         else syncCityModal();
         (cityModalRoot ?? onboardingWizardRoot)?.querySelector(CITY_INPUT_SELECTOR)?.focus();
+        if (onboardingWizardRoot) showWizardError();
       }
     }
   })();

@@ -92,15 +92,20 @@ describe("city modal placePopover without reserve machinery", () => {
     }
     const code = await read("newtab.js");
     assert.doesNotMatch(code, /import \{[^}]*feedbackReserve[^}]*\} from "\.\/cityPrompt\.js";/);
-    // Run 46 (docs/layers-low-window.md decisions 12 and 13): exactly two ResizeObservers exist, the status chip's and the one that keeps
-    // data-scrolls on a desktop dialog (watchDialogScrolls: the dialog and its form); the city modal and the wizard have none.
-    assert.equal((code.match(/new ResizeObserver\(/g) ?? []).length, 2, "the chip observer and the dialog-scroll observer");
-    assert.equal((code.match(/\.observe\(/g) ?? []).length, 3, "observe: the chip, and the dialog and its form");
+    // Run 46 (docs/layers-low-window.md decisions 12 and 13) and run 64 (docs/small-defects.md decision 1): exactly three ResizeObservers exist, the status chip's, the one that keeps
+    // data-scrolls on a desktop dialog (watchDialogScrolls: the dialog and its form) and the one that keeps it on the first-run wizard's card (watchWizardScrolls: the card and its
+    // two steps); the change-city window has none.
+    assert.equal((code.match(/new ResizeObserver\(/g) ?? []).length, 3, "the chip observer, the dialog-scroll observer and the wizard-scroll observer");
+    assert.equal((code.match(/\.observe\(/g) ?? []).length, 5, "observe: the chip, the dialog and its form, the wizard's card and its steps");
     const start = code.indexOf("function watchDialogScrolls(");
     assert.notEqual(start, -1, "watchDialogScrolls exists");
     const watcher = code.slice(start, code.indexOf("\n}\n", start));
-    assert.equal((watcher.match(/\.observe\(/g) ?? []).length, 2, "two of the three observe calls are in watchDialogScrolls");
-    assert.match(code.replace(watcher, ""), /\.observe\(desktopStatus\)/, "the third is the chip");
+    assert.equal((watcher.match(/\.observe\(/g) ?? []).length, 2, "two of the five observe calls are in watchDialogScrolls");
+    const wizardStart = code.indexOf("function watchWizardScrolls(");
+    assert.notEqual(wizardStart, -1, "watchWizardScrolls exists");
+    const wizardWatcher = code.slice(wizardStart, code.indexOf("\n}\n", wizardStart));
+    assert.equal((wizardWatcher.match(/\.observe\(/g) ?? []).length, 2, "two are in watchWizardScrolls (the card, and each step in a loop)");
+    assert.match(code.replace(watcher, "").replace(wizardWatcher, ""), /\.observe\(desktopStatus\)/, "the fifth is the chip");
     assert.equal((code.match(/addEventListener\("resize"/g) ?? []).length, 3, "the resize listeners of the page are unchanged");
   });
 

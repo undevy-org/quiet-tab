@@ -321,6 +321,44 @@
   margin: 8px 0 0;
 }
 
+/* docs/small-defects.md decision 1: the button row of the step shown (Skip | Continue, Back | Finish) stays at the bottom edge of a wizard card that
+   scrolls, the recipe of `.desktop-dialog .favorite-form__footer` above. Only the wizard: the change-city window (`#city-modal`) has no `.onboarding-wizard`
+   and keeps its own row. The card's bottom padding and the 16px gap above the buttons move into the row (an equal negative margin and padding-top keep the
+   layout height: a card that fits is laid out exactly as before). Chromium measures a sticky offset from the container's content box, hence the negative
+   `bottom`. `scroll-padding-bottom` is the row's full box (gap + control + card padding), so a control that takes the focus is never left under it. */
+.onboarding-wizard .city-modal__dialog {
+  scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));
+}
+
+.onboarding-wizard .city-modal__actions {
+  margin-top: 0;
+  margin-bottom: calc(-1 * var(--surface-modal-padding));
+  padding-top: var(--modal-actions-margin-top);
+  padding-bottom: var(--surface-modal-padding);
+}
+
+/* `data-scrolls` is kept on the card by a ResizeObserver (newtab.js watchWizardScrolls). Only a scrolling card gets the sticky layer, the opaque panel and the
+   1px divider (a real border, it survives forced colors); the suggestion list (z-index 2) stays above the row. */
+.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions {
+  position: sticky;
+  bottom: calc(-1 * var(--surface-modal-padding));
+  z-index: 1;
+  padding-top: calc(var(--modal-actions-margin-top) - 1px);
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+
+/* A shown error keeps 5px above the divider even at the end of the scroll; the 5px come out of the row's padding-top, so the error stays 16px above the
+   buttons (the rule of `.desktop-dialog__error`). Step 2 holds its error as the row's previous sibling; step 1 holds it in `.city-modal__feedback`. */
+.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden]) {
+  margin-bottom: 5px;
+}
+
+.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
+.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
+  padding-top: calc(var(--modal-actions-margin-top) - 6px);
+}
+
 .onboarding-wizard__starter {
   position: relative;
   display: block;

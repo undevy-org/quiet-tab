@@ -179,7 +179,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.match(helper, /scrollTop\s*=|scrollTo\(|scrollBy\(|scrollIntoView\(/, "the dialog is scrolled by code");
     assert.doesNotMatch(helper, /smooth/, "the scroll is instant");
     assert.match(helper, /slot/, "the slot is what is scrolled to");
-    assert.match(helper, /dialogEdges\(root\)/, "the sticky footer is the lower bound, read through the shared dialogEdges (run 61 task 5 fix)");
+    assert.match(helper, /dialogEdges\(root, footer\)/, "the sticky footer is the lower bound, read through the shared dialogEdges (run 61 task 5 fix); the footer is a parameter since run 64, the link dialog's default being .favorite-form__footer");
     assert.match(fn(code, "dialogEdges"), /\.favorite-form__footer/, "dialogEdges reads the sticky footer");
   });
 
