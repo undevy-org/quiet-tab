@@ -778,7 +778,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 /* A focused chip of the On tile row (docs/visual-language-controls.md decision 3) draws the ring of the other controls on its own capsule: 2 px of --focus-overlay-ring around it, so the ring
-   says which of the two chips holds the focus; the group draws none. The transparent outline turns into a visible one in forced colors. The chip keeps its fill: included stays primary. */
+   says which of the two chips holds the focus; the group draws none. The transparent outline turns into a visible one in forced colors. The chip keeps its fill: an included chip stays soft (docs/small-defects.md decision 2). */
 .desktop-dialog .chip:has(input:focus-visible) {
   outline: 2px solid transparent;
   outline-offset: 2px;
