@@ -4873,12 +4873,12 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.ok(padding && declared(padding, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding))"), "scroll-padding-bottom is the row's full box");
   });
 
-  it("a shown error keeps 5px above the line in the layout: 5px of margin-bottom, taken from the row's padding-top (16px - 6px), on both steps", async () => {
+  it("a shown error keeps 6px above the line in the layout (the spec wants 5 and scrollTop is whole pixels): 6px of margin-bottom, taken from the row's padding-top (16px - 7px), on both steps", async () => {
     const rules = cssRulesOf(await surfacesCss());
     const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden])');
-    assert.ok(err && declared(err, "margin-bottom: 5px"), "the error's 5px");
+    assert.ok(err && declared(err, "margin-bottom: 6px"), "the error's 6px");
     const row = rules.find((r) => r.selector.includes('.onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions') && r.selector.includes(":has(> .status--error:not([hidden])) + .city-modal__actions"));
-    assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 6px)"), "the row gives the 5px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
+    assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 7px)"), "the row gives the 6px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
   });
 
   it("data-scrolls of the wizard card is kept by a ResizeObserver on the card and both steps, started when the wizard opens, taken down when it closes, and read at the end of every sync", async () => {
@@ -4897,13 +4897,15 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const code = stripComments(await source());
     assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root, footer = root\.querySelector\("\.favorite-form__footer"\)\)/);
     const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
-    assert.match(scroll, /\{ footer = root\.querySelector\("\.favorite-form__footer"\), keepFirstLine = false \}/);
+    assert.match(scroll, /\{ footer = root\.querySelector\("\.favorite-form__footer"\), keepFirstLine = false, stayIfInView = false \}/);
     assert.match(scroll, /dialogEdges\(root, footer\)/);
     assert.match(scroll, /if \(keepFirstLine\)/);
+    assert.match(scroll, /if \(stayIfInView && slotDown <= 0 && slotRect\.top >= portTop\) return;/, "an error already whole above the row moves nothing (the wizard's rule)");
     assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
     const show = topLevelFunction(code, "showWizardError");
-    assert.match(show, /scrollDialogErrorIntoView\(card, slot, target, \{ footer, keepFirstLine: true \}\)/);
-    assert.match(show, /!footer\?\.contains\(active\)/, "a focus in the row itself is no target");
+    assert.match(show, /scrollDialogErrorIntoView\(parts\.card, parts\.slot, wizardFocusTarget\(parts\), \{ footer: parts\.footer, keepFirstLine: true, stayIfInView: true \}\)/);
+    assert.match(topLevelFunction(code, "wizardFocusTarget"), /!footer\?\.contains\(active\)/, "a focus in the row itself is no target");
+    assert.equal((code.match(/\[data-onboarding-finish-error\], \[data-city-modal-error\]/g) ?? []).length, 1, "the step, slot and footer are found in one place (wizardStepParts)");
   });
 
   it("the card scrolls to an error only where one appears or is shown again: after the focus on each failure path, on step 2 with a kept error and on a resize; never from syncCityModal or the change-city window", async () => {
@@ -4913,11 +4915,21 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const finish = topLevelFunction(code, "finishOnboardingWizard");
     assert.equal((finish.match(/restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/g) ?? []).length, 2, "both failed Finish paths: focus, then the scroll");
     assert.match(topLevelFunction(code, "goToOnboardingStep2"), /\.focus\(\);\s*if \(onboardingFinishError\) showWizardError\(\);/, "step 2 opens with a kept error in view");
-    assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardErrorOnResize\(\);/);
+    assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardOnResize\(\);/);
     assert.doesNotMatch(topLevelFunction(code, "syncCityModal"), /showWizardError/);
     assert.doesNotMatch(topLevelFunction(code, "syncOnboardingWizardUi"), /showWizardError/);
     const modal = topLevelFunction(code, "attachCityModalListeners");
     assert.doesNotMatch(modal, /showWizardError/, "the change-city window's listeners do not scroll");
+  });
+
+  it("typing in the wizard's city field keeps the field whole above the pinned row: one reveal through dialogEdges, from the input path and after the suggestions are drawn, never from a resize or placePopover", async () => {
+    const code = stripComments(await source());
+    const reveal = topLevelFunction(code, "revealWizardField");
+    assert.match(reveal, /dialogEdges\(parts\.card, parts\.footer\)/, "the edges are read through the shared dialogEdges");
+    assert.doesNotMatch(reveal, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
+    assert.equal((code.match(/revealWizardField\(input\)/g) ?? []).length, 2, "the input handler and the end of renderSuggestionsList");
+    assert.doesNotMatch(topLevelFunction(code, "followWizardOnResize"), /revealWizardField/, "a resize keeps the scroll position (AS-MO-12)");
+    assert.doesNotMatch(code.slice(code.indexOf("function placePopover()"), code.indexOf("function renderSuggestionsList()")), /revealWizardField/, "placePopover runs on resize");
   });
 
   it("a change of step starts at the top: the card's scroll position is reset after the step swap and before the focus", async () => {

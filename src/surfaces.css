@@ -348,15 +348,16 @@
   background: var(--panel);
 }
 
-/* A shown error keeps 5px above the divider even at the end of the scroll; the 5px come out of the row's padding-top, so the error stays 16px above the
-   buttons (the rule of `.desktop-dialog__error`). Step 2 holds its error as the row's previous sibling; step 1 holds it in `.city-modal__feedback`. */
+/* A shown error keeps 6px above the divider even at the end of the scroll: the spec wants at least 5px, and scrollTop is rounded to whole pixels, so a 5px reserve
+   measured 4.62 to 4.92px. The 6px come out of the row's padding-top (16px - 7px, the 1px divider is in the row's own padding already), so the error stays 16px above
+   the buttons (the rule of `.desktop-dialog__error`). Step 2 holds its error as the row's previous sibling; step 1 holds it in `.city-modal__feedback`. */
 .onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden]) {
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .onboarding-wizard .city-modal__dialog[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
 .onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
-  padding-top: calc(var(--modal-actions-margin-top) - 6px);
+  padding-top: calc(var(--modal-actions-margin-top) - 7px);
 }
 
 .onboarding-wizard__starter {
