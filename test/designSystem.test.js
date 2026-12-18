@@ -586,6 +586,21 @@ describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   });
 });
 
+describe("the included chip hover token (run 64, docs/small-defects.md decision 2, AS-SD-08)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const declared = (scope, name) => [...scope.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
+
+  it("--chip-fill-included-hover is #d0ccc4 in the light theme and #49453e in the dark theme, one declaration each", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const start = css.indexOf("@media (prefers-color-scheme: dark)");
+    const light = css.slice(0, start);
+    const dark = css.slice(start, css.indexOf("\n}\n", start));
+    assert.deepEqual(declared(light, "--chip-fill-included-hover"), ["#d0ccc4"]);
+    assert.deepEqual(declared(dark, "--chip-fill-included-hover"), ["#49453e"]);
+  });
+});
+
 describe("the design system document names every token (run 61, AS-VLG-23)", () => {
   // Every custom property declared in src/design-tokens.css is named in docs/design-system.md, as a whole name (`--radius-tile`
   // does not excuse `--radius-tile-x`). Comments are cut first, so a name that only a comment mentions is not a token.

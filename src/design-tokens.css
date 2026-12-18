@@ -116,6 +116,8 @@
      In the dark theme --soft-fill is too near the row surface, so the chip takes the stronger fill. */
   --wizard-chip-fill: var(--soft-fill);
   --wizard-chip-fill-hover: var(--soft-fill-strong);
+  /* The fill of an included `On tile` chip under the pointer (docs/small-defects.md decision 2): one step from --soft-fill-strong towards the text colour, text on it at 11:1 or more. */
+  --chip-fill-included-hover: #d0ccc4;
   /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
      dark favicon on the dark panel is unreadable at any opacity. */
   --icon-backdrop: transparent;
@@ -255,6 +257,7 @@
     --shadow-thumb: none;
     --wizard-chip-fill: var(--soft-fill-strong);
     --wizard-chip-fill-hover: #46413a;
+    --chip-fill-included-hover: #49453e; /* text on it at 8:1 or more */
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;

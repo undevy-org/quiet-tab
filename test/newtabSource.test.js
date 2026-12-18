@@ -1653,7 +1653,8 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.match(global, /font-weight: var\(--font-weight-control\);/);
     assert.doesNotMatch(global, /background|primary|soft-fill|box-shadow/);
     const soft = [...stripCss(controls + surfaces).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /soft-fill-strong/.test(m[2]) && /:checked/.test(m[1]));
-    assert.deepEqual(soft.map((m) => m[1].trim()), [], "no checked rule paints --soft-fill-strong any more (the dark thumb takes it through --segment-thumb)");
+    // docs/small-defects.md decision 2 (run 64): the included `On tile` chip is the one checked rule that paints --soft-fill-strong; a segmented option never does.
+    assert.deepEqual(soft.map((m) => m[1].trim()), [".chip:has(input:checked)"], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
   });
 
   it("city-field: a 40px bordered control with 8px value-hint gap and a disabled look", async () => {
@@ -4624,19 +4625,23 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
     assert.deepEqual(both.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on a chip");
   });
 
-  it("an included chip (:has(input:checked)) is the primary fill and edge with --primary-contrast text and weight --font-weight-control; hover is --primary-hover on an included chip and --soft-fill on an excluded one", async () => {
+  it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --text edge and text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover stays --soft-fill (docs/small-defects.md decision 2)", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [on] = ruleWith(controls, ".chip:has(input:checked)");
     assert.ok(on, "the included rule");
-    assert.equal(declOf(on, "border-color"), "var(--primary)");
-    assert.equal(declOf(on, "background"), "var(--primary)");
-    assert.equal(declOf(on, "color"), "var(--primary-contrast)");
+    assert.equal(declOf(on, "border-color"), "var(--text)");
+    assert.equal(declOf(on, "background"), "var(--soft-fill-strong)");
+    assert.equal(declOf(on, "color"), "var(--text)");
     assert.equal(declOf(on, "font-weight"), "var(--font-weight-control)");
+    for (const rule of controls.filter((r) => r.selectors.some((x) => x.includes(".chip")))) {
+      assert.doesNotMatch(decls(rule).join(";"), /--primary/, `${rule.selectors.join(",")}: an included chip no longer takes the main button's colours`);
+    }
     const [hover] = ruleWith(controls, ".chip:hover");
     assert.equal(declOf(hover, "background"), "var(--soft-fill)");
     const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
-    assert.equal(declOf(onHover, "border-color"), "var(--primary-hover)");
-    assert.equal(declOf(onHover, "background"), "var(--primary-hover)");
+    assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would take --soft-fill on hover)");
+    assert.equal(declOf(onHover, "background"), "var(--chip-fill-included-hover)");
+    assert.deepEqual(decls(onHover), ["background: var(--chip-fill-included-hover)"], "edge and text stay as at rest: the hover rule changes the fill only");
   });
 
   it("the checkbox is visually hidden but not removed (the whole chip is the hit target), and the label keeps the bold-face reserve and sits above nothing (the shared .segmented__label)", async () => {
