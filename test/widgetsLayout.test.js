@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { placeTooltip, tooltipOverlapsTrigger, tooltipPassesThrough } from "../src/widgetsLayout.js";
+import { placeTooltip, tooltipCoversTile, tooltipOverlapsTrigger, tooltipPassesThrough } from "../src/widgetsLayout.js";
 
 describe("placeTooltip", () => {
   const vp = { width: 1280, height: 800 };
@@ -50,9 +50,9 @@ describe("placeTooltip", () => {
 });
 
 describe("widgetsLayout exports", () => {
-  it("exports only what is still imported: placeTooltip, tooltipOverlapsTrigger and tooltipPassesThrough", async () => {
+  it("exports only what is still imported: placeTooltip, tooltipCoversTile, tooltipOverlapsTrigger and tooltipPassesThrough", async () => {
     const mod = await import("../src/widgetsLayout.js");
-    assert.deepEqual(Object.keys(mod).sort(), ["placeTooltip", "tooltipOverlapsTrigger", "tooltipPassesThrough"]);
+    assert.deepEqual(Object.keys(mod).sort(), ["placeTooltip", "tooltipCoversTile", "tooltipOverlapsTrigger", "tooltipPassesThrough"]);
   });
 });
 
@@ -134,6 +134,33 @@ describe("tooltipPassesThrough (a tooltip whose strip would reach onto its trigg
     assert.equal(place({ left: 84, top: 16, bottom: 88, width: 72 }, { width: 260, height: 53 }, { width: 1280, height: 800 }), false, "below, 8px");
     // a window too low for either side: the bottom side is clamped up to the viewport and leaves less than the gap
     assert.equal(place({ left: 100, top: 20, bottom: 92, width: 72 }, { width: 200, height: 53 }, { width: 1280, height: 150 }), true);
+  });
+});
+
+describe("tooltipCoversTile and tooltipPassesThrough over the other tiles (stage 5, decision 6, Ruling 8: a pointer tooltip that covers another tile is pass-through)", () => {
+  const tooltip = { left: 100, top: 100, width: 200, height: 50 };
+  const box = (left, top, width = 72, height = 72) => ({ left, top, width, height });
+  it("a tile that intersects the tooltip is covered", () => {
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(250, 120)] }), true);
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(0, 0), box(150, 140)] }), true, "any of the tiles");
+  });
+  it("a tile that only touches an edge is not covered, on all four sides", () => {
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(300, 100)] }), false, "right");
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(100 - 72, 100)] }), false, "left");
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(100, 150)] }), false, "below");
+    assert.equal(tooltipCoversTile({ tooltip, others: [box(100, 100 - 72)] }), false, "above");
+  });
+  it("an empty list, or none given, covers nothing", () => {
+    assert.equal(tooltipCoversTile({ tooltip, others: [] }), false);
+    assert.equal(tooltipCoversTile({ tooltip }), false);
+  });
+  it("tooltipPassesThrough is true over another tile and false where nothing is covered; the trigger itself is not in the list", () => {
+    const trigger = { left: 100, top: 300, bottom: 372, width: 72 };
+    const above = { left: 36, top: 300 - 8 - 53, width: 200, height: 53 };
+    assert.equal(tooltipPassesThrough({ trigger, tooltip: above, others: [] }), false);
+    assert.equal(tooltipPassesThrough({ trigger, tooltip: above, others: [box(40, 250 - 20)] }), true);
+    assert.equal(tooltipPassesThrough({ trigger, tooltip: above, others: [box(40, 300 - 8 - 53 - 72)] }), false, "touching only");
+    assert.equal(tooltipPassesThrough({ trigger, tooltip: above }), false, "no list given");
   });
 });
 

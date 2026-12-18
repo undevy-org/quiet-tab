@@ -83,7 +83,9 @@ weather are tiles in four sizes that you place yourself.
     lines it gains. The forms keep one line. The accessible name of a title is the same sentence as before.
   - The tooltip of a tile is hoverable: it stays open while the pointer is on the tile, on the tooltip or on the 8 px between them, and closes when
     the pointer leaves all three (no timer). A tooltip opened by the keyboard, and one that would cover its own tile in a low window, still takes
-    no pointer events. While a tooltip is open it covers a part of the tile above or below the trigger.
+    no pointer events, and so does one that covers another tile (a link right under a weather tile, or in a narrow window the Settings tile, lies under the tooltip: a press there
+    goes to that tile, as before; the text of such a tooltip cannot be selected). While a tooltip is open it covers a part of the tile above or below
+    the trigger.
   - `Add weather tile…` is a replacement of the menu, not a submenu, and says so: it has no `aria-haspopup` or `aria-expanded`; the menu's name
     changes to `Add weather tile` and the focus moves into it.
   - The shadow of a neutral tile in the light theme is a little more visible (8 % and 10 % instead of 5 % and 7 %), so the edge reads over the

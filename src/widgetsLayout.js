@@ -22,10 +22,24 @@ export function tooltipOverlapsTrigger({ trigger, tooltip }) {
   );
 }
 
-// Must the tooltip be pass-through? Yes where it overlaps its trigger, and where the clamp left less than `gap` between them over the trigger's width: the
-// tooltip's strip (as high as the gap) would then reach onto the tile's edge and take its presses (Ruling 8). A gap of exactly `gap` is hoverable.
-export function tooltipPassesThrough({ trigger, tooltip, gap = 8 }) {
-  if (tooltipOverlapsTrigger({ trigger, tooltip })) return true;
+// Does the placed tooltip cover any of the other tiles of the grid (`others`: a list of { left, top, width, height } boxes, the trigger not among them)?
+// Touching edges do not count. A pointer tooltip that does is pass-through (decision 6, Ruling 8 as extended in stage 5): it would take the presses
+// of the tile under it, which the base lets through.
+export function tooltipCoversTile({ tooltip, others = [] }) {
+  return others.some(
+    (box) =>
+      tooltip.left < box.left + box.width &&
+      box.left < tooltip.left + tooltip.width &&
+      tooltip.top < box.top + box.height &&
+      box.top < tooltip.top + tooltip.height
+  );
+}
+
+// Must the tooltip be pass-through? Yes where it overlaps its trigger, where the clamp left less than `gap` between them over the trigger's width (the
+// tooltip's strip, as high as the gap, would then reach onto the tile's edge and take its presses, Ruling 8), and where it covers any other tile
+// (`others`, stage 5). A gap of exactly `gap` is hoverable.
+export function tooltipPassesThrough({ trigger, tooltip, gap = 8, others = [] }) {
+  if (tooltipOverlapsTrigger({ trigger, tooltip }) || tooltipCoversTile({ tooltip, others })) return true;
   const sharesWidth = tooltip.left < trigger.left + trigger.width && trigger.left < tooltip.left + tooltip.width;
   const apart = tooltip.top >= trigger.bottom ? tooltip.top - trigger.bottom : trigger.top - (tooltip.top + tooltip.height);
   return sharesWidth && apart < gap - 0.01;

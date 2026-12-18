@@ -4730,6 +4730,24 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
     assert.ok(show.indexOf("tooltipLayer.style.left") < show.indexOf("tooltipPassesThrough("), "the overlap and the gap are tested on the placed box");
   });
 
+  it("a pointer tooltip that covers another tile is pass-through: showTooltipFor passes the boxes of the other tiles of the grid, the trigger left out (stage 5)", async () => {
+    const code = stripComments(await source());
+    const show = topLevelFunction(code, "showTooltipFor");
+    assert.match(show, /others: otherTileBoxes\(trigger\)/);
+    const boxes = topLevelFunction(code, "otherTileBoxes");
+    assert.match(boxes, /querySelectorAll\("\.desktop-grid > \[data-widget-id\]"\)/);
+    assert.match(boxes, /\.filter\(\(tile\) => tile !== trigger\)/);
+    assert.match(boxes, /getBoundingClientRect\(\)/);
+  });
+
+  it("a pass-through pointer tooltip closes when the pointer leaves its trigger: the pointerout of #favorites hides it whatever the tooltip's attribute (stage 5)", async () => {
+    const code = stripComments(await source());
+    const m = /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{([\s\S]*?)\n\}\);/.exec(code);
+    assert.ok(m, "the pointerout listener of favoritesRoot exists");
+    assert.match(m[1], /hideTooltip\(\);/);
+    assert.doesNotMatch(m[1], /passthrough/i, "the close does not depend on the pass-through attribute");
+  });
+
   it("every call of showTooltipFor in newtab.js names its owner, \"pointer\" or \"keyboard\" (a call without one would leave the owner undefined, round 2)", async () => {
     const code = stripComments(await source());
     const calls = [...code.matchAll(/(?<!function )\bshowTooltipFor\(([^)]*)\)/g)].map((m) => m[1].trim());

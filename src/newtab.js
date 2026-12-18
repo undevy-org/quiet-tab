@@ -214,6 +214,16 @@ function hideTooltipIfVisible() {
   return true;
 }
 
+// The boxes of every other tile of the grid (a link, a weather tile, Settings, Add, the hint tile), for the tooltip that covers one of them.
+function otherTileBoxes(trigger) {
+  return [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])]
+    .filter((tile) => tile !== trigger)
+    .map((tile) => {
+      const r = tile.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    });
+}
+
 function showTooltipFor(trigger, owner) {
   if (desktopUi.editMode || dragSession) return; // tooltips are for normal mode only
   // the text is the trigger's data-tooltip-label (a tile with no text node: the 1×1 city hint) or the [data-tooltip-text] child of a weather tile
@@ -234,14 +244,16 @@ function showTooltipFor(trigger, owner) {
   tooltipLayer.style.left = `${left}px`;
   tooltipLayer.style.top = `${top}px`;
   tooltipLayer.dataset.side = side; // the strip of the tooltip's ::before faces the trigger
-  // Not hoverable (pass-through, as on the base): a tooltip the keyboard owns, one the clamp left over its trigger, and one with less than the gap
-  // between it and the trigger (its strip would cover the tile's edge). Only a tooltip the pointer opened is hoverable (decision 6, Ruling 8).
+  // Not hoverable (pass-through, as on the base): a tooltip the keyboard owns, one the clamp left over its trigger, one with less than the gap
+  // between it and the trigger (its strip would cover the tile's edge), and one that covers another tile (stage 5; it closes when the pointer
+  // leaves the trigger, the pointerout of #favorites). Only a tooltip the pointer opened is hoverable (decision 6, Ruling 8).
   tooltipLayer.toggleAttribute(
     "data-passthrough",
     owner === "keyboard" ||
       tooltipPassesThrough({
         trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
-        tooltip: { left, top, width: w.width, height: w.height }
+        tooltip: { left, top, width: w.width, height: w.height },
+        others: otherTileBoxes(trigger)
       })
   );
   tooltipLayer.style.visibility = "";
