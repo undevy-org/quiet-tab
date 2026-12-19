@@ -717,6 +717,12 @@ function createFavoriteForm(item) {
   customIconUrl.placeholder = "https://example.com/icon"; // no format named (docs/tile-text-options.md decision 6); the Link field's hint is the model
   const customIconRow = createFormRow("Custom icon", customIconUrl);
   customIconRow.classList.add("favorite-form__row--custom-icon");
+  // Another Icon option clears an error of the hidden Custom icon field only (docs/small-defects.md decision 5); the typed text stays.
+  iconMode.addEventListener("change", () => {
+    if (form.querySelector('input[name="iconMode"]:checked')?.value === "custom") return;
+    const root = desktopDialogRoot; // the open dialog; the form is inside it
+    if (root?.contains(form) && customIconUrl.getAttribute("aria-invalid") === "true") clearDialogError(root);
+  });
 
   // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
   const backgroundColorSource = createSegmentedControl(
@@ -832,7 +838,6 @@ function readFavoriteFormPayload(data) {
     url: data.get("url"),
     label: data.get("label"),
     iconMode: data.get("iconMode"),
-    customIconUrl: data.get("customIconUrl"),
     backgroundColorSource,
     // A checkbox is in the form data only while it is checked: always a boolean, never undefined (the service stores false and drops true).
     showName: data.has("showName"),
@@ -841,6 +846,11 @@ function readFavoriteFormPayload(data) {
 
   if (backgroundColorSource === "manual") {
     payload.backgroundColor = data.get("backgroundColor");
+  }
+
+  // The hidden Custom icon field takes no part in saving (docs/small-defects.md decision 5): without the key an added link has no custom icon address, an edited one keeps its own.
+  if (payload.iconMode === "custom") {
+    payload.customIconUrl = data.get("customIconUrl");
   }
 
   return payload;
@@ -902,29 +912,22 @@ async function refreshAutoAccent(id) {
     return;
   }
 
+  // What the colour is sampled from, taken now: after the favicon arrives the service compares it with the link as it is stored (docs/small-defects.md decision 4).
+  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null };
+
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
 
-    // Re-read the item after the async resolve: the user may have switched it to
-    // none or manual (or deleted it) while the favicon was being fetched/analyzed. A late
-    // auto write must never clobber a source or a color the user just chose.
-    const current = widgetsState?.items.find((entry) => entry.id === id);
-    if (!current || current.backgroundColorSource !== "auto") {
-      return;
+    // The service decides, on the state it reads under the lock: it writes the colour only if the link is still the Auto link it was sampled from. "written": show it.
+    // "equal": nothing to do. "changed" (changed or deleted elsewhere, or here while the favicon was awaited): nothing was written; a visible tab re-reads its grid as on
+    // a return (waits while a layer is open, heals a cleared storage); a hidden tab does nothing, its own return does it.
+    const result = await widgetsService.writeAutoAccent(id, from, autoColor, { columns: currentColumns() });
+    if (result.outcome === "written") {
+      widgetsState = result.state;
+      renderFavorites();
+    } else if (result.outcome === "changed" && document.visibilityState === "visible") {
+      void refreshDeskOnReturn();
     }
-
-    if (autoColor === current.backgroundColor) {
-      return;
-    }
-
-    const nextState = await widgetsService.updateFavorite(
-      id,
-      { backgroundColor: autoColor, backgroundColorSource: "auto" },
-      { columns: currentColumns() }
-    );
-
-    widgetsState = nextState;
-    renderFavorites();
   } catch {
     // Auto-accent is best-effort; a canvas/CORS failure keeps the fallback accent
     // and must never disturb the displayed icon.
@@ -1129,6 +1132,7 @@ function createCityForm(mode, location) {
       suggestionsList.appendChild(button);
     }
     placePopover();
+    revealWizardField(input); // the list is drawn: the field is still whole above the pinned row
   }
 
   renderSuggestionsList();
@@ -1265,6 +1269,7 @@ function createCityForm(mode, location) {
     chosenCity = null; // editing drops the remembered choice
     clearCityError();
     if (locationStatusNode) locationStatusNode.textContent = "";
+    revealWizardField(input); // after the error is cleared (its slot changes the layout), so the two do not fight
   });
 
   input.addEventListener("keydown", (event) => {
@@ -1273,6 +1278,7 @@ function createCityForm(mode, location) {
       cityModalError = "Enter a city name";
       cityModalErrorInvalid = true;
       syncCityModal();
+      if (onboardingWizardRoot) showWizardError(); // the field keeps the focus; the change-city window is left alone
       return;
     }
     if (event.key === "ArrowDown" && isSuggestionsOpen(weatherUi) && !weatherBusy) {
@@ -1391,6 +1397,12 @@ function focusLocationLink() {
   if (link instanceof HTMLElement) link.focus();
 }
 
+// A refused or failed `use your location`: the focus returns to the link, then the wizard's card scrolls to the error (the change-city window is left alone).
+function focusLocationLinkAfterError() {
+  focusLocationLink();
+  if (onboardingWizardRoot) showWizardError();
+}
+
 // The paragraph whose height is pinned while locating; released through the node itself, wherever the form went.
 let pinnedDescription = null;
 function releaseDescriptionHeight() {
@@ -1465,7 +1477,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "position", code });
       cityModalErrorInvalid = false;
       finishAttempt();
-      focusLocationLink();
+      focusLocationLinkAfterError();
       return;
     }
     if (!stillValid()) return;
@@ -1488,7 +1500,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "reverse", kind });
       cityModalErrorInvalid = false;
       finishAttempt();
-      focusLocationLink();
+      focusLocationLinkAfterError();
       return;
     }
     if (!stillValid()) return;
@@ -1512,7 +1524,7 @@ async function useMyLocation(variant) {
       cityModalError = locationErrorMessage(variant, { source: "position", code: "unavailable" });
       cityModalErrorInvalid = false;
       syncCityModalUi();
-      focusLocationLink();
+      focusLocationLinkAfterError();
     }
   } finally {
     clearTimeout(locationReverseTimer);
@@ -1891,6 +1903,7 @@ function syncOnboardingWizardUi() {
   }
   onboardingWizardRoot.querySelector(".onboarding-wizard__progress")?.setAttribute("aria-label", `Step ${progressPillCount(onboardingStep)} of 2`);
   if (dialog) dialog.setAttribute("aria-busy", String((weatherBusy && !locating) || finishBusy));
+  syncWizardScrolls(); // after the step swap and the card's scroll class (syncCityModal placed the list): the row is pinned exactly while the card scrolls
 }
 
 function onboardingBackdropAllowed() {
@@ -1907,9 +1920,16 @@ function goToOnboardingStep2() {
   armPostCloseClickGuard(); // the second click of a double click on Skip/Continue lands on the row under the button
   if (!onboardingStartersCommitted) onboardingFinishError = ""; // locked rows keep their explanation
   syncOnboardingWizardUi();
+  resetWizardScroll(); // a change of step starts at the top, then the focus goes where it goes
   // a disabled row cannot take focus: with every row locked the focus goes to Finish
   const firstBox = onboardingWizardRoot?.querySelector('[data-onboarding-step="2"] input[type="checkbox"]:not(:disabled)');
   (firstBox ?? onboardingWizardRoot?.querySelector('[data-onboarding-action="finish"]'))?.focus();
+  if (onboardingFinishError) showWizardError(); // step 2 opens with the error that locked rows keep: it is the only explanation on the step (Ruling 11)
+}
+
+function resetWizardScroll() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  if (card) card.scrollTop = 0;
 }
 
 function goToOnboardingStep1({ focusTitle = false } = {}) {
@@ -1917,6 +1937,7 @@ function goToOnboardingStep1({ focusTitle = false } = {}) {
   armPostCloseClickGuard(); // the second click of a double click on Back lands on Skip, which sits at the same place
   if (!onboardingStartersCommitted) onboardingFinishError = "";
   syncOnboardingWizardUi();
+  resetWizardScroll();
   if (focusTitle) {
     const title = onboardingWizardRoot?.querySelector("#onboarding-step1-title");
     if (title instanceof HTMLElement) {
@@ -2091,6 +2112,7 @@ function attachOnboardingWizardListeners(root) {
       cityModalErrorInvalid = true;
       syncCityModal();
       form.querySelector(CITY_INPUT_SELECTOR)?.focus();
+      showWizardError();
       return;
     }
     const picked = activeCityForm?.chosen();
@@ -2119,6 +2141,8 @@ function hideOnboardingWizard({ completed = false } = {}) {
   activeCityForm?.dispose?.();
   activeCityForm = null;
   weatherFormGeneration += 1;
+  wizardScrollObserver?.disconnect();
+  wizardScrollObserver = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
   armPostCloseClickGuard();
@@ -2246,6 +2270,7 @@ async function finishOnboardingWizard() {
         syncOnboardingWizardUi();
         renderFavorites();
         restoreWizardFocusAfterFinishError();
+        showWizardError();
         return;
       }
     }
@@ -2260,6 +2285,7 @@ async function finishOnboardingWizard() {
     syncOnboardingWizardUi();
     renderFavorites();
     restoreWizardFocusAfterFinishError();
+    showWizardError();
   }
 }
 
@@ -2295,6 +2321,7 @@ function showOnboardingWizard() {
   closeAddMenu();
   if (favoritesRoot) favoritesRoot.inert = true;
   syncOnboardingWizardUi();
+  watchWizardScrolls(root);
   return true;
 }
 
@@ -2405,7 +2432,7 @@ function createRemoveBadge(item) {
   const badge = createNode("button", "tile-remove");
   badge.type = "button";
   badge.dataset.removeFor = item.id;
-  badge.setAttribute("aria-label", hidden ? `Hide ${label}` : `Remove ${label}`);
+  badge.setAttribute("aria-label", hidden ? `Hide ${label}` : `Delete ${label}`);
   badge.appendChild(createIconNode("minus", { size: 12 }));
   return badge;
 }
@@ -2461,7 +2488,7 @@ function revealAddedTile(id) {
   tile.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 
-const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css)
+const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css); the wizard's layout keeps 6px of room above its row so that the whole-pixel rounding of scrollTop never leaves less than these 5
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
 const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid dialog (guardResetDialogPresses)
 let desktopDialogRoot = null;
@@ -2547,7 +2574,7 @@ function buildDialogContent(root, dialog) {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
       createTwoToneTitle(title, `Delete link? ${item.label.trim() || item.domain}`, 2);
-      const body = createNode("p", "desktop-dialog__body", "This removes the link from your grid.");
+      const body = createNode("p", "desktop-dialog__body", "This deletes the link from your grid.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
       const remove = createIconButton("button button--danger", "Delete", "trash2");
@@ -2689,6 +2716,71 @@ function watchDialogScrolls(root) {
   desktopDialogScrollObserver.observe(root);
   const form = root.querySelector("form");
   if (form) desktopDialogScrollObserver.observe(form);
+}
+
+// docs/small-defects.md decision 1: the same `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps. Taken down when the wizard closes.
+let wizardScrollObserver = null;
+function syncWizardScrolls() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  if (card) syncDialogScrolls(card);
+}
+function watchWizardScrolls(root) {
+  wizardScrollObserver?.disconnect();
+  wizardScrollObserver = null;
+  const card = root.querySelector(".city-modal__dialog");
+  if (!card) return;
+  syncDialogScrolls(card);
+  if (typeof ResizeObserver !== "function") return;
+  wizardScrollObserver = new ResizeObserver(() => syncDialogScrolls(card));
+  wizardScrollObserver.observe(card);
+  for (const step of card.querySelectorAll("[data-onboarding-step]")) wizardScrollObserver.observe(step);
+}
+
+// The parts of the wizard step shown that its scrolls work on: the card, the step, its error slot (shown or not) and its row of buttons (the footer).
+function wizardStepParts() {
+  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
+  const step = onboardingWizardRoot?.querySelector("[data-onboarding-step]:not([hidden])");
+  if (!card || !step) return null;
+  return { card, step, slot: step.querySelector("[data-onboarding-finish-error], [data-city-modal-error]"), footer: step.querySelector(".city-modal__actions") };
+}
+
+// The control with the focus when it lies in the card above the row of buttons (the row's own buttons are no target), else null.
+function wizardFocusTarget({ card, footer }) {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
+}
+
+// docs/small-defects.md decision 1: typing in the wizard's city field keeps it whole between the top of the card and the pinned row of buttons, by the least amount
+// (`dialogEdges`). Called from the field's `input` and after the suggestions are drawn, never from a resize (AS-MO-12). The change-city window has no wizard: nothing happens.
+function revealWizardField(field) {
+  const parts = wizardStepParts();
+  if (!parts?.footer || document.activeElement !== field || !parts.step.contains(field)) return;
+  const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
+  const rect = field.getBoundingClientRect();
+  if (rect.bottom > footerTop + 0.01) parts.card.scrollTop += Math.ceil(rect.bottom - footerTop);
+  else if (rect.top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - rect.top);
+}
+
+// Brings the error of the wizard step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row of buttons is the footer): at once, by the
+// least amount, the whole error at least 5px above the row. Called after the focus has gone where it goes (the focused control is kept in view with the error when both
+// fit). An error already whole above the row moves nothing. Only where an error appears or is shown again.
+function showWizardError() {
+  const parts = wizardStepParts();
+  if (!parts?.slot || parts.slot.hidden) return;
+  scrollDialogErrorIntoView(parts.card, parts.slot, wizardFocusTarget(parts), { footer: parts.footer, keepFirstLine: true, stayIfInView: true });
+}
+
+// A window resize (a zoom fires it too) while the wizard shows an error now under the row: scroll to it by the same rule; an error already above the row moves nothing.
+function followWizardOnResize() {
+  if (!onboardingWizardRoot) return;
+  activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one
+  syncWizardScrolls();
+  const parts = wizardStepParts();
+  if (!parts?.footer) return;
+  const { card, slot, footer } = parts;
+  if (!slot || slot.hidden) return; // no error shown: nothing to follow
+  if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= dialogEdges(card, footer).footerTop) return;
+  showWizardError();
 }
 
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
@@ -3081,9 +3173,9 @@ function showDialogError(root, message, field) {
 }
 
 // The edges of the visible part of an open `.desktop-dialog` (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer
-// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer.
-function dialogEdges(root) {
-  const footer = root.querySelector(".favorite-form__footer");
+// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer. `footer` names another row of buttons
+// (docs/small-defects.md decision 1: the wizard's card is `root`, the row of the step shown is its footer).
+function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")) {
   const portTop = root.getBoundingClientRect().top + root.clientTop;
   const portBottom = portTop + root.clientHeight;
   const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
@@ -3112,19 +3204,24 @@ function followDialogErrorOnResize() {
 // the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-function scrollDialogErrorIntoView(root, slot, target) {
+// `footer` and `keepFirstLine` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top reaches
+// the top of the card, so its first line shows (the link dialog keeps its own rule).
+function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false, stayIfInView = false } = {}) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
-  const { portTop, footerTop } = dialogEdges(root);
+  const { portTop, footerTop } = dialogEdges(root, footer);
   const slotRect = slot.getBoundingClientRect();
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
   const slotDown = slotRect.bottom + margin - footerTop; // > 0: the slot is under the footer
+  // The wizard's rule (docs/small-defects.md decision 1): an error that is already whole between the top of the card and the row moves nothing, whatever the focused field does.
+  if (stayIfInView && slotDown <= 0 && slotRect.top >= portTop) return;
   let delta;
   if (fieldRect && slotRect.bottom - fieldRect.top + 2 * margin <= footerTop - portTop) {
     const fieldLimit = Math.floor(fieldRect.top - margin - portTop); // the most the dialog may scroll down before the field leaves the top
     delta = Math.min(Math.max(0, Math.ceil(slotDown)), fieldLimit);
   } else if (slotDown > 0) {
     delta = Math.ceil(slotDown);
+    if (keepFirstLine) delta = Math.min(delta, Math.max(0, Math.floor(slotRect.top - portTop)));
   } else {
     delta = Math.min(0, slotRect.top - margin - portTop);
   }
@@ -3144,10 +3241,10 @@ function scrollManualColorRowIntoView(root, row) {
   if (delta > 0) root.scrollTop += delta;
 }
 
-const LAYOUT_RESET_MESSAGE = "Your layout was reset in another tab.";
+const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab.";
 const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read.";
 const RESET_FAILED_MESSAGE = "Couldn't reset your grid. Try again in a moment.";
-const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your layout. Reload this tab.";
+const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid. Reload this tab.";
 
 // The storage was cleared in another tab when a state has no Settings tile (docs/stale-tab-empty-state.md,
 // docs/stale-tab-recovery-followups.md decision 1): heal it like a fresh install with `ensureWidgetsLayout` for the first screen of NOW
@@ -3199,14 +3296,19 @@ function healNoticeFor(shownState) {
   return healNotice({ ensureFailed: widgetsEnsureFailed, shownItems: shownState?.items ?? null });
 }
 
-// The silent branch of a successful heal, the same at the three heal sites: the flag is spent, any persistent chip is hidden (the ensure chip, or the
-// `Reload` chip of an earlier failed heal) and a focus that was inside the chip (on `Reload`) goes to the Settings tile of the healed grid without
-// scrolling. The focus is read BEFORE the chip is hidden: hiding a focused element drops the focus to `body`.
-function applySilentHeal() {
+// Runs `change` (it hides or replaces the status chip) and gives a focus that was inside the chip (on `Reload`) to the Settings tile without scrolling
+// (docs/small-defects.md decision 6). The focus is read BEFORE `change`: hiding a focused element drops the focus to `body`.
+function changeStatusKeepFocus(change) {
   const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));
-  widgetsEnsureFailed = false;
-  if (desktopStatusPersistent) showDesktopStatus("");
+  change();
   if (focusWasInStatus) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+}
+
+// The silent branch of a successful heal, the same at the three heal sites: the flag is spent and any persistent chip is hidden (the ensure chip, or the
+// `Reload` chip of an earlier failed heal), the focus by `changeStatusKeepFocus`.
+function applySilentHeal() {
+  widgetsEnsureFailed = false;
+  changeStatusKeepFocus(() => { if (desktopStatusPersistent) showDesktopStatus(""); });
 }
 
 // A healthy re-read that has all six system tiles (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
@@ -3260,7 +3362,7 @@ function dismissLayoutFailureChip() {
 // lock: forget a pending drop, note where focus should go (the DOM still has the tile), re-read storage, end the busy state with
 // one render from the fresh state, close the dialog or restore focus, say so in the alert status. Never throws.
 // The re-read writes nothing, except when it finds no Settings tile (`healClearedDesk`): the desk is healed, the message says the
-// layout was reset and focus goes to Settings (the neighbour list was read from the old DOM and would find a just-created tile
+// grid was reset and focus goes to Settings (the neighbour list was read from the old DOM and would find a just-created tile
 // first); a failed heal ends in `showLayoutRestoreFailure`.
 async function recoverFromGoneLink(generation, error) {
   pendingDrop = null;
@@ -3293,21 +3395,25 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
+// Clears the alert slot of an open dialog and aria-invalid and aria-describedby off the fields it marked: the next submit does it, so does the Icon control (docs/small-defects.md decision 5).
+function clearDialogError(dialogRoot) {
+  const slot = dialogRoot?.querySelector("[data-dialog-error]");
+  if (!slot) return;
+  slot.textContent = "";
+  slot.hidden = true;
+  for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
+
 // Every explicit mutation goes through here. On failure nothing is persisted and the UI returns to the stored state.
 // `renderPending: false` skips the busy re-render (a drop keeps its tile on the target while the write runs);
 // `onFailure(message)` then owns the failure UI instead of the immediate re-render.
 async function runDesktopMutation(action, { dialogRoot = null, renderPending = true, onFailure = null } = {}) {
   if (favoritesBusy) return false;
   showDesktopStatus("");
-  const slot = dialogRoot?.querySelector("[data-dialog-error]");
-  if (slot) {
-    slot.textContent = "";
-    slot.hidden = true;
-    for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
-      input.removeAttribute("aria-invalid");
-      input.removeAttribute("aria-describedby");
-    }
-  }
+  clearDialogError(dialogRoot);
   const generation = startFavoritesAction({ render: renderPending });
   const notice = healNoticeFor(widgetsState);
   try {
@@ -3406,6 +3512,8 @@ async function refreshDeskOnReturn() {
     if (fresh.items.some((item) => item.id === SETTINGS_TILE_ID)) {
       clearEnsureChipOnHealthyRead(fresh);
       applyReadDesk(fresh);
+      // docs/small-defects.md decision 6: after the render (Settings is drawn), also when the grid did not change
+      if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));
     } else await healReadDesk(fresh);
   } finally {
     deskRefreshRunning = false;
@@ -3451,7 +3559,7 @@ async function healReadDesk(state) {
   if (focused) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
   if (outcome.healed) {
     if (notice === "silent") applySilentHeal();
-    else showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" });
+    else changeStatusKeepFocus(() => showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" }));
   }
 }
 
@@ -3670,6 +3778,7 @@ let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
   followDialogErrorOnResize();
+  followWizardOnResize();
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (!widgetsState || widgetsNewer || renderedColumns === 0) return; // nothing is rendered yet: the first render (after the first-run decision) lays the grid out
@@ -4055,7 +4164,7 @@ function setEditMode(on) {
   desktopUi = on ? enterEditMode(desktopUi) : exitEditMode(desktopUi);
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
-  announce(desktopUi.editMode ? "Editing layout. Activate Settings to finish." : "Layout editing off");
+  announce(desktopUi.editMode ? "Editing grid. Activate Settings to finish." : "Grid editing off");
   renderFavorites();
 }
 
@@ -4652,6 +4761,7 @@ function changeCity(run, { onSuccess = null } = {}) {
         if (onboardingWizardRoot) syncOnboardingWizardUi();
         else syncCityModal();
         (cityModalRoot ?? onboardingWizardRoot)?.querySelector(CITY_INPUT_SELECTOR)?.focus();
+        if (onboardingWizardRoot) showWizardError();
       }
     }
   })();

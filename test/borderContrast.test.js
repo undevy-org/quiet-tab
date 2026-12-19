@@ -127,6 +127,17 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control (do
   });
 });
 
+describe("AS-SD-07, 08: the soft included chip holds its contrast in both themes (docs/small-defects.md decision 2)", () => {
+  for (const [label, scope, wantText, wantEdge, wantHoverMin] of [["light", light, 13.57, 18.55, 11], ["dark", dark, 10.75, 14.18, 8]]) {
+    const rgb = (name) => rgba(token(scope, name)).slice(0, 3);
+    it(`${label}: --color-text on --color-fill-soft-strong is ${wantText}:1, --color-text on the card is ${wantEdge}:1 (the edge), the hover fill holds ${wantHoverMin}:1 or more under the text`, () => {
+      assert.equal(ratio(rgb("--color-text"), rgb("--color-fill-soft-strong")).toFixed(2), wantText.toFixed(2));
+      assert.equal(ratio(rgb("--color-text"), rgb("--color-surface")).toFixed(2), wantEdge.toFixed(2));
+      assert.ok(ratio(rgb("--color-text"), rgb("--chip-fill-included-hover")) >= wantHoverMin, `hover ${ratio(rgb("--color-text"), rgb("--chip-fill-included-hover")).toFixed(2)}`);
+    });
+  }
+});
+
 describe("AS-OSR-04: the starter row stays readable when it is off", () => {
   for (const [label, scope] of [["light", light], ["dark", dark]]) {
     const rgb = (name) => rgba(token(scope, name)).slice(0, 3);

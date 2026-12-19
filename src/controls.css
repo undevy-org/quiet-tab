@@ -194,7 +194,7 @@
 
 /* The `On tile` row (docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in each, side by side with the footer's gap. --glyph-check is the side of
    the on/off box: the one place of the number, read by .chip__glyph and by the reserve (--glyph-room). An excluded chip is the card colour with a 1 px edge of 3:1, an included chip is
-   the primary fill; the box is drawn in both states, so a chip keeps its width. Hover and the included look are the rules below; there is no transition. */
+   soft (docs/small-defects.md decision 2: --soft-fill-strong with a --text edge and text, so the main button stands alone); the box is drawn in both states, so a chip keeps its width. Hover and the included look are the rules below; there is no transition. */
 .chip-group {
   display: flex;
   gap: var(--form-footer-gap);
@@ -226,15 +226,14 @@
 }
 
 .chip:has(input:checked) {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-contrast);
+  border-color: var(--text);
+  background: var(--soft-fill-strong);
+  color: var(--text);
   font-weight: var(--font-weight-control);
 }
 
 .chip:has(input:checked):hover {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
+  background: var(--chip-fill-included-hover);
 }
 
 /* The on/off box of a chip: --glyph-check square with a 3 px corner, always drawn; the check mark is its ::after, drawn only while the chip is included. Both are currentColor (no

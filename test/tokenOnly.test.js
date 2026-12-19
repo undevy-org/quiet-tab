@@ -479,7 +479,7 @@ describe("the token-only scanner (decision 6, AS-VLG-20)", () => {
 
   it("reads the keyframe steps, nested at-rules, attribute selectors and a data URI whose target holds a semicolon", () => {
     const css = [
-      '[data-widget-id="weather:airQuality"] .v { font-variant-numeric: var(--font-numeric-air-quality); }',
+      '[data-widget-id="weather:airQuality"] .v { font-variant-numeric: var(--font-numeric-weather); }',
       "@media (prefers-contrast: more) { .a { border-radius: 9px; } }",
       "@keyframes k { 0%, 60% { box-shadow: 0 0 0 3px var(--focus-ring); } 100% { box-shadow: 0 0 0 3px #fff } }",
       '.m { mask: url("data:image/svg+xml;utf8,<svg fill=\'%23000\'/>"); border-radius: 3px; }'

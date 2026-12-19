@@ -1843,3 +1843,153 @@ describe("widgetsService tile text options (run 58)", () => {
     }
   });
 });
+
+describe("widgetsService.writeAutoAccent: a late Auto colour never overwrites a newer choice (docs/small-defects.md decision 4, AS-SD-11)", () => {
+  const FROM = { url: "https://example.com/", iconMode: "favicon", customIconUrl: null };
+  const LATER = "2026-12-19T12:00:00.000Z";
+  const SAMPLED = "#E11D48"; // upper case on purpose: the stored colour is the normalized, lower-case form
+
+  // The clock moves between the seed (NOW) and the late write (LATER), so "no timestamp" is a difference that can be seen.
+  async function harness(items) {
+    const store = createWidgetsStore(createMemoryStorageArea(), { now: () => NOW });
+    await seed(store, items);
+    const sets = [];
+    const setState = store.setState.bind(store);
+    store.setState = (...args) => { sets.push(args[0]); return setState(...args); };
+    const service = createWidgetsService({ store, now: () => LATER, createId: () => "unused", defaultBackgroundColor: () => "#24292f" });
+    return { service, store, sets };
+  }
+  const auto = (extra = {}) => favorite({ grid: g(0, 0), backgroundColor: "#8250df", backgroundColorSource: "auto", ...extra });
+  const itemById = (state, id = "fav-1") => state.items.find((item) => item.id === id);
+  const untouched = async (store, before) => assert.equal(JSON.stringify(await store.getState()), before, "nothing was written: no field and no timestamp");
+
+  it("writes the colour of a link that is still Auto at the address the colour was sampled from: outcome written, the state, a new updatedAt, manualColor kept", async () => {
+    const { service, store } = await harness([auto({ manualColor: "#ff3b30" })]);
+    const result = await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS);
+    assert.equal(result.outcome, "written");
+    const item = itemById(result.state);
+    assert.equal(item.backgroundColor, "#e11d48");
+    assert.equal(item.backgroundColorSource, "auto");
+    assert.equal(item.manualColor, "#ff3b30");
+    assert.equal(item.updatedAt, LATER);
+    assert.deepEqual(await store.getState(), result.state);
+  });
+
+  for (const [what, patch] of [
+    ["None", { backgroundColorSource: "none" }],
+    ["Manual", { backgroundColorSource: "manual", backgroundColor: "#ff3b30", manualColor: "#ff3b30" }]
+  ]) {
+    it(`a link another tab saved with ${what}: outcome changed, the stored link is untouched (same fields, same updatedAt)`, async () => {
+      const { service, store, sets } = await harness([auto(patch)]);
+      const before = JSON.stringify(await store.getState());
+      const result = await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS);
+      assert.equal(result.outcome, "changed");
+      assert.equal(JSON.stringify(result.state), before, "the state it hands back is the stored one");
+      await untouched(store, before);
+      assert.equal(sets.length, 0, "setState was never called by the late write");
+    });
+  }
+
+  it("a link whose address changed since the colour was sampled: outcome changed, untouched", async () => {
+    const { service, store } = await harness([auto({ url: "https://other.example.com/", domain: "other.example.com" })]);
+    const before = JSON.stringify(await store.getState());
+    assert.equal((await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS)).outcome, "changed");
+    await untouched(store, before);
+  });
+
+  it("a link whose icon mode or custom icon address changed: outcome changed, untouched", async () => {
+    for (const patch of [{ iconMode: "letter" }, { iconMode: "custom", customIconUrl: "https://cdn.example.com/i.png" }]) {
+      const { service, store } = await harness([auto(patch)]);
+      const before = JSON.stringify(await store.getState());
+      assert.equal((await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS)).outcome, "changed", JSON.stringify(patch));
+      await untouched(store, before);
+    }
+    // a custom icon that the colour was sampled from, unchanged: written (the custom address is compared as it is stored)
+    const custom = { url: FROM.url, iconMode: "custom", customIconUrl: "https://cdn.example.com/i.png" };
+    const { service } = await harness([auto({ iconMode: "custom", customIconUrl: "https://cdn.example.com/i.png" })]);
+    assert.equal((await service.writeAutoAccent("fav-1", custom, SAMPLED, COLS)).outcome, "written");
+  });
+
+  it("a link deleted in another tab is not created again: outcome changed, nothing written", async () => {
+    const { service, store } = await harness([auto({ id: "fav-2", grid: g(1, 0) })]);
+    const before = JSON.stringify(await store.getState());
+    const result = await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS);
+    assert.equal(result.outcome, "changed");
+    assert.equal(itemById(result.state), undefined);
+    await untouched(store, before);
+  });
+
+  it("a cleared storage is not written either: the state handed back is the empty one, nothing is stored", async () => {
+    const store = createWidgetsStore(createMemoryStorageArea(), { now: () => NOW });
+    const service = createWidgetsService({ store, now: () => LATER, createId: () => "unused", defaultBackgroundColor: () => "#24292f" });
+    const result = await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS);
+    assert.equal(result.outcome, "changed");
+    assert.deepEqual(result.state.items, []);
+    assert.equal(await store.getState().then((state) => state.items.length), 0);
+  });
+
+  it("an id that is not a link (a weather tile) is not touched: outcome changed", async () => {
+    const { service, store } = await harness([auto(), metric("weather:uv", { grid: g(1, 0) })]);
+    const before = JSON.stringify(await store.getState());
+    assert.equal((await service.writeAutoAccent("weather:uv", FROM, SAMPLED, COLS)).outcome, "changed");
+    await untouched(store, before);
+  });
+
+  it("a colour equal to the stored one writes nothing: outcome equal (the comparison is on the normalized colour)", async () => {
+    const { service, store } = await harness([auto({ backgroundColor: "#e11d48" })]);
+    const before = JSON.stringify(await store.getState());
+    const result = await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS);
+    assert.equal(result.outcome, "equal");
+    assert.equal(JSON.stringify(result.state), before);
+    await untouched(store, before);
+  });
+
+  it("the check is made on the state read under the lock: a None saved at the same moment, queued first, decides the late write", async () => {
+    const { service, store } = await harness([auto()]);
+    const [saved, late] = await Promise.all([
+      service.updateFavorite("fav-1", { backgroundColorSource: "none" }, COLS),
+      service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS)
+    ]);
+    assert.equal(itemById(saved).backgroundColorSource, "none");
+    assert.equal(late.outcome, "changed");
+    assert.equal(itemById(late.state).backgroundColorSource, "none");
+    const stored = itemById(await store.getState());
+    assert.equal(stored.backgroundColorSource, "none");
+    assert.equal(stored.backgroundColor, "#8250df", "the late colour did not land");
+  });
+
+  it("only the custom icon address differs from the one the colour was sampled from (mode stays custom): changed, untouched", async () => {
+    const { service, store } = await harness([auto({ iconMode: "custom", customIconUrl: "https://cdn.example.com/new.png" })]);
+    const before = JSON.stringify(await store.getState());
+    const from = { url: FROM.url, iconMode: "custom", customIconUrl: "https://cdn.example.com/old.png" };
+    assert.equal((await service.writeAutoAccent("fav-1", from, SAMPLED, COLS)).outcome, "changed");
+    await untouched(store, before);
+  });
+
+  // A stored link without the customIconUrl key cannot be shown through the store: its validator drops such an item on read (the answer would be "changed" for a
+  // reason that is not the address). The missing-versus-null rule is shown from the other side: a snapshot without the key (undefined) equals a stored null.
+  it("a snapshot without customIconUrl (undefined) and a stored null are the same address: written", async () => {
+    const { service } = await harness([auto()]);
+    const { customIconUrl, ...bare } = FROM;
+    assert.equal(customIconUrl, null);
+    assert.equal("customIconUrl" in bare, false);
+    assert.equal((await service.writeAutoAccent("fav-1", bare, SAMPLED, COLS)).outcome, "written");
+  });
+
+  it("a newer or invalid meta is never written: the call rejects as every mutation does", async () => {
+    const area = createMemoryStorageArea();
+    const store = createWidgetsStore(area, { now: () => NOW });
+    await seed(store, [auto()]);
+    const meta = (await area.get("quietTabWidgetsMeta")).quietTabWidgetsMeta;
+    await area.set({ quietTabWidgetsMeta: { ...meta, version: 99 } });
+    const service = createWidgetsService({ store, now: () => LATER, createId: () => "unused", defaultBackgroundColor: () => "#24292f" });
+    await assert.rejects(service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS), { message: NEWER_WIDGETS_MESSAGE });
+  });
+
+  it("a colour that is not a hex colour rejects without a write (the caller's silent catch keeps the fallback accent)", async () => {
+    const { service, store } = await harness([auto()]);
+    const before = JSON.stringify(await store.getState());
+    await assert.rejects(service.writeAutoAccent("fav-1", FROM, "not-a-colour", COLS), { field: "backgroundColor" });
+    await untouched(store, before);
+  });
+});
