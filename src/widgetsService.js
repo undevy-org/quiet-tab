@@ -512,6 +512,35 @@ export function createWidgetsService({
       });
     },
 
+    // A late Auto colour (docs/small-defects.md decision 4): the colour sampled from a favicon is written only if, in the state read under the mutation lock, the link
+    // still exists, its source is still Auto and its address, icon mode and custom icon address are the ones the colour was sampled from (`from`: { url, iconMode,
+    // customIconUrl }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
+    // Returns { outcome, state }: "written" (the colour is stored, `state` is the new state), "equal" (the stored colour is already this one: nothing is written) or
+    // "changed" (the link is gone or was changed by someone else: nothing is written, no field and no timestamp, and a deleted link is never created again). `state` is the
+    // stored state in the last two. A newer or invalid meta rejects, as every mutation does; a colour that is not a hex colour rejects too.
+    async writeAutoAccent(id, from, color, options) {
+      let outcome = "changed";
+      const state = await mutate(options, ({ base, updatedAt }) => {
+        const index = base.items.findIndex((item) => item.type === "favorite" && item.id === id);
+        const item = index === -1 ? null : base.items[index];
+        const unchanged =
+          item !== null &&
+          item.backgroundColorSource === "auto" &&
+          item.url === from?.url &&
+          item.iconMode === from?.iconMode &&
+          (item.customIconUrl ?? null) === (from?.customIconUrl ?? null);
+        if (!unchanged) return null;
+        const backgroundColor = normalizeBackgroundColor(color, item.domain, defaultBackgroundColor);
+        if (backgroundColor === item.backgroundColor) {
+          outcome = "equal";
+          return null;
+        }
+        outcome = "written";
+        return base.items.with(index, { ...item, backgroundColor, updatedAt });
+      });
+      return { outcome, state };
+    },
+
     deleteFavorite(id, options) {
       return mutate(options, ({ base }) => {
         if (!base.items.some((item) => item.type === "favorite" && item.id === id)) {

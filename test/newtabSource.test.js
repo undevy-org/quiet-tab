@@ -4272,15 +4272,26 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     assert.equal((payload.match(/payload\.backgroundColor =/g) ?? []).length, 1, "the colour is set in one place only");
   });
 
-  it("refreshAutoAccent returns before any favicon read unless the item is Auto, and checks again after the await", async () => {
+  it("refreshAutoAccent returns before any favicon read unless the item is Auto, then hands the decision to the service on the snapshot taken before the await (decision 4 of run 64)", async () => {
     const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
     const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
+    const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null \};/);
     const read = f.indexOf("resolveAutoBackgroundColor(item)");
-    const second = f.search(/!current \|\| current\.backgroundColorSource !== "auto"/);
-    assert.ok(firstCheck > -1 && read > -1 && second > -1, "both checks and the read exist");
-    assert.ok(firstCheck < read, "the source check stands before the favicon read");
-    assert.ok(read < second, "the re-check after the await stays");
+    const write = f.indexOf("widgetsService.writeAutoAccent(id, from, autoColor,");
+    assert.ok(firstCheck > -1 && snapshot > -1 && read > -1 && write > -1, "the check, the snapshot, the read and the service call exist");
+    assert.ok(firstCheck < snapshot && snapshot < read, "the source check and the snapshot stand before the favicon read");
+    assert.ok(read < write, "the service call comes after the await of the colour");
     assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
+    assert.equal(/updateFavorite/.test(f), false, "the late colour no longer goes through the general update");
+    assert.equal(/current\.backgroundColorSource|widgetsState\?\.items\.find/.test(f.slice(read)), false, "the decision after the await is not made on the state of this tab");
+  });
+
+  it("refreshAutoAccent shows a written colour, does nothing for an equal one, and for a changed or deleted link re-reads the grid only in a visible tab", async () => {
+    const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
+    assert.match(f, /if \(result\.outcome === "written"\) \{\s*widgetsState = result\.state;\s*renderFavorites\(\);\s*\} else if \(result\.outcome === "changed" && document\.visibilityState === "visible"\) \{\s*void refreshDeskOnReturn\(\);\s*\}/);
+    assert.match(f, /\} catch \{/, "the silent catch stays");
+    assert.equal((f.match(/renderFavorites\(\)/g) ?? []).length, 1, "the grid is drawn from this function only for a written colour (the returned state of another tab is never drawn here)");
+    assert.equal((f.match(/refreshDeskOnReturn\(\)/g) ?? []).length, 1);
   });
 });
 

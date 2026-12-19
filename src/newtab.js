@@ -902,29 +902,23 @@ async function refreshAutoAccent(id) {
     return;
   }
 
+  // What the colour is sampled from, taken now: after the favicon arrives the service compares it with the link as it is stored (docs/small-defects.md decision 4).
+  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null };
+
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
 
-    // Re-read the item after the async resolve: the user may have switched it to
-    // none or manual (or deleted it) while the favicon was being fetched/analyzed. A late
-    // auto write must never clobber a source or a color the user just chose.
-    const current = widgetsState?.items.find((entry) => entry.id === id);
-    if (!current || current.backgroundColorSource !== "auto") {
-      return;
+    // The decision is the service's, on the state it reads under the mutation lock (not on this tab's state, which another tab may have outdated): it writes the colour
+    // only if the link is still the Auto link the colour was sampled from, and says what happened. "written": show it as always. "equal": nothing to do.
+    // "changed" (the link was changed or deleted in another tab, or in this one while the favicon was awaited): nothing was written, and a visible tab re-reads its grid
+    // exactly as on a return, which brings the other choice (waits while a layer is open, heals a cleared storage); a hidden tab does nothing, its own return does it.
+    const result = await widgetsService.writeAutoAccent(id, from, autoColor, { columns: currentColumns() });
+    if (result.outcome === "written") {
+      widgetsState = result.state;
+      renderFavorites();
+    } else if (result.outcome === "changed" && document.visibilityState === "visible") {
+      void refreshDeskOnReturn();
     }
-
-    if (autoColor === current.backgroundColor) {
-      return;
-    }
-
-    const nextState = await widgetsService.updateFavorite(
-      id,
-      { backgroundColor: autoColor, backgroundColorSource: "auto" },
-      { columns: currentColumns() }
-    );
-
-    widgetsState = nextState;
-    renderFavorites();
   } catch {
     // Auto-accent is best-effort; a canvas/CORS failure keeps the fallback accent
     // and must never disturb the displayed icon.
