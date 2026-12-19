@@ -38,7 +38,7 @@ weather are tiles in four sizes that you place yourself.
   - In a window too low for the first-run wizard the buttons (`Skip` and `Continue`, `Back` and `Finish`) stay at the bottom edge of the card while it
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
     view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row.
-  - The included chips of the `On tile` row are soft (a light fill with a dark edge and text, the check mark and the bold weight stay) so that the main
+  - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the check mark and the bold weight stay) so that the main
     button of the dialog is the only filled one; a chip under the pointer is a little darker.
   - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.
   - The refresh glyph of a weather tile during the pause between two attempts keeps 3:1 contrast against every tile tone (it was below that on the strongest rain tone in the light theme): it has the opacity of every disabled control.

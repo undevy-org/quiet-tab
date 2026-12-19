@@ -3512,7 +3512,8 @@ async function refreshDeskOnReturn() {
     if (fresh.items.some((item) => item.id === SETTINGS_TILE_ID)) {
       clearEnsureChipOnHealthyRead(fresh);
       applyReadDesk(fresh);
-      if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus("")); // after the render: Settings is drawn; also when the grid did not change (decision 6)
+      // docs/small-defects.md decision 6: after the render (Settings is drawn), also when the grid did not change
+      if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));
     } else await healReadDesk(fresh);
   } finally {
     deskRefreshRunning = false;

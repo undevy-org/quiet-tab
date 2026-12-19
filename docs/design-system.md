@@ -295,7 +295,7 @@ The glow and the grain, see [Page layers](#page-layers). `--page-texture` is the
 | `--font-size-weather-primary-2x2-cell-56` | `26px` | 2x2 weather tile at the 56 cell |
 | `--font-size-weather-secondary-2x2-cell-56` | `12px` | 2x2 weather tile at the 56 cell |
 
-The 2x2 values step down in the narrower cells because Onest's tabular digits are wider than the earlier font's, and a value the product
+The 2x2 values step down in the narrower cells because Onest is wider than the earlier font, and a value the product
 writes itself must fit wherever it fitted before.
 
 ## Typography
@@ -510,7 +510,7 @@ Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decisi
 - A chip is a capsule: height `--control-height` (40px, so the row is 60px high), `--radius-pill`, 1px border, side padding `--control-padding-x-button` (14px), 8px in windows of 451px and narrower and 4px in windows of `14.4rem` and narrower (the thresholds of the segments). The two chips are equal in width (`flex: 1`, `min-width: 0`) with a gap of `--form-footer-gap` (8px). A label never wraps below 451px
 - **Included** (checked): fill `--color-fill-soft-strong`, edge and text `--color-text`, weight 600, the check mark drawn (text 13.57:1 light and 10.75:1 dark on the fill, the edge 18.55:1 and 14.18:1 on the card); hover fill `--chip-fill-included-hover` (edge and text unchanged). The main button of the dialog is the only capsule filled with `--color-primary`. **Excluded**: fill `--color-surface`, edge `--color-border-control` (3:1), text `--color-text`, weight 400, the box without a mark; hover `--color-fill-soft`
 - Glyph: `.chip__glyph`, a box of `--glyph-check` (12px) with a 3px radius (one row of the token-only allowlist) and a `currentColor` border, always drawn so a chip keeps its width in both states; the check mark is its `::after` (an L of two 1.5px `currentColor` borders, rotated 45 degrees), drawn only while the chip is included. The bold-face reserve of the label is kept
-- State is cued three ways, never by colour alone: the check mark, the fill and the weight 600
+- State is cued three ways, never by the fill alone: the edge, the check mark and the weight 600
 - Focus: each chip draws its own ring (`0 0 0 2px var(--focus-overlay-ring)` plus a transparent outline) around its capsule; an included chip keeps its fill. Each checkbox is a Tab stop; Space toggles it; arrow keys do nothing
 - Forced colors: an included chip takes `Highlight` and `HighlightText` (`forced-color-adjust: none`), an excluded one the system button colours; the mark follows `currentColor`
 - No transition or animation. The fill of an included chip is 1.37:1 (light) and 1.32:1 (dark) against the card: the state is carried by the edge, the check mark and the weight, never by the fill alone (`docs/small-defects.md` decision 2)
@@ -659,7 +659,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`. A confirmation, or a step that asks one question, takes a [two-tone title](#the-two-tone-title) (`createTwoToneTitle`); a form keeps one line.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge).
-3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice stays black.
+3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a near-black ring).
 4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the soft fill and the 2px overlay ring; a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
