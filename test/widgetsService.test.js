@@ -1944,13 +1944,36 @@ describe("widgetsService.writeAutoAccent: a late Auto colour never overwrites a 
     await untouched(store, before);
   });
 
-  it("the check is made on the state read under the lock: a change that lands between two late writes decides the second one", async () => {
+  it("the check is made on the state read under the lock: a None saved at the same moment, queued first, decides the late write", async () => {
     const { service, store } = await harness([auto()]);
-    assert.equal((await service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS)).outcome, "written");
-    await service.updateFavorite("fav-1", { backgroundColorSource: "none" }, COLS);
+    const [saved, late] = await Promise.all([
+      service.updateFavorite("fav-1", { backgroundColorSource: "none" }, COLS),
+      service.writeAutoAccent("fav-1", FROM, SAMPLED, COLS)
+    ]);
+    assert.equal(itemById(saved).backgroundColorSource, "none");
+    assert.equal(late.outcome, "changed");
+    assert.equal(itemById(late.state).backgroundColorSource, "none");
+    const stored = itemById(await store.getState());
+    assert.equal(stored.backgroundColorSource, "none");
+    assert.equal(stored.backgroundColor, "#8250df", "the late colour did not land");
+  });
+
+  it("only the custom icon address differs from the one the colour was sampled from (mode stays custom): changed, untouched", async () => {
+    const { service, store } = await harness([auto({ iconMode: "custom", customIconUrl: "https://cdn.example.com/new.png" })]);
     const before = JSON.stringify(await store.getState());
-    assert.equal((await service.writeAutoAccent("fav-1", FROM, "#2563eb", COLS)).outcome, "changed");
+    const from = { url: FROM.url, iconMode: "custom", customIconUrl: "https://cdn.example.com/old.png" };
+    assert.equal((await service.writeAutoAccent("fav-1", from, SAMPLED, COLS)).outcome, "changed");
     await untouched(store, before);
+  });
+
+  // A stored link without the customIconUrl key cannot be shown through the store: its validator drops such an item on read (the answer would be "changed" for a
+  // reason that is not the address). The missing-versus-null rule is shown from the other side: a snapshot without the key (undefined) equals a stored null.
+  it("a snapshot without customIconUrl (undefined) and a stored null are the same address: written", async () => {
+    const { service } = await harness([auto()]);
+    const { customIconUrl, ...bare } = FROM;
+    assert.equal(customIconUrl, null);
+    assert.equal("customIconUrl" in bare, false);
+    assert.equal((await service.writeAutoAccent("fav-1", bare, SAMPLED, COLS)).outcome, "written");
   });
 
   it("a newer or invalid meta is never written: the call rejects as every mutation does", async () => {

@@ -517,7 +517,7 @@ export function createWidgetsService({
     // customIconUrl }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
     // Returns { outcome, state }: "written" (the colour is stored, `state` is the new state), "equal" (the stored colour is already this one: nothing is written) or
     // "changed" (the link is gone or was changed by someone else: nothing is written, no field and no timestamp, and a deleted link is never created again). `state` is the
-    // stored state in the last two. A newer or invalid meta rejects, as every mutation does; a colour that is not a hex colour rejects too.
+    // stored state in the last two. A newer or invalid meta rejects, as every mutation does; a colour that is not a hex colour rejects too, but only while the link is still the one the colour was sampled from (a changed or deleted link answers "changed" before the colour is looked at).
     async writeAutoAccent(id, from, color, options) {
       let outcome = "changed";
       const state = await mutate(options, ({ base, updatedAt }) => {
