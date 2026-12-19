@@ -4947,7 +4947,6 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
   });
 });
 
-
 // Run 64, Task 3 (docs/small-defects.md decisions 3 and 9; AS-SD-09, 18): ordinary digits on the weather values, the retry glyph in the pause at the disabled opacity.
 describe("run 64 Task 3: ordinary weather digits and the retry glyph in the pause (AS-SD-09, AS-SD-18)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
