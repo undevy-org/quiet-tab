@@ -2429,7 +2429,7 @@ function createRemoveBadge(item) {
   const badge = createNode("button", "tile-remove");
   badge.type = "button";
   badge.dataset.removeFor = item.id;
-  badge.setAttribute("aria-label", hidden ? `Hide ${label}` : `Remove ${label}`);
+  badge.setAttribute("aria-label", hidden ? `Hide ${label}` : `Delete ${label}`);
   badge.appendChild(createIconNode("minus", { size: 12 }));
   return badge;
 }
@@ -2571,7 +2571,7 @@ function buildDialogContent(root, dialog) {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
       createTwoToneTitle(title, `Delete link? ${item.label.trim() || item.domain}`, 2);
-      const body = createNode("p", "desktop-dialog__body", "This removes the link from your grid.");
+      const body = createNode("p", "desktop-dialog__body", "This deletes the link from your grid.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
       const remove = createIconButton("button button--danger", "Delete", "trash2");
@@ -3242,10 +3242,10 @@ function scrollManualColorRowIntoView(root, row) {
   if (delta > 0) root.scrollTop += delta;
 }
 
-const LAYOUT_RESET_MESSAGE = "Your layout was reset in another tab.";
+const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab.";
 const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read.";
 const RESET_FAILED_MESSAGE = "Couldn't reset your grid. Try again in a moment.";
-const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your layout. Reload this tab.";
+const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid. Reload this tab.";
 
 // The storage was cleared in another tab when a state has no Settings tile (docs/stale-tab-empty-state.md,
 // docs/stale-tab-recovery-followups.md decision 1): heal it like a fresh install with `ensureWidgetsLayout` for the first screen of NOW
@@ -3358,7 +3358,7 @@ function dismissLayoutFailureChip() {
 // lock: forget a pending drop, note where focus should go (the DOM still has the tile), re-read storage, end the busy state with
 // one render from the fresh state, close the dialog or restore focus, say so in the alert status. Never throws.
 // The re-read writes nothing, except when it finds no Settings tile (`healClearedDesk`): the desk is healed, the message says the
-// layout was reset and focus goes to Settings (the neighbour list was read from the old DOM and would find a just-created tile
+// grid was reset and focus goes to Settings (the neighbour list was read from the old DOM and would find a just-created tile
 // first); a failed heal ends in `showLayoutRestoreFailure`.
 async function recoverFromGoneLink(generation, error) {
   pendingDrop = null;
@@ -4154,7 +4154,7 @@ function setEditMode(on) {
   desktopUi = on ? enterEditMode(desktopUi) : exitEditMode(desktopUi);
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
-  announce(desktopUi.editMode ? "Editing layout. Activate Settings to finish." : "Layout editing off");
+  announce(desktopUi.editMode ? "Editing grid. Activate Settings to finish." : "Grid editing off");
   renderFavorites();
 }
 

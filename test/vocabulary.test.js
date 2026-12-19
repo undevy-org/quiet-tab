@@ -1,4 +1,4 @@
-// Run 49 (docs/typography-copy.md decision 4, AS-TYP-04, AS-TYP-05): the vocabulary guard. The product speaks of links, tiles
+// Run 49 (docs/typography-copy.md decision 4, AS-TYP-04, AS-TYP-05): the vocabulary guard. Run 64 (docs/small-defects.md decision 7, AS-SD-17): `layout` joins the banned words; the module paths (`./desktopLayout.js` and the like) hold the word inside a camelCase name, which a whole-word match does not see, so they need no allowlist entry (the fixture below pins it). The product speaks of links, tiles
 // and the grid; "favorite", "widget", "desktop" and "bookmark" stay in identifiers (class names, ids, data attributes, storage
 // keys, the "favorite" type value) but not in any string a person can read or hear, and no string uses a hyphen as a dash.
 //
@@ -238,7 +238,7 @@ function tokenize(src, name = "source") {
 
 // ---- the words -------------------------------------------------------------------------------------------------------------
 // Whole words and plurals, any case.
-const BANNED = /\b(?:favou?rite|widget|desktop|bookmark)s?\b/gi;
+const BANNED = /\b(?:favou?rite|widget|desktop|bookmark|layout)s?\b/gi;
 const SPACED_HYPHEN = " - ";
 
 // Every banned word of every string part with the line it is on (a template part can span lines).
@@ -364,7 +364,7 @@ describe("vocabulary guard: src (decision 4, AS-TYP-04, AS-TYP-05)", () => {
     }
   });
 
-  it("no string of src/*.js that a person can read or hear has favorite, favourite, widget, bookmark or desktop in it (identifiers are on the allowlist)", async (t) => {
+  it("no string of src/*.js that a person can read or hear has favorite, favourite, widget, bookmark, desktop or layout in it (identifiers are on the allowlist)", async (t) => {
     const offenders = [];
     const used = new Map();
     for (const { name, text } of await srcJsFiles()) {
@@ -377,7 +377,13 @@ describe("vocabulary guard: src (decision 4, AS-TYP-04, AS-TYP-05)", () => {
     for (const [literal, n] of [...used.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
       t.diagnostic(`allowlist ${ALLOWED_REASON.get(literal).padEnd(14)} x${String(n).padEnd(3)} ${literal}`);
     }
-    assert.deepEqual(offenders, [], "a banned word in a string that is not on the allowlist (visible or announced text must say link, tile or grid)");
+    assert.deepEqual(offenders, [], "a banned word in a string that is not on the allowlist (visible or announced text must say link, tile or grid, never layout)");
+  });
+
+  it("`layout` is banned as a whole word, in any case, and a module path such as ./desktopLayout.js is not a hit (run 64, AS-SD-17)", () => {
+    const hits = (text) => bannedHits(`const t = ${JSON.stringify(text)};`).length;
+    for (const text of ["Layout editing off", "Editing layout. Activate Settings to finish.", "Your layout was reset in another tab.", "Couldn't restore your layouts."]) assert.equal(hits(text), 1, text);
+    for (const text of ["./desktopLayout.js", "./widgetsLayout.js", "./onboardingLayout.js", "Editing grid. Activate Settings to finish.", "Grid editing off"]) assert.equal(hits(text), 0, text);
   });
 
   it("the allowlist lists no literal twice (a literal has one reason)", () => {

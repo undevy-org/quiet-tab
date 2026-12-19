@@ -161,8 +161,8 @@ describe("newtab favorites source", () => {
     const code = await source();
     assert.match(code, /aria-pressed/);
     assert.match(code, /desktop-live/);
-    assert.match(code, /Editing layout\. Activate Settings to finish\./);
-    assert.match(code, /Layout editing off/);
+    assert.match(code, /Editing grid\. Activate Settings to finish\./);
+    assert.match(code, /Grid editing off/);
     assert.match(code, /function setEditMode\(on\)/);
     assert.match(code, /escapeLayer\(desktopUi, \{/);
     assert.match(code, /layer === "exitEdit"/);
@@ -1010,12 +1010,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(code, /favoritesRoot\.dataset\.edit = String\(desktopUi\.editMode\);/);
   });
 
-  it("names the chrome tiles Settings (with aria-pressed) and Add link, and the badges Remove / Hide", async () => {
+  it("names the chrome tiles Settings (with aria-pressed) and Add link, and the badges Delete / Hide", async () => {
     const chrome = fn(await source(), "createChromeTile");
     assert.match(chrome, /settings \? "Settings" : "Add link"/);
     assert.match(chrome, /if \(settings\) button\.setAttribute\("aria-pressed", String\(desktopUi\.editMode\)\);/);
     const badge = fn(await source(), "createRemoveBadge");
-    assert.match(badge, /hidden \? `Hide \$\{label\}` : `Remove \$\{label\}`/);
+    assert.match(badge, /hidden \? `Hide \$\{label\}` : `Delete \$\{label\}`/);
   });
 
   it("names a link tile Open <label> in normal mode and Edit <label> in edit mode; text only via text nodes", async () => {
@@ -1146,7 +1146,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const build = fn(code, "buildDialogContent");
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
     assert.match(build, /createTwoToneTitle\(title, `Delete link\? \$\{item\.label\.trim\(\) \|\| item\.domain\}`, 2\);/); // run 62 (decision 5): the lead "Delete link?" and the link's name as the tail
-    assert.match(build, /createNode\("p", "desktop-dialog__body", "This removes the link from your grid\."\)/);
+    assert.match(build, /createNode\("p", "desktop-dialog__body", "This deletes the link from your grid\."\)/);
     assert.match(build, /createIconButton\("button button--danger", "Delete", "trash2"\)/);
     assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
@@ -1490,8 +1490,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(run, /else if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*\}/); // run 59 (decision 3)
     assert.ok(run.indexOf("healClearedDesk(next)") < run.indexOf("leaveEditModeAfterFailedHeal()") && run.indexOf("leaveEditModeAfterFailedHeal()") < run.indexOf("finishFavoritesAction(generation"), "healed and layers left before the render");
     assert.ok(run.indexOf("finishFavoritesAction(generation") < run.indexOf("showLayoutRestoreFailure()"), "the failure message after the render");
-    assert.match(code, /const LAYOUT_RESET_MESSAGE = "Your layout was reset in another tab\.";/);
-    assert.match(code, /const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your layout\. Reload this tab\.";/);
+    assert.match(code, /const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab\.";/);
+    assert.match(code, /const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid\. Reload this tab\.";/);
     // the Add link handler speaks "Link added" only when Settings is there (after a failed heal the alert speaks)
     assert.match(code, /if \(widgetsState\?\.items\.some\(\(entry\) => entry\.id === SETTINGS_TILE_ID\)\) announce\("Link added"\);/);
     const styles = await css();
