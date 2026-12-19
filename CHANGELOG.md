@@ -37,7 +37,8 @@ weather are tiles in four sizes that you place yourself.
 - Small defects (`docs/small-defects.md`): wording, weather digits, chips and the first-run wizard's buttons.
   - In a window too low for the first-run wizard the buttons (`Skip` and `Continue`, `Back` and `Finish`) stay at the bottom edge of the card while it
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
-    view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row.
+    view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row. The city suggestions scroll into view when
+    they appear, and a click on the part of the city field or of a starter row that shows above the buttons brings it out whole.
   - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the check mark and the bold weight stay) so that the main
     button of the dialog is the only filled one; a chip under the pointer is a little darker.
   - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.

@@ -4974,14 +4974,26 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.doesNotMatch(modal, /showWizardError/, "the change-city window's listeners do not scroll");
   });
 
-  it("typing in the wizard's city field keeps the field whole above the pinned row: one reveal through dialogEdges, from the input path and after the suggestions are drawn, never from a resize or placePopover", async () => {
+  it("the field, a starter row and the suggestions are brought into view by two functions through dialogEdges: revealWizardControl (typing, and the click after a row has toggled) and revealWizardList (the suggestions just drawn); never from a resize, a press or placePopover (Ruling 12)", async () => {
     const code = stripComments(await source());
-    const reveal = topLevelFunction(code, "revealWizardField");
-    assert.match(reveal, /dialogEdges\(parts\.card, parts\.footer\)/, "the edges are read through the shared dialogEdges");
-    assert.doesNotMatch(reveal, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
-    assert.equal((code.match(/revealWizardField\(input\)/g) ?? []).length, 2, "the input handler and the end of renderSuggestionsList");
-    assert.doesNotMatch(topLevelFunction(code, "followWizardOnResize"), /revealWizardField/, "a resize keeps the scroll position (AS-MO-12)");
-    assert.doesNotMatch(code.slice(code.indexOf("function placePopover()"), code.indexOf("function renderSuggestionsList()")), /revealWizardField/, "placePopover runs on resize");
+    const control = topLevelFunction(code, "revealWizardControl");
+    assert.match(control, /dialogEdges\(parts\.card, parts\.footer\)/, "the edges are read through the shared dialogEdges");
+    assert.match(control, /dialogEdges\(list, null\)/, "of a row that its own list cuts, the part the list shows counts, and the list is not scrolled");
+    assert.match(control, /classList\.contains\("city-modal__dialog--scroll"\)/, "only a card that scrolls (an overlay list in a tall window moves nothing)");
+    assert.ok(control.indexOf("syncWizardScrolls()") !== -1 && control.indexOf("syncWizardScrolls()") < control.indexOf("dialogEdges(parts.card"), "the pinned row is read after data-scrolls is brought up to date");
+    const list = topLevelFunction(code, "revealWizardList");
+    assert.match(list, /items\[0\]\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
+    assert.match(list, /Math\.min\(end, Math\.floor\(field\.getBoundingClientRect\(\)\.top - portTop - DIALOG_SCROLL_MARGIN_PX\)\)/, "the end of the list at the row, or the field 5px below the card's top edge, whichever comes first");
+    assert.ok(list.indexOf("syncWizardScrolls()") !== -1 && list.indexOf("syncWizardScrolls()") < list.indexOf("dialogEdges("), "data-scrolls first");
+    assert.doesNotMatch(control + list, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
+    assert.equal((code.match(/revealWizardControl\(input\)/g) ?? []).length, 1, "the input handler");
+    assert.equal((code.match(/revealWizardList\(input\)/g) ?? []).length, 1, "the end of renderSuggestionsList");
+    const attach = topLevelFunction(code, "attachOnboardingWizardListeners");
+    const click = attach.slice(attach.indexOf('root.addEventListener("click"'), attach.indexOf('root.addEventListener("submit"'));
+    assert.match(click, /event\.detail > 0 && focus instanceof HTMLInputElement && focus\.matches\(`\$\{CITY_INPUT_SELECTOR\}, \.onboarding-wizard__starter input`\)\) revealWizardControl\(focus\)/, "the click that leaves the focus on the field or on a row");
+    assert.equal((attach.match(/revealWizard/g) ?? []).length, 1, "nothing at the press (mousedown, pointerdown) or at the focus");
+    assert.doesNotMatch(topLevelFunction(code, "followWizardOnResize"), /revealWizard/, "a resize keeps the scroll position (AS-MO-17 (f))");
+    assert.doesNotMatch(code.slice(code.indexOf("function placePopover()"), code.indexOf("function renderSuggestionsList()")), /revealWizard/, "placePopover runs on resize");
   });
 
   it("a change of step starts at the top: the card's scroll position is reset after the step swap and before the focus", async () => {

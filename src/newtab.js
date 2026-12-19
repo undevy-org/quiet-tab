@@ -1132,7 +1132,7 @@ function createCityForm(mode, location) {
       suggestionsList.appendChild(button);
     }
     placePopover();
-    revealWizardField(input); // the list is drawn: the field is still whole above the pinned row
+    revealWizardList(input);
   }
 
   renderSuggestionsList();
@@ -1269,7 +1269,7 @@ function createCityForm(mode, location) {
     chosenCity = null; // editing drops the remembered choice
     clearCityError();
     if (locationStatusNode) locationStatusNode.textContent = "";
-    revealWizardField(input); // after the error is cleared (its slot changes the layout), so the two do not fight
+    revealWizardControl(input); // after the error is cleared (its slot changes the layout), so the two do not fight
   });
 
   input.addEventListener("keydown", (event) => {
@@ -2050,6 +2050,8 @@ function attachOnboardingWizardListeners(root) {
     }
   });
   root.addEventListener("click", (event) => {
+    const focus = document.activeElement; // a click that leaves the focus on the city field or a row brings it into view, after the row has toggled (Ruling 12)
+    if (event.detail > 0 && focus instanceof HTMLInputElement && focus.matches(`${CITY_INPUT_SELECTOR}, .onboarding-wizard__starter input`)) revealWizardControl(focus);
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (
@@ -2699,10 +2701,9 @@ function syncWeatherDialogCity(root = desktopDialogRoot) {
   field.disabled = !weatherService;
 }
 
-// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A
-// ResizeObserver on the dialog and its form covers every change of height without a list: open, window resize and zoom, the error
-// slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of padding), so it cannot loop; the same
-// holds under a shown error: the slot's margin-bottom 5px and the footer's padding-top minus 6px (5px + the divider's 1px) net to zero.
+// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
+// covers every change of height: open, resize and zoom, the error slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of
+// padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
 function syncDialogScrolls(root) {
   root.dataset.scrolls = root.scrollHeight > root.clientHeight ? "true" : "false";
 }
@@ -2736,7 +2737,7 @@ function watchWizardScrolls(root) {
   for (const step of card.querySelectorAll("[data-onboarding-step]")) wizardScrollObserver.observe(step);
 }
 
-// The parts of the wizard step shown that its scrolls work on: the card, the step, its error slot (shown or not) and its row of buttons (the footer).
+// The card, the step shown, its error slot (shown or not) and its row of buttons (the footer).
 function wizardStepParts() {
   const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
   const step = onboardingWizardRoot?.querySelector("[data-onboarding-step]:not([hidden])");
@@ -2744,33 +2745,50 @@ function wizardStepParts() {
   return { card, step, slot: step.querySelector("[data-onboarding-finish-error], [data-city-modal-error]"), footer: step.querySelector(".city-modal__actions") };
 }
 
-// The control with the focus when it lies in the card above the row of buttons (the row's own buttons are no target), else null.
+// The focused control above the row of buttons (the row's own buttons are no target), else null.
 function wizardFocusTarget({ card, footer }) {
   const active = document.activeElement;
   return active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
 }
 
-// docs/small-defects.md decision 1: typing in the wizard's city field keeps it whole between the top of the card and the pinned row of buttons, by the least amount
-// (`dialogEdges`). Called from the field's `input` and after the suggestions are drawn, never from a resize (AS-MO-12). The change-city window has no wizard: nothing happens.
-function revealWizardField(field) {
+// docs/small-defects.md decision 1: the focused city field or starter row ends whole between the card's top edge and the pinned row, by the least amount. Of a row that its own list
+// cuts, the part the list shows counts (the list keeps its scroll). Only a card that scrolls; never from a resize or a press (Ruling 12).
+function revealWizardControl(control) {
   const parts = wizardStepParts();
-  if (!parts?.footer || document.activeElement !== field || !parts.step.contains(field)) return;
+  if (!parts?.footer || !parts.card.classList.contains("city-modal__dialog--scroll") || !parts.step.contains(control)) return;
+  syncWizardScrolls();
   const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
-  const rect = field.getBoundingClientRect();
-  if (rect.bottom > footerTop + 0.01) parts.card.scrollTop += Math.ceil(rect.bottom - footerTop);
-  else if (rect.top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - rect.top);
+  const list = control.closest(".onboarding-wizard__starters");
+  const cut = list ? dialogEdges(list, null) : { portTop: -Infinity, portBottom: Infinity };
+  const box = control.getBoundingClientRect();
+  const top = Math.max(box.top, cut.portTop);
+  const bottom = Math.min(box.bottom, cut.portBottom);
+  if (bottom > footerTop + 0.01) parts.card.scrollTop += Math.ceil(bottom - footerTop);
+  else if (top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - top);
 }
 
-// Brings the error of the wizard step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row of buttons is the footer): at once, by the
-// least amount, the whole error at least 5px above the row. Called after the focus has gone where it goes (the focused control is kept in view with the error when both
-// fit). An error already whole above the row moves nothing. Only where an error appears or is shown again.
+// decision 1: the suggestions just drawn. A first one that is not whole above the row scrolls the card to whichever comes first: the end of the list at the row, or the field 5px
+// below the card's top edge. A whole first one moves nothing.
+function revealWizardList(field) {
+  const parts = wizardStepParts();
+  const items = parts?.step.querySelectorAll(".weather-form__suggestion");
+  if (!items?.length || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
+  syncWizardScrolls();
+  const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
+  if (items[0].getBoundingClientRect().bottom <= footerTop + 0.01) return;
+  const end = Math.ceil(items[items.length - 1].getBoundingClientRect().bottom - footerTop);
+  parts.card.scrollTop += Math.max(0, Math.min(end, Math.floor(field.getBoundingClientRect().top - portTop - DIALOG_SCROLL_MARGIN_PX)));
+}
+
+// Brings the error of the step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row is the footer): at once, by the least amount, 5px above the row.
+// Called after the focus has gone where it goes. An error already whole moves nothing. Only where an error appears or is shown again.
 function showWizardError() {
   const parts = wizardStepParts();
   if (!parts?.slot || parts.slot.hidden) return;
   scrollDialogErrorIntoView(parts.card, parts.slot, wizardFocusTarget(parts), { footer: parts.footer, keepFirstLine: true, stayIfInView: true });
 }
 
-// A window resize (a zoom fires it too) while the wizard shows an error now under the row: scroll to it by the same rule; an error already above the row moves nothing.
+// A resize or zoom that puts the shown error under the row: scroll to it by the same rule.
 function followWizardOnResize() {
   if (!onboardingWizardRoot) return;
   activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one
@@ -3172,9 +3190,8 @@ function showDialogError(root, message, field) {
   scrollDialogErrorIntoView(root, slot, target);
 }
 
-// The edges of the visible part of an open `.desktop-dialog` (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer
-// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer. `footer` names another row of buttons
-// (docs/small-defects.md decision 1: the wizard's card is `root`, the row of the step shown is its footer).
+// The edges of the visible part of a scrolling card (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer (never below the port's bottom).
+// The one read of them for every scroll that keeps a control above the footer. `footer` names another row of buttons (the wizard's: decision 1 of docs/small-defects.md).
 function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")) {
   const portTop = root.getBoundingClientRect().top + root.clientTop;
   const portBottom = portTop + root.clientHeight;
@@ -3204,8 +3221,8 @@ function followDialogErrorOnResize() {
 // the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-// `footer` and `keepFirstLine` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top reaches
-// the top of the card, so its first line shows (the link dialog keeps its own rule).
+// `footer`, `keepFirstLine` and `stayIfInView` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top
+// reaches the top of the card; one already whole moves nothing.
 function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false, stayIfInView = false } = {}) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
   const { portTop, footerTop } = dialogEdges(root, footer);
@@ -3213,7 +3230,6 @@ function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySele
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
   const slotDown = slotRect.bottom + margin - footerTop; // > 0: the slot is under the footer
-  // The wizard's rule (docs/small-defects.md decision 1): an error that is already whole between the top of the card and the row moves nothing, whatever the focused field does.
   if (stayIfInView && slotDown <= 0 && slotRect.top >= portTop) return;
   let delta;
   if (fieldRect && slotRect.bottom - fieldRect.top + 2 * margin <= footerTop - portTop) {
