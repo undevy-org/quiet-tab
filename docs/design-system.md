@@ -160,7 +160,7 @@ are not.
 |-------|-------|-----|
 | `--font-family` | `"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | `body`. Onest first; the platform fonts behind it draw only the scripts Onest has no glyphs for (Greek, Arabic, CJK) |
 | `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (weather values, counts) |
-| `--font-numeric-air-quality` | `normal` | The one exception: the value of the air quality tile keeps proportional digits (see Typography) |
+| `--font-numeric-weather` | `normal` | `font-variant-numeric` of `.weather-tile__values`: the values of all four weather tiles are set with ordinary digits (see Typography) |
 | `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the city field hint (`Change`) |
 | `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, starter labels, tooltip |
 | `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu and suggestion rows), status, dialog body, page status line |

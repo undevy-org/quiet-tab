@@ -410,7 +410,7 @@ describe("the vendored font Onest (run 61)", () => {
     assert.doesNotMatch(strip(await read("design-tokens.css")).replace(/xmlns='http:\/\/www\.w3\.org\/2000\/svg'/g, ""), /@import|https?:\/\//);
   });
 
-  it("--font-family starts with Onest and keeps the system stack behind it; --font-numeric is tabular-nums and body uses it", async () => {
+  it("--font-family starts with Onest and keeps the system stack behind it; --font-numeric is tabular-nums and body uses it; the weather values use the ordinary digits of --font-numeric-weather", async () => {
     const tokens = strip(await read("design-tokens.css"));
     assert.match(tokens, /--font-family:\s*"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;/);
     assert.match(tokens, /--font-numeric:\s*tabular-nums;/);
@@ -418,11 +418,12 @@ describe("the vendored font Onest (run 61)", () => {
     const body = [...app.matchAll(/(?:^|\})\s*body\s*\{([^}]*)\}/g)].map((m) => m[1]).join("\n");
     assert.match(body, /font-family:\s*var\(--font-family\);/);
     assert.match(body, /font-variant-numeric:\s*var\(--font-numeric\);/);
-    // the one exception (the spec's Ruling 3, checkpoint L1-01): the air quality tile's value keeps proportional digits; no other rule sets font-variant-numeric
-    assert.match(tokens, /--font-numeric-air-quality:\s*normal;/);
+    // run 64, decision 3 (K4): the values of all four weather tiles have ordinary digits, through one token with one user; no other rule sets font-variant-numeric
+    assert.match(tokens, /--font-numeric-weather:\s*normal;/);
+    assert.doesNotMatch(tokens, /--font-numeric-air-quality/, "the exception of the air quality tile is replaced by the weather token");
     const numericRules = [];
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) for (const m of strip(await read(sheet)).matchAll(/([^{}]+)\{([^{}]*font-variant-numeric:[^{}]*)\}/g)) numericRules.push(`${m[1].trim()} { ${/font-variant-numeric:\s*([^;]+);/.exec(m[2])[1].trim()} }`);
-    assert.deepEqual(numericRules.sort(), ['[data-widget-id="weather:airQuality"] .weather-tile__values { var(--font-numeric-air-quality) }', "body { var(--font-numeric) }"]);
+    assert.deepEqual(numericRules.sort(), [".weather-tile__values { var(--font-numeric-weather) }", "body { var(--font-numeric) }"]);
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
       const families = [...strip(await read(sheet)).matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
       for (const f of families) assert.equal(f, "var(--font-family)", `${sheet}: no second family`);

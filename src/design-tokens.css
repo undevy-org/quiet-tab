@@ -134,8 +134,8 @@
 
   /* Typography */
   --font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-numeric: tabular-nums; /* digits of one width on the whole interface (the weather values, the counts) */
-  --font-numeric-air-quality: normal; /* the one exception: the value of the air quality tile, the longest of the four, keeps proportional digits so that it is no wider than on the base */
+  --font-numeric: tabular-nums; /* digits of one width on the whole interface (the counts, the fields), except the weather values */
+  --font-numeric-weather: normal; /* ordinary digits on the values of all four weather tiles: a 1 is not set in the width of a 0 (docs/small-defects.md decision 3) */
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.8125rem;
   --font-size-md: 0.875rem;
@@ -207,7 +207,7 @@
   --font-size-weather-secondary-cell-64: 9px;
   --font-size-weather-primary-cell-56: 14px;
   --font-size-weather-secondary-cell-56: 9px;
-  /* The 2x2 weather tile, per cell (Ruling 6 extended): Onest's tabular digits are wider than the base font's, so the worst values (500 / 99.9 PM2.5, 100% / 14:00) step down in the narrower cells. */
+  /* The 2x2 weather tile, per cell (Ruling 6 extended): Onest is wider than the base font, so the worst values (500 / 99.9 PM2.5, 100% / 14:00) step down in the narrower cells. */
   --font-size-weather-primary-2x2-cell-72: 28px;
   --font-size-weather-secondary-2x2-cell-72: 13px;
   --font-size-weather-primary-2x2-cell-64: 28px;

@@ -4947,3 +4947,28 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
   });
 });
 
+
+// Run 64, Task 3 (docs/small-defects.md decisions 3 and 9; AS-SD-09, 18): ordinary digits on the weather values, the retry glyph in the pause at the disabled opacity.
+describe("run 64 Task 3: ordinary weather digits and the retry glyph in the pause (AS-SD-09, AS-SD-18)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const rulesOf = async (name) => cssRulesOf(await read(name));
+  const decl = (rule, prop) => rule.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it("`.weather-tile__values` sets font-variant-numeric to the token --font-numeric-weather, once, and no rule exempts one tile", async () => {
+    const rules = await rulesOf("newtab.css");
+    const values = rules.filter((r) => r.selector === ".weather-tile__values");
+    assert.equal(values.length, 1, "one rule for the box of the values");
+    assert.equal(decl(values[0], "font-variant-numeric"), "var(--font-numeric-weather)");
+    const touching = rules.filter((r) => /weather-tile__(values|primary|secondary)/.test(r.selector) && /font-variant-numeric/.test(r.body)).map((r) => r.selector);
+    assert.deepEqual(touching, [".weather-tile__values"], "no tile and no line has a rule of its own for the digits");
+  });
+
+  it("the glyph in the pause has the disabled opacity of every disabled control, and it is the only opacity rule of the retry glyph", async () => {
+    const rules = await rulesOf("newtab.css");
+    const pause = rules.filter((r) => r.selector === '.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry');
+    assert.equal(pause.length, 1, "one rule for the pause");
+    assert.equal(decl(pause[0], "opacity"), "var(--control-disabled-opacity)");
+    const withOpacity = rules.filter((r) => /\.weather-tile__retry\b/.test(r.selector) && /(?:^|[;\s])opacity:/.test(r.body)).map((r) => r.selector);
+    assert.deepEqual(withOpacity, ['.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry'], "the ready and retrying glyph keep full strength");
+  });
+});
