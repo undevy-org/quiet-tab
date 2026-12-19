@@ -1,4 +1,4 @@
-// Run 49 (docs/typography-copy.md decision 4, AS-TYP-04, AS-TYP-05): the vocabulary guard. Run 64 (docs/small-defects.md decision 7, AS-SD-17): `layout` joins the banned words; the module paths (`./desktopLayout.js` and the like) hold the word inside a camelCase name, which a whole-word match does not see, so they need no allowlist entry (the fixture below pins it). The product speaks of links, tiles
+// Run 49 (docs/typography-copy.md decision 4, AS-TYP-04, AS-TYP-05): the vocabulary guard. The product speaks of links, tiles
 // and the grid; "favorite", "widget", "desktop" and "bookmark" stay in identifiers (class names, ids, data attributes, storage
 // keys, the "favorite" type value) but not in any string a person can read or hear, and no string uses a hyphen as a dash.
 //
@@ -7,6 +7,8 @@
 // pass for the wrong reason. The tokenizer fails loudly instead of passing silently: a file that ends inside a string, a
 // template, a comment or a regular expression throws, a line break inside '…' or "…" throws, and the residual code of every
 // src/*.js file must hold no quote character. Fixtures run before the scan of src.
+//
+// Run 64 (docs/small-defects.md decision 7, AS-SD-17): `layout` joins the banned words; the module paths (`./desktopLayout.js` and the like) hold the word inside a camelCase name, which a whole-word match does not see, so they need no allowlist entry (the fixture below pins it).
 //
 // Two scopes to know: the allowlist is global and keyed by the exact literal (a literal on the list is allowed in every file, not only in the
 // file where it was first found), and the hyphen guard (no " - " in any string) has no allowlist at all: a hyphen with a space on both
