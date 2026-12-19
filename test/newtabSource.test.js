@@ -2472,14 +2472,31 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(functionText(code, "invalidFieldFor"), /\/image url\/i/, "the message regexes stay as the fallback for errors without a field");
   });
 
-  it("runDesktopMutation passes error.field and removes both attributes next to clearing the slot", async () => {
-    const run = functionText(await source(), "runDesktopMutation");
+  it("runDesktopMutation passes error.field and clears the slot and both attributes through clearDialogError (the one clearing, decision 5 of run 64)", async () => {
+    const code = await source();
+    const run = functionText(code, "runDesktopMutation");
     assert.match(run, /showDialogError\(dialogRoot, message, error\??\.field\)/);
-    assert.match(run, /removeAttribute\("aria-invalid"\)/);
-    assert.match(run, /removeAttribute\("aria-describedby"\)/);
-    const clearAt = run.indexOf("slot.hidden = true");
-    const removeAt = run.indexOf('removeAttribute("aria-invalid")');
-    assert.equal(clearAt !== -1 && removeAt !== -1 && Math.abs(removeAt - clearAt) < 400, true, "cleared together with the slot when the next submit starts");
+    assert.match(run, /clearDialogError\(dialogRoot\);/, "the next submit clears through the shared function");
+    assert.equal(/slot\.hidden = true|removeAttribute\("aria-invalid"\)/.test(run), false, "runDesktopMutation keeps no copy of the clearing");
+    const clear = functionText(code, "clearDialogError");
+    assert.match(clear, /removeAttribute\("aria-invalid"\)/);
+    assert.match(clear, /removeAttribute\("aria-describedby"\)/);
+    const clearAt = clear.indexOf("slot.hidden = true");
+    const removeAt = clear.indexOf('removeAttribute("aria-invalid")');
+    assert.equal(clearAt !== -1 && removeAt !== -1 && Math.abs(removeAt - clearAt) < 400, true, "cleared together with the slot");
+  });
+
+  it("the hidden Custom icon address takes no part in saving: the payload carries customIconUrl only with Custom, and another Icon option clears an error that belongs to that field only (decision 5 of run 64)", async () => {
+    const code = await source();
+    const payload = stripComments(topLevelFunction(code, "readFavoriteFormPayload"));
+    assert.match(payload, /if \(payload\.iconMode === "custom"\) \{\s*payload\.customIconUrl = data\.get\("customIconUrl"\);\s*\}/);
+    assert.equal((payload.match(/customIconUrl/g) ?? []).length, 2, "the key is set in one place only, never in the object literal");
+    const form = stripComments(functionText(code, "createFavoriteForm"));
+    const listener = form.match(/iconMode\.addEventListener\("change", \(\) => \{([\s\S]*?)\n  \}\);/);
+    assert.ok(listener, "a change listener on the Icon control");
+    assert.match(listener[1], /customIconUrl\.getAttribute\("aria-invalid"\) === "true"/, "only an error marked on the Custom icon field");
+    assert.match(listener[1], /clearDialogError\(root\)/, "cleared by the shared function");
+    assert.equal(/customIconUrl\.value\s*=/.test(listener[1]), false, "the typed text stays in the hidden field");
   });
 
   it("the Add tile carries aria-controls = the menu id while the menu is open and drops it when it closes", async () => {

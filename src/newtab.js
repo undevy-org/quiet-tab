@@ -717,6 +717,12 @@ function createFavoriteForm(item) {
   customIconUrl.placeholder = "https://example.com/icon"; // no format named (docs/tile-text-options.md decision 6); the Link field's hint is the model
   const customIconRow = createFormRow("Custom icon", customIconUrl);
   customIconRow.classList.add("favorite-form__row--custom-icon");
+  // Another Icon option clears an error of the hidden Custom icon field only (docs/small-defects.md decision 5); the typed text stays.
+  iconMode.addEventListener("change", () => {
+    if (form.querySelector('input[name="iconMode"]:checked')?.value === "custom") return;
+    const root = desktopDialogRoot; // the open dialog; the form is inside it
+    if (root?.contains(form) && customIconUrl.getAttribute("aria-invalid") === "true") clearDialogError(root);
+  });
 
   // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
   const backgroundColorSource = createSegmentedControl(
@@ -832,7 +838,6 @@ function readFavoriteFormPayload(data) {
     url: data.get("url"),
     label: data.get("label"),
     iconMode: data.get("iconMode"),
-    customIconUrl: data.get("customIconUrl"),
     backgroundColorSource,
     // A checkbox is in the form data only while it is checked: always a boolean, never undefined (the service stores false and drops true).
     showName: data.has("showName"),
@@ -841,6 +846,11 @@ function readFavoriteFormPayload(data) {
 
   if (backgroundColorSource === "manual") {
     payload.backgroundColor = data.get("backgroundColor");
+  }
+
+  // The hidden Custom icon field takes no part in saving (docs/small-defects.md decision 5): without the key an added link has no custom icon address, an edited one keeps its own.
+  if (payload.iconMode === "custom") {
+    payload.customIconUrl = data.get("customIconUrl");
   }
 
   return payload;
@@ -3385,21 +3395,25 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
+// Clears the alert slot of an open dialog and aria-invalid and aria-describedby off the fields it marked: the next submit does it, so does the Icon control (decision 5 of run 64).
+function clearDialogError(dialogRoot) {
+  const slot = dialogRoot?.querySelector("[data-dialog-error]");
+  if (!slot) return;
+  slot.textContent = "";
+  slot.hidden = true;
+  for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
+
 // Every explicit mutation goes through here. On failure nothing is persisted and the UI returns to the stored state.
 // `renderPending: false` skips the busy re-render (a drop keeps its tile on the target while the write runs);
 // `onFailure(message)` then owns the failure UI instead of the immediate re-render.
 async function runDesktopMutation(action, { dialogRoot = null, renderPending = true, onFailure = null } = {}) {
   if (favoritesBusy) return false;
   showDesktopStatus("");
-  const slot = dialogRoot?.querySelector("[data-dialog-error]");
-  if (slot) {
-    slot.textContent = "";
-    slot.hidden = true;
-    for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
-      input.removeAttribute("aria-invalid");
-      input.removeAttribute("aria-describedby");
-    }
-  }
+  clearDialogError(dialogRoot);
   const generation = startFavoritesAction({ render: renderPending });
   const notice = healNoticeFor(widgetsState);
   try {
