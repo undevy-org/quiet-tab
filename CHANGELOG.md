@@ -34,6 +34,17 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Small defects (`docs/small-defects.md`): wording, weather digits, chips and the first-run wizard's buttons.
+  - In a window too low for the first-run wizard the buttons (`Skip` and `Continue`, `Back` and `Finish`) stay at the bottom edge of the card while it
+    scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
+    view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row.
+  - The included chips of the `On tile` row are soft (a light fill with a dark edge and text, the check mark and the bold weight stay) so that the main
+    button of the dialog is the only filled one; a chip under the pointer is a little darker.
+  - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.
+  - The refresh glyph of a weather tile during the pause between two attempts keeps 3:1 contrast against every tile tone (it was below that on the strongest rain tone in the light theme): it has the opacity of every disabled control.
+  - One word, grid: `Editing grid. Activate Settings to finish.`, `Grid editing off`, `Your grid was reset in another tab.` and `Couldn't restore your grid. Reload this tab.`
+    replace the four strings that said layout.
+  - One verb, delete: the badge of a link is `Delete <name>` and the confirmation says `This deletes the link from your grid.`
 - Visual language, part 1 (`docs/visual-language-foundation.md`): the colours and shapes of the grid and of the dialogs.
   - Both themes are warm: the light page is a warm off-white, the dark page a warm near black, and in the dark theme a card is lighter than the
     page (lightness shows elevation, there is no shadow). Text stays AA; fields, switches and buttons keep their 3:1 edge.
@@ -232,6 +243,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- A colour sampled late from a favicon no longer overwrites a choice made in another tab: if the link was set to `None` or `Manual`, deleted or given another
+  address or icon meanwhile, nothing is written and the tab shows what the other tab chose (it waits while a dialog or edit mode is open). E2E: `dg-99` groups g11, g12.
+- The text of the hidden `Custom icon` field no longer blocks Add or Save after `From site` or `Letter` is chosen, and its error goes when another Icon option is chosen; a new
+  link is stored without a custom icon address and an edited one keeps its own. Going back to `Custom` shows the typed text again and checks it. E2E: `dg-99` groups g13, g14.
+- The `Reload` chip leaves when the tab is shown again and finds the grid healthy; the focus that was on `Reload` goes to the Settings tile (also after the reset message),
+  instead of being lost to the page. E2E: `dg-99` groups g15, g16.
 - Choosing `Manual` in the `Color` row of a link dialog that scrolls (a low or narrow window, or a large browser font) scrolls the dialog,
   by the least amount, so that the `Manual color` row ends above the sticky footer; before, the new row could end under it. Focus stays on
   the `Manual` option and nothing moves when the row is already in view (`docs/visual-language-font-glow.md` decision 8). E2E: `dg-97`.

@@ -248,7 +248,7 @@ focus ring, and a `none` cannot be one layer of a list (`box-shadow: none, 0 0 0
 ring alone and never mentions the layer tokens.
 
 The page status chip `.desktop-status` has two looks: the danger look (text and border `--danger`) for every error, and
-`.desktop-status--info` (text `--text`, border `--border`) for a neutral notice such as the layout reset message. The failure chip holds a
+`.desktop-status--info` (text `--text`, border `--border`) for a neutral notice such as the grid reset message. The failure chip holds a
 `.button.desktop-status__reload` below its text. Docked suggestion lists use no shadow (in-flow scroll).
 
 ### Icon stroke
@@ -306,11 +306,11 @@ Four files, one per script subset, declared in `design-tokens.css` in the order 
 its characters are invisible instead of drawn in another font and moved afterwards. The font is never requested from a remote address
 (`docs/privacy.md`). Other scripts come from the platform fonts behind Onest in `--font-family`.
 
-**Digits.** `body` sets `font-variant-numeric: var(--font-numeric)` (tabular), so counts and weather values keep one width. The air quality
-tile alone (`[data-widget-id="weather:airQuality"] .weather-tile__values`) sets `var(--font-numeric-air-quality)` (`normal`): its value is
-the longest of the four and with tabular digits it was cut by up to 17 px in the narrow cells where the earlier font held it. To take that
-back, set `--font-numeric-air-quality: tabular-nums`; the cut values then need an accepted exception
-(`docs/visual-language-font-glow.md`, Changes since the spec gate).
+**Digits.** `body` sets `font-variant-numeric: var(--font-numeric)` (tabular), so counts, fields and the numbers of the dialogs keep one width.
+The values of the four weather tiles are the exception: `.weather-tile__values` sets `font-variant-numeric: var(--font-numeric-weather)`
+(`normal`), so a `1` is set in its own narrow width and not in the width of a `0` (`docs/small-defects.md` decision 3; no value is wider than
+with the tabular digits, so none is cut that was whole). To take that back, set `--font-numeric-weather: tabular-nums`; the air quality value
+is then cut again in the narrow cells (`docs/visual-language-font-glow.md`, Changes since the spec gate).
 
 | Where | Rule |
 |-------|------|
@@ -347,7 +347,7 @@ in edit mode; keyboard focus replaces it with the focus ring (no transition on t
 
 | Tile | At rest | Edge on hover and in edit mode |
 |------|---------|--------------------------------|
-| Link, source `none` (neutral) | `--color-surface`, no border, `--shadow-tile`; name `--color-text`, host `--color-text-muted`; the letter and the pending favicon chip are a circle of the soft colour of the link's domain (`--chip-hue`, `--chip-saturation`, `--chip-fill-*`) | `--tile-edge` |
+| Link, source `none` (neutral) | `--color-surface`, no border, `--shadow-tile`; name `--color-text`, host `--color-text-muted`; the letter and the pending favicon chip are a circle of the soft colour of the link's domain (`--chip-hue`, `--chip-saturation`, `--chip-fill-lightness`, `--chip-fill-saturation`; not `--chip-fill-included-hover`, which is the hover fill of an `On tile` chip) | `--tile-edge` |
 | Link, source `auto` or `manual` (filled, `data-fill="color"`) | A soft fill `hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`, no border, no shadow; host `--color-text-on-fill`; the letter circle is `--letter-fill` | `--tile-edge` |
 | Weather, no tone or tone `neutral` | As a neutral link tile; the city and the metric glyph `--color-text-muted`, the values `--color-text` | `--tile-edge` |
 | Weather, with a tone | A solid `--tone-*` fill, no border, no shadow; every text and the glyph `--color-text` | `--tile-edge` |
@@ -389,7 +389,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
   cell size. Colour `var(--text)`.
 - Ready: pointer cursor; an error tile shows the hover edge `--tile-edge`, a stale tile shows no change (its dashed border is its edge).
   Retrying: the glyph spins (1s linear infinite; none with reduced motion, where a stale tile dims its values instead). Cooldown: glyph at
-  half opacity, no hover change.
+  `--control-disabled-opacity` (0.62, the value of every disabled control; its stroke keeps 3:1 against the tile on every tone, the ready glyph is at 1), no hover change.
 
 ### Overlays (desktop dialog, city modal)
 
@@ -508,12 +508,12 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decision 3). `div.chip-group[role=group]` named by the row label holds two `label.chip`, one checkbox each (`Name`, `Link`; accessible names `Name on tile` and `Link on tile`, which start with the visible text). `createToggleGroup` builds it, using `createSegmentedOption` with the variant `"chip"` (`docs/tile-text-options.md` decision 4 for the behaviour; the look is this section).
 
 - A chip is a capsule: height `--control-height` (40px, so the row is 60px high), `--radius-pill`, 1px border, side padding `--control-padding-x-button` (14px), 8px in windows of 451px and narrower and 4px in windows of `14.4rem` and narrower (the thresholds of the segments). The two chips are equal in width (`flex: 1`, `min-width: 0`) with a gap of `--form-footer-gap` (8px). A label never wraps below 451px
-- **Included** (checked): fill and edge `--color-primary`, text `--color-on-primary`, weight 600, the check mark drawn; hover `--color-primary-hover`. **Excluded**: fill `--color-surface`, edge `--color-border-control` (3:1), text `--color-text`, weight 400, the box without a mark; hover `--color-fill-soft`
+- **Included** (checked): fill `--color-fill-soft-strong`, edge and text `--color-text`, weight 600, the check mark drawn (text 13.57:1 light and 10.75:1 dark on the fill, the edge 18.55:1 and 14.18:1 on the card); hover fill `--chip-fill-included-hover` (edge and text unchanged). The main button of the dialog is the only capsule filled with `--color-primary`. **Excluded**: fill `--color-surface`, edge `--color-border-control` (3:1), text `--color-text`, weight 400, the box without a mark; hover `--color-fill-soft`
 - Glyph: `.chip__glyph`, a box of `--glyph-check` (12px) with a 3px radius (one row of the token-only allowlist) and a `currentColor` border, always drawn so a chip keeps its width in both states; the check mark is its `::after` (an L of two 1.5px `currentColor` borders, rotated 45 degrees), drawn only while the chip is included. The bold-face reserve of the label is kept
 - State is cued three ways, never by colour alone: the check mark, the fill and the weight 600
 - Focus: each chip draws its own ring (`0 0 0 2px var(--focus-overlay-ring)` plus a transparent outline) around its capsule; an included chip keeps its fill. Each checkbox is a Tab stop; Space toggles it; arrow keys do nothing
 - Forced colors: an included chip takes `Highlight` and `HighlightText` (`forced-color-adjust: none`), an excluded one the system button colours; the mark follows `currentColor`
-- No transition or animation. An included chip and a primary button are both dark in one dialog (accepted exception); a soft included fill was decided in advance and not needed
+- No transition or animation. The fill of an included chip is 1.37:1 (light) and 1.32:1 (dark) against the card: the state is carried by the edge, the check mark and the weight, never by the fill alone (`docs/small-defects.md` decision 2)
 
 ### The two-tone title
 
@@ -611,6 +611,15 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). The confirm dialogs and the two steps of the first-run wizard use the [two-tone title](#the-two-tone-title).
 
+**The button row of the first-run wizard** (`.onboarding-wizard .city-modal__actions`: `Skip | Continue` on step 1, `Back | Finish` on step 2) takes the recipe of the link dialog's footer
+(`docs/small-defects.md` decision 1). A resting card is laid out as before (the row's bottom margin is the card's padding, taken into the row). While the card scrolls
+(`data-scrolls="true"` on `.city-modal__dialog`, kept by a `ResizeObserver` on the card and both steps) the row is `position: sticky` on the padding edge of the card, with an opaque
+`--panel` fill and a 1px `--border` line above it: **76px** high, 16px from the top of the line to the buttons, 20px from the buttons to the card's padding edge (21px to its
+outer edge). With an error shown above it the row is **70px** (the 6px of room the error needs come out of the 16px, so the error stays 16px above the buttons) and the error ends at least
+5px above the line even at the end of the scroll; the card scrolls to a new error by the least amount, and an error taller than the room above the row shows its first line.
+`scroll-padding-bottom` of the card is the row's full box (gap, control, padding), so a control that takes the focus is never left under it. The change-city window
+(`#city-modal`) shares the class `.city-modal__actions` but not the rule: its row stays in the flow.
+
 ## Examples by screen
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
@@ -672,7 +681,6 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | Grain on the page | at most `0.035` light, `0.05` dark | A ceiling by rule, see Page layers |
 | The thumb's fill against the track | **1.21:1** light, **1.43:1** dark | Not a contrast cue: the ring (15:1), the weight 600 and the text colour carry the selected state |
 | The thumb does not slide | appears on the chosen option at once | A slide needs script that measures the options and a second path for reduced motion |
-| Included chip and primary button in one dialog | both dark (light theme) | A choice in a form is black; the soft included chip was decided in advance and not needed |
 | `.two-tone-title__tail` | grey, 500, 4.5:1 | Darker than a reference's second line: it is 18px, under the 24px of large text, so it holds the full ratio |
 | A dialog with a two-tone title | taller by the title lines it gains | One line for Hide, Reset and wizard step 2; one or two for Delete; none or one for wizard step 1 by width and font |
 | The tooltip in a window too low for it, one the keyboard owns, or one that covers another tile | `pointer-events: none` (`data-passthrough`) | A hoverable tooltip would cover the tile it explains or take the press meant for the tile under it; over another tile its text cannot be pointed at or selected |
