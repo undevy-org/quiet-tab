@@ -3258,6 +3258,8 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
   });
 });
 
+// The one statement of run 64 (docs/small-defects.md decision 6, row 185) that a healthy re-read makes on the status line: it hides the Reload chip and keeps its focus.
+const HIDE_RELOAD_CHIP = /if \(layoutFailureChipShown\) changeStatusKeepFocus\(\(\) => showDesktopStatus\(""\)\);/;
 describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md decisions 5 to 7)", () => {
   const strippedFn = async (name) => topLevelFunction(stripComments(await source()), name);
   const REREAD = ["currentDeskDecision", "refreshDeskOnReturn", "applyReadDesk", "healReadDesk", "scheduleDeferredDeskRefresh"];
@@ -3324,7 +3326,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     const re = await strippedFn("refreshDeskOnReturn");
     assert.match(re, /try \{\s*rawMeta = await syncStorageArea\.get\(WIDGETS_META_KEY\);\s*\} catch \{\s*return;\s*\}/);
     assert.match(re, /try \{\s*fresh = await widgetsService\.getState\(\);\s*\} catch \{\s*return;\s*\}/);
-    assert.doesNotMatch(re, /showDesktopStatus\(|announce\(|showLayoutRestoreFailure\(/);
+    assert.doesNotMatch(re.replace(HIDE_RELOAD_CHIP, ""), /showDesktopStatus\(|announce\(|showLayoutRestoreFailure\(/, "the one hiding of the Reload chip (run 64, decision 6) is the only status call");
   });
 
   it("the flags: pending is set only where the decision says pending and consumed by the start; running and queued are cleared in a finally", async () => {
@@ -3401,7 +3403,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
 
   it("the re-read is silent and starts no timer: no announce, no status line, no setTimeout/setInterval (the heal may show its two messages)", async () => {
     for (const name of ["refreshDeskOnReturn", "applyReadDesk", "currentDeskDecision", "scheduleDeferredDeskRefresh"]) {
-      assert.doesNotMatch(await strippedFn(name), /announce\(|showDesktopStatus\(|setTimeout\(|setInterval\(/, name);
+      assert.doesNotMatch((await strippedFn(name)).replace(HIDE_RELOAD_CHIP, ""), /announce\(|showDesktopStatus\(|setTimeout\(|setInterval\(/, name);
     }
     assert.doesNotMatch(await strippedFn("healReadDesk"), /announce\(|setTimeout\(|setInterval\(/, "healReadDesk");
   });
@@ -3986,7 +3988,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
 
   it("decision 3: a silent heal at each site shows no reset message (recoverFromGoneLink shows its own text) and runs applySilentHeal; a reset heal shows today's message", async () => {
     const all = await code();
-    assert.match(topLevelFunction(all, "healReadDesk"), /if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*\}/);
+    assert.match(topLevelFunction(all, "healReadDesk"), /if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else changeStatusKeepFocus\(\(\) => showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\)\);\s*\}/, "run 64 decision 6: the loud heal still shows its message, now with the focus kept");
     assert.match(topLevelFunction(all, "runDesktopMutation"), /else if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*\}/);
     assert.match(topLevelFunction(all, "recoverFromGoneLink"), /if \(outcome\.healed && notice === "reset"\) showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*else \{\s*if \(outcome\.healed\) applySilentHeal\(\);\s*showDesktopStatus\(error\.message\);\s*\}/);
     assert.equal((all.match(/applySilentHeal\(\)/g) ?? []).length, 4, "defined once, used at the three sites");
@@ -3999,16 +4001,33 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.ok(fn.indexOf("const healed =") < fn.indexOf("widgetsEnsureFailed = false;"), "after healed is known");
   });
 
-  it("decision 3 and L0-28: the silent branch reads the focus BEFORE the chip is hidden, spends the flag, hides any persistent chip and puts the focus on Settings without scrolling", async () => {
-    const silent = topLevelFunction(await code(), "applySilentHeal");
-    const read = silent.indexOf("const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));");
-    const flag = silent.indexOf("widgetsEnsureFailed = false;");
-    const hide = silent.indexOf('showDesktopStatus("");');
-    const focus = silent.indexOf("focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });");
-    assert.ok(read !== -1 && flag !== -1 && hide !== -1 && focus !== -1, "all four statements exist");
-    assert.ok(read < hide && hide < focus, "read the focus, hide the chip, then move the focus");
-    assert.match(silent, /if \(desktopStatusPersistent\) showDesktopStatus\(""\);/, "any persistent chip: the ensure chip and the Reload chip");
-    assert.match(silent, /if \(focusWasInStatus\) focusWidgetTarget/, "only a focus that was inside the chip moves");
+  it("decision 3 and L0-28, run 64 decision 6: the one helper reads the focus BEFORE the change, runs it, then puts the focus on Settings without scrolling; the silent branch spends the flag and hides any persistent chip through it", async () => {
+    const all = await code();
+    const helper = topLevelFunction(all, "changeStatusKeepFocus");
+    const read = helper.indexOf("const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));");
+    const change = helper.indexOf("change();");
+    const focus = helper.indexOf("focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });");
+    assert.ok(read !== -1 && change !== -1 && focus !== -1, "all three statements exist");
+    assert.ok(read < change && change < focus, "read the focus, change the chip, then move the focus");
+    assert.match(helper, /if \(focusWasInStatus\) focusWidgetTarget/, "only a focus that was inside the chip moves");
+    const silent = topLevelFunction(all, "applySilentHeal");
+    assert.ok(silent.indexOf("widgetsEnsureFailed = false;") !== -1 && silent.indexOf("widgetsEnsureFailed = false;") < silent.indexOf("changeStatusKeepFocus("), "the flag is spent first");
+    assert.match(silent, /changeStatusKeepFocus\(\(\) => \{ if \(desktopStatusPersistent\) showDesktopStatus\(""\); \}\);/, "any persistent chip: the ensure chip and the Reload chip");
+    assert.doesNotMatch(silent, /focusWidgetTarget|document\.activeElement/, "no second copy of the focus logic");
+  });
+
+  it("run 64 decision 6 (row 185): a healthy re-read hides the Reload chip AFTER applyReadDesk (Settings is drawn; an equal state returns early and the chip still goes), by the chip flag alone, with its focus kept", async () => {
+    const all = await code();
+    const reread = topLevelFunction(all, "refreshDeskOnReturn");
+    const apply = reread.indexOf("applyReadDesk(fresh);");
+    const hide = reread.indexOf('if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));');
+    assert.ok(apply !== -1 && hide > apply, "the chip goes after applyReadDesk");
+    assert.ok(hide < reread.indexOf("await healReadDesk(fresh)"), "in the healthy branch, before the heal branch");
+    assert.equal((reread.match(/layoutFailureChipShown/g) ?? []).length, 1, "one use of the flag: only the Reload chip, never the ensure chip or the persistent flag");
+    assert.doesNotMatch(applyReadDeskText(all), /layoutFailureChipShown|showDesktopStatus|changeStatusKeepFocus/, "applyReadDesk itself is untouched");
+    assert.match(topLevelFunction(all, "clearEnsureChipOnHealthyRead"), /if \(!hasEverySystemTile\(fresh\.items\)\) return;/, "the ensure chip keeps its own rule");
+    const loud = topLevelFunction(all, "healReadDesk");
+    assert.ok(loud.indexOf("showLayoutRestoreFailure();") < loud.indexOf("changeStatusKeepFocus("), "a failed heal returns before: the chip stays as on the base");
   });
 
   it("decision 3, 154 (4): a healthy re-read with the six system tiles spends the flag and hides the ensure chip BEFORE the equal-state check of applyReadDesk", async () => {

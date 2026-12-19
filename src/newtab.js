@@ -918,10 +918,9 @@ async function refreshAutoAccent(id) {
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
 
-    // The decision is the service's, on the state it reads under the mutation lock (not on this tab's state, which another tab may have outdated): it writes the colour
-    // only if the link is still the Auto link the colour was sampled from, and says what happened. "written": show it as always. "equal": nothing to do.
-    // "changed" (the link was changed or deleted in another tab, or in this one while the favicon was awaited): nothing was written, and a visible tab re-reads its grid
-    // exactly as on a return, which brings the other choice (waits while a layer is open, heals a cleared storage); a hidden tab does nothing, its own return does it.
+    // The service decides, on the state it reads under the lock: it writes the colour only if the link is still the Auto link it was sampled from. "written": show it.
+    // "equal": nothing to do. "changed" (changed or deleted elsewhere, or here while the favicon was awaited): nothing was written; a visible tab re-reads its grid as on
+    // a return (waits while a layer is open, heals a cleared storage); a hidden tab does nothing, its own return does it.
     const result = await widgetsService.writeAutoAccent(id, from, autoColor, { columns: currentColumns() });
     if (result.outcome === "written") {
       widgetsState = result.state;
@@ -2719,8 +2718,7 @@ function watchDialogScrolls(root) {
   if (form) desktopDialogScrollObserver.observe(form);
 }
 
-// docs/small-defects.md decision 1: the same `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and on both steps (a step's height changes
-// with an error, the suggestion list, the font; the card's own size is capped while it scrolls). Taken down when the wizard closes.
+// docs/small-defects.md decision 1: the same `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps. Taken down when the wizard closes.
 let wizardScrollObserver = null;
 function syncWizardScrolls() {
   const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
@@ -2738,7 +2736,7 @@ function watchWizardScrolls(root) {
   for (const step of card.querySelectorAll("[data-onboarding-step]")) wizardScrollObserver.observe(step);
 }
 
-// The parts of the wizard step shown that its scrolls work on: the card, the step, the error slot of the step (shown or not) and the row of buttons (the footer).
+// The parts of the wizard step shown that its scrolls work on: the card, the step, its error slot (shown or not) and its row of buttons (the footer).
 function wizardStepParts() {
   const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
   const step = onboardingWizardRoot?.querySelector("[data-onboarding-step]:not([hidden])");
@@ -2752,9 +2750,8 @@ function wizardFocusTarget({ card, footer }) {
   return active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
 }
 
-// docs/small-defects.md decision 1: typing in the city field of the wizard keeps the field whole between the top of the card and the pinned row of buttons. Only when the field is
-// partly under the row (or above the top edge of the port) and only by the least amount, computed through `dialogEdges` (the one read of the edges). Called from the field's `input`
-// and after the suggestions for the typed text are drawn, never from a resize (a resize keeps the scroll position, AS-MO-12). The change-city window has no wizard: nothing happens.
+// docs/small-defects.md decision 1: typing in the wizard's city field keeps it whole between the top of the card and the pinned row of buttons, by the least amount
+// (`dialogEdges`). Called from the field's `input` and after the suggestions are drawn, never from a resize (AS-MO-12). The change-city window has no wizard: nothing happens.
 function revealWizardField(field) {
   const parts = wizardStepParts();
   if (!parts?.footer || document.activeElement !== field || !parts.step.contains(field)) return;
@@ -2764,18 +2761,16 @@ function revealWizardField(field) {
   else if (rect.top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - rect.top);
 }
 
-// Brings the error of the wizard step shown into view the way a dialog error is (`scrollDialogErrorIntoView`, the row of buttons of the step is the footer): at
-// once, by the least amount, the whole error at least 5px above the row. Called after the focus has gone where it goes (the focused control, if it is in the card
-// above the row, is kept in view together with the error when both fit). An error that is already whole above the row moves nothing. Not from every sync: only
-// where an error appears or is shown again.
+// Brings the error of the wizard step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row of buttons is the footer): at once, by the
+// least amount, the whole error at least 5px above the row. Called after the focus has gone where it goes (the focused control is kept in view with the error when both
+// fit). An error already whole above the row moves nothing. Only where an error appears or is shown again.
 function showWizardError() {
   const parts = wizardStepParts();
   if (!parts?.slot || parts.slot.hidden) return;
   scrollDialogErrorIntoView(parts.card, parts.slot, wizardFocusTarget(parts), { footer: parts.footer, keepFirstLine: true, stayIfInView: true });
 }
 
-// A window resize (a zoom fires it too) while the wizard shows an error that now lies under the row: scroll to it by the same rule. An error already above the row
-// moves nothing, so someone who scrolled away from it is not pulled back.
+// A window resize (a zoom fires it too) while the wizard shows an error now under the row: scroll to it by the same rule; an error already above the row moves nothing.
 function followWizardOnResize() {
   if (!onboardingWizardRoot) return;
   activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one
@@ -3178,8 +3173,8 @@ function showDialogError(root, message, field) {
 }
 
 // The edges of the visible part of an open `.desktop-dialog` (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer
-// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer. `footer` names another row of buttons: the
-// first-run wizard's card (docs/small-defects.md decision 1) is `root` and the row of the step shown is its footer.
+// (never below the port's bottom). The one read of them for the three scrolls that keep a row above the footer. `footer` names another row of buttons
+// (docs/small-defects.md decision 1: the wizard's card is `root`, the row of the step shown is its footer).
 function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")) {
   const portTop = root.getBoundingClientRect().top + root.clientTop;
   const portBottom = portTop + root.clientHeight;
@@ -3209,8 +3204,8 @@ function followDialogErrorOnResize() {
 // the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-// `footer` and `keepFirstLine` are the wizard's (docs/small-defects.md decision 1): its card is `root`, the row of the step shown is `footer`, and an error taller
-// than the room above the row is scrolled only until its top reaches the top of the card, so its first line is shown (the link dialog keeps its own rule).
+// `footer` and `keepFirstLine` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top reaches
+// the top of the card, so its first line shows (the link dialog keeps its own rule).
 function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false, stayIfInView = false } = {}) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
   const { portTop, footerTop } = dialogEdges(root, footer);
@@ -3301,14 +3296,19 @@ function healNoticeFor(shownState) {
   return healNotice({ ensureFailed: widgetsEnsureFailed, shownItems: shownState?.items ?? null });
 }
 
-// The silent branch of a successful heal, the same at the three heal sites: the flag is spent, any persistent chip is hidden (the ensure chip, or the
-// `Reload` chip of an earlier failed heal) and a focus that was inside the chip (on `Reload`) goes to the Settings tile of the healed grid without
-// scrolling. The focus is read BEFORE the chip is hidden: hiding a focused element drops the focus to `body`.
-function applySilentHeal() {
+// Runs `change` (it hides or replaces the status chip) and gives a focus that was inside the chip (on `Reload`) to the Settings tile without scrolling
+// (docs/small-defects.md decision 6). The focus is read BEFORE `change`: hiding a focused element drops the focus to `body`.
+function changeStatusKeepFocus(change) {
   const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));
-  widgetsEnsureFailed = false;
-  if (desktopStatusPersistent) showDesktopStatus("");
+  change();
   if (focusWasInStatus) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+}
+
+// The silent branch of a successful heal, the same at the three heal sites: the flag is spent and any persistent chip is hidden (the ensure chip, or the
+// `Reload` chip of an earlier failed heal), the focus by `changeStatusKeepFocus`.
+function applySilentHeal() {
+  widgetsEnsureFailed = false;
+  changeStatusKeepFocus(() => { if (desktopStatusPersistent) showDesktopStatus(""); });
 }
 
 // A healthy re-read that has all six system tiles (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
@@ -3395,7 +3395,7 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
-// Clears the alert slot of an open dialog and aria-invalid and aria-describedby off the fields it marked: the next submit does it, so does the Icon control (decision 5 of run 64).
+// Clears the alert slot of an open dialog and aria-invalid and aria-describedby off the fields it marked: the next submit does it, so does the Icon control (docs/small-defects.md decision 5).
 function clearDialogError(dialogRoot) {
   const slot = dialogRoot?.querySelector("[data-dialog-error]");
   if (!slot) return;
@@ -3512,6 +3512,7 @@ async function refreshDeskOnReturn() {
     if (fresh.items.some((item) => item.id === SETTINGS_TILE_ID)) {
       clearEnsureChipOnHealthyRead(fresh);
       applyReadDesk(fresh);
+      if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus("")); // after the render: Settings is drawn; also when the grid did not change (decision 6)
     } else await healReadDesk(fresh);
   } finally {
     deskRefreshRunning = false;
@@ -3557,7 +3558,7 @@ async function healReadDesk(state) {
   if (focused) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
   if (outcome.healed) {
     if (notice === "silent") applySilentHeal();
-    else showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" });
+    else changeStatusKeepFocus(() => showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" }));
   }
 }
 
