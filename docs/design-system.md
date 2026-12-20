@@ -5,7 +5,7 @@ This document is the public source of truth for the visual language of the new t
 dialogs. Where a number here and the stylesheet disagree, the stylesheet is right and this document is the bug; the unit test
 `test/designSystem.test.js` fails when a custom property of the tokens file is not named below.
 
-Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet or of `src/icons.js`; `test/designSampleSource.test.js` fails on a stale page.
+Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet, of `src/icons.js` or of another `src/` file the generator reads (`test/designSampleSource.test.js` fails on a stale page), and after a change of the markup of a builder in `src/newtab.js`: that markup is copied into the generator, so it is edited there by hand, and no test sees a miss.
 
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
@@ -84,7 +84,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--focus-ring` | Solid focus outline on grid tiles (3:1 or more, WCAG 1.4.11) |
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |
-| `--focus` | 3px focus outline on buttons, inputs and, by a rule in `controls.css`, segmented options (legacy name, no semantic token). A segmented control lives only in dialogs, where its own outline is off and the ring of the group is drawn, so the option outline is never reached in the product |
+| `--focus` | 3px focus outline on buttons, inputs and, by a rule in `controls.css`, segmented options (legacy name, no semantic token). A segmented control lives only in dialogs. There its own outline is off and the ring of the group is drawn, so the option outline is never reached |
 | `--segment-track` | The track of a segmented control: `--color-fill-soft` in light, `--color-fill-quiet` in dark (`docs/visual-language-controls.md` decision 13) |
 | `--segment-thumb` | Its selected segment: `--color-surface` in light, `--color-fill-soft-strong` in dark |
 | `--segment-thumb-edge` | The 1px edge of the selected segment: `--color-text` |
@@ -176,7 +176,7 @@ are not.
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
-The text of a tile and of a first-run starter row is written as literals in `newtab.css` and `surfaces.css`, not as tokens (a change of one of these numbers is a change of the stylesheet; the token-only test does not look at font size and weight):
+The text of a tile and of a first-run starter row (the Typography section below says only that tile text does not scale) is written as literals in `newtab.css` and `surfaces.css`, not as tokens (a change of one of these numbers is a change of the stylesheet; the token-only test does not look at font size and weight):
 
 | Text | Size | Weight | Where |
 |------|------|--------|-------|
@@ -593,7 +593,7 @@ The paragraph under the title of the city window (`.city-modal__description`) an
   (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
   - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
-  - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: 16px`, `padding-bottom: 20px` and `margin-bottom: -20px`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
+  - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
 - Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,

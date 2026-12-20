@@ -200,7 +200,7 @@ describe("sample page: components (g)", () => {
     ]);
     const shown = classesIn(markupOf(await page()));
     const missing = [...named].filter((name) => !shown.has(name) && !EXCEPTIONS.has(name));
-    assert.deepEqual(missing, [], "classes of the Components section that the sample page does not show (add them to the page, or to EXCEPTIONS with a reason)");
+    assert.deepEqual(missing, [], "classes of the Components section that the sample page does not show (add them to the page in scripts/build-sample-page.mjs, or to EXCEPTIONS with a reason)");
     for (const [name, reason] of EXCEPTIONS) {
       assert.ok(reason.length >= 20, name);
       assert.ok(named.has(name), `the exception ${name} is not named in the Components section any more: remove it`);

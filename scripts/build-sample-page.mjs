@@ -2,7 +2,8 @@
 //
 //   Command: node scripts/build-sample-page.mjs          (writes the page and prints the number of components and states)
 //            node scripts/build-sample-page.mjs --selftest (two builds into a temporary folder must be the same bytes; prints `ok`)
-//   Rebuild after any change of src/design-tokens.css, controls.css, surfaces.css, newtab.css or src/icons.js: test/designSampleSource.test.js fails on a stale page.
+//   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, newtab.css, src/icons.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
+//   and after a change of the markup of a builder in src/newtab.js: that markup is copied below and edited here by hand; no test sees a miss.
 //
 // The page is static: no script, no request (the font is the vendored one, by a relative path). The four stylesheets are read, not copied by hand:
 //   - `:root`, `html` and `body` become the two theme containers, [data-sample-theme="light"] and [data-sample-theme="dark"];
@@ -16,7 +17,7 @@
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
 // createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, createCityLocationDescription, createCityForm, buildDialogContent,
 // buildOnboardingWizard, buildOnboardingStep2, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
-// that changes the markup or a class is a change of this file, and the page is rebuilt (the review lens checks the look against the page).
+// that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
 // splitTwoToneTitle, tileFillChannels), and the icons from src/icons.js, imported.
 
@@ -267,7 +268,7 @@ export function translateCss(name, source, dropped = []) {
     assertTranslated(translated);
     return serialize(translated);
   } catch (error) {
-    throw new Error(`build-sample-page: ${name}: ${error.message}`);
+    throw new Error(`build-sample-page: ${name}: ${error.message}. To fix: rewrite the rule in that stylesheet, or teach parseCss and translate in scripts/build-sample-page.mjs to read it; then run \`${COMMAND}\``);
   }
 }
 
@@ -314,7 +315,7 @@ export function productText(source, template, vars = {}) {
   const pieces = template.split(/\$\{(\w+)\}/);
   const body = pieces.map((piece, k) => (k % 2 === 0 ? escapeRe(toEscapes(piece)) : "\\$\\{[^}]*\\}")).join("");
   if (!new RegExp(`(["'\`])${body}\\1`).test(toEscapes(source))) {
-    throw new Error(`build-sample-page: the product text ${JSON.stringify(template)} is not a string literal of src/ any more`);
+    throw new Error(`build-sample-page: the product text ${JSON.stringify(template)} is not a string literal of src/ any more. To fix: change that text in scripts/build-sample-page.mjs to the string now in src/, then run \`${COMMAND}\``);
   }
   return pieces
     .map((piece, k) => {
@@ -339,7 +340,7 @@ const P = (template, vars) => productText(SRC, template, vars);
 // createIconNode, from the paths of src/icons.js. The xmlns attribute is left out: the HTML parser does not need it, and the page holds no remote address.
 function icon(name, { size = 18, className = "" } = {}) {
   const inner = ICON_PATHS[name];
-  if (!inner) throw new Error(`Unknown icon: ${name}`);
+  if (!inner) throw new Error(`Unknown icon: ${name}. To fix: use a name from ICON_PATHS in src/icons.js`);
   let cls = className ? `icon ${className}` : "icon";
   if (size >= LARGE_ICON_MIN) cls += " icon--lg";
   return `<span class="${cls}" aria-hidden="true"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
@@ -656,9 +657,9 @@ function cityDescription(variant, { state = "" } = {}) {
 }
 
 // The city modal (createCityModal): stacked adds the class of the window that opens over the Edit weather dialog; docked is the low window (the list in the flow, the card scrolls).
-function cityModal(c, { docked = false, stacked = false, titleState = "" } = {}) {
+function cityModal(c, { docked = false, stacked = false, titleState = "", list = true } = {}) {
   const titleId = c.id("city-modal-title");
-  const suggestions = ["Tbilisi, Georgia", "Tbilisi, Tbilisi, Georgia", "Tbilisskaya, Krasnodar Krai, Russia"];
+  const suggestions = list ? ["Tbilisi, Georgia", "Tbilisi, Tbilisi, Georgia", "Tbilisskaya, Krasnodar Krai, Russia"] : [];
   const card = `city-modal__dialog${docked ? " city-modal__dialog--scroll" : ""}`;
   return `<div class="city-modal${stacked ? " city-modal--stacked" : ""}" data-mode="change"><div class="city-modal__backdrop"></div><div class="${card}" role="dialog" aria-modal="true" aria-labelledby="${titleId}"><h2 class="city-modal__title" id="${titleId}" tabindex="-1"${S(titleState)}>${esc(P("Change city"))}</h2>${cityDescription("change")}${cityForm(c, { mode: "change", value: "Tbi", suggestions, docked, inputState: "focus" })}</div></div>`;
 }
@@ -762,7 +763,7 @@ function segments(c) {
     row(c, title, () => [
       fig(c, "selected, rest", `<div style="width:300px">${segmented(c, group, options, selected)}</div>`),
       fig(c, "hover on an unselected option", `<div style="width:300px">${segmented(c, group, options, selected, { hover: other })}</div>`),
-      fig(c, "focus in a dialog (ring of the group)", inDialog(`<div style="width:100%">${segmented(c, group, options, selected, { focus: true })}</div>`))
+      fig(c, "focus in a dialog (ring of the group)", inDialog(`<div style="width:266px">${segmented(c, group, options, selected, { focus: true })}</div>`))
     ])
   );
   out.push(
@@ -1029,7 +1030,7 @@ function dialogs(c) {
       fig(c, "stacked over the Edit weather dialog", stacked)
     ]),
     row(c, "Focus in the city window", () => [
-      fig(c, "title", `<div class="sample-stage sample-stage--modal">${cityModal(c, { titleState: "focus" })}</div>`),
+      fig(c, "title", `<div class="sample-stage sample-stage--modal">${cityModal(c, { titleState: "focus", list: false })}</div>`),
       fig(c, "field, Cancel and Save", `<div class="sample-stage sample-stage--modal">${cityFocusCard(c)}</div>`)
     ]),
     row(c, "First-run wizard", () => [
@@ -1172,6 +1173,7 @@ function tokenTables(c, tokens) {
 // 4. The sample page's own style: classes with the prefix sample-, apart from the product's
 
 const SAMPLE_CSS = `
+.sample-body { margin: 0; }
 .sample-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 @media (max-width: 899px) { .sample-page { grid-template-columns: minmax(0, 1fr); } }
 .sample-intro { margin: 0; padding: 20px 24px; background: #f3f1ed; color: #15130f; font: 14px/1.5 Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -1213,13 +1215,13 @@ const SAMPLE_CSS = `
 .sample-desk { box-sizing: border-box; width: 360px; max-width: 100%; padding: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
 .sample-desk .grid-unreadable { min-height: 180px; }
 .sample-stage--modal { min-width: min(468px, 100%); }
-.sample-stage--tooltip, .sample-stage--menu { display: grid; place-items: center; width: 280px; height: 200px; padding: 0; }
+.sample-stage--tooltip, .sample-stage--menu { display: grid; place-items: center; width: 280px; height: 208px; padding: 0; }
 .sample-anchor { position: relative; }
 .sample-anchor .tooltip { position: absolute; }
 .sample-anchor.top, .sample-anchor.bottom { margin-top: 8px; }
 .sample-anchor.menu .add-menu { position: absolute; top: calc(100% + 8px); left: 0; }
 .sample-anchor .sample-tilebox { padding: 0; }
-.sample-stage--menu { align-items: start; justify-items: center; padding-top: 24px; }
+.sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
 .sample-starters { width: 340px; }
 .sample-pills { width: 200px; margin: 0; }
