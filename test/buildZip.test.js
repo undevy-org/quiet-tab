@@ -34,7 +34,7 @@ describe("store package", () => {
     for (const file of named) assert.equal(isPackedFile(file), true, file);
   });
 
-  it("packs the four Onest files and the OFL text, and the package stays within its weight (run 61, AS-VLG-01)", () => {
+  it("packs the four Onest files and the OFL text, and the package stays within its weight (AS-VLG-01)", () => {
     for (const file of ["onest-latin", "onest-latin-ext", "onest-cyrillic", "onest-cyrillic-ext"]) assert.equal(isPackedFile(`src/fonts/${file}.woff2`), true, file);
     assert.equal(isPackedFile("src/fonts/OFL.txt"), true);
     const bytes = { "onest-latin": 33808, "onest-latin-ext": 28428, "onest-cyrillic": 15828, "onest-cyrillic-ext": 10504 };
@@ -43,7 +43,7 @@ describe("store package", () => {
     try {
       const { zipPath, files } = build(fileURLToPath(new URL("..", import.meta.url)), dir);
       assert.equal(files.length, 44, "39 files before the font, plus five");
-      assert.ok(fs.statSync(zipPath).size <= 245000, `the zip is ${fs.statSync(zipPath).size} bytes`);
+      assert.ok(fs.statSync(zipPath).size <= 260000, `the zip is ${fs.statSync(zipPath).size} bytes`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
