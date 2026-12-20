@@ -5,6 +5,8 @@ This document is the public source of truth for the visual language of the new t
 dialogs. Where a number here and the stylesheet disagree, the stylesheet is right and this document is the bug; the unit test
 `test/designSystem.test.js` fails when a custom property of the tokens file is not named below.
 
+Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet or of `src/icons.js`; `test/designSampleSource.test.js` fails on a stale page.
+
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
 the vendored font Onest, the page glow and grain, the icon stroke token, the token-only test, and this rewrite) and run 62
