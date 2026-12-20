@@ -22,6 +22,8 @@ weather are tiles in four sizes that you place yourself.
 - `icons/icon.svg` is the drawing of the PNG icons (dark rounded square, white dot); the two promo tiles are in
   `store/promo/`; the listing says which tile sizes show the name and the address; `README.md` and `docs/privacy.md`
   say links and grid.
+- `docs/design-system-sample.html`, a generated page of every component of `docs/design-system.md` in the light and the dark theme,
+  and `scripts/build-sample-page.mjs`, which builds it. For developers; it is not packed and nothing in the extension changes.
 
 ### Security
 
