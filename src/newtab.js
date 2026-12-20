@@ -2048,10 +2048,11 @@ function attachOnboardingWizardListeners(root) {
       onboardingFinishError = "";
       syncOnboardingWizardUi();
     }
+    revealWizardControl(target); // measured after the Finish error has left the layout; click and Space both end here
   });
   root.addEventListener("click", (event) => {
-    const focus = document.activeElement; // a click that leaves the focus on the city field or a row brings it into view, after the row has toggled (Ruling 12)
-    if (event.detail > 0 && focus instanceof HTMLInputElement && focus.matches(`${CITY_INPUT_SELECTOR}, .onboarding-wizard__starter input`)) revealWizardControl(focus);
+    const focus = document.activeElement; // a click that leaves the focus on the city field brings it into view (a row does it in its change, Ruling 12)
+    if (event.detail > 0 && focus instanceof HTMLInputElement && focus.matches(CITY_INPUT_SELECTOR)) revealWizardControl(focus);
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (
@@ -2751,8 +2752,8 @@ function wizardFocusTarget({ card, footer }) {
   return active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
 }
 
-// docs/small-defects.md decision 1: the focused city field or starter row ends whole between the card's top edge and the pinned row, by the least amount. Of a row that its own list
-// cuts, the part the list shows counts (the list keeps its scroll). Only a card that scrolls; never from a resize or a press (Ruling 12).
+// decision 1: the focused city field or starter row ends whole between the card's top edge and the pinned row, by the least amount; of a row its own list cuts, the part the list
+// shows counts. Only a card that scrolls; never from a resize or a press (Ruling 12).
 function revealWizardControl(control) {
   const parts = wizardStepParts();
   if (!parts?.footer || !parts.card.classList.contains("city-modal__dialog--scroll") || !parts.step.contains(control)) return;
@@ -2767,16 +2768,16 @@ function revealWizardControl(control) {
   else if (top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - top);
 }
 
-// decision 1: the suggestions just drawn. A first one that is not whole above the row scrolls the card to whichever comes first: the end of the list at the row, or the field 5px
+// decision 1: the suggestions just drawn. A first one not whole above the row scrolls the card to whichever comes first: the end of the list's box at the row, or the field 5px
 // below the card's top edge. A whole first one moves nothing.
 function revealWizardList(field) {
   const parts = wizardStepParts();
-  const items = parts?.step.querySelectorAll(".weather-form__suggestion");
-  if (!items?.length || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
+  const list = parts?.step.querySelector(".weather-form__suggestions");
+  if (!list?.firstElementChild || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
   syncWizardScrolls();
   const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
-  if (items[0].getBoundingClientRect().bottom <= footerTop + 0.01) return;
-  const end = Math.ceil(items[items.length - 1].getBoundingClientRect().bottom - footerTop);
+  if (list.firstElementChild.getBoundingClientRect().bottom <= footerTop + 0.01) return;
+  const end = Math.ceil(list.getBoundingClientRect().bottom - footerTop);
   parts.card.scrollTop += Math.max(0, Math.min(end, Math.floor(field.getBoundingClientRect().top - portTop - DIALOG_SCROLL_MARGIN_PX)));
 }
 
@@ -3222,7 +3223,7 @@ function followDialogErrorOnResize() {
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
 // `footer`, `keepFirstLine` and `stayIfInView` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top
-// reaches the top of the card; one already whole moves nothing.
+// reaches the top of the card; one already whole moves nothing, whatever the focused field does.
 function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false, stayIfInView = false } = {}) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
   const { portTop, footerTop } = dialogEdges(root, footer);

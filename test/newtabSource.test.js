@@ -4974,7 +4974,7 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.doesNotMatch(modal, /showWizardError/, "the change-city window's listeners do not scroll");
   });
 
-  it("the field, a starter row and the suggestions are brought into view by two functions through dialogEdges: revealWizardControl (typing, and the click after a row has toggled) and revealWizardList (the suggestions just drawn); never from a resize, a press or placePopover (Ruling 12)", async () => {
+  it("the field, a starter row and the suggestions are brought into view by two functions through dialogEdges: revealWizardControl (typing, the click on the field, and a row's change after the Finish error has left the layout) and revealWizardList (the suggestions just drawn); never from a resize, a press or placePopover (Ruling 12)", async () => {
     const code = stripComments(await source());
     const control = topLevelFunction(code, "revealWizardControl");
     assert.match(control, /dialogEdges\(parts\.card, parts\.footer\)/, "the edges are read through the shared dialogEdges");
@@ -4982,7 +4982,9 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.match(control, /classList\.contains\("city-modal__dialog--scroll"\)/, "only a card that scrolls (an overlay list in a tall window moves nothing)");
     assert.ok(control.indexOf("syncWizardScrolls()") !== -1 && control.indexOf("syncWizardScrolls()") < control.indexOf("dialogEdges(parts.card"), "the pinned row is read after data-scrolls is brought up to date");
     const list = topLevelFunction(code, "revealWizardList");
-    assert.match(list, /items\[0\]\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
+    assert.match(list, /list\.firstElementChild\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
+    assert.match(list, /Math\.ceil\(list\.getBoundingClientRect\(\)\.bottom - footerTop\)/, "the end of the list is the bottom edge of its box (border and padding included), not of the last suggestion");
+    assert.doesNotMatch(list, /lastElementChild|items\[/, "no last suggestion in the calculation");
     assert.match(list, /Math\.min\(end, Math\.floor\(field\.getBoundingClientRect\(\)\.top - portTop - DIALOG_SCROLL_MARGIN_PX\)\)/, "the end of the list at the row, or the field 5px below the card's top edge, whichever comes first");
     assert.ok(list.indexOf("syncWizardScrolls()") !== -1 && list.indexOf("syncWizardScrolls()") < list.indexOf("dialogEdges("), "data-scrolls first");
     assert.doesNotMatch(control + list, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
@@ -4990,8 +4992,10 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.equal((code.match(/revealWizardList\(input\)/g) ?? []).length, 1, "the end of renderSuggestionsList");
     const attach = topLevelFunction(code, "attachOnboardingWizardListeners");
     const click = attach.slice(attach.indexOf('root.addEventListener("click"'), attach.indexOf('root.addEventListener("submit"'));
-    assert.match(click, /event\.detail > 0 && focus instanceof HTMLInputElement && focus\.matches\(`\$\{CITY_INPUT_SELECTOR\}, \.onboarding-wizard__starter input`\)\) revealWizardControl\(focus\)/, "the click that leaves the focus on the field or on a row");
-    assert.equal((attach.match(/revealWizard/g) ?? []).length, 1, "nothing at the press (mousedown, pointerdown) or at the focus");
+    assert.match(click, /event\.detail > 0 && focus instanceof HTMLInputElement && focus\.matches\(CITY_INPUT_SELECTOR\)\) revealWizardControl\(focus\)/, "the click that leaves the focus on the city field (a row is measured in its change, after the error of Finish has gone)");
+    const change = attach.slice(attach.indexOf('root.addEventListener("change"'), attach.indexOf('root.addEventListener("click"'));
+    assert.ok(change.indexOf("syncOnboardingWizardUi()") !== -1 && change.indexOf("syncOnboardingWizardUi()") < change.indexOf("revealWizardControl(target)"), "a row is measured after the error of Finish has left the layout (a click and Space both end in the change)");
+    assert.equal((attach.match(/revealWizard/g) ?? []).length, 2, "the field's click and a row's change; nothing at the press (mousedown, pointerdown) or at the focus");
     assert.doesNotMatch(topLevelFunction(code, "followWizardOnResize"), /revealWizard/, "a resize keeps the scroll position (AS-MO-17 (f))");
     assert.doesNotMatch(code.slice(code.indexOf("function placePopover()"), code.indexOf("function renderSuggestionsList()")), /revealWizard/, "placePopover runs on resize");
   });

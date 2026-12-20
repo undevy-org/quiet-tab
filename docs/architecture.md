@@ -303,7 +303,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
 - **Layout.** The dialog holds the city field with a clear button (shown while the
   field has text and no request runs), then the error line, then the modal actions
   row: Cancel and Save in change mode (50/50 with icons). The wizard step 1 footer is
-  Skip | Continue; step 2 is Back | Finish; while the wizard card scrolls the row of the step shown stays at the bottom edge of the card (`data-scrolls`, a `ResizeObserver`; the change-city window keeps its row in the flow), and an error shown in a card that scrolls is scrolled into view above it (`docs/small-defects.md` decision 1). Change
+  Skip | Continue; step 2 is Back | Finish; while the wizard card scrolls the row of the step shown stays at the bottom edge of the card (`data-scrolls`, a `ResizeObserver`; the change-city window keeps its row in the flow), and an error shown in a card that scrolls is scrolled into view above it; so are the suggestions when drawn, the city field after a click and a starter row after it toggles (`docs/small-defects.md` decision 1). Change
   mode has no "Current: …" line; the field is prefilled with the stored city (caret at
   the end), first-run starts empty. Typing
   two or more characters opens the suggestion list as an absolutely positioned
