@@ -985,7 +985,7 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 .weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
-  opacity: 0.5;
+  opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
 }
 
 @keyframes weather-retry-spin {
@@ -1038,12 +1038,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
-}
-
-/* The air quality tile alone keeps proportional digits (docs/visual-language-font-glow.md Ruling 3, the exception): its wide value is the longest of the four
-   ("111 111.1 PM2.5" from PM2.5 100 up), and with tabular digits it is cut where the base held it, by up to 17 px in the narrow cells. */
-[data-widget-id="weather:airQuality"] .weather-tile__values {
-  font-variant-numeric: var(--font-numeric-air-quality);
+  /* The values of all four weather tiles have ordinary digits (docs/small-defects.md decision 3); the rest of the interface keeps equal-width digits. */
+  font-variant-numeric: var(--font-numeric-weather);
 }
 
 .weather-tile__primary {
