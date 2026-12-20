@@ -1,0 +1,243 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { describe, it } from "node:test";
+
+// The sample page, docs/design-system-sample.html, is generated from the four stylesheets by scripts/build-sample-page.mjs
+// (command: node scripts/build-sample-page.mjs). It shows every component of docs/design-system.md in both themes, side by side,
+// with no script and no request. These tests read the page, the stylesheets and docs/design-system.md as text, and never run git.
+
+const ROOT = new URL("../", import.meta.url);
+const COMMAND = "node scripts/build-sample-page.mjs";
+
+const read = (path) => readFile(new URL(path, ROOT), "utf8");
+const page = () => read("docs/design-system-sample.html");
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Small readers
+
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+// The body of the first block that opens with `prelude {` (balanced braces; quotes and url() with a data URI are skipped).
+function blockAfter(text, prelude) {
+  const start = text.indexOf(`${prelude} {`);
+  if (start < 0) return null;
+  let depth = 0;
+  let quote = "";
+  for (let i = start + prelude.length + 1; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\") i += 1;
+      else if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return text.slice(start + prelude.length + 2, i);
+    }
+  }
+  return null;
+}
+
+// The custom properties declared in a block of declarations (a declaration starts the block or follows `;`).
+const customProperties = (body) => [...stripComments(body).matchAll(/(?:^|;)\s*(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
+
+async function tokenSets() {
+  const css = stripComments(await read("src/design-tokens.css"));
+  const light = customProperties(blockAfter(css, ":root"));
+  const darkMedia = blockAfter(css, "@media (prefers-color-scheme: dark)");
+  const dark = customProperties(blockAfter(darkMedia, ":root"));
+  return { light, dark };
+}
+
+// The two theme containers of the page: the markup of each, cut at the opening tags.
+function containers(html) {
+  const lightAt = html.indexOf('<div class="sample-theme" data-sample-theme="light"');
+  const darkAt = html.indexOf('<div class="sample-theme" data-sample-theme="dark"');
+  assert.ok(lightAt >= 0 && darkAt > lightAt, "the two containers data-sample-theme=light and data-sample-theme=dark, light first");
+  return { light: html.slice(lightAt, darkAt), dark: html.slice(darkAt) };
+}
+
+// The markup alone, with the <style> blocks cut out.
+const markupOf = (html) => html.replace(/<style[\s\S]*?<\/style>/g, "");
+const styleOf = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+
+const classesIn = (markup) => new Set([...markup.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
+
+// ---------------------------------------------------------------------------------------------------------------------------
+
+describe("sample page: self-contained (a)", () => {
+  it("exists and asks for nothing from the network", async () => {
+    const html = await page();
+    assert.ok(html.length > 5000, "the page has content");
+    assert.doesNotMatch(html, /<script/i, "no script at all: the page is static");
+    assert.doesNotMatch(html, /@import/i, "no @import");
+    for (const m of html.matchAll(/\s(?:href|src|srcset|poster|action)="([^"]*)"/gi)) {
+      assert.doesNotMatch(m[1], /^(?:[a-z][a-z0-9+.-]*:)?\/\//i, `an attribute that names a remote address: ${m[0].trim()}`);
+    }
+    assert.doesNotMatch(html, /<(?:iframe|object|embed|img|video|audio|source|link)\b/i, "no element that fetches");
+    // url(...) targets: a data: URI is a name for an inline image, the font is a relative path into src/fonts/; nothing else.
+    const targets = [...html.matchAll(/url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)"']*))\s*\)/gi)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").trim());
+    assert.ok(targets.length > 0);
+    for (const target of targets) {
+      if (target.startsWith("data:")) continue;
+      assert.doesNotMatch(target, /^(?:[a-z][a-z0-9+.-]*:)?\/\//i, `a remote url(): ${target.slice(0, 60)}`);
+      assert.match(target, /^\.\.\/src\/fonts\/onest-[a-z-]+\.woff2$/, `a url() that is neither data: nor the vendored font: ${target.slice(0, 60)}`);
+    }
+  });
+});
+
+describe("sample page: two theme containers (b)", () => {
+  it("has data-sample-theme=light and data-sample-theme=dark, once each", async () => {
+    const html = markupOf(await page());
+    assert.equal([...html.matchAll(/<[^>]*\sdata-sample-theme="light"/g)].length, 1);
+    assert.equal([...html.matchAll(/<[^>]*\sdata-sample-theme="dark"/g)].length, 1);
+    containers(await page());
+  });
+
+  it("holds the same structure in both (ids differ by the theme suffix only)", async () => {
+    const { light, dark } = containers(markupOf(await page()));
+    const norm = (s, theme) => s.replaceAll(`-${theme}"`, '-THEME"').replaceAll(`-${theme} `, "-THEME ").replace(/data-sample-theme="[a-z]+"/, "").replace(/<h1 class="sample-h1">[^<]*<\/h1>/, "<h1/>").replace(/(<tr data-token="[^"]+">.*?<\/th>.*?<\/td>)<td>.*?<\/td>/g, "$1<td>VALUE</td>").replace(/<\/main>[\s\S]*$/, "").replace(/\s+/g, " ").trim();
+    assert.equal(norm(dark, "dark"), norm(light, "light"));
+  });
+});
+
+describe("sample page: tokens (c, d)", () => {
+  it("has a token table row for every custom property of design-tokens.css, in each theme", async () => {
+    const { light, dark } = await tokenSets();
+    const names = [...new Set([...light, ...dark])];
+    assert.ok(names.length > 100, `the tokens file declares ${names.length} custom properties`);
+    const both = containers(await page());
+    for (const theme of ["light", "dark"]) {
+      const rows = new Set([...both[theme].matchAll(/<tr data-token="(--[a-z0-9-]+)"/g)].map((m) => m[1]));
+      const missing = names.filter((name) => !rows.has(name));
+      assert.deepEqual(missing, [], `${theme}: custom properties of design-tokens.css without a table row on the page`);
+    }
+  });
+
+  it("declares as many custom properties in its dark block as design-tokens.css does", async () => {
+    const { light, dark } = await tokenSets();
+    const style = stripComments(styleOf(await page()));
+    const pageDark = customProperties(blockAfter(style, '[data-sample-theme="dark"]'));
+    assert.equal(pageDark.length, dark.length, "the dark block of the page and of design-tokens.css");
+    assert.deepEqual([...pageDark].sort(), [...dark].sort());
+    const pageLight = customProperties(blockAfter(style, "[data-sample-theme]"));
+    assert.equal(pageLight.length, light.length, "the light block of the page and the :root block of design-tokens.css");
+  });
+});
+
+describe("sample page: the system theme changes nothing", () => {
+  it("has no prefers-color-scheme, no :root, no html or body selector left", async () => {
+    const style = stripComments(styleOf(await page()));
+    assert.doesNotMatch(style, /prefers-color-scheme/);
+    assert.doesNotMatch(style, /:root/);
+    assert.doesNotMatch(style, /(?:^|[}\s,{>+~])(?:html|body)(?=[\s,{:.#[>+~]|$)/m, "an html or body selector survived");
+    assert.match(style, /\[data-sample-theme="light"\]\s*\{[^}]*color-scheme:\s*light/);
+    assert.match(style, /\[data-sample-theme="dark"\]\s*\{[^}]*color-scheme:\s*dark/);
+    assert.match(style, /@media \(prefers-contrast: more\)/, "prefers-contrast stays a media query");
+    assert.match(style, /@media \(forced-colors: active\)/, "forced-colors stays a media query");
+  });
+});
+
+describe("sample page: forced states", () => {
+  it("carries a twin of every :hover, :active and :focus-visible selector", async () => {
+    const style = stripComments(styleOf(await page()));
+    for (const [pseudo, state] of [[":hover", "hover"], [":active", "pressed"], [":focus-visible", "focus"]]) {
+      assert.ok(style.includes(pseudo), `the sheets use ${pseudo}`);
+      assert.ok(style.includes(`[data-sample-state~="${state}"]`), `the twin of ${pseudo}`);
+    }
+    // a selector that names :hover alone must be followed by its twin in the same prelude: count of preludes with :hover but no twin is zero
+    const preludes = [...style.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
+    for (const [pseudo, state] of [[":hover", "hover"], [":active", "pressed"]]) {
+      const bare = preludes.filter((p) => p.includes(pseudo) && !p.includes(`[data-sample-state~="${state}"]`));
+      assert.deepEqual(bare, [], `a selector with ${pseudo} and no [data-sample-state~="${state}"] twin`);
+    }
+  });
+
+  it("shows hover, pressed and focus beside rest, each labelled, in both themes", async () => {
+    const html = markupOf(await page());
+    const both = containers(html);
+    for (const theme of ["light", "dark"]) {
+      for (const state of ["hover", "pressed", "focus"]) {
+        assert.match(both[theme], new RegExp(`data-sample-state="[^"]*\\b${state}\\b`), `${theme}: an instance in state ${state}`);
+      }
+      const labels = [...both[theme].matchAll(/<figcaption class="sample-state">([^<]+)<\/figcaption>/g)].map((m) => m[1]);
+      assert.ok(labels.length > 30, `${theme}: state captions (${labels.length})`);
+    }
+  });
+});
+
+describe("sample page: ids (a duplicate in two themes would break aria and for)", () => {
+  it("has unique ids and every reference resolves", async () => {
+    const html = markupOf(await page());
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `duplicate ids: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(", ")}`);
+    const set = new Set(ids);
+    for (const m of html.matchAll(/\s(?:for|aria-labelledby|aria-describedby|aria-controls)="([^"]+)"/g)) {
+      for (const id of m[1].split(/\s+/)) assert.ok(set.has(id), `${m[0].trim()} points at a missing id`);
+    }
+  });
+});
+
+describe("sample page: components (g)", () => {
+  it("shows every class that the Components section of docs/design-system.md names", async () => {
+    const doc = await read("docs/design-system.md");
+    const from = doc.indexOf("\n## Components");
+    const to = doc.indexOf("\n## Surfaces");
+    assert.ok(from > 0 && to > from, "the Components and Surfaces sections of docs/design-system.md");
+    const section = doc.slice(from, to);
+    const named = new Set();
+    for (const span of section.matchAll(/`([^`]+)`/g)) {
+      for (const m of span[1].matchAll(/(?<![\w/.-])\.([a-z][a-z0-9_-]*)(?![\w-]*\()/g)) named.add(m[1]);
+    }
+    assert.ok(named.size > 25, `classes named in the Components section: ${named.size}`);
+    // Named in the section but impossible in the markup, with the reason: each is a class the document says is gone, or a class that is not an element's.
+    const EXCEPTIONS = new Map([
+      ["segmented--toggle", "no longer in the code; the document names it as the class the chip group replaced"],
+      ["text-button", "removed; the document names it as the class the city field replaced"],
+      ["desktop-dialog__city", "removed; the document names it as the row the city field replaced"]
+    ]);
+    const shown = classesIn(markupOf(await page()));
+    const missing = [...named].filter((name) => !shown.has(name) && !EXCEPTIONS.has(name));
+    assert.deepEqual(missing, [], "classes of the Components section that the sample page does not show (add them to the page, or to EXCEPTIONS with a reason)");
+    for (const [name, reason] of EXCEPTIONS) {
+      assert.ok(reason.length >= 20, name);
+      assert.ok(named.has(name), `the exception ${name} is not named in the Components section any more: remove it`);
+      assert.ok(!shown.has(name), `${name} is an exception and must not be drawn`);
+    }
+  });
+
+  it("draws the icons of src/icons.js (imported, not copied), at stroke 2 and 1.5", async () => {
+    const { ICON_PATHS } = await import(new URL("src/icons.js", ROOT));
+    const html = markupOf(await page());
+    for (const [name, inner] of Object.entries(ICON_PATHS)) assert.ok(html.includes(inner), `the icon ${name}`);
+    assert.match(html, /<span class="icon icon--lg" aria-hidden="true"><svg /);
+    assert.match(html, /<span class="icon" aria-hidden="true"><svg /);
+  });
+});
+
+describe("sample page: the file is the generator's output", () => {
+  it(`is what \`${COMMAND}\` writes`, async () => {
+    const { buildSamplePage } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
+    const { html } = buildSamplePage();
+    const onDisk = await page();
+    assert.ok(html === onDisk, `docs/design-system-sample.html differs from the generator output: run \`${COMMAND}\` and commit the page`);
+  });
+
+  it("names its command at the top of the page and the generator", async () => {
+    const html = await page();
+    assert.ok(html.slice(0, 1500).includes(COMMAND), "the command at the top of the page");
+    const generator = await read("scripts/build-sample-page.mjs");
+    assert.ok(generator.slice(0, 2500).includes(COMMAND), "the command at the top of the generator");
+    assert.match(generator.slice(0, 2500), /copied from `[0-9a-f]{7,}`/, "the generator names the commit that the markup was copied from");
+  });
+});
+
+describe("sample page: no git (e)", () => {
+  it("neither this test nor the generator runs git or a child process", async () => {
+    for (const file of ["test/designSampleSource.test.js", "scripts/build-sample-page.mjs"]) {
+      const source = await read(file);
+      const banned = ["node:" + "child_process", 'from "' + 'child_process"', "exec" + "Sync", "execFile" + "Sync", "spawn" + "Sync"];
+      for (const word of banned) assert.ok(!source.includes(word), `${file} uses ${word}`);
+    }
+  });
+});
