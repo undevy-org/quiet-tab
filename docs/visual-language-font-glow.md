@@ -194,7 +194,7 @@ Common setup: the E2E harness, windows 1280×800 (cell 72) unless stated, 500×8
 ### AS-VLG-01 The font is in the package and nothing is fetched
 - Given: the head built; a fresh profile; the first-run wizard and a seeded grid with a Latin and a Cyrillic link.
 - When: the page boots, the dialog Add link is opened, and `npm run zip` is run through `build()` into a scratch folder.
-- Then: `src/fonts/` holds the four `woff2` files of K11 with exactly those byte sizes and `OFL.txt` of 4 384 bytes; the zip lists all five (44 files, not 39) and is at most 245 000 bytes (141 059 plus about 93 000, the files being already compressed); every network request the page made during the run is either to the extension's own origin or to the hosts the extension already uses (Open-Meteo, Nominatim); none is to `fonts.googleapis.com`, `fonts.gstatic.com` or any other host for a font; the console holds no error about a font, a CSP or a blocked resource; `document.fonts` reports the latin face `loaded` and, once a Cyrillic character is on the page, the cyrillic face `loaded`; the manifest has the permissions and host permissions it has on the base (an exact equality), no `content_security_policy`, no `web_accessible_resources`.
+- Then: `src/fonts/` holds the four `woff2` files of K11 with exactly those byte sizes and `OFL.txt` of 4 384 bytes; the zip lists all five (44 files, not 39) and is at most 260 000 bytes (141 059 plus about 93 000, the files being already compressed, plus room for later runs; 245 000 until 2026-12-20); every network request the page made during the run is either to the extension's own origin or to the hosts the extension already uses (Open-Meteo, Nominatim); none is to `fonts.googleapis.com`, `fonts.gstatic.com` or any other host for a font; the console holds no error about a font, a CSP or a blocked resource; `document.fonts` reports the latin face `loaded` and, once a Cyrillic character is on the page, the cyrillic face `loaded`; the manifest has the permissions and host permissions it has on the base (an exact equality), no `content_security_policy`, no `web_accessible_resources`.
 - Verified by: E2E `dg-97` (g1); `test/designSystem.test.js` and `test/buildZip.test.js` (files, sizes, `isPackedFile`, remote `url()`), `test/manifest.test.js`.
 
 ### AS-VLG-02 Onest draws Latin and Cyrillic, the system font draws the rest
@@ -363,6 +363,8 @@ Common setup: the E2E harness, windows 1280×800 (cell 72) unless stated, 500×8
 ## Changes since the spec gate
 
 The spec gate passed on revision 3 (run `2026-12-09-b41e34c-spec-r2`). The items below are facts of the implementation that differ from the text above or make it more exact; where they differ, this section wins. The checkpoint lenses and the final gate re-check them.
+
+- **The limit of the package is 260 000 bytes, not 245 000** (AS-VLG-01; Kier, 2026-12-20). The package of `main` `a3c0ab1` weighs 244 980 bytes, so almost any change of `src/` would have crossed the old limit. The limit is our guard against accidental growth, not a limit of the Chrome Web Store.
 
 Task 1 (the font):
 
