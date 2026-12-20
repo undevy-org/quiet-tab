@@ -617,7 +617,7 @@ Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--tit
 `--panel` fill and a 1px `--border` line above it: **76px** high, 16px from the top of the line to the buttons, 20px from the buttons to the card's padding edge (21px to its
 outer edge). With an error shown above it the row is **70px** (the 6px of room the error needs come out of the 16px, so the error stays 16px above the buttons) and the error ends at least
 5px above the line even at the end of the scroll; the card scrolls to a new error by the least amount, and an error taller than the room above the row shows its first line.
-The suggestions of step 1 scroll into view when they are drawn (the end of the list's box at the row, or the city field 5px below the card's top edge, whichever comes first), and a click that
+The suggestions of step 1 scroll into view when they are drawn (the end of the last suggestion at the row, the list's own 7px of padding and border may stay under it, or the city field 5px below the card's top edge, whichever comes first), and a click that
 leaves the focus on the city field, or a starter row that has toggled (by click or Space, measured after the Finish error has left the layout), brings it whole above the row by the least amount (the part its own list shows counts); a control that is already whole moves nothing.
 `scroll-padding-bottom` of the card is the row's full box (gap, control, padding), so a control that takes the focus is never left under it. The change-city window
 (`#city-modal`) shares the class `.city-modal__actions` but not the rule: its row stays in the flow.

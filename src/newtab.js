@@ -2720,7 +2720,7 @@ function watchDialogScrolls(root) {
   if (form) desktopDialogScrollObserver.observe(form);
 }
 
-// docs/small-defects.md decision 1: the same `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps. Taken down when the wizard closes.
+// decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
 let wizardScrollObserver = null;
 function syncWizardScrolls() {
   const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
@@ -2768,28 +2768,28 @@ function revealWizardControl(control) {
   else if (top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - top);
 }
 
-// decision 1: the suggestions just drawn. A first one not whole above the row scrolls the card to whichever comes first: the end of the list's box at the row, or the field 5px
-// below the card's top edge. A whole first one moves nothing.
+// decision 1: the suggestions just drawn. A first one not whole above the row scrolls the card to the end of the last suggestion at the row (the list's padding may stay under it,
+// so the card does not end its scroll) or the field 5px below the card's top edge, whichever comes first. A whole first one moves nothing.
 function revealWizardList(field) {
   const parts = wizardStepParts();
-  const list = parts?.step.querySelector(".weather-form__suggestions");
-  if (!list?.firstElementChild || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
+  const items = parts?.step.querySelectorAll(".weather-form__suggestion");
+  if (!items?.length || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
   syncWizardScrolls();
   const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
-  if (list.firstElementChild.getBoundingClientRect().bottom <= footerTop + 0.01) return;
-  const end = Math.ceil(list.getBoundingClientRect().bottom - footerTop);
+  if (items[0].getBoundingClientRect().bottom <= footerTop + 0.01) return;
+  const end = Math.ceil(items[items.length - 1].getBoundingClientRect().bottom - footerTop);
   parts.card.scrollTop += Math.max(0, Math.min(end, Math.floor(field.getBoundingClientRect().top - portTop - DIALOG_SCROLL_MARGIN_PX)));
 }
 
 // Brings the error of the step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row is the footer): at once, by the least amount, 5px above the row.
-// Called after the focus has gone where it goes. An error already whole moves nothing. Only where an error appears or is shown again.
+// Called after the focus has gone where it goes; an error already whole moves nothing.
 function showWizardError() {
   const parts = wizardStepParts();
   if (!parts?.slot || parts.slot.hidden) return;
   scrollDialogErrorIntoView(parts.card, parts.slot, wizardFocusTarget(parts), { footer: parts.footer, keepFirstLine: true, stayIfInView: true });
 }
 
-// A resize or zoom that puts the shown error under the row: scroll to it by the same rule.
+// A resize or zoom that puts the shown error under the row scrolls to it.
 function followWizardOnResize() {
   if (!onboardingWizardRoot) return;
   activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one

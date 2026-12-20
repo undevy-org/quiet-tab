@@ -4982,9 +4982,9 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.match(control, /classList\.contains\("city-modal__dialog--scroll"\)/, "only a card that scrolls (an overlay list in a tall window moves nothing)");
     assert.ok(control.indexOf("syncWizardScrolls()") !== -1 && control.indexOf("syncWizardScrolls()") < control.indexOf("dialogEdges(parts.card"), "the pinned row is read after data-scrolls is brought up to date");
     const list = topLevelFunction(code, "revealWizardList");
-    assert.match(list, /list\.firstElementChild\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
-    assert.match(list, /Math\.ceil\(list\.getBoundingClientRect\(\)\.bottom - footerTop\)/, "the end of the list is the bottom edge of its box (border and padding included), not of the last suggestion");
-    assert.doesNotMatch(list, /lastElementChild|items\[/, "no last suggestion in the calculation");
+    assert.match(list, /items\[0\]\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
+    assert.match(list, /Math\.ceil\(items\[items\.length - 1\]\.getBoundingClientRect\(\)\.bottom - footerTop\)/, "the end of the list is the bottom edge of its last suggestion: the list's own padding and border may stay under the row, so the card does not stop at the very end of its scroll");
+    assert.doesNotMatch(list, /\.weather-form__suggestions"|list\.getBoundingClientRect/, "not the box of the list");
     assert.match(list, /Math\.min\(end, Math\.floor\(field\.getBoundingClientRect\(\)\.top - portTop - DIALOG_SCROLL_MARGIN_PX\)\)/, "the end of the list at the row, or the field 5px below the card's top edge, whichever comes first");
     assert.ok(list.indexOf("syncWizardScrolls()") !== -1 && list.indexOf("syncWizardScrolls()") < list.indexOf("dialogEdges("), "data-scrolls first");
     assert.doesNotMatch(control + list, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
