@@ -74,7 +74,9 @@ describe("sample page: self-contained (a)", () => {
     for (const m of html.matchAll(/\s(?:href|src|srcset|poster|action)="([^"]*)"/gi)) {
       assert.doesNotMatch(m[1], /^(?:[a-z][a-z0-9+.-]*:)?\/\//i, `an attribute that names a remote address: ${m[0].trim()}`);
     }
-    assert.doesNotMatch(html, /<(?:iframe|object|embed|img|video|audio|source|link)\b/i, "no element that fetches");
+    assert.doesNotMatch(html, /<(?:iframe|object|embed|video|audio|source|link)\b/i, "no element that fetches");
+    // The tile with a site icon is an image; its address is an inline data: URI, never a remote one.
+    for (const m of html.matchAll(/<img\b[^>]*>/gi)) assert.match(m[0], /\ssrc="data:image\/png;base64,[A-Za-z0-9+/=]+"/, `an <img> whose src is not an inline data: image: ${m[0].slice(0, 80)}`);
     // url(...) targets: a data: URI is a name for an inline image, the font is a relative path into src/fonts/; nothing else.
     const targets = [...html.matchAll(/url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)"']*))\s*\)/gi)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").trim());
     assert.ok(targets.length > 0);
@@ -110,7 +112,7 @@ describe("sample page: tokens (c, d)", () => {
     for (const theme of ["light", "dark"]) {
       const rows = new Set([...both[theme].matchAll(/<tr data-token="(--[a-z0-9-]+)"/g)].map((m) => m[1]));
       const missing = names.filter((name) => !rows.has(name));
-      assert.deepEqual(missing, [], `${theme}: custom properties of design-tokens.css without a table row on the page`);
+      assert.deepEqual(missing, [], `${theme}: custom properties of design-tokens.css without a table row on the page (rebuild: ${COMMAND})`);
     }
   });
 
@@ -118,10 +120,10 @@ describe("sample page: tokens (c, d)", () => {
     const { light, dark } = await tokenSets();
     const style = stripComments(styleOf(await page()));
     const pageDark = customProperties(blockAfter(style, '[data-sample-theme="dark"]'));
-    assert.equal(pageDark.length, dark.length, "the dark block of the page and of design-tokens.css");
+    assert.equal(pageDark.length, dark.length, `the dark block of the page and of design-tokens.css (rebuild: ${COMMAND})`);
     assert.deepEqual([...pageDark].sort(), [...dark].sort());
     const pageLight = customProperties(blockAfter(style, "[data-sample-theme]"));
-    assert.equal(pageLight.length, light.length, "the light block of the page and the :root block of design-tokens.css");
+    assert.equal(pageLight.length, light.length, `the light block of the page and the :root block of design-tokens.css (rebuild: ${COMMAND})`);
   });
 });
 
@@ -239,5 +241,83 @@ describe("sample page: no git (e)", () => {
       const banned = ["node:" + "child_process", 'from "' + 'child_process"', "exec" + "Sync", "execFile" + "Sync", "spawn" + "Sync"];
       for (const word of banned) assert.ok(!source.includes(word), `${file} uses ${word}`);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The reader of the stylesheets: it reaches the end of the text, closes every block, and refuses what it does not read.
+
+describe("sample page: the stylesheet reader stops on what it cannot read", async () => {
+  const { parseCss, translateCss } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
+
+  it("reads a plain rule", () => {
+    assert.doesNotThrow(() => parseCss("a { color: red }"));
+  });
+
+  it("stops at an unclosed block, an unmatched brace, an unterminated string or comment, with the line", () => {
+    assert.throws(() => parseCss("a { color: red;"), /ends inside a block \(line 1\)/);
+    assert.throws(() => parseCss("a { color: red }\n}"), /unmatched \} \(line 2\)/);
+    assert.throws(() => parseCss('a { content: "x }'), /unterminated string/);
+    assert.throws(() => parseCss("/* open"), /unterminated comment/);
+    assert.throws(() => parseCss("a { color: (red }"), /unclosed \(/);
+  });
+
+  it("stops at a rule inside a style rule (nesting), with `&` or without", () => {
+    assert.throws(() => parseCss("a { b { color: red } }"), /CSS nesting/);
+    assert.throws(() => parseCss("a { &:hover { color: red } }"), /CSS nesting/);
+  });
+
+  it("stops at @import, @charset and a backslash outside a string", () => {
+    assert.throws(() => parseCss("@import url(x.css);"), /statement without a block/);
+    assert.throws(() => parseCss('@charset "utf-8";'), /statement without a block/);
+    assert.throws(() => parseCss("a\\b { color: red }"), /backslash/);
+  });
+
+  it("stops at an at-rule it does not know, naming the sheet", () => {
+    assert.throws(() => translateCss("x.css", "@foo { .a { color: red } }"), /x\.css: an unhandled at-rule @foo/);
+  });
+
+  it("stops when html or body survives as a type selector (also after a combinator)", () => {
+    assert.throws(() => translateCss("x.css", "html > body .a { color: red }"), /x\.css: html or body as a selector survived/);
+    assert.throws(() => translateCss("x.css", ".a:not(body) { color: red }"), /html or body as a selector survived/);
+  });
+
+  it("translates the system theme and the root without leaving them behind", () => {
+    const css = translateCss("x.css", ":root { --x: 1 } @media (prefers-color-scheme: dark) { :root { --x: 2 } }");
+    assert.doesNotMatch(css, /prefers-color-scheme|:root/);
+    assert.match(css, /\[data-sample-theme="dark"\]/);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The long dash and the texts of the product.
+
+describe("sample page: the long dash and the product texts", () => {
+  const LONG_DASH = String.fromCharCode(0x2014);
+
+  it("holds no long dash byte in the public files; the product's dash is a character reference", async () => {
+    for (const file of ["docs/design-system-sample.html", "scripts/build-sample-page.mjs", "test/designSampleSource.test.js", "docs/design-system.md"]) {
+      assert.ok(!(await read(file)).includes(LONG_DASH), `${file} holds a long dash`);
+    }
+  });
+
+  it("shows the error tile's value as the product writes it", async () => {
+    const { weatherModel } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
+    const model = weatherModel({ metric: "temperature", w: 1, h: 1, result: "error" });
+    assert.equal(model.primary, LONG_DASH, "the product's value of an error tile");
+    const html = await page();
+    const values = [...html.matchAll(/<span class="weather-tile__primary">([^<]*)<\/span>/g)].map((m) => m[1]);
+    const decoded = values.map((v) => v.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))));
+    assert.ok(decoded.includes(model.primary), "an error tile on the page carries the value of the product after decoding");
+    assert.ok(values.includes("&#8212;"), "the dash is written as a character reference");
+  });
+
+  it("finds each product text in src/, and names a string that is gone", async () => {
+    const { productText } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
+    const source = 'const a = "Your grid couldn\'t be read."; const b = `Delete ${label}`; const c = "Add weather tile\u2026";';
+    assert.equal(productText(source, "Your grid couldn't be read."), "Your grid couldn't be read.");
+    assert.equal(productText(source, "Delete ${label}", { label: "Example" }), "Delete Example");
+    assert.equal(productText(source, "Add weather tile\u2026"), "Add weather tile\u2026");
+    assert.throws(() => productText(source, "Weather is unavailable right now."), /Weather is unavailable right now\./);
   });
 });
