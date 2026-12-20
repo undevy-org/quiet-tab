@@ -660,7 +660,7 @@ function cityModal(c, { docked = false, stacked = false, titleState = "" } = {})
   const titleId = c.id("city-modal-title");
   const suggestions = ["Tbilisi, Georgia", "Tbilisi, Tbilisi, Georgia", "Tbilisskaya, Krasnodar Krai, Russia"];
   const card = `city-modal__dialog${docked ? " city-modal__dialog--scroll" : ""}`;
-  return `<div class="city-modal${stacked ? " city-modal--stacked" : ""}" data-mode="change"><div class="city-modal__backdrop"></div><div class="${card}" role="dialog" aria-modal="true" aria-labelledby="${titleId}"><h2 class="city-modal__title" id="${titleId}" tabindex="-1"${S(titleState)}>${esc(P("Change city"))}</h2>${cityDescription("change")}${cityForm(c, { mode: "change", value: "Tbi", suggestions, docked })}</div></div>`;
+  return `<div class="city-modal${stacked ? " city-modal--stacked" : ""}" data-mode="change"><div class="city-modal__backdrop"></div><div class="${card}" role="dialog" aria-modal="true" aria-labelledby="${titleId}"><h2 class="city-modal__title" id="${titleId}" tabindex="-1"${S(titleState)}>${esc(P("Change city"))}</h2>${cityDescription("change")}${cityForm(c, { mode: "change", value: "Tbi", suggestions, docked, inputState: "focus" })}</div></div>`;
 }
 
 const starterRows = () => ONBOARDING_STARTER_LINKS.slice(0, 3).map((row, i) => ({ row, checked: i < 2 }));
@@ -893,7 +893,7 @@ function tiles(c) {
       fig(c, "focus", one(make({ state: "focus" }), { w, h })),
       fig(c, "edit mode", one(make({ edit: true }) + removeBadge("Example"), { w, h, edit: true })),
       fig(c, "edit mode: hover", one(make({ edit: true, state: "hover" }) + removeBadge("Example"), { w, h, edit: true })),
-      fig(c, "edit mode: focus", one(make({ edit: true, state: "focus" }) + removeBadge("Example"), { w, h, edit: true }))
+      fig(c, "edit mode: focus (the ring replaces the edge; jiggle paused)", one(make({ edit: true, state: "focus" }) + removeBadge("Example"), { w, h, edit: true }))
     ]);
 
   out.push(row(c, "Link, neutral: sizes", () => [[1, 1], [1, 2], [2, 1], [2, 2]].map(([w, h]) => fig(c, `${w}\u00d7${h}`, one(link({ w, h }), { w, h })))));
@@ -938,7 +938,7 @@ function tiles(c) {
       fig(c, "focus", wt({ state: "focus" })),
       fig(c, "edit mode", one(weatherTile(c, { metric: "temperature", w: 1, h: 1, edit: true }) + removeBadge(metricName("temperature")), { w: 1, h: 1, edit: true })),
       fig(c, "edit mode: hover", one(weatherTile(c, { metric: "temperature", w: 1, h: 1, edit: true, state: "hover" }) + removeBadge(metricName("temperature")), { w: 1, h: 1, edit: true })),
-      fig(c, "edit mode: focus", one(weatherTile(c, { metric: "temperature", w: 1, h: 1, edit: true, state: "focus" }) + removeBadge(metricName("temperature")), { w: 1, h: 1, edit: true })),
+      fig(c, "edit mode: focus (the ring replaces the edge; jiggle paused)", one(weatherTile(c, { metric: "temperature", w: 1, h: 1, edit: true, state: "focus" }) + removeBadge(metricName("temperature")), { w: 1, h: 1, edit: true })),
       fig(c, "stale (dashed edge)", wt({ result: "stale" })),
       fig(c, "error: retry ready", wt({ result: "error" })),
       fig(c, "error: retry hover", wt({ result: "error", state: "hover" })),
@@ -967,13 +967,13 @@ function tiles(c) {
       fig(c, "Settings: focus", one(chromeTile("settings", { state: "focus" }), { w: 1, h: 1 })),
       fig(c, "Settings: edit mode on (pressed)", one(chromeTile("settings", { pressed: true }), { w: 1, h: 1, edit: true })),
       fig(c, "Settings: edit mode, hover", one(chromeTile("settings", { pressed: true, state: "hover" }), { w: 1, h: 1, edit: true })),
-      fig(c, "Settings: edit mode, focus", one(chromeTile("settings", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
+      fig(c, "Settings: edit mode, focus (ring)", one(chromeTile("settings", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
       fig(c, "Add: rest", one(chromeTile("add"), { w: 1, h: 1 })),
       fig(c, "Add: hover", one(chromeTile("add", { state: "hover" }), { w: 1, h: 1 })),
       fig(c, "Add: focus", one(chromeTile("add", { state: "focus" }), { w: 1, h: 1 })),
       fig(c, "Add: edit mode", chromeEdit("add", "")),
       fig(c, "Add: edit mode, hover", chromeEdit("add", "hover")),
-      fig(c, "Add: edit mode, focus", chromeEdit("add", "focus"))
+      fig(c, "Add: edit mode, focus (ring)", chromeEdit("add", "focus"))
     ])
   );
   out.push(
@@ -1036,8 +1036,7 @@ function dialogs(c) {
     row(c, "First-run wizard", () => [
       fig(c, "step 1: city", `<div class="sample-stage sample-stage--modal">${wizard(c, 1)}</div>`),
       fig(c, "step 1: title in focus", `<div class="sample-stage sample-stage--modal">${wizard(c, 1, { titleState: "focus" })}</div>`),
-      fig(c, "step 2: starter links", `<div class="sample-stage sample-stage--modal">${wizard(c, 2)}</div>`),
-      fig(c, "step 2: title in focus", `<div class="sample-stage sample-stage--modal">${wizard(c, 2, { titleState: "focus" })}</div>`)
+      fig(c, "step 2: starter links", `<div class="sample-stage sample-stage--modal">${wizard(c, 2)}</div>`)
     ])
   ].join("");
 }

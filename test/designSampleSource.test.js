@@ -282,6 +282,13 @@ describe("sample page: the stylesheet reader stops on what it cannot read", asyn
     assert.throws(() => translateCss("x.css", ".a:not(body) { color: red }"), /html or body as a selector survived/);
   });
 
+  it("makes a negated state also exclude the state drawn on the page (`:not(:focus-visible)`)", () => {
+    const css = translateCss("x.css", ".t:not(:focus-visible) { outline-color: red } .u:hover:not(:disabled):not(:focus-visible) { color: red } .v:not(:hover) { color: blue }");
+    assert.ok(css.includes('.t:not(:focus-visible):not([data-sample-state~="focus"])'), "the original selector excludes the drawn focus");
+    assert.ok(css.includes('.u:hover:not(:disabled):not(:focus-visible):not([data-sample-state~="focus"])'), "also after other pseudo-classes");
+    assert.ok(css.includes('.v:not(:hover):not([data-sample-state~="hover"])'), "the same for hover");
+  });
+
   it("translates the system theme and the root without leaving them behind", () => {
     const css = translateCss("x.css", ":root { --x: 1 } @media (prefers-color-scheme: dark) { :root { --x: 2 } }");
     assert.doesNotMatch(css, /prefers-color-scheme|:root/);
