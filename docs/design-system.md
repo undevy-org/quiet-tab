@@ -5,6 +5,8 @@ This document is the public source of truth for the visual language of the new t
 dialogs. Where a number here and the stylesheet disagree, the stylesheet is right and this document is the bug; the unit test
 `test/designSystem.test.js` fails when a custom property of the tokens file is not named below.
 
+Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet, of `src/icons.js` or of another `src/` file the generator reads (`test/designSampleSource.test.js` fails on a stale page), and after a change of the markup of a builder in `src/newtab.js`: that markup is copied into the generator, so it is edited there by hand, and no test sees a miss.
+
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
 the vendored font Onest, the page glow and grain, the icon stroke token, the token-only test, and this rewrite) and run 62
@@ -62,7 +64,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
 | `--color-border-control` | Boundary of a control (text field, segmented, colour field, secondary button) and the standing dashed edge of the first-run hint tile; alias `--border-control` |
-| `--color-primary` | Primary fill (outside dialogs, the active segmented segment); alias `--primary` |
+| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the outline and tint of a valid drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
@@ -82,7 +84,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--focus-ring` | Solid focus outline on grid tiles (3:1 or more, WCAG 1.4.11) |
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |
-| `--focus` | 3px focus outline on buttons, inputs and segmented options outside overlays (legacy name, no semantic token) |
+| `--focus` | 3px focus outline on buttons, inputs and, by a rule in `controls.css`, segmented options (legacy name, no semantic token). A segmented control lives only in dialogs. There its own outline is off and the ring of the group is drawn, so the option outline is never reached |
 | `--segment-track` | The track of a segmented control: `--color-fill-soft` in light, `--color-fill-quiet` in dark (`docs/visual-language-controls.md` decision 13) |
 | `--segment-thumb` | Its selected segment: `--color-surface` in light, `--color-fill-soft-strong` in dark |
 | `--segment-thumb-edge` | The 1px edge of the selected segment: `--color-text` |
@@ -174,6 +176,18 @@ are not.
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
+The text of a tile and of a first-run starter row (the Typography section below says only that tile text does not scale) is written as literals in `newtab.css` and `surfaces.css`, not as tokens (a change of one of these numbers is a change of the stylesheet; the token-only test does not look at font size and weight):
+
+| Text | Size | Weight | Where |
+|------|------|--------|-------|
+| `.favorite-tile__label` (the tile name) | `13px`, `line-height: 1.3` | `600` | `newtab.css` |
+| `.favorite-letter` (the letter of a tile) | `15px` | `800` | `newtab.css` |
+| `.weather-tile__primary` (the value) | `18px` (the cell steps of the Grid tokens table below replace it) | `700` | `newtab.css` |
+| `.weather-tile__secondary` (the second line) | `11px` (the same steps) | `500` | `newtab.css` |
+| `.city-hint-tile[data-w="1"][data-h="2"]` (the hint text) | `11px`, `line-height: 1.25` | `600` | `newtab.css` |
+| `.onboarding-wizard__starter-label` (the label of a starter row) | `--font-size-sm` | `600` (a literal, equal to `--font-weight-control`) | `surfaces.css` |
+| `.onboarding-wizard__starter-icon--letter` (the letter of a starter row) | `12px` | `600` | `surfaces.css` |
+
 ### Layout and spacing
 
 | Token | Value | Use |
@@ -189,7 +203,7 @@ The weather type tokens of the grid are in the Grid tokens table below.
 | `--form-row-gap` | `12px` | Gap between label and control |
 | `--form-row-padding-y` | `10px` | Vertical padding per dialog form row (rows have no `border-top`) |
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
-| `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row (the footer has no padding or `border-top`) |
+| `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: its `margin-top` in the change-city window, the `padding-top` of the row in a dialog and in the first-run wizard (see Modal actions) |
 | `--title-margin-bottom` | `12px` | Space below modal titles (all modals) |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
@@ -577,7 +591,9 @@ The paragraph under the title of the city window (`.city-modal__description`) an
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button at an enlarged font instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8), `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
-- `margin-top: var(--modal-actions-margin-top)` (**16px**); no footer padding or `border-top`; **20px** (`--surface-modal-padding`) is the only inset under the buttons
+- The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
+  - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
+  - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
 - Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,
