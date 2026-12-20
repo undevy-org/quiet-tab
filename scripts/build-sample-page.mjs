@@ -762,7 +762,6 @@ function segments(c) {
     row(c, title, () => [
       fig(c, "selected, rest", `<div style="width:300px">${segmented(c, group, options, selected)}</div>`),
       fig(c, "hover on an unselected option", `<div style="width:300px">${segmented(c, group, options, selected, { hover: other })}</div>`),
-      fig(c, "focus on the page (option outline)", `<div style="width:300px">${segmented(c, group, options, selected, { focus: true })}</div>`),
       fig(c, "focus in a dialog (ring of the group)", inDialog(`<div style="width:100%">${segmented(c, group, options, selected, { focus: true })}</div>`))
     ])
   );
