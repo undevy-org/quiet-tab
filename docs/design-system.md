@@ -71,8 +71,10 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-fill-soft` | Hover list rows, focused input background; alias `--soft-fill` |
 | `--color-fill-soft-strong` | Pressed and focused button background, a pressed suggestion row, a focused Add menu item, the dark theme's selected segment (`--segment-thumb`); alias `--soft-fill-strong` |
 | `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
-| `--color-accent` | The pressed Settings tile while edit mode is on: a rare accent for an active mode |
-| `--color-on-accent` | The icon and the edge on `--color-accent` |
+| `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard): a rare accent, nowhere else |
+| `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
+| `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
+| `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
 | `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: `--color-text` at 60 % over transparent (`color-mix`), 3:1 or more against every tile fill and the page |
 | `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest. Light: `var(--soft-fill)`; dark: `var(--soft-fill-strong)` (in the dark theme `--soft-fill` is too near the row surface) |
@@ -106,6 +108,7 @@ Dark values are listed only where they differ from light; the dark theme is a wa
 | `--color-danger` | `#b3261e` | `#ff8f85` |
 | `--color-fill-soft` / `--color-fill-soft-strong` / `--color-fill-quiet` | `#ece9e3` / `#e0dcd4` / `#e8e5df` | `#2f2b25` / `#3a362f` / `#1e1b17` |
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
+| `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
 | `--tile-edge` | `color-mix(in srgb, var(--color-text) 60%, transparent)` | the same formula |
 | `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill)` / `var(--soft-fill-strong)` | `var(--soft-fill-strong)` / `#46413a` |
@@ -492,13 +495,20 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   | Secondary (`.button`) | `--color-surface`, edge `--color-border-control` | `--color-fill-soft` | `--color-fill-soft-strong` | `--color-text` |
   | Primary (`.button--primary`) | `--color-primary` | fill and edge `--color-primary-hover` | as hover | `--color-on-primary` |
   | Danger (`.button--danger`) | as secondary, edge and text `--color-danger` | `--color-fill-soft`, edge and text stay danger | `--color-fill-soft-strong` | `--color-danger` |
+  | Accent (`.button--accent`) | `--color-accent`, edge `--color-on-accent` | `--color-accent-hover` | `--color-accent-pressed` | `--color-on-accent` (12.08:1, 10.55:1, 8.91:1) |
 
   A hovered danger button keeps its red edge (before run 62 it turned black). In the dark theme the primary button is a light capsule with dark text.
+
+  **Yellow only in the wizard.** `.button--accent` is the yellow button of the first-run wizard: Continue on step 1 and Finish on step 2, and the active pills of its strip
+  (`.onboarding-wizard__pill--active`). It is the one place where the main button of a screen is not black or light (`docs/visual-language-moments.md` decision 4); the Save of the
+  Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
+  hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws the button, as it
+  draws `.button--primary`. The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
 - Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
-- Modifiers: `.button--primary`, `.button--danger`
+- Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
 **Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
@@ -692,8 +702,8 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`. A confirmation, or a step that asks one question, takes a [two-tone title](#the-two-tone-title) (`createTwoToneTitle`); a form keeps one line.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge).
-3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a ring in the text colour).
-4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a ring in the text colour).
+4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the soft fill and the 2px overlay ring; a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
@@ -724,6 +734,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
+| The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
 | A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
 ## Archive: Phase 1 and Phase 2

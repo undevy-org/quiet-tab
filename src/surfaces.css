@@ -247,6 +247,11 @@
   background: var(--primary);
 }
 
+/* The wizard's accent button keeps its fill when focused, as the primary one does; the ring is the shared one above. */
+.city-modal .button--accent:focus-visible {
+  background: var(--color-accent);
+}
+
 .city-modal .weather-form__suggestion:focus-visible {
   background: var(--soft-fill-strong);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
@@ -276,7 +281,7 @@
 }
 
 .onboarding-wizard__pill--active {
-  background: var(--border-control);
+  background: var(--color-accent); /* the yellow strip of the first run (docs/visual-language-moments.md decision 4; 1.54:1 on the light card is Accepted exception 1) */
 }
 
 .onboarding-wizard__step-title {

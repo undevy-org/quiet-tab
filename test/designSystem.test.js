@@ -269,6 +269,9 @@ describe("visual language tokens (run 60)", () => {
   const SAME = {
     "--color-accent": "#f2ce3c",
     "--color-on-accent": "#15130f",
+    // run 65, decision 4: the hover and the pressed fill of .button--accent, the same in both themes (10.55:1 and 8.91:1 with --color-on-accent)
+    "--color-accent-hover": "#e6c02f",
+    "--color-accent-pressed": "#d6b01c",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
     "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone

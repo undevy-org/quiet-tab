@@ -85,7 +85,6 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control (do
     // 1px --border-control edge, so `.chip` is a control boundary of its own (below).
     const modalOverlay = [
       ".city-field",
-      ".onboarding-wizard__pill--active",
       ".onboarding-wizard__starter-check"
     ];
     assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);

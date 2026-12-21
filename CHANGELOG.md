@@ -87,6 +87,10 @@ weather are tiles in four sizes that you place yourself.
     and is off with more contrast asked for by the system and under forced colors. The wizard's window has a soft shadow instead of the dark
     veil and its edge; every other dialog keeps its veil. The message of the unreadable grid is written in the text colour, not in red.
     A grid written by a newer version and a failed read keep the ordinary page.
+  - The first-run wizard is yellow: the active pills of its strip and its two main buttons, Continue and Finish (a new `.button--accent`,
+    `#f2ce3c` with the text and edge `#15130f`; hover `#e6c02f`, pressed `#d6b01c`, in both themes). The size, icon, words and behaviour of
+    the buttons are as before. Yellow stays inside the wizard: the Save of the Change city window, which shares the form with step 1, and the
+    main button of every other dialog stay the ordinary primary button.
 - Visual language, part 3 (`docs/visual-language-controls.md`): capsule controls, the two-tone title and six backlog defects.
   - Buttons are capsules (the same 40 px height and 14 px side padding, so no dialog row changes height). A hovered or pressed button keeps its
     own edge: a hovered danger button stays red instead of turning black. A disabled button shows the ordinary arrow; the waiting cursor shows

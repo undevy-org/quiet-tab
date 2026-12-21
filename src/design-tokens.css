@@ -52,8 +52,10 @@
   --color-fill-soft: #ece9e3;
   --color-fill-soft-strong: #e0dcd4;
   --color-fill-quiet: #e8e5df; /* system tiles and the hint tile */
-  --color-accent: #f2ce3c; /* the pressed tile of edit mode: a rare accent for an active mode */
-  --color-on-accent: #15130f; /* the icon and the edge on the accent */
+  --color-accent: #f2ce3c; /* the pressed Settings tile of edit mode, the active pills and the Continue and Finish buttons of the first-run wizard: a rare accent */
+  --color-on-accent: #15130f; /* the icon and the edge on the accent, and the edge and text of .button--accent */
+  --color-accent-hover: #e6c02f; /* the hover and pressed fills of .button--accent, the same in both themes (docs/visual-language-moments.md decision 4); --color-on-accent holds 10.55:1 and 8.91:1 on them */
+  --color-accent-pressed: #d6b01c;
   /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 %, 3:1 against every fill. */

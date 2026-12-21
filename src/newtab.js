@@ -1059,7 +1059,7 @@ function createCityForm(mode, location) {
     skip.type = "button";
     skip.dataset.onboardingAction = "skip";
     skip.disabled = weatherBusy;
-    submitButton = createIconButton("button button--primary", "Continue", "arrowRight");
+    submitButton = createIconButton("button button--accent", "Continue", "arrowRight");
     submitButton.type = "submit";
     actions.append(skip, submitButton);
   } else {
@@ -1998,7 +1998,7 @@ function buildOnboardingStep2() {
   const back = createIconButton("button", "Back", "arrowLeft");
   back.type = "button";
   back.dataset.onboardingAction = "back";
-  const finish = createIconButton("button button--primary", "Finish", "check");
+  const finish = createIconButton("button button--accent", "Finish", "check");
   finish.type = "button";
   finish.dataset.onboardingAction = "finish";
   actions.append(back, finish);

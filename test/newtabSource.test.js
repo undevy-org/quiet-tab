@@ -707,7 +707,8 @@ describe("newtab city modal source", () => {
     assert.match(modal, /createIconButton\("button", "Cancel", "x"\)/);
     assert.match(modal, /createIconButton\("button button--primary", "Save", "check"\)/);
     assert.match(modal, /createIconButton\("button", "Skip", "x"\)/);
-    assert.match(modal, /createIconButton\("button button--primary", "Continue", "arrowRight"\)/);
+    // run 65 Task 2 (docs/visual-language-moments.md decision 4): Continue of the first-run wizard is the accent button; the Save of the Change city window, built by the same form, stays black
+    assert.match(modal, /createIconButton\("button button--accent", "Continue", "arrowRight"\)/);
     assert.match(modal, /form\.noValidate = true;/);
     assert.doesNotMatch(modal, /input\.required/);
     // AS-MO-06: change mode is prefilled from the stored city, caret at the end, no selection; no "Current:" line.
@@ -5141,5 +5142,54 @@ describe("run 64 Task 3: ordinary weather digits and the retry glyph in the paus
     assert.equal(decl(pause[0], "opacity"), "var(--control-disabled-opacity)");
     const withOpacity = rules.filter((r) => /\.weather-tile__retry\b/.test(r.selector) && /(?:^|[;\s])opacity:/.test(r.body)).map((r) => r.selector);
     assert.deepEqual(withOpacity, ['.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry'], "the ready and retrying glyph keep full strength");
+  });
+});
+
+// Run 65, Task 2 (docs/visual-language-moments.md decision 4, Accepted exception 1; AS-VLM-11, 12): the yellow strip and the two yellow buttons of the first-run wizard, and nowhere else.
+describe("run 65 Task 2: the accent button and the yellow strip live in the wizard only (AS-VLM-11, 12)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const between = (code, from, to) => {
+    const start = code.indexOf(from);
+    const end = code.indexOf(to, start + from.length);
+    assert.ok(start > -1 && end > start, `${from} .. ${to}`);
+    return code.slice(start, end);
+  };
+  const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it("the class is on Continue (step 1 of the wizard) and on Finish (step 2) and on no other button of newtab.js; Save of the shared form stays button--primary", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/button--accent/g) ?? []).length, 2, "two uses in newtab.js");
+    assert.match(topLevelFunction(code, "buildOnboardingStep2"), /createIconButton\("button button--accent", "Finish", "check"\)/);
+    const form = between(code, "function createCityForm(mode, location)", "function buildCityModal(");
+    assert.match(form, /if \(mode === "onboarding"\) \{[\s\S]*createIconButton\("button button--accent", "Continue", "arrowRight"\)[\s\S]*\} else \{[\s\S]*createIconButton\("button button--primary", "Save", "check"\)/, "Continue only in the onboarding branch, Save black in the other");
+  });
+
+  it("no markup and no other sheet uses the class: newtab.html has none, and the rules live in controls.css and surfaces.css only", async () => {
+    assert.doesNotMatch(await read("newtab.html"), /button--accent/);
+    assert.doesNotMatch(await read("newtab.css"), /button--accent/);
+    assert.match(await read("controls.css"), /\.button--accent/);
+  });
+
+  it("the active pill of the strip is --color-accent (the other pill, the size and the name stay), and forced colors keep Highlight", async () => {
+    const rules = cssRulesOf(await read("surfaces.css"));
+    const active = rules.filter((r) => r.selector === ".onboarding-wizard__pill--active");
+    assert.ok(active.length >= 1, "the rule");
+    assert.equal(decl(active[0], "background"), "var(--color-accent)");
+    assert.doesNotMatch(active[0].body, /border-control/);
+    const rest = rules.find((r) => r.selector === ".onboarding-wizard__pill");
+    assert.equal(decl(rest, "height"), "5px");
+    assert.equal(decl(rest, "background"), "var(--soft-fill)");
+    assert.match(stripComments(await source()), /setAttribute\("aria-label", "Step 1 of 2"\)/);
+    assert.match(await read("surfaces.css"), /\.onboarding-wizard__pill--active \{\s*background: Highlight;/);
+  });
+
+  it("the focused accent button of a city window keeps its fill (the ring of the dialogs comes from the shared rule)", async () => {
+    const rules = cssRulesOf(await read("surfaces.css"));
+    const focus = rules.find((r) => r.selector === ".city-modal .button--accent:focus-visible");
+    assert.ok(focus, "the focus rule");
+    assert.equal(decl(focus, "background"), "var(--color-accent)");
+    const shared = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(".city-modal .button:focus-visible"));
+    assert.match(shared.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
+    assert.ok(rules.findIndex((r) => r === focus) > rules.findIndex((r) => r === shared), "after the shared rule");
   });
 });

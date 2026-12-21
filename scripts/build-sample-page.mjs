@@ -646,11 +646,12 @@ function cityForm(c, { mode, value = "", suggestions = [], error = "", rowState 
   const errorId = c.id("weather-city-error");
   const open = suggestions.length > 0;
   const rows = suggestions.map((text, i) => `<button type="button" class="weather-form__suggestion" role="option" tabindex="-1" data-weather-action="select-city"${S(rowState[i] ?? "")}>${esc(text)}</button>`).join("");
-  const submit = (label, iconName) => button(label, { variant: "button--primary", iconName, disabled: value === "", type: "submit", state: primaryState });
+  // The form is shared by the wizard's step 1 and the Change city window: Continue is the yellow button of the wizard, Save stays black (docs/visual-language-moments.md decision 4).
+  const submit = (label, iconName, variant) => button(label, { variant, iconName, disabled: value === "", type: "submit", state: primaryState });
   const actions =
     mode === "onboarding"
-      ? `<div class="city-modal__actions">${button(P("Skip"), { iconName: "x", state: buttonState })}${submit(P("Continue"), "arrowRight")}</div>`
-      : `<div class="city-modal__actions">${button(P("Cancel"), { iconName: "x", state: buttonState })}${submit(P("Save"), "check")}</div>`;
+      ? `<div class="city-modal__actions">${button(P("Skip"), { iconName: "x", state: buttonState })}${submit(P("Continue"), "arrowRight", "button--accent")}</div>`
+      : `<div class="city-modal__actions">${button(P("Cancel"), { iconName: "x", state: buttonState })}${submit(P("Save"), "check", "button--primary")}</div>`;
   const input = `<input class="favorite-input" name="city" type="text" id="${inputId}" placeholder="${esc(P("Search for a city"))}" aria-label="${esc(P("City"))}" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="${listId}" aria-expanded="${open}"${value ? ` value="${esc(value)}"` : ""}${error ? ` aria-describedby="${errorId}" aria-invalid="true"` : ""}${S(inputState)}>`;
   const clear = `<button type="button" class="icon-button weather-form__clear" aria-label="${esc(P("Clear city"))}"${value ? "" : " hidden"}>${icon("x")}</button>`;
   const list = `<div class="weather-form__suggestions${docked ? " weather-form__suggestions--docked" : ""}" id="${listId}" role="listbox" aria-label="${esc(P("City suggestions"))}" tabindex="-1">${rows}</div>`;
@@ -690,7 +691,7 @@ function wizard(c, step, { titleState = "" } = {}) {
     body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding" })}</div>`;
   } else {
     const rows = starterRows().map((s) => starterRow(s)).join("");
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${twoToneTitle("onboarding-wizard__step-title", P("Add starter links"), 2, { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--primary", iconName: "check" })}</div></div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${twoToneTitle("onboarding-wizard__step-title", P("Add starter links"), 2, { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
   }
   return `<div class="onboarding-wizard city-modal" id="${c.id("onboarding-wizard")}"><div class="city-modal__backdrop"></div><div class="city-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="${step === 1 ? t1 : t2}">${wizardProgress(step)}${body}</div></div>`;
 }

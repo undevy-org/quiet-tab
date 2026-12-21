@@ -419,6 +419,22 @@
   background: var(--primary-hover);
 }
 
+/* The yellow button of the first-run wizard, Continue and Finish and nothing else (docs/visual-language-moments.md decision 4). The edge and the text are --color-on-accent (12.08:1 on the
+   fill); hover and pressed change the fill only; focus keeps the fill and takes the ring of the dialogs (surfaces.css); disabled is the shared opacity of .button:disabled. Forced colors: the system draws it, as it draws .button--primary. After the shared rules. */
+.button--accent {
+  border-color: var(--color-on-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button--accent:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.button--accent:active:not(:disabled) {
+  background: var(--color-accent-pressed);
+}
+
 /* After .button: same specificity, so the .button border and color shorthands would otherwise win. */
 .button--danger {
   border-color: var(--danger);
