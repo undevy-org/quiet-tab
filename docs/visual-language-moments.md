@@ -77,7 +77,7 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
 
 1. **The wallpaper.**
    - **When.** `<html>` carries `data-page-moment` with one of three values: `wizard` while the first-run wizard is open; `unreadable` while the screen of the unreadable grid is drawn; `empty` while an empty grid is drawn. In that order of precedence; otherwise the attribute is absent. One function decides it from what is drawn, and it is called after every render of the grid and when the wizard opens and closes. The message of a newer version, the error of a failed read and the moment before the first render keep the ordinary page (Ruling 1).
-   - **How.** Two fixed, inert layers behind everything: `body::before` (the gradients) and `body::after` (the grain, the existing `--page-grain-image`, no mask). Both have opacity 0 without the attribute. With it, `html::before` and `html::after` go to 0 and the two layers go to `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each multiplied by `--page-texture`. No image file, no request, no canvas, no blend mode, no `will-change`.
+   - **How.** Two fixed, inert layers behind everything: `body::before` (the gradients) and `body::after` (the grain, the existing `--page-grain-image`, no mask). Both have opacity 0 without the attribute. With it, the glow's `html::before` and `html::after` go to 0 and the two layers go to `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each multiplied by `--page-texture`. No image file, no request, no canvas, no blend mode, no `will-change`.
    - **Tokens.** `--page-wallpaper-strength`: 0.95 light, 0.4 dark. `--page-wallpaper-grain-strength`: 0.05 light, 0.07 dark. `--page-wallpaper-fade`: 400ms. `--page-wallpaper-image`, on the four existing hue tokens:
      ```css
      radial-gradient(80vmax 70vmax at 0% 10%, var(--page-glow-cool), transparent 68%),
@@ -86,17 +86,19 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
      radial-gradient(70vmax 46vmax at 62% 112%, var(--page-glow-peach), transparent 70%)
      ```
      The ceilings of run №61 (strength 0.35 and 0.147, grain 0.035 and 0.05) stay the contract of the ordinary page and are not raised. The new values are ceilings for the wallpaper: design review may lower them, never raise them.
-   - **The fade.** A change of the moment while the page is open crosses over in 400ms by opacity (both directions). The first state of a page load is drawn at once, without a fade: a new tab with an empty grid must not light up on every opening. With `prefers-reduced-motion: reduce` there is never a fade. Closing the wizard runs the fade and the existing `desk-reveal` side by side.
+   - **The fade.** A change of the moment while the page is open crosses over in 400ms by opacity, in both directions, on all four layers together (the glow's two and the wallpaper's two), so that the page never dips between them. The first state of a page load is drawn at once, without a fade: a new tab with an empty grid must not light up on every opening. "The first state" is the first outcome that is drawn after the storage is read (the wizard, the grid, the unreadable screen, a message); until then the page is the ordinary one, as today. With `prefers-reduced-motion: reduce` there is never a fade. Closing the wizard runs the fade and the existing `desk-reveal` side by side.
+   - **How the first state stays without a fade.** `transition: opacity var(--page-wallpaper-fade)` is declared only under a second attribute, `html[data-page-fade]`, and only inside `@media (prefers-reduced-motion: no-preference)`. The function of the moment puts `data-page-fade` on `<html>` in the same step as the first CHANGE of the moment after the first state, never with the first state itself, and leaves it there. So a page whose moment never changed has no transition on any layer, and what run №61 fixed about the glow's layers (no transition, no animation) stays true for it without a change of its tests.
    - **Off.** `prefers-contrast: more` sets `--page-texture: 0`, so the page is plain in every moment; forced colors do not draw the two layers (`display: none`), as the glow's.
-   - **The wizard.** Its backdrop becomes transparent (only the wizard's; every other dialog keeps black 50 %). Its card has a transparent edge and the shadow `--shadow-moment` (`0 24px 70px rgb(60 50 30 / 18%)` light, `none` dark: there the fill shows the height). With `prefers-contrast: more` the card keeps the ordinary `--border` edge. What the backdrop does on a press does not change.
+   - **The wizard.** Its backdrop becomes transparent (only the wizard's; every other dialog keeps black 50 %). Its card has a transparent edge and the shadow `--shadow-moment` (`0 24px 70px rgb(60 50 30 / 18%)` light, `none` dark: there the fill shows the height). With `prefers-contrast: more` the page is plain, so the card is separated the ordinary way: the backdrop is `--surface-backdrop` (black 50 %) again and the card keeps the `--border` edge. In forced colors the transparent edge is drawn as `CanvasText` by the browser. What the backdrop does on a press does not change.
 2. **What stands on the wallpaper.**
-   - The message "Your grid couldn't be read." is written in `--color-text`, not in danger red (Live measurement 2); its words, `aria-live="assertive"` and place do not change. `Reset grid` keeps its look: its edge is 3:1 against its own fill.
+   - The message "Your grid couldn't be read." is written in `--color-text`, not in danger red (Live measurement 2); its words, `aria-live="assertive"` and place do not change. `Reset grid` keeps its look: its edge is 3:1 against its own fill (against the wallpaper it is less, Accepted exception 8).
    - On the empty grid Settings and Add keep their fills; the focus ring and the dashed edges of edit mode hold 3:1 against the wallpaper under them. Adding the first link, or showing a weather tile, fades the wallpaper out; removing the last tile fades it in. Edit mode does not change the moment.
    - No text is added to the empty grid (Non-goals).
 3. **The ring.**
-   - **Model.** `describeWeatherMetric` returns `primary: null` instead of `"…"` for the first load and for an error tile that retries; `busy`, `retry`, `stale` and every description stay. `createWeatherMetricTile` draws `span.wait-ring` (`aria-hidden="true"`) in the place of the value when `primary` is null.
-   - **Place.** First load, any tile: the ring in the place of the value. Error tile that retries: the same, and no glyph in the corner. Stale tile that retries: the values stay and the ring takes the place of the refresh glyph in the corner. A tile that is ready to retry or in the pause keeps the refresh glyph as today.
-   - **Look.** 20px; 32px on the 2x2 tile; 14px in the corner. A conic gradient (`--wait-ring-image`: `#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to the first), cut to a ring by a radial mask, one turn in 1.6s, linear, endless. The metric glyph, the city line and the tile's size do not move between waiting and the value by more than the value's own line allows (AS-VLM-08).
+   - **Model.** `describeWeatherMetric` returns `primary: null` instead of `"…"` for the first load and for an error tile that retries; `busy`, `retry`, `stale` and every description stay. `createWeatherMetricTile` draws `span.wait-ring` (`aria-hidden="true"`) inside `span.weather-tile__primary` when `primary` is null.
+   - **Place.** First load, any tile: the ring in the place of the value. Error tile that retries: the same, and no glyph in the corner. Stale tile that retries: the values stay and the ring takes the place of the refresh glyph in the corner. A tile that is ready to retry or in the pause keeps the refresh glyph as today. In edit mode the corner is empty, as today: a tile without a value shows the ring in the place of the value, a stale tile that retries shows its values only.
+   - **Size and box.** In the place of the value: 20px, 32px on the 2x2 tile, centred in a box of one line of the value (`1lh` high), so that the ring takes the height that the text takes and the tile's content stands where it stands on the base. In the corner: the size and the place of the glyph it replaces, 12px at 4px from the edges, 14px at 6px on the 2x2 tile. The tile's box never changes. The metric glyph stands at the same height as on the base, both while waiting and with the value; what moves it between the two on the base still does (the city line and the second line come with the data, and on the 2x1 tile the pair is centred by its width).
+   - **Look.** A conic gradient (`--wait-ring-image`: `#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to the first), cut to a ring by a radial mask (`--wait-ring-mask`: from the centre transparent to 58 %, solid from 72 to 88 %, transparent at the rim; written both as `-webkit-mask` and `mask`, as the grain's), one turn in 1.6s, linear, endless. All rings of the page turn in one phase, and a render in the middle of the wait does not set them back: the start of the animation is the document's timeline origin, as for the jiggle.
    - **Reduced motion:** the ring stands still; a stale tile that retries still dims its values to 0.7.
    - **`prefers-contrast: more` and forced colors:** the ring is one colour, from transparent to `currentColor` (`CanvasText` in forced colors), so its whole head end is visible.
    - **Not here.** "Finding your location…" in the city window and in step 1, and the busy state of the dialogs, stay as they are (Ruling 2).
@@ -128,14 +130,15 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
 3. **The five components live in the product's sheets, not in the sample page's own CSS.** The sample page is built from the real sheets, so a component that lives only there would be a copy that drifts, and the ideas that need it would write it again. Cost: about 3 KB of rules in the package that nothing uses until ideas 3, 5, 6, 8 or 9.
 4. **The pressed icon has a 1px dark edge** that the picture Kier saw does not show: the accent is 1.54:1 against the light panel, and a state must not hang on that. The yellow buttons have the same edge. Cost: one line to remove.
 5. **The unreadable message loses its red.** Red falls to 2.67:1 on the wallpaper. The alternative, a white card under the message, changes the approved picture more. Cost: the screen reads calmer; the words still say what happened.
-6. **The fade is 400ms and is skipped at page load.** Cost: a token and one condition.
+6. **The fade is 400ms and is skipped at page load.** Cost: a token and one attribute. After the first change of a moment the layers keep the transition until the page is closed, so a change of the system theme in such a tab crosses over in 400ms too; it is harmless and simpler than a timer that takes the attribute away.
 7. **The first picture of the store stays the grid; the wizard is the fourth.** It shows step 2, because step 1 shows one field. Cost: one shot again.
 
 ## Scope
 
 - `src/design-tokens.css`: the tokens of decisions 1, 3, 4, 5. `src/newtab.css`: the two layers, the ring, the unreadable message. `src/surfaces.css`: the wizard's backdrop, card and strip, `.icon-bar`, `.action-strip`. `src/controls.css`: `.button--accent`, `.counter`, `.tag`, `.choice-row`.
-- `src/newtab.js`: the page moment, the ring in the tile, the class of two buttons. `src/weatherTiles.js`: `primary: null`.
-- `scripts/build-sample-page.mjs`, `docs/design-system-sample.html`, `docs/design-system.md` (the principle of yellow, the page texture, the waiting tile, the buttons, the five components, the exceptions), `CHANGELOG.md`, `store/`, `docs/screenshot*.png`; tests in `test/`.
+- `src/newtab.js`: the page moment and the attribute of the fade, the ring in the tile and its phase, the class of two buttons. `src/weatherTiles.js`: `primary: null`.
+- `scripts/build-sample-page.mjs`: the generator learns to translate `body::before`, `body::after`, `html[data-page-moment]` and `html[data-page-fade]` to the frame `.sample-screen` (no copy of the rules, Ruling 3); the window units of `--page-wallpaper-image` become units of the frame, as those of the glow do; its own markup of a weather tile and of the wizard follows the product (the ring for `primary: null`, no city line while waiting, `.button--accent` on Continue and Finish); the ring stands still on the page, as the retry glyph did.
+- `docs/design-system-sample.html`, `docs/design-system.md` (the principle of yellow, the page texture, the waiting tile, the buttons, the five components, the exceptions), `CHANGELOG.md`, `store/`, `docs/screenshot*.png`; tests in `test/`.
 - The package stays under 260 000 bytes (244 980 on `RUN65_BASE`).
 
 ## Acceptance scenarios
@@ -145,55 +148,55 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-01 First run stands on the bright wallpaper
 - Given: a fresh profile, the wizard opens by itself; light and dark; 1280x800, 500x800, 320x600.
 - When: step 1 is drawn, then step 2.
-- Then: `<html data-page-moment="wizard">`; the backdrop computes a transparent background; the corners of the window show the hues (light: the left edge at 10 % of the height is within 6 levels of the model of decision 1, the right edge at 65 % likewise; dark the same with 0.4); nothing of the grid is painted; the card has the shadow and the edge of decision 1; the page makes no request for the texture.
+- Then: `<html data-page-moment="wizard">`; the backdrop computes a transparent background; the corners of the window show the hues: the mean of a 16 by 16 block at the left edge at 10 % of the height, and of one at the right edge at 65 %, is within 4 levels per channel of the model (the four gradients of decision 1 laid over the page colour at the strength of the theme and the mean of the grain, computed in the scenario from literals of this spec); nothing of the grid is painted; the card has the shadow and the edge of decision 1; the page makes no request for the texture.
 - Verified by: E2E `dg-100` (g1); `test/newtabSource.test.js`, `test/designSystem.test.js`.
 
 ### AS-VLM-02 Closing the wizard fades to the ordinary page
 - Given: the wizard on step 1 and on step 2.
-- When: it is closed by Skip through both steps, by Finish with links, and by the paths that close it today (Escape and a press on the backdrop behave as on the base).
-- Then: the attribute goes away; the wallpaper's opacity falls to 0 within 400ms (one frame between shows a value between the ends) while the grid fades in; afterwards the page's pixels equal those of the base for the same grid; focus lands where it does on the base.
+- When: it is closed by Finish without a link, by Finish with links, and by Escape and a press on the backdrop on step 2 (step 2 has no Skip; Skip, Escape and the backdrop on step 1 do what they do on the base).
+- Then: the attribute goes away; each of the four layers has a transition of opacity with a duration of exactly 400ms (`getAnimations()`), a frame between shows a value between the ends, the end is 0 for the wallpaper and the token's value for the glow; the grid fades in at the same time; afterwards the page equals that of the base for the same grid by the rule of AS-VLM-07; focus lands where it does on the base.
 - Verified by: E2E `dg-100` (g2).
 
 ### AS-VLM-03 The unreadable screen
 - Given: a grid whose meta cannot be read; 1280x800, 1280x420, 500x800, 320x600, 360x280; both themes.
 - When: the page is loaded.
-- Then: the moment is `unreadable`, drawn at once with no fade; the message is in `--color-text` and holds at least 4.5:1 against the worst pixel under its box; the button's edge holds 3:1 against its fill and its focus ring 3:1 against the pixels around it; the message is still announced; Reset grid opens its dialog over the ordinary dark backdrop, and after the reset the moment follows what is drawn then.
+- Then: the moment is `unreadable`, drawn at once: from the first frame in which `<html>` has the attribute the layers are at their end values and no layer has an animation; the message is in `--color-text` and holds at least 4.5:1 against the worst pixel under its box; the button's edge holds 3:1 against its fill and its focus ring 3:1 (the colour of the token against the modelled wallpaper at each point of the ring); the message is still announced; Reset grid opens its dialog over the ordinary dark backdrop, and after the reset the moment follows what is drawn then.
 - Verified by: E2E `dg-100` (g3); `dg-91` (re-run).
 
 ### AS-VLM-04 The empty grid
-- Given: four hidden metrics and no link; then the same with one metric shown and no city; then with one link.
-- When: each is loaded.
-- Then: only the first has `data-page-moment="empty"`, drawn at once; the second shows the "Set a city" tile on the ordinary page, the third its link on the ordinary page; on the empty grid the focus ring of Settings and Add and the dashed edge of edit mode hold 3:1 against the pixels under them, in both themes.
+- Given: four hidden metrics and no link; then the same with one metric shown and no city; then with one link; 1280x800, 500x800, 320x600, 1280x600.
+- When: each is loaded, with opacity and animations of the layers recorded on every frame from the start of the document.
+- Then: only the first has `data-page-moment="empty"`, drawn at once: in the records every frame is either the ordinary page (before the attribute) or the full wallpaper (from the first frame with it), none is between, no layer ever has an animation, and Settings and Add are not painted in a frame before the wallpaper; the second shows the "Set a city" tile on the ordinary page, the third its link on the ordinary page; on the empty grid the focus ring of Settings and Add and the dashed edge of edit mode hold 3:1, in both themes (the colour of the token against the modelled wallpaper at each point).
 - Verified by: E2E `dg-100` (g4).
 
 ### AS-VLM-05 The first tile fades the wallpaper out, the last one removed brings it back
-- Given: the empty grid.
+- Given: the empty grid; 1280x800, 500x800, 320x600.
 - When: a link is added through Add link; it is deleted in edit mode; both are done again quickly (the second change inside the 400ms of the first); a metric is shown and hidden.
-- Then: each change crosses over in at most 400ms and ends in the right state (opacity 0 or the token's value), with no jump back; the grid, the reveal of the added link and the focus behave as on the base.
+- Then: each change runs transitions of opacity of 400ms (a change that turns back inside the fade, a shorter one) and ends in the right state (opacity 0 or the token's value); the recorded opacity never jumps by more than a frame's share and never goes the wrong way; the grid, the reveal of the added link and the focus behave as on the base.
 - Verified by: E2E `dg-100` (g5).
 
 ### AS-VLM-06 The wallpaper gives way to the user's settings
 - Given: each of the three moments.
 - When: `prefers-contrast: more`, forced colors, and `prefers-reduced-motion: reduce` are on in turn.
-- Then: with more contrast the page is the plain page colour in every pixel outside the content, and the wizard's card has its edge; in forced colors the two layers are not drawn and the page is `Canvas`; with reduced motion the change of a moment is at its end in the first frame.
+- Then: with more contrast the page is the plain page colour in every pixel outside the content, and the wizard stands on the black 50 % backdrop with the `--border` edge of its card; in forced colors the two layers are not drawn, the page is `Canvas` and the edge of the wizard's card computes to `CanvasText`; with reduced motion the change of a moment is at its end in the first frame and no layer ever has an animation.
 - Verified by: E2E `dg-100` (g6).
 
 ### AS-VLM-07 The ordinary page did not change
 - Given: a grid with links and weather, both themes, the six windows of `docs/visual-language-font-glow.md`; Add link, Change city open.
 - When: compared with the base.
-- Then: the page, the tiles and the dialogs are equal pixel for pixel (settled frames, no waiting tile); the backdrop of every dialog but the wizard is black 50 %; the glow and grain tokens have the values of run №61.
+- Then: with the texture off in both builds (`--page-texture: 0`, and the scenario first proves that it is off) the page, the tiles and the dialogs are equal; with the texture on they are equal too; "equal" is the envelope of raster noise of the stand, no more than 11 pixels of the window that differ by no more than 1 of 255 (settled frames, no waiting tile); no layer has a transition or an animation and `<html>` has neither new attribute; the backdrop of every dialog but the wizard is black 50 %; the glow and grain tokens have the values of run №61.
 - Verified by: E2E `dg-100` (g7); `dg-97` (re-run).
 
 ### AS-VLM-08 The first load shows the ring
 - Given: a city, no cached weather, requests held; four metrics in the sizes 1x1, 2x1, 1x2, 2x2; cells 72, 64, 56; both themes.
 - When: the page is loaded; then the requests are answered.
-- Then: each tile shows one ring and no `…` anywhere; the ring is 20px (32px at 2x2), lies whole inside the tile and touches neither the metric glyph nor the city line; it turns (two frames 400ms apart differ, one turn is 1.6s); at least 90 degrees of it hold 3:1 against the tile; `aria-busy="true"`, the names and the description "Loading weather…" are those of the base; when the data comes the ring is replaced by the value and neither the tile's box nor the metric glyph moves by more than 1px.
+- Then: each tile shows one ring and no visible `…` (the hidden description keeps its words); the ring is 20px (32px at 2x2), lies whole inside the tile and does not touch the metric glyph; it turns (two frames 400ms apart differ, one turn is 1.6s); at least 90 degrees of it hold 3:1 against the tile; `aria-busy="true"`, the names and the description "Loading weather…" are those of the base; when the data comes the ring is replaced by the value; the tile's box is the same before and after (0.5px); the height at which the metric glyph stands equals that of the base in the same state, waiting and with the value (0.5px), and with the value its place across does too. The same first load in edit mode: the ring in the place of the value, no mark in the corner.
 - Verified by: E2E `dg-100` (g8); `test/weatherTiles.test.js`, `test/weatherSource.test.js`.
 
 ### AS-VLM-09 A retry shows the ring in the right place
-- Given: error tiles; stale tiles with values; the network held after the press.
+- Given: error tiles; stale tiles with values; the sizes 1x1, 2x1, 1x2, 2x2 in the cells 72 and 56; the network held after the press.
 - When: Retry is pressed with the mouse and with the keyboard; the attempt fails; the pause passes.
-- Then: an error tile shows the ring in the place of the value and nothing in the corner; a stale tile keeps its values and shows a 14px ring in the corner instead of the arrows; there is never a second spinning thing on a tile; the button keeps the focus, its name and `aria-disabled`; after the failure the refresh glyph returns, dimmed in the pause and full after it, as on the base; quick repeated presses start one attempt.
+- Then: an error tile shows the ring in the place of the value and nothing in the corner; a stale tile keeps its values and shows the ring in the corner instead of the arrows, with the box of the glyph it replaced (12px at 4px, 14px at 6px on 2x2), and this ring does not overlap the metric glyph on any size; edit mode opened during the attempt shows the ring on the error tile only and no mark in the corner; there is never a second spinning thing on a tile; the button keeps the focus, its name and `aria-disabled`; after the failure the refresh glyph returns, dimmed in the pause and full after it, as on the base; quick repeated presses start one attempt.
 - Verified by: E2E `dg-100` (g9); `dg-54`, `dg-88` (re-run).
 
 ### AS-VLM-10 The ring under reduced motion, more contrast and forced colors
@@ -203,7 +206,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 - Verified by: E2E `dg-100` (g10).
 
 ### AS-VLM-11 The wizard's yellow
-- Given: step 1 with an empty field, with a chosen city and during a request; step 2; both themes.
+- Given: step 1 with an empty field, with a chosen city and during a request; step 2; both themes; 1280x800, 500x800, 320x600, 1280x600.
 - When: Continue and Finish are at rest, hovered, pressed, focused by the keyboard and disabled.
 - Then: the fills are `#f2ce3c`, `#e6c02f`, `#d6b01c`; the text is `#15130f` with at least 8.9:1; the edge is `#15130f`; the focus ring is the one of the dialogs and holds 3:1 against the card; disabled is 0.62; one pill is yellow on step 1 and two on step 2, with the name "Step 1 of 2" and "Step 2 of 2"; the card, the rows and the buttons have the boxes of the base (within 0.5px).
 - Verified by: E2E `dg-100` (g11); `test/buttonBorderContrast.test.js`.
@@ -223,7 +226,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-14 The five components on the sample page
 - Given: `docs/design-system-sample.html`, both themes side by side.
 - When: its section of components is read.
-- Then: each of the five is there in every state of decision 5 (choice row: rest, hover, chosen, focus, disabled; icon bar: rest, hover, pressed, focus; strip: one line and wrapped at 280px; tag: four tones; counter: short and long number); sizes, colours and ratios are those of the table; `.button--accent` is there in its five states; the ring in three sizes; a frame of the page with the wallpaper in both themes; the page is up to date with `src/`.
+- Then: each of the five is there in every state of decision 5 (choice row: rest, hover, chosen, focus, disabled; icon bar: rest, hover, pressed, focus; strip: one line and wrapped at 280px; tag: four tones; counter: short and long number); sizes, colours and ratios are those of the table; `.button--accent` is there in its five states; the ring in three sizes; a frame of the page with the wallpaper in both themes, whose hues fill the frame (the units are the frame's) and whose rules are translated from the sheets; the existing samples of a waiting and a retrying weather tile show the ring, still, and the word `null` is nowhere on the page; the wizard's samples have yellow Continue and Finish; the page is up to date with `src/`.
 - Verified by: E2E `dg-100` (g14, opens the file); `test/designSampleSource.test.js`, `test/tokenOnly.test.js`, `test/designSystem.test.js`.
 
 ### AS-VLM-15 No screen uses the components yet
@@ -244,9 +247,21 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 - Then: no moment is set with links on the grid; the two hidden layers have opacity 0 and no animation; during a drag the attribute never changes; no rule of the layers uses `filter`, `backdrop-filter`, `mix-blend-mode` or `will-change`.
 - Verified by: E2E `dg-100` (g15); `test/newtabSource.test.js`.
 
+### AS-VLM-18 A slow answer that comes
+- Given: a city and no cached weather; four metrics; the request is answered after 12 seconds, longer than every timer of the screen and shorter than the 15 seconds of the request's own limit.
+- When: in the middle of the wait the window is resized so that the number of columns changes, and the page is hidden and shown again; then the answer comes. Then the same with an answer after the limit.
+- Then: at every moment of the wait each tile has exactly one ring, and it turns; the angle of a ring drawn by the render in the middle continues that of the ring before it; the rings of all tiles have one phase; when the answer comes each ring is replaced by the value once and none is left; with the late answer the tiles become error tiles with the refresh glyph and without a ring, and the late answer changes nothing.
+- Verified by: E2E `dg-100` (g16).
+
+### AS-VLM-19 The moment follows a change made elsewhere
+- Given: two tabs with the empty grid; then two tabs with one link; then a tab with the empty grid whose storage is cleared.
+- When: a link is added (deleted) in the first tab and the user returns to the second; the user returns to the tab with the cleared storage.
+- Then: on return the second tab redraws once and the moment changes with the same 400ms fade, in the right direction, and ends right; the healed grid has the moment of what is drawn; a return without a change starts no fade.
+- Verified by: E2E `dg-100` (g17).
+
 ## Review focus
 
-- Scenarios and states: the attribute after every path that changes what is drawn (AS-VLM-02, 03, 05), quick changes inside the fade; the first paint of a new tab with an empty grid (no flash of the ordinary page into the bright one beyond the time the storage read takes today); a ring that stays after the data came; a stale tile with a ring and dashed edge.
+- Scenarios and states: the attribute after every path that changes what is drawn (AS-VLM-02, 03, 05), quick changes inside the fade; the first paint of a new tab with an empty grid (no flash of the ordinary page into the bright one beyond the time the storage read takes today); a ring that stays after the data came or is doubled by a render in the middle of the wait (AS-VLM-18); a stale tile with a ring and dashed edge.
 - Visual and layout: does the wallpaper look dirty in the dark theme at 0.4 and grainy at 0.07; the card without an edge in the dark theme; Settings and Add on the bright corner; yellow strip and yellow button together with the warm corner of the wallpaper; the ring beside the metric glyph in the 56 cell; the five components next to the existing ones; the marquee's cut.
 - Accessibility and texts: Live measurement 2 (nothing but `--color-text` straight on the wallpaper); the yellow strip (Accepted exception 1); the ring's contrast and its still form; forced colors for the pressed icon and the chosen row; no new text in the product.
 
@@ -259,6 +274,8 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 5. **The unreadable message is not red** (Ruling 5).
 6. **The wallpaper's grain passes the ceiling of run №61.** That ceiling is the ordinary page's; the wallpaper has its own.
 7. **With reduced motion the ring does not move,** so it reads as waiting by its place and its description, as the three dots did.
+8. **The edge of Reset grid is 1.63 to 2.62:1 against the wallpaper.** The button is known by its opaque fill, its icon and its words, and the edge holds 3:1 against the fill, as every button of the product.
+9. **The strip `scrollbar-gutter` on Windows and Linux** may show a plain column at the right edge of the wallpaper, as it does for the glow. The stand runs on macOS, where the gutter has no width; not checked there.
 
 ## Non-goals
 
@@ -268,3 +285,12 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 - A new icon, a new listing text, a release, a version, an upload to the store.
 - Rows 191, 192, 174, 198 and 199 of the backlog; any change of storage, weather requests, retry timing, the grid geometry, the order and the words of the wizard.
 - A new file under `src/`, a new dependency, a host permission, a network request.
+
+## Changes after the review of the draft
+
+The independent review and the first design gate of this spec asked for changes; what each became:
+
+- I-1, L0-06: the attribute `data-page-fade`, the definition of the first state and the record of frames (decision 1, AS-VLM-03, 04). I-2: all four layers fade, only after a change of the moment (decision 1, AS-VLM-02, 07).
+- I-3, SK-01, L0-01: the ring stands in one line of the value and is compared with the base in the same state (decision 3, AS-VLM-08). I-4, L0-02: the corner ring has the box of the glyph it replaces (decision 3, AS-VLM-09). L0-04: edit mode (decision 3, AS-VLM-08, 09).
+- I-5, M-4: more contrast and forced colors in the wizard (decision 1, AS-VLM-06). I-6: AS-VLM-18. L0-12: AS-VLM-19. I-7, L0-07: the measures of AS-VLM-01, 02, 03, 04, 05, 07. I-8, L0-11: the sample page (Scope, AS-VLM-14).
+- L0-03: Accepted exception 8. L0-05: the ways to close the wizard (AS-VLM-02). L0-09: windows of AS-VLM-04, 05, 11. M-1, M-2: the mask token and the phase (decision 3). M-3: Accepted exception 9.
