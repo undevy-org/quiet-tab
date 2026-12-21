@@ -277,6 +277,12 @@ describe("sample page: the stylesheet reader stops on what it cannot read", asyn
     assert.throws(() => translateCss("x.css", "@foo { .a { color: red } }"), /x\.css: an unhandled at-rule @foo/);
   });
 
+  it("stops when a data-page-moment or data-page-fade selector survives off .sample-screen", () => {
+    assert.throws(() => translateCss("x.css", ".a[data-page-moment] .b { color: red }"), /x\.css: a data-page-moment or data-page-fade selector survived/);
+    assert.throws(() => translateCss("x.css", ".a[data-page-fade] { color: red }"), /survived off \.sample-screen/);
+    assert.doesNotThrow(() => translateCss("x.css", "html[data-page-moment] body::before { opacity: 1 }"));
+  });
+
   it("stops when html or body survives as a type selector (also after a combinator)", () => {
     assert.throws(() => translateCss("x.css", "html > body .a { color: red }"), /x\.css: html or body as a selector survived/);
     assert.throws(() => translateCss("x.css", ".a:not(body) { color: red }"), /html or body as a selector survived/);

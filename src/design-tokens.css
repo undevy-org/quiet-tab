@@ -99,6 +99,18 @@
     radial-gradient(62vmax 48vmax at 100% 100%, rgb(0 0 0 / 90%), transparent 62%),
     radial-gradient(40vmax 30vmax at 76% 100%, rgb(0 0 0 / 50%), transparent 66%);
 
+  /* The bright wallpaper of the three moments (docs/visual-language-moments.md decision 1): the same four hues as the glow, at full colour, on two other fixed layers
+     (body::before and body::after, src/newtab.css) whose boxes exist only while <html data-page-moment> or <html data-page-fade> is set. --page-texture multiplies both strengths, so the switch of
+     run 61 and prefers-contrast: more still give the plain page. The grain is the same tile as the glow's, with no mask. The fade is the crossover between the two looks. */
+  --page-wallpaper-strength: 0.95;
+  --page-wallpaper-grain-strength: 0.05;
+  --page-wallpaper-fade: 400ms;
+  --page-wallpaper-image:
+    radial-gradient(80vmax 70vmax at 0% 10%, var(--page-glow-cool), transparent 68%),
+    radial-gradient(60vmax 50vmax at 30% -10%, var(--page-glow-violet), transparent 70%),
+    radial-gradient(70vmax 60vmax at 100% 65%, var(--page-glow-warm), transparent 68%),
+    radial-gradient(70vmax 46vmax at 62% 112%, var(--page-glow-peach), transparent 70%);
+
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
   --panel: var(--color-surface);
@@ -232,6 +244,7 @@
   /* Elevation */
   --surface-backdrop: rgb(0 0 0 / 50%);
   --shadow-modal: 0 24px 70px rgb(0 0 0 / 32%);
+  --shadow-moment: 0 24px 70px rgb(60 50 30 / 18%); /* the first-run card on the wallpaper (decision 1): a warm, light shadow; the dark theme shows the height by its fill */
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 18%);
   --shadow-tooltip: 0 18px 50px rgb(0 0 0 / 10%);
   --shadow-status: var(--shadow-popover);
@@ -261,6 +274,9 @@
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;
+    --page-wallpaper-strength: 0.4;
+    --page-wallpaper-grain-strength: 0.07;
+    --shadow-moment: none;
     --icon-backdrop: #efece6;
     --letter-fill: rgb(255 255 255 / 12%);
     --icon-outline: #46413a;

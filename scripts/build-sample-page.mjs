@@ -169,6 +169,12 @@ function twinOf(selector) {
 function translateSelector(selector, dark) {
   let s = selector.replace(/:root\[data-cell="(\d+)"\]/g, '[data-sample-cell="$1"]'); // a sample of a grid cell: a wrapper that carries the attribute and the three metrics
   if (/^html::(before|after)$/.test(s)) s = s.replace("html", ".sample-screen");
+  // The wallpaper of run 65 (docs/visual-language-moments.md decision 1): the attributes of <html> go to the frame; the layers of <body> go to the frame's own wall element, because
+  // the glow already takes the frame's two pseudo-elements and both stand in the frame at once.
+  s = s
+    .replace(/^html(\[data-page-(?:moment|fade)\])? body::(before|after)$/, ".sample-screen$1 .sample-screen__wall::$2")
+    .replace(/^html(\[data-page-(?:moment|fade)\])::(before|after)$/, ".sample-screen$1::$2")
+    .replace(/^body::(before|after)$/, ".sample-screen__wall::$1");
   s = s.replace(/^(?:html|body)(?![\w-])/, THEME).replaceAll(":root", THEME);
   if (dark) s = s.startsWith(THEME) ? s.replace(THEME, DARK) : `${DARK} ${s}`;
   // A negated state (`:not(:focus-visible)`) is always true on the page, where nothing is really hovered or focused: it must also exclude the shown state,
@@ -182,7 +188,7 @@ function translateSelector(selector, dark) {
 }
 
 function viewportUnitsToContainer(decl) {
-  return /^--page-(?:glow-image|grain-mask):/.test(decl) ? decl.replaceAll("vmax", "cqmax") : decl;
+  return /^--page-(?:glow-image|grain-mask|wallpaper-image):/.test(decl) ? decl.replaceAll("vmax", "cqmax") : decl;
 }
 
 function translate(statements, { dark = false } = {}, dropped = []) {
@@ -257,6 +263,8 @@ function assertTranslated(statements) {
       const bare = selector.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
       if (/:root/.test(bare)) throw new Error(`:root survived the translation: ${selector}`);
       if (/(?:^|[\s>+~(,])(?:html|body)(?![\w-])/.test(bare)) throw new Error(`html or body as a selector survived the translation: ${selector}`);
+      // the wallpaper's attributes live on <html> in the product and on the frame here: one left on any other element would match nothing on the page
+      if (/(?<!\.sample-screen)\[data-page-(?:moment|fade)\b/.test(bare)) throw new Error(`a data-page-moment or data-page-fade selector survived off .sample-screen: ${selector}`);
     }
   }
 }
@@ -1122,7 +1130,7 @@ function pageFrames(c) {
       weatherTile(c, { metric: "temperature", w: 1, h: 1 }) +
       weatherTile(c, { metric: "precipitation", w: 1, h: 1 }).replace("--x:0;--y:0", "--x:1;--y:0") +
       chromeTile("add").replace("--x:0;--y:0", "--x:2;--y:0");
-    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 3, 1)}</div>`;
+    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}><div class="sample-screen__wall"></div>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 3, 1)}</div>`;
   };
   return row(
     c,
@@ -1244,7 +1252,8 @@ const SAMPLE_CSS = `
 .sample-tokens td:last-child code { word-break: break-all; }
 .sample-tokens__note { margin-left: 6px; padding: 0 5px; border-radius: 6px; background: var(--color-fill-soft); color: var(--color-text-muted); font-size: 10px; }
 .sample-screen { position: relative; isolation: isolate; overflow: hidden; container-type: size; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
-.sample-screen::before, .sample-screen::after { position: absolute; }
+.sample-screen::before, .sample-screen::after, .sample-screen__wall::before, .sample-screen__wall::after { position: absolute; }
+.sample-screen__wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .sample-corner { position: absolute; }
 .sample-corner .desktop { min-height: 0; padding: 0; }
 .sample-corner--tl { top: 16px; left: 16px; }

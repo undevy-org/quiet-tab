@@ -330,6 +330,29 @@
   scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));
 }
 
+/* The first-run wizard stands on the bright wallpaper (docs/visual-language-moments.md decision 1): no dark veil over it, a card with no edge and a light warm
+   shadow. Only this window: every other dialog keeps the black 50 % and its border. With more contrast the veil and the edge come back, because the wallpaper
+   is off there and the card needs both against the plain page. Forced colors drop the shadow and force the border to CanvasText. */
+.onboarding-wizard .city-modal__backdrop {
+  background: transparent;
+}
+
+.onboarding-wizard .city-modal__dialog {
+  border-color: transparent;
+  box-shadow: var(--shadow-moment);
+}
+
+@media (prefers-contrast: more) {
+  .onboarding-wizard .city-modal__backdrop {
+    background: var(--surface-backdrop);
+  }
+
+  .onboarding-wizard .city-modal__dialog {
+    border-color: var(--border);
+    box-shadow: var(--shadow-modal);
+  }
+}
+
 .onboarding-wizard .city-modal__actions {
   margin-top: 0;
   margin-bottom: calc(-1 * var(--surface-modal-padding));

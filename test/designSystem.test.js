@@ -556,6 +556,53 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
   });
 });
 
+describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
+  const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
+  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+
+  it("the light theme declares the strength 0.95, the grain 0.05, the fade 400ms and the shadow of the wizard card", async () => {
+    const root = rootBlock(await read());
+    assert.match(root, /--page-wallpaper-strength:\s*0\.95;/);
+    assert.match(root, /--page-wallpaper-grain-strength:\s*0\.05;/);
+    assert.match(root, /--page-wallpaper-fade:\s*400ms;/);
+    assert.match(root, /--shadow-moment:\s*0 24px 70px rgb\(60 50 30 \/ 18%\);/);
+  });
+
+  it("the dark theme dims the wallpaper to 0.4, raises its grain to 0.07 and has no shadow on the card (the fill shows the height)", async () => {
+    const dark = darkBlock(await read());
+    assert.match(dark, /--page-wallpaper-strength:\s*0\.4;/);
+    assert.match(dark, /--page-wallpaper-grain-strength:\s*0\.07;/);
+    assert.match(dark, /--shadow-moment:\s*none;/);
+    assert.doesNotMatch(dark, /--page-wallpaper-fade:|--page-wallpaper-image:/, "the fade and the image are the same in both themes");
+  });
+
+  it("the wallpaper image is the four radial gradients of decision 1 on the four hue tokens of run 61, opaque to transparent, with no colour or address of its own", async () => {
+    const root = rootBlock(await read());
+    const image = /--page-wallpaper-image:([\s\S]*?);\s*--/.exec(root)[1].replace(/\s+/g, " ");
+    assert.equal((image.match(/radial-gradient\(/g) ?? []).length, 4);
+    assert.match(image, /radial-gradient\(80vmax 70vmax at 0% 10%, var\(--page-glow-cool\), transparent 68%\)/);
+    assert.match(image, /radial-gradient\(60vmax 50vmax at 30% -10%, var\(--page-glow-violet\), transparent 70%\)/);
+    assert.match(image, /radial-gradient\(70vmax 60vmax at 100% 65%, var\(--page-glow-warm\), transparent 68%\)/);
+    assert.match(image, /radial-gradient\(70vmax 46vmax at 62% 112%, var\(--page-glow-peach\), transparent 70%\)/);
+    assert.doesNotMatch(image, /#[0-9a-f]{3,8}\b|rgba?\(|url\(|https?:/i);
+  });
+
+  it("the ceilings of run 61 stay the contract of the ordinary page: glow 0.35 and 0.147, grain 0.035 and 0.05, and the wallpaper's own values are new tokens", async () => {
+    const css = await read();
+    assert.match(rootBlock(css), /--page-glow-strength:\s*0\.35;/);
+    assert.match(rootBlock(css), /--page-grain-strength:\s*0\.035;/);
+    assert.match(darkBlock(css), /--page-glow-strength:\s*0\.147;/);
+    assert.match(darkBlock(css), /--page-grain-strength:\s*0\.05;/);
+  });
+
+  it("prefers-contrast: more still sets one token only, --page-texture 0, which switches the wallpaper off too (it is multiplied into both layers)", async () => {
+    const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
+    assert.match(more, /--page-texture:\s*0;/);
+    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+  });
+});
+
 describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");

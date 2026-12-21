@@ -81,6 +81,12 @@ weather are tiles in four sizes that you place yourself.
     on the glowing page.
   - The stroke of an icon is a token (`--icon-stroke`, 2; `--icon-stroke-lg`, 1.5 for an icon created at 20 px or more, so the Settings and
     Add tiles are a little lighter).
+- Visual language, part 4 (`docs/visual-language-moments.md`): the bright background.
+  - The first-run wizard, the unreadable grid and the empty grid (only the Settings and Add tiles) stand on the full-colour background of the
+    four glow hues instead of the weak glow. It fades in and out in 400 ms when the moment changes (not on load, and not with reduced motion),
+    and is off with more contrast asked for by the system and under forced colors. The wizard's window has a soft shadow instead of the dark
+    veil and its edge; every other dialog keeps its veil. The message of the unreadable grid is written in the text colour, not in red.
+    A grid written by a newer version and a failed read keep the ordinary page.
 - Visual language, part 3 (`docs/visual-language-controls.md`): capsule controls, the two-tone title and six backlog defects.
   - Buttons are capsules (the same 40 px height and 14 px side padding, so no dialog row changes height). A hovered or pressed button keeps its
     own edge: a hovered danger button stays red instead of turning black. A disabled button shows the ordinary arrow; the waiting cursor shows

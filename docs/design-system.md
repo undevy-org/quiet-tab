@@ -247,6 +247,7 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
+| `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first-run wizard card on the wallpaper |
 | `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus, suggestions |
 | `--shadow-tooltip` | `0 18px 50px rgb(0 0 0 / 10%)` | Hover tooltip |
 | `--shadow-thumb` | `0 1px 3px rgb(60 50 30 / 14%)` in light, `none` in dark | The thumb of a segmented control (one shadow alone in its property, so `none` is valid) |
@@ -288,6 +289,20 @@ The glow and the grain, see [Page layers](#page-layers). `--page-texture` is the
 | `--page-grain-strength` | `0.035` | `0.05` | Opacity of the grain layer. A ceiling, see below |
 | `--page-grain-image` | an inline SVG tile | same | 220 px of fractal noise as one grey with alpha; inline, so nothing is requested |
 | `--page-grain-mask` | four radial gradients | same | The same four ellipses as the glow, in black at the same alphas: the grain shows only where the glow is |
+| `--page-wallpaper-strength` | `0.95` | `0.4` | Opacity of the wallpaper layer in a moment (times `--page-texture`) |
+| `--page-wallpaper-grain-strength` | `0.05` | `0.07` | Opacity of the wallpaper's grain, the same tile as the glow's with no mask (times `--page-texture`) |
+| `--page-wallpaper-fade` | `400ms` | same | The crossover between the ordinary page and the wallpaper, on opacity, after the first change of the moment |
+| `--page-wallpaper-image` | four radial gradients | same | The wallpaper: the four glow hues at full colour, `80vmax 70vmax at 0% 10%` (cool), `60vmax 50vmax at 30% -10%` (violet), `70vmax 60vmax at 100% 65%` (warm), `70vmax 46vmax at 62% 112%` (peach) |
+
+The wallpaper (docs/visual-language-moments.md decision 1) is the bright look of three moments: the first-run wizard, the unreadable screen and the empty grid
+(only Settings and Add). It is drawn by `body::before` and `body::after`, two more fixed, inert layers that are not drawn until `<html>` carries
+`data-page-moment` (`wizard`, `unreadable` or `empty`, written by `syncPageMoment` in `src/newtab.js` from what is drawn). With the attribute the glow's two
+layers go to 0 and these two take `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each times `--page-texture`, so the switch and
+`prefers-contrast: more` still give the plain page. The first state of a load is drawn at once; the first later change sets `data-page-fade`, which turns on the
+`--page-wallpaper-fade` crossover of all four layers (only with `prefers-reduced-motion: no-preference`). Forced colors do not draw the two layers
+(`body::before, body::after { display: none; }`). There is no mask, filter, blend mode or `will-change`, and no image file or request. The wizard card on it has
+a transparent edge and `--shadow-moment` (`0 24px 70px rgb(60 50 30 / 18%)` in light, `none` in dark), and its backdrop is transparent; with more contrast both
+come back (`--surface-backdrop`, `--border`). `--shadow-moment` is listed with the elevation tokens.
 
 ### Grid and tile tokens
 

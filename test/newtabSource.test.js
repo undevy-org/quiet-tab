@@ -3467,7 +3467,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.match(branch, /createIconButton\("button", "Reset grid", "refresh"\)/);
     assert.match(branch, /dataset\.gridAction = "reset"/);
     assert.match(branch, /createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\)/);
-    assert.match(branch, /favoritesRoot\.replaceChildren\(block\);\s*return;/);
+    assert.match(branch, /favoritesRoot\.replaceChildren\(block\);\s*syncPageMoment\(\);\s*return;/);
     assert.doesNotMatch(branch, /innerHTML/);
     assert.match(await code(), /const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read\.";/);
   });
@@ -4386,6 +4386,115 @@ describe("the page layers of the glow and the grain (run 61, decisions 3 and 4, 
   it("the layers read only tokens: no colour, image or address is written in newtab.css for them", async () => {
     const list = await rules();
     for (const r of list.filter((x) => /html::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+});
+
+describe("run 65 Task 1: the wallpaper layers, the wizard card and the page moment (docs/visual-language-moments.md decision 1, AS-VLM-01 to 07, 17, 19, 20)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+
+  it("body::before and body::after are inert, fixed, full-window layers behind everything that start at opacity 0", async () => {
+    const list = await rules();
+    const both = ruleFor(list, "body::before, body::after").filter((r) => /position:/.test(r.body));
+    assert.equal(both.length, 1, "one shared rule of the two layers");
+    const exists = ruleFor(list, "html[data-page-moment] body::before, html[data-page-moment] body::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
+    assert.equal(exists.length, 1, "the boxes exist only on a page that has had a moment");
+    assert.match(exists[0].body, /^content: "";$/);
+    assert.doesNotMatch(both[0].body, /content:/, "an ordinary page has no box for the layers");
+    for (const re of [/position:\s*fixed;/, /inset:\s*0;/, /z-index:\s*-1;/, /pointer-events:\s*none;/, /opacity:\s*0;/]) assert.match(both[0].body, re);
+  });
+
+  it("the wallpaper layer paints --page-wallpaper-image and the grain layer --page-grain-image with no mask; each is at its strength times the switch only under data-page-moment", async () => {
+    const list = await rules();
+    const before = ruleFor(list, "body::before");
+    const after = ruleFor(list, "body::after");
+    assert.equal(before.length, 1);
+    assert.equal(after.length, 1);
+    assert.match(before[0].body, /background-image:\s*var\(--page-wallpaper-image\);/);
+    assert.match(after[0].body, /background-image:\s*var\(--page-grain-image\);/);
+    assert.doesNotMatch(after[0].body, /mask/, "the wallpaper's grain has no mask (decision 1)");
+    assert.match(ruleFor(list, "html[data-page-moment] body::before")[0]?.body ?? "", /opacity:\s*calc\(var\(--page-wallpaper-strength\) \* var\(--page-texture\)\);/);
+    assert.match(ruleFor(list, "html[data-page-moment] body::after")[0]?.body ?? "", /opacity:\s*calc\(var\(--page-wallpaper-grain-strength\) \* var\(--page-texture\)\);/);
+  });
+
+  it("with the attribute the glow's two layers go to 0", async () => {
+    const rule = ruleFor(await rules(), "html[data-page-moment]::before, html[data-page-moment]::after");
+    assert.equal(rule.length, 1);
+    assert.match(rule[0].body, /opacity:\s*0;/);
+  });
+
+  it("the transition of opacity lives only under html[data-page-fade] and only where motion is allowed, on all four layers; no bare layer rule has one", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const block = /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g;
+    const found = [...css.matchAll(block)].flatMap((m) => cssRulesOf(m[1])).filter((r) => /page-fade/.test(r.selector));
+    assert.equal(found.length, 1, "one rule of the fade");
+    assert.equal(found[0].selector, "html[data-page-fade]::before, html[data-page-fade]::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
+    assert.match(found[0].body, /^transition:\s*opacity var\(--page-wallpaper-fade\);$/);
+    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector))) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("no rule of the four layers uses a filter, a backdrop filter, a blend mode, will-change, contain or a transform (AS-VLM-17)", async () => {
+    for (const r of (await rules()).filter((x) => /(html|body)(\[[^\]]*\])*(\s+body)?::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /filter|mix-blend-mode|will-change|contain\s*:|isolation|transform/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("forced colors do not draw the two wallpaper layers, in a rule of their own next to the glow's (which stays as it is)", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const blocks = [...css.matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)].map((m) => m[1].replace(/\s+/g, " "));
+    assert.ok(blocks.some((b) => /body::before,\s*body::after \{ display: none; \}/.test(b)), blocks.join(" | "));
+    assert.ok(blocks.some((b) => /html::before,\s*html::after \{ display: none; \}/.test(b)), "the glow's rule stays");
+  });
+
+  it("the layers read only tokens", async () => {
+    for (const r of (await rules()).filter((x) => /body(\s*)::(before|after)|body::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+
+  it("the unreadable message is written in --color-text, not in the danger red (Ruling 5)", async () => {
+    const rule = ruleFor(await rules(), ".grid-unreadable > .status--error");
+    assert.equal(rule.length, 1);
+    assert.match(rule[0].body, /color:\s*var\(--color-text\);/);
+  });
+
+  it("only the wizard's backdrop is transparent and only its card has a transparent edge and the moment shadow; more contrast gives both back the ordinary look", async () => {
+    const text = stripCssComments(await surfaces());
+    const list = cssRulesOf(text);
+    assert.match(ruleFor(list, ".city-modal__backdrop")[0].body, /background:\s*var\(--surface-backdrop\);/, "every other dialog keeps black 50 %");
+    const bd = ruleFor(list, ".onboarding-wizard .city-modal__backdrop");
+    const card = ruleFor(list, ".onboarding-wizard .city-modal__dialog").filter((r) => /box-shadow/.test(r.body));
+    assert.equal(bd.length, 2, "one rule and one inside the contrast media query");
+    assert.match(bd[0].body, /background:\s*transparent;/);
+    assert.equal(card.length, 2);
+    assert.match(card[0].body, /border-color:\s*transparent;/);
+    assert.match(card[0].body, /box-shadow:\s*var\(--shadow-moment\);/);
+    const more = /@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
+    assert.match(more, /\.onboarding-wizard \.city-modal__backdrop \{\s*background: var\(--surface-backdrop\);/);
+    assert.match(more, /\.onboarding-wizard \.city-modal__dialog \{[^}]*border-color: var\(--border\);[^}]*box-shadow: var\(--shadow-modal\);/);
+  });
+
+  it("one function decides the page moment from what is drawn, sets the attribute and the fade attribute, and is called after every outcome of renderDesktop and when the wizard opens and closes", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/function syncPageMoment\(/g) ?? []).length, 1);
+    const fn = topLevelFunction(code, "syncPageMoment");
+    assert.match(fn, /dataset\.pageMoment/);
+    assert.match(fn, /dataset\.pageFade = ""/);
+    assert.equal((code.match(/dataset\.pageFade/g) ?? []).length, 1, "the fade attribute is set in one place");
+    assert.equal((code.match(/dataset\.pageMoment/g) ?? []).length >= 2, true);
+    const render = topLevelFunction(code, "renderDesktop");
+    assert.ok((render.match(/syncPageMoment\(/g) ?? []).length >= 4, "the three early returns and the end of the grid");
+    assert.match(topLevelFunction(code, "showOnboardingWizard"), /syncPageMoment\(\)/);
+    // the wizard is removed first and both closing paths draw the grid afterwards, so the moment is chosen by that render and never by the hide itself
+    assert.doesNotMatch(topLevelFunction(code, "hideOnboardingWizard"), /syncPageMoment\(/);
+    const closing = [...code.matchAll(/hideOnboardingWizard\(\{ completed: true \}\);[^]*?renderFavorites\(\);/g)];
+    assert.equal(closing.length, 2, "both closing paths of the wizard render the grid right after hiding it");
+  });
+
+  it("the moment is never chosen from the screens of a newer version and of a failed read, and the first state of the page is taken without the fade attribute", async () => {
+    const fn = topLevelFunction(stripComments(await source()), "syncPageMoment");
+    assert.match(fn, /else if \(widgetsNewer\) next = null;/);
+    assert.match(fn, /else if \(widgetsUnreadable\) next = "unreadable"/);
+    assert.match(fn, /"wizard"/);
+    assert.match(fn, /"empty"/);
+    assert.match(fn, /pageMomentTaken/, "a flag that the first state was taken");
   });
 });
 

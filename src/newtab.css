@@ -57,6 +57,50 @@ html::after {
   opacity: calc(var(--page-grain-strength) * var(--page-texture));
 }
 
+/* The bright wallpaper (docs/visual-language-moments.md decision 1): two more fixed, inert layers on the body's pseudo-elements, at opacity 0 until <html> carries
+   data-page-moment (written by syncPageMoment in newtab.js: "wizard", "unreadable" or "empty"). With the attribute the glow's two layers go to 0 and these two take
+   their strengths times the switch, so --page-texture 0 (prefers-contrast: more) still gives the plain page. No mask, no filter, no blend mode, no will-change. The
+   transition exists only under data-page-fade, which the script sets with the first CHANGE of the moment: the first state of a load is drawn at once. */
+body::before,
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+}
+
+body::before {
+  background-image: var(--page-wallpaper-image);
+}
+
+body::after {
+  background-image: var(--page-grain-image);
+  background-repeat: repeat;
+}
+
+/* The two layers exist only on a page that has had a moment (the attribute, or the fade attribute that stays after the first change): an ordinary page that never had one
+   has no box for them at all, so nothing about its text, its fonts or its painting can differ from the page before this run. */
+html[data-page-moment] body::before,
+html[data-page-moment] body::after,
+html[data-page-fade] body::before,
+html[data-page-fade] body::after {
+  content: "";
+}
+
+html[data-page-moment]::before,
+html[data-page-moment]::after {
+  opacity: 0;
+}
+
+html[data-page-moment] body::before {
+  opacity: calc(var(--page-wallpaper-strength) * var(--page-texture));
+}
+
+html[data-page-moment] body::after {
+  opacity: calc(var(--page-wallpaper-grain-strength) * var(--page-texture));
+}
+
 .desktop {
   min-height: 100vh;
   box-sizing: border-box;
@@ -341,7 +385,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   outline-color: transparent; /* one ring, as in the dialogs (transparent still shows as a system outline in forced colors) */
 }
 
-/* The screen for an unreadable grid (docs/unreadable-grid-reset.md decision 4): one line and one button, centered in the window. */
+/* The screen for an unreadable grid (docs/unreadable-grid-reset.md decision 4): one line and one button, centered in the window. It stands on the wallpaper
+   (docs/visual-language-moments.md decision 1), so its line is the text colour, not the danger red: red on the yellow and blue zones would not hold 4.5:1 (decision 2). */
 .grid-unreadable {
   display: flex;
   flex-direction: column;
@@ -704,6 +749,10 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 
 .status--error {
   color: var(--danger);
+}
+
+.grid-unreadable > .status--error {
+  color: var(--color-text);
 }
 
 .sr-only {
@@ -1120,6 +1169,24 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   /* The page texture is not drawn under forced colors: the page is the system Canvas (docs/visual-language-font-glow.md decision 3, AS-VLG-13). */
   html::before,
   html::after {
+    display: none;
+  }
+}
+
+/* The crossover of the four layers (docs/visual-language-moments.md decision 1) exists only after the first change of the moment, and only where motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-fade]::before,
+  html[data-page-fade]::after,
+  html[data-page-fade] body::before,
+  html[data-page-fade] body::after {
+    transition: opacity var(--page-wallpaper-fade);
+  }
+}
+
+/* The wallpaper is not drawn under forced colors either (docs/visual-language-moments.md decision 1): the page stays the system Canvas. */
+@media (forced-colors: active) {
+  body::before,
+  body::after {
     display: none;
   }
 }

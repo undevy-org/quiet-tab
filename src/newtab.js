@@ -2315,6 +2315,7 @@ function showOnboardingWizard() {
     throw error;
   }
   onboardingWizardRoot = root;
+  syncPageMoment();
   if (favoritesRoot) favoritesRoot.dataset.veiled = "true";
   activeCityForm?.place();
   weatherUi = openCityModalState(weatherUi, "onboarding");
@@ -3650,6 +3651,37 @@ function restoreFocus(target) {
 let renderedColumns = 0;
 let renderedCell = 0;
 
+// The page moment (docs/visual-language-moments.md decision 1): one function decides from what is drawn whether <html> carries data-page-moment and which one.
+// Precedence: the first-run wizard, the unreadable screen, the empty grid (only Settings and Add drawn). The newer-version message, a failed read and "nothing yet"
+// keep the ordinary page; "nothing yet" (no state and no error) is not a state at all and changes nothing. The first state of a load is applied at once; every
+// later CHANGE sets data-page-fade in the same step, which switches the 400 ms crossover of the four layers on for good (never removed). Edit mode, an open
+// dialog or a busy grid change nothing here: only the drawn tiles do.
+let pageMomentTaken = false;
+function syncPageMoment() {
+  const root = document.documentElement;
+  let next = null;
+  if (onboardingWizardRoot) next = "wizard";
+  else if (widgetsNewer) next = null;
+  else if (widgetsUnreadable) next = "unreadable";
+  else if (!widgetsState) {
+    if (!favoritesError) return;
+  } else {
+    if (!favoritesRoot?.querySelector(".desktop-grid")) return;
+    const drawn = [...favoritesRoot.querySelectorAll(".desktop-grid > [data-widget-id]")];
+    next = drawn.some((tile) => !tile.dataset.widgetId.startsWith("chrome:")) ? null : "empty";
+  }
+  if (pageMomentTaken && (root.dataset.pageMoment ?? null) === next) return;
+  if (pageMomentTaken) {
+    // The boxes of the two wallpaper layers exist only once <html> has the fade attribute, so the style is read between the two writes: the layers are then at their resting
+    // opacity before the moment changes it, and all four cross over (a box that appears with its end value would not transition).
+    root.dataset.pageFade = "";
+    void getComputedStyle(document.body, "::before").opacity;
+  }
+  pageMomentTaken = true;
+  if (next) root.dataset.pageMoment = next;
+  else delete root.dataset.pageMoment;
+}
+
 // The only render path: tiles absolutely positioned in the displayed layout (pure function of the stored grids and
 // the current column count; never written by a render), in (y, x) DOM order.
 function renderDesktop() {
@@ -3658,6 +3690,7 @@ function renderDesktop() {
   hideTooltip();
   if (widgetsNewer) {
     favoritesRoot.replaceChildren(createStatus(NEWER_WIDGETS_MESSAGE, { error: true, live: "assertive", full: true }));
+    syncPageMoment();
     return;
   }
   if (widgetsUnreadable) {
@@ -3668,11 +3701,13 @@ function renderDesktop() {
     reset.dataset.gridAction = "reset";
     block.append(createStatus(UNREADABLE_GRID_MESSAGE, { error: true, live: "assertive", full: true }), reset);
     favoritesRoot.replaceChildren(block);
+    syncPageMoment();
     return;
   }
   if (!widgetsState) {
     // Unavailable APIs or a failed read: say so instead of an empty, silently broken page.
     favoritesRoot.replaceChildren(...(favoritesError ? [createStatus(favoritesError, { error: true, live: "assertive", full: true })] : []));
+    syncPageMoment();
     return;
   }
 
@@ -3729,6 +3764,7 @@ function renderDesktop() {
   }
   favoritesRoot.dataset.edit = String(desktopUi.editMode);
   favoritesRoot.replaceChildren(grid);
+  syncPageMoment();
   // The page keeps the height its scroll position needs after a drag ended (the grid shrank): a bottom-padding term on .desktop,
   // set here before focus or settling can lay out and clamp. Inside the settling the pure formula; outside it can only shrink.
   const holding = dragSettling || dragHoldPx > 0;
