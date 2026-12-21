@@ -263,8 +263,8 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 
 ### AS-VLM-20 The two screens that are not moments
 - Given: a grid written by a newer version; a storage whose read fails; both themes.
-- When: each is loaded; then a tab with the empty grid is open while the grid becomes one of a newer version, and the user returns to the tab.
-- Then: the message stands on the ordinary page, `<html>` has no `data-page-moment`, the wallpaper's opacity is 0 and the colour of the message is that of the base; on return the wallpaper fades out and the message stands on the ordinary page.
+- When: each is loaded; then a tab with the empty grid is open while the grid becomes one of a newer version, the user returns to the tab, and then reloads it.
+- Then: the message stands on the ordinary page, `<html>` has no `data-page-moment`, the wallpaper's opacity is 0 and the colour of the message is that of the base; on return nothing changes, as on the base (the re-read leaves such a grid alone), so the empty grid keeps its wallpaper; after the reload the message stands on the ordinary page.
 - Verified by: E2E `dg-100` (g18).
 
 ## Review focus
@@ -303,4 +303,4 @@ The independent review and the first design gate of this spec asked for changes;
 - I-5, M-4: more contrast and forced colors in the wizard (decision 1, AS-VLM-06). I-6: AS-VLM-18. L0-12: AS-VLM-19. I-7, L0-07: the measures of AS-VLM-01, 02, 03, 04, 05, 07. I-8, L0-11: the sample page (Scope, AS-VLM-14).
 - L0-03: Accepted exception 8. L0-05: the ways to close the wizard (AS-VLM-02). L0-09: windows of AS-VLM-04, 05, 11. M-1, M-2: the mask token and the phase (decision 3). M-3: Accepted exception 9.
 - The second pass (N-1 to N-3, L0R2-01 to 05): states and semantics of the components, the alignment and the overhang of the ring's box, the names of the selectors and of the mask, the early returns, the page of `dg-97`.
-- The third pass: the screens that are not moments (AS-VLM-20), the ratio of a hovered choice row, heights that grow with the font, the checks of semantics and of the system's settings on the sample page (decision 5, AS-VLM-14).
+- The third pass: the screens that are not moments (AS-VLM-20), the ratio of a hovered choice row, heights that grow with the font, the checks of semantics and of the system's settings on the sample page (decision 5, AS-VLM-14); on return to a tab a newer grid is left alone, as today (AS-VLM-20).
