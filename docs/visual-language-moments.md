@@ -110,9 +110,9 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
 
    | Component | Class | Look | Ratio of text |
    |---|---|---|---|
-   | Counter pill | `.counter` | 24px high, 10px sides, capsule, fill accent, text `--color-on-accent`, `--font-size-sm`, weight 600, digits of one width; "23 of 25" | 12.08 |
-   | Tag | `.tag`, `data-tone` absent, `green`, `orange`, `red` | 22px high, 9px sides, capsule, fill `--color-fill-soft` or the tone token, text `--color-text`, `--font-size-xs`, weight 600; "Added", "Already there", "Didn't fit" | light 12.53 or more, dark 10.16 or more |
-   | Choice row | `.choice-row` with a native radio | at least 48px high, `--radius-control`, 1px `--border-control` edge, a 20px round mark at the end; chosen: a 2px `--color-text` edge with no shift of the content, weight 600, the mark filled with a check; hover: fill `--color-fill-soft`; focus: the ring of the dialogs; disabled: `--control-disabled-opacity`, no hover | 14.18 or more |
+   | Counter pill | `.counter` | at least 24px high (`min-height`, it grows with the browser's font), 10px sides, capsule, fill accent, text `--color-on-accent`, `--font-size-sm`, weight 600, digits of one width; "23 of 25" | 12.08 |
+   | Tag | `.tag`, `data-tone` absent, `green`, `orange`, `red` | at least 22px high (`min-height`, as the counter), 9px sides, capsule, fill `--color-fill-soft` or the tone token, text `--color-text`, `--font-size-xs`, weight 600; "Added", "Already there", "Didn't fit" | light 12.53 or more, dark 10.16 or more |
+   | Choice row | `.choice-row` with a native radio | at least 48px high, `--radius-control`, 1px `--border-control` edge, a 20px round mark at the end; chosen: a 2px `--color-text` edge with no shift of the content, weight 600, the mark filled with a check; hover: fill `--color-fill-soft`; focus: the ring of the dialogs; disabled: `--control-disabled-opacity`, no hover | on `--panel` 14.18 or more, hovered 12.59 or more (disabled is outside the rule) |
    | Active icon backing | `.icon-bar` with `.icon-bar__button`, `aria-pressed` | a bar of 40px square buttons, 6px inside, on `--panel` with `--shadow-popover`; the pressed button has the accent fill, `--color-on-accent` icon and a 1px `--color-on-accent` edge; hover of a button that is not pressed: fill `--color-fill-soft`; focus: the ring of the dialogs | icon 12.08 |
    | Strip with an action | `.action-strip` with one `.button--primary` 36px high | one line of text and a button on `--panel`, `--radius-modal`, `--shadow-popover`; the gradient `--action-strip-image` runs from the warm hue through peach and violet to the surface at 82 % of the width; wraps in a narrow window; "Grid tidied." and "Undo" | light 12.57, dark 5.97 or more |
 
@@ -228,7 +228,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-14 The five components on the sample page
 - Given: `docs/design-system-sample.html`, both themes side by side.
 - When: its section of components is read.
-- Then: each of the five is there in every state of decision 5 (choice row: rest, hover, chosen, focus, disabled; icon bar: rest, hover, pressed, focus; strip: one line and wrapped at 280px; tag: four tones; counter: short and long number); sizes, colours and ratios are those of the table; `.button--accent` is there in its five states; the ring in three sizes; a frame of the page with the wallpaper in both themes, whose hues fill the frame (the units are the frame's) and whose rules are translated from the sheets; the existing samples of a waiting and a retrying weather tile show the ring, still, and the word `null` is nowhere on the page; the wizard's samples have yellow Continue and Finish; the page is up to date with `src/`.
+- Then: each of the five is there in every state of decision 5 (choice row: rest, hover, chosen, focus, disabled; icon bar: rest, hover, pressed, focus; strip: one line and wrapped at 280px; tag: four tones; counter: short and long number); sizes, colours and ratios are those of the table; the semantics are those of decision 5 (a radio group in a `fieldset` with a `legend`, the arrows choose; a named group of buttons with `aria-label` and `aria-pressed`); the targets are at least 40px (icon bar) and 48px (choice row) high; with the browser font at 24px no text is cut in any of the five; with `prefers-contrast: more` the strip is plain, and in forced colors each of the five has a visible edge and the chosen row, the pressed icon and `.button--accent` differ from the ones at rest; `.button--accent` is there in its five states; the ring in three sizes; a frame of the page with the wallpaper in both themes, whose hues fill the frame (the units are the frame's) and whose rules are translated from the sheets; the existing samples of a waiting and a retrying weather tile show the ring, still, and the word `null` is nowhere on the page; the wizard's samples have yellow Continue and Finish; the page is up to date with `src/`.
 - Verified by: E2E `dg-100` (g14, opens the file); `test/designSampleSource.test.js`, `test/tokenOnly.test.js`, `test/designSystem.test.js`.
 
 ### AS-VLM-15 No screen uses the components yet
@@ -260,6 +260,12 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 - When: a link is added (deleted) in the first tab and the user returns to the second; the user returns to the tab with the cleared storage.
 - Then: on return the second tab redraws once and the moment changes with the same 400ms fade, in the right direction, and ends right; the healed grid has the moment of what is drawn; a return without a change starts no fade.
 - Verified by: E2E `dg-100` (g17).
+
+### AS-VLM-20 The two screens that are not moments
+- Given: a grid written by a newer version; a storage whose read fails; both themes.
+- When: each is loaded; then a tab with the empty grid is open while the grid becomes one of a newer version, and the user returns to the tab.
+- Then: the message stands on the ordinary page, `<html>` has no `data-page-moment`, the wallpaper's opacity is 0 and the colour of the message is that of the base; on return the wallpaper fades out and the message stands on the ordinary page.
+- Verified by: E2E `dg-100` (g18).
 
 ## Review focus
 
@@ -297,3 +303,4 @@ The independent review and the first design gate of this spec asked for changes;
 - I-5, M-4: more contrast and forced colors in the wizard (decision 1, AS-VLM-06). I-6: AS-VLM-18. L0-12: AS-VLM-19. I-7, L0-07: the measures of AS-VLM-01, 02, 03, 04, 05, 07. I-8, L0-11: the sample page (Scope, AS-VLM-14).
 - L0-03: Accepted exception 8. L0-05: the ways to close the wizard (AS-VLM-02). L0-09: windows of AS-VLM-04, 05, 11. M-1, M-2: the mask token and the phase (decision 3). M-3: Accepted exception 9.
 - The second pass (N-1 to N-3, L0R2-01 to 05): states and semantics of the components, the alignment and the overhang of the ring's box, the names of the selectors and of the mask, the early returns, the page of `dg-97`.
+- The third pass: the screens that are not moments (AS-VLM-20), the ratio of a hovered choice row, heights that grow with the font, the checks of semantics and of the system's settings on the sample page (decision 5, AS-VLM-14).
