@@ -2071,6 +2071,7 @@ describe("widgetsService: the emoji of a link (docs/emoji-icon.md decisions 4, 5
     const state = await service.updateFavorite("fav-1", { label: "Renamed", iconMode: "emoji", emoji: UNKNOWN }, COLS);
     assert.equal(only(state).emoji, UNKNOWN);
     assert.equal(only(state).label, "Renamed");
+    assert.equal(only(await service.updateFavorite("fav-1", { iconMode: "emoji", emoji: ` ${UNKNOWN} ` }, COLS)).emoji, UNKNOWN, "spaces around it");
     await assert.rejects(service.updateFavorite("fav-1", { iconMode: "emoji", emoji: OTHER_UNKNOWN }, COLS), ERROR);
     assert.equal(only(await service.getState()).emoji, UNKNOWN);
   });
@@ -2090,5 +2091,6 @@ describe("widgetsService: the emoji of a link (docs/emoji-icon.md decisions 4, 5
     const { service } = await withLink();
     const from = { url: URL_A, iconMode: "favicon", customIconUrl: null };
     assert.equal((await service.writeAutoAccent("fav-1", from, "#e11d48", COLS)).outcome, "written");
+    assert.equal((await service.writeAutoAccent("fav-1", { ...from, emoji: null }, "#16a34a", COLS)).outcome, "written", "null and no key are the same");
   });
 });

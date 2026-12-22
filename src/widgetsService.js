@@ -501,7 +501,7 @@ export function createWidgetsService({
           nextItem.iconMode = normalizeIconMode(payload.iconMode);
           // Another mode keeps the stored emoji (docs/emoji-icon.md decision 5). The stored value passes unchecked, so that a link
           // with an emoji newer than this Chrome can still be edited (decision 4).
-          const storedAgain = typeof payload.emoji === "string" && payload.emoji === nextItem.emoji;
+          const storedAgain = typeof payload.emoji === "string" && payload.emoji.trim() === nextItem.emoji;
           if (nextItem.iconMode === "emoji" && !storedAgain) {
             nextItem.emoji = checkedEmoji(payload.emoji);
           }

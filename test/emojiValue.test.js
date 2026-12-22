@@ -73,6 +73,7 @@ describe("keepOneEmoji", () => {
     assert.deepEqual(keepOneEmoji(text, ROCKET.length), kept(ROCKET), "caret between");
     assert.deepEqual(keepOneEmoji(`${PHONES}${ROCKET}`, PHONES.length), kept(PHONES), "a new emoji typed before the old one");
     assert.deepEqual(keepOneEmoji(`Hi ${ROCKET} and ${PHONES}`, `Hi ${ROCKET} and ${PHONES}`.length), kept(PHONES));
+    assert.deepEqual(keepOneEmoji(`${ROCKET}${PHONES}`, ROCKET.length + 1), kept(ROCKET), "caret inside the second one: it does not end before the caret");
   });
 
   it("takes the first emoji after the caret when none ends before it", () => {
