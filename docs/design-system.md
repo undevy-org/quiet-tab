@@ -46,7 +46,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 | `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark |
 | `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, city-field, colour input, list and menu rows |
 | `surfaces.css` | Modal shells, backdrops, popovers (Add menu, suggestions), the first-run wizard, the two-tone title, the busy cursor, the description of the city window, focus rings scoped to `.desktop-dialog` / `.city-modal` |
-| `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`), icons |
+| `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
 | `fonts/` | `onest-latin.woff2`, `onest-latin-ext.woff2`, `onest-cyrillic.woff2`, `onest-cyrillic-ext.woff2` and `OFL.txt` |
 
 Load order in `newtab.html`: tokens, controls, surfaces, newtab (pinned by `test/designSystem.test.js`). The page also preloads
@@ -75,7 +75,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-fill-soft` | Hover list rows, focused input background; alias `--soft-fill` |
 | `--color-fill-soft-strong` | Pressed and focused button background, a pressed suggestion row, a focused Add menu item, the dark theme's selected segment (`--segment-thumb`); alias `--soft-fill-strong` |
 | `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
-| `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard): a rare accent, nowhere else |
+| `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
 | `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
@@ -468,8 +468,10 @@ and below all content.
 | `html::before` (glow) | `--page-glow-image`: four radial gradients, the cool colour at the top left (`60vmax 46vmax at 0% 0%`), the violet at the top (`40vmax 30vmax at 22% 0%`), the warm colour at the bottom right (`62vmax 48vmax at 100% 100%`), the peach at the bottom (`40vmax 30vmax at 76% 100%`) | `calc(var(--page-glow-strength) * var(--page-texture))` | none |
 | `html::after` (grain) | `--page-grain-image`, repeated | `calc(var(--page-grain-strength) * var(--page-texture))` | `--page-grain-mask` (`-webkit-mask-image` too, for Chrome before 120) |
 
-Both layers are `position: fixed; inset: 0; z-index: -1; pointer-events: none; content: ""`. They are static: no animation, no
-transition, no `will-change`, no blend mode, no filter, so reduced motion changes nothing and no rule depends on it. They are inert (no hit
+Both layers are `position: fixed; inset: 0; z-index: -1; pointer-events: none; content: ""`. They have no animation, no
+`will-change`, no blend mode and no filter. Their only transition is the `--page-wallpaper-fade` crossover with the wallpaper layers
+(`body::before`, `body::after`, see [Page texture](#page-texture)): it exists only after the first change of the moment (`data-page-fade`) and only with
+`prefers-reduced-motion: no-preference`, so with reduced motion the layers change at once. They are inert (no hit
 test, nothing announced). The centre of the page stays flat: the four ellipses are in the corners and the grain is masked out elsewhere.
 
 - **The switch.** `--page-texture: 0` draws the plain page: both opacities become 0. It is the whole of the off state; a test or a design
@@ -665,7 +667,7 @@ the result of an import written beside each link (the tag) and the number of lin
 | Component | Size and shape | Tokens | Markup contract |
 |-----------|----------------|--------|-----------------|
 | `.choice-row` | At least **48px** high, `--radius-control` (14px), 1px `--color-border-control` edge; the mark is a **20px** circle at the end of the row | Rest `--color-surface`; hover `--color-fill-soft`; chosen: **2px** `--color-text` edge (padding 11px 13px, so nothing moves), weight 600, filled mark with a check; focus: the soft ring of the dialogs (`--focus-overlay-ring`) and a transparent 2px outline; disabled `--control-disabled-opacity`, no hover | A `label` around a native `input[type="radio"]` (hidden from the eye, not from the keyboard or a screen reader) and one `.choice-row__text` that holds the words twice: in `data-text` (it reserves the width of the bold weight, so the row does not change width when chosen) and in the nested `.choice-row__label`. The radios of one name sit in a `fieldset` with a `legend`: one Tab stop, the arrows choose |
-| `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and on the buttons | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
+| `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and `--radius-control` (14px) on the buttons, so the corners stay concentric | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
 | `.action-strip` | `--radius-modal` (28px) panel with `--shadow-popover`, wraps; one **36px** `.button--primary`, never stretched; the text takes the rest and wraps under it at 280px | `--color-surface` with `--action-strip-image` over it (the text holds 12.57:1 light and 5.97:1 dark on the worst stop); plain with `prefers-contrast: more` | `div.action-strip` holding `p.action-strip__text` and one `button.button.button--primary` |
 | `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (12.53:1 light on the weakest, 10.16:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
 | `.counter` | At least **24px** high, **10px** at the sides, a capsule, **13px**, weight 600, tabular digits, one line | `--color-accent` with `--color-on-accent` (12.08:1 in both themes) | `span.counter` with the whole text, for example "23 of 25" |
