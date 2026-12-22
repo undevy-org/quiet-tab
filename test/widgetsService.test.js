@@ -1896,6 +1896,29 @@ describe("widgetsService tile text options (run 58)", () => {
       assert.equal(bytes <= 8192 - 1000, true, `${bytes} bytes`);
     });
 
+    // A row counts from the middle of the window, so it can be negative: the longest number a grid cell is written with.
+    it("the longest link written at row -4096 stays under the 8 KB key limit", async () => {
+      const storageArea = createMemoryStorageArea();
+      const store = createWidgetsStore(storageArea, { now: () => NOW });
+      const service = createWidgetsService({ store, now: () => NOW });
+      const state = await service.addFavorite({
+        url: `https://${hostOfLength(1984)}/`,
+        label: "\u0001".repeat(100),
+        iconMode: "custom",
+        customIconUrl: iconOfLength(URL_MAX),
+        showName: false,
+        showLink: false
+      }, COLS);
+      const item = onlyItem(state);
+      await store.setState({ ...state, items: [{ ...item, grid: { x: -4096, y: -4096, w: 2, h: 2 } }] });
+      const key = `quietTabWidget:${item.id}`;
+      const written = (await storageArea.get(key))[key];
+      assert.equal(written.grid.y, -4096);
+      assert.equal(written.url.length, 1993);
+      const bytes = storedBytes(written);
+      assert.equal(bytes < 8192, true, `${bytes} bytes`);
+    });
+
     it("the fields add little: both false cost about 34 bytes", async () => {
       const withKeys = storedBytes(await worst());
       const without = storedBytes(await worst({ showName: true, showLink: true }));
