@@ -34,7 +34,7 @@ The Icon row offers the site icon, a letter taken from the name, and an image by
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The order of the options is Site, Letter, Emoji, Custom: Emoji stands next to Letter, and Custom, the only one that needs an address, stays last.
 - R2. The hint names only the keys of the user's own system. On a system other than macOS and Windows it says "Type or paste one emoji.", because the keys there differ.
-- R3. An emoji that arrives without its emoji variation selector U+FE0F (❤, ☎, ©, 🏳‍🌈) is accepted and completed to the full form, by the rule of decision 4. Some pages and pickers give it that way. "★", "✓", letters, digits, "#" and "*" are refused (K7): they are not in the set with the selector either.
+- R3. An emoji that arrives without its emoji variation selector U+FE0F (❤, ☎, ©, 🏳‍🌈, 7⃣) is accepted and completed to the full form, by the rule of decision 4. Some pages and pickers give it that way. "★", "✓", letters, digits, "#" and "*" are refused (K7): they are not in the set with the selector either.
 - R4. The last saved emoji of a link is kept when another Icon option is saved, as the custom icon address is. Text typed into the field and then left for another option is not saved.
 - R5. The stored value is checked more loosely than the typed one (decision 5), so a newer emoji synced from a newer Chrome never makes a grid unreadable.
 - R6. A name that begins with a compound emoji shows the whole emoji in `Letter`, not a fragment (decision 8).
@@ -44,7 +44,7 @@ The Icon row offers the site icon, a letter taken from the name, and an image by
 
 1. **The Icon row.** Four options: `Site`, `Letter`, `Emoji`, `Custom` (values `favicon`, `letter`, `emoji`, `custom`). The first one was "From site"; only its text changes. Add link opens on `Site`, Edit link on the stored option.
 
-   The options of this group have a side padding of 2 px in every window; the 1 px of `docs/visual-language-font-glow.md` decision 2 stays where it applies. With the padding of the other groups `Custom` does not fit a quarter of the group in windows of 401 to 417 px and its option grows to 56.8 px against 52.1 px. Measured with the real dialog, the fourth option added, in 19 windows from 320 to 1280 px wide: at Chrome's default font size of 16 px the four widths are equal in every window and the smallest gap between a label and the edge of its option is 2.9 px (401 px). At 20 px they are equal except in a window of 320 px. At 24 px a label that does not fit a quarter makes its own option wider (windows of 360 px and less, 601 px and more). In every case each label is on one line inside its option, the group is 40 px high and does not overflow.
+   The options of this group have a side padding of 2 px in every window; the 1 px of `docs/visual-language-font-glow.md` decision 2 stays where it applies. With the padding of the other groups `Custom` does not fit a quarter of the group in windows of 401 to 417 px and its option grows to 56.8 px against 52.1 px. Measured with the real dialog, the fourth option added, in 19 windows from 320 to 1280 px wide: at Chrome's default font size of 16 px the four widths are equal in every window and the smallest gap between a label and the edge of its option is 2.9 px (401 px). At a larger font size a label that does not fit a quarter makes its own option wider: at 20 px in windows of 328 px and less, at 24 px in windows of 375 px and less and of 601 px and more. In every case each label is on one line inside its option, the group is 40 px high and does not overflow.
 
 2. **The Emoji row.** A form row `Emoji` right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the Custom icon row). It holds a text field named `emoji` and, 6 px below it, a hint in the style of the Color hint. The field has no placeholder: a pale emoji would look like a value. Autocomplete and spelling check are off. The label `Emoji` stands level with the field, not with the middle of field and hint, as the label `Color` stands level with its segments.
    - macOS: "Press Control + Command + Space to pick one."
@@ -55,9 +55,9 @@ The Icon row offers the site icon, a letter taken from the name, and an image by
 
    The accessible name of the field is "Emoji" and the hint is its description. While the field has an error, its description is the error and then the hint; when the error goes, the hint stays. Choosing `Emoji` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the whole row, as it does for Manual color.
 
-3. **One emoji in the field.** After every edit (typing, the system picker, paste, drop), once a composition is over, the page looks for emoji in the field. "Emoji" here is what decision 4 accepts, completed in the same way, so ❤ without its selector also replaces 🚀; one function serves the field, the save and the service. If there is at least one, the field keeps exactly one: the last emoji that ends at or before the caret, else the first one after it; the caret goes to its end. The caret is the end of the selection: after a drop Chrome leaves the dropped text selected. So a new emoji replaces the old one wherever the caret was, and pasting "Hi 🚀 and 🎧" gives 🎧, and an ordinary character typed next to an emoji goes away. If there is no emoji, the text stays as typed.
+3. **One emoji in the field.** After every edit (typing, the system picker, paste, drop), once a composition is over, the page looks for emoji in the field. "Emoji" here is what decision 4 accepts, completed in the same way, so ❤ without its selector also replaces 🚀; one function serves the field, the save and the service; the set is looked up only when it is first needed, so a Chrome that lacks it still loads the page. If there is at least one, the field keeps exactly one: the last emoji that ends at or before the caret, else the first one after it; the caret goes to its end. The caret is the end of the selection: after a drop Chrome leaves the dropped text selected. So a new emoji replaces the old one wherever the caret was, and pasting "Hi 🚀 and 🎧" gives 🎧, and an ordinary character typed next to an emoji goes away. If there is no emoji, the text stays as typed.
 
-4. **What can be saved.** With `Emoji` chosen, Add and Save accept a value that, without the spaces around it, is one grapheme and one emoji of the Unicode set for general interchange (`\p{RGI_Emoji}`). A grapheme that is not in the set is completed first: it is split at U+200D, each part that is not in the set but is in it with U+FE0F gets that selector, and the joined string is accepted if it is in the set. The completed form is stored. Anything else, an empty field too, gives the error "Enter an emoji" in the dialog, the field is marked invalid and takes the focus, and nothing is written. The link is checked first, as now, so one error shows at a time. If the error arrives after another option was chosen, it chooses `Emoji` again, as an error of the address chooses `Custom`.
+4. **What can be saved.** With `Emoji` chosen, Add and Save accept a value that, without the spaces around it, is one grapheme and one emoji of the Unicode set for general interchange (`\p{RGI_Emoji}`). A grapheme that is not in the set is completed first: it is split at U+200D, each part that is not in the set but is in it with U+FE0F gets that selector (at its end, or before a closing U+20E3 of a keycap), and the joined string is accepted if it is in the set. The completed form is stored. The value a link already has stored is accepted unchanged even if this Chrome does not know it, so a link with a newer emoji (R5) can be renamed or resized here. Anything else, an empty field too, gives the error "Enter an emoji" in the dialog, the field is marked invalid and takes the focus, and nothing is written. The link is checked first, as now, so one error shows at a time. If the error arrives after another option was chosen, it chooses `Emoji` again, as an error of the address chooses `Custom`.
 
    With another option chosen the hidden field is neither checked nor stored, and choosing another option clears an error of that field; the typed text stays for a return to `Emoji`. This is the rule of `docs/small-defects.md` decision 5.
 
@@ -131,8 +131,8 @@ The Tab order of Add link with `Emoji` chosen: Link, Name, Icon, Emoji, Color, S
 
 ### AS-EMI-07 Only emoji
 - Given: as in AS-EMI-06.
-- When: the value is "A", "7", "#", "*", "★", "ab", then ❤, © and 🏳‍🌈, each without the variation selector.
-- Then: the first six give "Enter an emoji" and the text stays in the field; the last three are saved as ❤️, ©️ and 🏳️‍🌈.
+- When: the value is "A", "7", "#", "*", "★", "ab", then ❤, ©, 🏳‍🌈 and 7⃣, each without the variation selector.
+- Then: the first six give "Enter an emoji" and the text stays in the field; the last four are saved as ❤️, ©️, 🏳️‍🌈 and 7️⃣.
 - Verified by: E2E `dg-102-emoji-icon.mjs` and unit tests of the recogniser
 
 ### AS-EMI-08 The link is checked first
@@ -145,6 +145,7 @@ The Tab order of Add link with `Emoji` chosen: Link, Name, Icon, Emoji, Color, S
 - Given: the error "Enter an emoji" is shown, "A" is in the field.
 - When: `Site` is chosen and Add is pressed; the same with `Letter` and with `Custom`.
 - Then: the error goes with the choice; the link is saved with the chosen option and without an `emoji` field.
+- And: if `Site` is chosen after Add is pressed and before the error arrives, the error chooses `Emoji` again, its row is shown, the field has the focus and nothing is written.
 - Verified by: E2E `dg-102-emoji-icon.mjs`
 
 ### AS-EMI-10 Edit an emoji link
@@ -198,7 +199,7 @@ The Tab order of Add link with `Emoji` chosen: Link, Name, Icon, Emoji, Color, S
 ### AS-EMI-18 Many links and unusual stored values
 - Given: 200 links with an emoji of 15 units; a link with `iconMode: "emoji"` and no `emoji`; a link whose stored `emoji` is an unknown sign of 20 units; a link whose stored `emoji` is an empty string or a number.
 - When: a new tab opens.
-- Then: all 200 tiles are drawn and no key is near 8 KB; the second shows its letter; the third shows the sign as text, nothing of it is painted more than 4 px outside the icon cell and the text of the tile is neither moved nor covered; the fourth has no tile, the other tiles stay in their places and its key is not deleted by the load.
+- Then: all 200 tiles are drawn and no key is near 8 KB; the second shows its letter; the third shows the sign as text, nothing of it is painted more than 4 px outside the icon cell and the text of the tile is neither moved nor covered; the third can be renamed in Edit link and keeps its sign; the fourth has no tile, the other tiles stay in their places and its key is not deleted by the load.
 - Verified by: E2E `dg-102-emoji-icon.mjs` and unit tests of the validator
 
 ### AS-EMI-19 The first run and the weather tiles do not change
@@ -230,6 +231,7 @@ Outside the scenarios "From site" is also in `scripts/build-sample-page.mjs` (it
 - **Each system draws its own emoji.** The same link looks different on a Mac and on Windows. The colour of the tile does not differ: it is stored.
 - **Windows is not measured.** The E2E stand runs on macOS. Windows draws emoji wider than macOS for the same font size, so there the emoji may stand slightly outside its cell; the cell itself does not grow and the text of the tile does not move.
 - **A dark emoji on a dark tile is hard to see** (🖤 in the dark theme, 🤍 in the light one). There is no backing by K4; the person can choose another emoji or a colour.
+- **A larger browser font.** At 20 and 24 px the four options are not equally wide in the windows named in decision 1; every label stays whole.
 - **Undo after a replacement.** The field is rewritten by the page, so Cmd+Z may not bring the previous emoji back.
 - **An emoji newer than the system's font** shows on that system as an empty box or as several signs, cut at the edge of the icon cell.
 - **A long chain of combining marks** at the start of a name can stand outside the circle of `Letter`.
