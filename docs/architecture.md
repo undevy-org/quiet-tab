@@ -16,7 +16,7 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | File | Responsibility |
 | --- | --- |
 | `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Settings and Add tiles), edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
-| `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with a signed `x`), the stored/displayed frame (`originColumn`, `toStored`, `toDisplayed`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`, with the vertical centering of its first placement: `centeredDefaultRow`, `defaultBlockRows`, capped by `CEILING_REFERENCE_ROWS`). |
+| `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
 | `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the six system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
 | `src/widgetsService.js` | Add/update/delete for links, `writeAutoAccent` (the colour sampled from a favicon, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label) and `moveWidget` (drop at a cell, `PlacementError` when the block is taken). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
@@ -55,8 +55,9 @@ is sharded instead (layout version 3):
   `x` from the left column; version 3 counts it from the center line (below).
 - `` `quietTabWidget:<id>` `` — one key per widget, each with a `type` and a
   `grid: { x, y, w, h }` (cell coordinates; `w` and `h` are 1 or 2; `x` is a
-  signed integer counted in columns from the center line of the grid, `y` from
-  the top row):
+  signed integer counted in columns from the center line of the grid, `y` a
+  signed integer counted in rows from the middle row of the window, see
+  "Centered frame"):
   - `favorite`: a link (URL, label, icon mode, color); the colour has a source,
     `backgroundColorSource` of `none` (the default of a new link: a neutral tile, the
     stored `backgroundColor` is not painted), `auto` (the colour sampled from the
@@ -90,6 +91,24 @@ fresh install therefore stores the default row at `x` −4..3 (temperature −4,
 precipitation −3..−2, air quality −1..0, UV 1, Settings 2, Add 3) and it is drawn
 in the middle at every width.
 
+Rows work the same way (`docs/vertical-center.md`). With `R` rows on the first
+screen (`viewportRows`), the origin row is `floor(R / 2)` and displayed row =
+stored `y` + O, one row offset for the whole page: `O = clamp(T + floor(R / 2),
+0, max(0, R − H)) − T`, where `T` and `H` are the top stored row and the height
+in rows of the tiles on the grid as packed for the current columns (`rowOffset`).
+So a grid that fits stands where it was put, counted from the middle; one that
+sticks out at the top or bottom is moved back into the first screen; one taller
+than the screen starts at displayed row 0 and scrolls down. An empty grid has
+`O = floor(R / 2)`. O is never written.
+
+The page holds O from render to render. It is computed at the first render after
+a load; on a resize that changes `R`, the column count or the cell size; when a
+state re-read from storage (not this tab's own successful write) has other tiles
+on the grid, or other cells or sizes, for these columns; after a heal of a cleared
+storage; and after onboarding Finish. The page's own changes and renders keep it,
+except that a tile that would stand above displayed row 0 raises O. A resize that
+comes while a drop is being written is applied when the write ends.
+
 **Displayed layout.** The grid shows `displayLayout(stored widgets, C)`, where
 `C` is the column count that fits the viewport (even, 2 or more, no upper limit,
 from `document.documentElement.clientWidth`; the cell size, gap and padding come
@@ -99,23 +118,27 @@ taken in `(y, x, order)` order; each is tried at its anchored cell (stored `x` +
 origin) and keeps it if the block fits and is free, else takes the first free
 block scanning its own row from the nearest column that fits (`clamp(anchored, 0,
 C − w)`) to the right, then the rows below from column 0. Unplaced widgets follow
-by the new-tile rule. It is a pure function of the stored grids and `C`: viewport
+by the new-tile rule. It is a pure function of the stored grids and `C` that
+returns displayed columns and stored rows: viewport
 changes never write; widening or narrowing the window adds or removes columns on
 both sides and the tiles keep their distance from the center, and a row that does
 not fit a narrow window wraps from the left.
 
 **Placement.** A new link, a restored metric and an unplaced widget take the free
-block nearest to the center line in the first row that has one (`min |x + w/2 −
+block nearest to the center line in the first row that has one, searching from
+the grid's top row `T` down (row 0 on an empty grid; `min |x + w/2 −
 C/2|`, ties to the right). A resized tile keeps its cell when the block fits, else
 scans its own row from its own column to the right, then the rows below. The
 defaults and the self-heal (`placeMissing`, stored frame in and out, over 12
 reference columns) lay the missing tiles out as one contiguous row block, in the
-default order, in the first row with a free run of that width, nearest to the
-center. The first placement of the whole default block (all six absent) takes its
-row `Y0 = max(0, floor((min(R, 9) − blockRows) / 2))` from the first screen (`R` rows
-of `viewportRows`, `blockRows` the displayed height of the six tiles at the page's
-column count) instead of row 0, searching by distance from `Y0` (above first); the
-self-heal of 1..5 tiles and `placeNew` stay row-0 first, and a stored `y` is never recomputed. The 9 (`CEILING_REFERENCE_ROWS`) is the number of rows of a 1280×800 window: a block is never lower than the row at which it would be centered there (row 4 for the six tiles in one row, row 3 for their two-row block in a narrow window); it applies to the island of the onboarding Finish too, by the island's own height (row 3 for 3 rows, row 2 for 4 or 5).
+default order, at the position nearest to the center. When all six are absent the
+block takes the first-placement rule: for a block of `h` rows (`defaultBlockRows`,
+the displayed height of the six tiles at the page's column count) in a window of
+`R` rows its top is stored at `floor((R − h) / 2) − floor(R / 2)`, so it is
+centered in that window at any height (stored row 0 without a valid screen), and
+the free row nearest to that one is taken, above first. A self-heal of 1..5 tiles
+searches from the grid's top row down. A stored `y` is changed only by a later
+action on the tiles, never by the window.
 
 **Writes.** Every explicit action (drag, add, edit, resize, delete, hide,
 restore) is a read-modify-write under the mutation lock: read fresh storage,
@@ -123,7 +146,9 @@ compute the displayed layout for the current `C`, apply the action to it (a drop
 on a block that is taken in fresh storage is rejected) and persist the displayed
 grid of every widget in one batched `set()`, then remove the keys of deleted
 widgets. Editing while the window is narrow therefore re-bases the stored layout
-to the narrow arrangement. `getState()` tolerates a `meta.order` entry whose item
+to the narrow arrangement. Rows are written as stored rows, so a grid shown shifted
+is not rewritten with the rows of this window; a drop passes the page's O and the
+service converts the target. `getState()` tolerates a `meta.order` entry whose item
 key hasn't propagated from another device yet by filtering it out; the next write
 drops that id from `order` (and removes its key), so an item that arrives after that
 write is no longer listed. There
@@ -141,8 +166,9 @@ mutation lock as every mutation:
    `ensureWidgetsLayout(sync, { screen })` with `screen = { rows, columns }` from
    `firstScreen()` in `newtab.js`. On a fresh install this creates temperature
    (−4,Y0), precipitation (−3,Y0), air quality (−1,Y0), UV (1,Y0), Settings
-   (2,Y0), Add (3,Y0), with `Y0` the centered row of the first screen, never lower than its row in a 1280×800 window (4 at 1280×800); without a valid `screen`, or
-   for a partial self-heal, the row is 0.
+   (2,Y0), Add (3,Y0), with `Y0` by the first-placement rule (see Placement; 0 at
+   1280×800, where `R` = 9 and the block is one row, shown in row 4). Without a valid
+   `screen` `Y0` is 0; a partial self-heal starts at the grid's top row.
    It writes nothing for a newer or invalid meta. A write failure is non-fatal: the
    grid renders without the missing tiles and the page status line says so until the
    next open retries.
@@ -288,7 +314,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   six system tiles at their default sizes, all metrics enabled, temperature first; `isFreshDesk`) that fits
   the window (`W <= columns`), the one `setState` writes the system tiles and the new links in the cells of
   the fixed island table (`src/onboardingLayout.js`, `islandPlacements`), centered with the stored `dx` and
-  `centeredDefaultRow(rows, H)` (never lower than its row in a 1280×800 window);
+  `dy` (the first-placement rule for the island's height `H`, `firstPlacementRow(rows, H)`);
   otherwise the links go by `placeNew` as 2×1 and nothing else moves. A call
   that adds nothing and applies no island is a no-op (no write). With zero links a failed call is swallowed
   (the desk keeps the boot strip) and no heal runs, so a wiped storage stays unwritten. Reload and resize
@@ -368,7 +394,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   icon, color, size and the `On tile` switches for the name and the link; weather: city-field, city label and size), and any tile can be dragged.
   The whole window is the drop area: the pointer anywhere (side margins, above the
   grid, below the last row) targets the nearest allowed cell, `x` within the columns
-  and `y` at most `maxDropRow` (every row of the first screen, `viewportRows`; below
+  and the displayed row from 0 (nothing goes above the visible top) to `maxDropRow` (every row of the first screen, `viewportRows`; below
   it at most one row below the lowest other tile; a tile may always stay in its own
   row or move up). A drop highlight is always drawn on that cell (dashed error
   outline only when it is occupied). While dragging the grid is as high as that
@@ -379,7 +405,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 - **Add.** In edit mode with at least one hidden metric, Add opens a menu
   (`role="menu"`, "Add link", "Add weather tile…" → one item per hidden metric);
   otherwise it opens the add-link dialog. A new link and a restored metric take the
-  free block nearest to the center line (focus returns to the Add tile after an
+  free block nearest to the center line, from the grid's top row down (focus returns to the Add tile after an
   add).
 - **Dialogs.** One at a time, `role="dialog"`, `aria-modal`, focus trapped, the
   grid inert; a write failure inside a dialog is shown in its alert line; a failed
@@ -405,6 +431,9 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   `preventScroll`; after a successful Save, Delete, Hide or a gone-link recovery
   the target is also brought in by the nearest edge when it is not safely inside
   the window and above the chip.
+- **Rows on the page.** `.desktop-grid` carries `--row-offset` (O, see Widgets
+  Storage, "Centered frame") next to `--grid-columns`; a drag whose grid moved by
+  rows under it is cancelled.
 - **DOM order and focus.** Tiles are in `(y, x)` order of the displayed layout,
   each − badge right after its tile; after a delete or hide focus moves to the next
   tile, else the previous, else Settings.
@@ -440,7 +469,7 @@ with the Web Locks API using one extension-wide lock name. A promise-chain
 fallback provides deterministic behavior in environments without Web Locks
 and in Node.js tests.
 
-An open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing, a state without Settings is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Settings tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Settings; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without a Settings tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Settings tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Settings tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Settings tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
+An open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Settings is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Settings tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Settings; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without a Settings tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Settings tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Settings tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Settings tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
 
 ## Stylesheets (new tab)
 

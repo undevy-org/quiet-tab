@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №66 (`vertical-center`), part A of the idea "a visible grid in edit mode and a vertically centered grid". Part B (the visible lattice and its switch) is a later run.
 

@@ -34,6 +34,14 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- The grid is centered vertically too (`docs/vertical-center.md`): a tile's row is counted from the middle of the window. The first set of
+  tiles stands in the middle of a window of any height; tiles you moved keep their distance from the middle. In a window too low for that the
+  grid is moved back into view, at the top or at the bottom; a grid taller than the window starts at the top and scrolls down. A new link and
+  a weather tile shown again stand with the other tiles, not at the top of the window. While a tab is open, adding, moving,
+  resizing, hiding or deleting a tile does not move the others; the grid takes its place by the middle again in the next new tab (also after a window resize that changes the number of rows or
+  columns, or when a returning tab finds the tiles moved in another one). The stored row `grid.y` is now a signed number counted from the middle
+  row; the layout version stays 3 and nothing is migrated, so a grid written by an earlier development build keeps its arrangement and shows
+  lower than before. Where the grid is shown is not written. E2E: `dg-101-vertical-center.mjs`.
 - Small defects (`docs/small-defects.md`): wording, weather digits, chips and the first-run wizard's buttons.
   - In a window too low for the first-run wizard the buttons (`Skip` and `Continue`, `Back` and `Finish`) stay at the bottom edge of the card while it
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
@@ -131,7 +139,9 @@ weather are tiles in four sizes that you place yourself.
   takes any link to an image the browser draws: SVG, PNG, JPEG, WebP, GIF, ICO; a raw `.svg` link served as plain text still shows the letter).
   An icon link with a space or other whitespace in it is refused with `Enter a valid image URL`, as the main link is (write `%20` for a space).
   The name limit counts characters, not UTF-16 units: a name of 100 emoji is now accepted, 101 are refused.
-- The first set of tiles (and the starter-links island after the first-run wizard) is centered in the window as before, but never lower than where it would be centered in a 1280×800 window (row 4 for the six tiles in one row, row 3 for their two-row block in a narrow window, row 3 or 2 for the island), so a grid written in a tall window is still on the first screen when Chrome Sync opens it in a low window of the same width (`docs/unreadable-grid-reset.md` decision 2).
+- The first set of tiles (and the starter-links island after the first-run wizard) is centered in a window of any height; a grid written in a
+  tall window is still on the first screen when Chrome Sync opens it in a low window of the same width, because its row is counted from the
+  middle (`docs/vertical-center.md`, which replaces the row ceiling of `docs/unreadable-grid-reset.md` decision 2).
 - The legacy `tileSize` field of a stored tile is ignored: it is no longer validated, no longer sizes a tile that has no cell, and no longer removed by an edit; a tile without a cell is drawn at its default size (`docs/unreadable-grid-reset.md` decision 3).
 - Typography: text in inputs, buttons, descriptions, the Add menu and the city suggestions is 14 px (it was 12 px, the browser's default for an
   extension page); the dialogs, the first-run wizard, the city modal, the shared tooltip and the status chip are now sized in `rem` and follow Chrome's
@@ -414,9 +424,9 @@ weather are tiles in four sizes that you place yourself.
 - The city line and the metric glyph of a toned weather tile use the full text color (they were muted: 2.59:1 on a rain-5 tile); the dialog segments (Icon, Color, Size) use `padding: 0 5px` and no wrapping up to 451 px windows (was 6 px up to 400 px), and the Size shape glyph uses unit 4 px there.
 - Tiles no longer carry the data-tile-size attribute; layout CSS uses data-w / data-h only.
 - The six starting tiles (the four weather tiles, Settings and Add) now appear in the
-  middle of the first screen, not at its top. This happens only at their first
-  appearance; moving them afterwards is unchanged, and a window of another height
-  opened later does not move them. E2E: `dg-59-vertically-centered-defaults.mjs`.
+  middle of the first screen, not at its top. A window of another height opened
+  later shows them by its own middle (`docs/vertical-center.md`); nothing is
+  rewritten. E2E: `dg-59-vertically-centered-defaults.mjs`.
 - Dialogs and the city window share one footer: two buttons of equal width with icons
   (Cancel or Not now on the left, Add, Save, Delete or Hide on the right), 16px under the
   content, with no divider line above. Form rows have no divider lines and 10px padding;
@@ -466,7 +476,7 @@ weather are tiles in four sizes that you place yourself.
 - Dialogs for adding and editing a link (address, name, icon, color, size), a
   weather edit dialog (size, and the city through the city modal), and an Add menu
   in edit mode that restores hidden weather tiles. A new link takes the free
-  cell nearest to the center of the first row that has one.
+  cell nearest to the center of the first row that has one, from the grid's top row down.
 - A page status line reports a change that could not be saved; nothing is
   half-applied.
 - Weather tiles in the same grid as your links: temperature, precipitation, air

@@ -10,6 +10,10 @@ Related: `docs/remove-migrations.md` (the `invalid` meta, L1-02, decision 7 on `
 
 Visual reference: notes `superpowers/mockups/2026-10-28-unreadable-grid-reset/` (static pages built from the real stylesheets plus one proposed rule block; PNGs of the screen at 1280×800 light and dark, 500×800, 320×600, the confirm dialog and the failure chip; `measure.json`).
 
+> **Amended by `docs/vertical-center.md`** (run 66): decision 2 (the ceiling for the first block, `CEILING_REFERENCE_ROWS`) is removed. The
+> row is counted from the middle of the window, so a grid written in a tall window stays in reach in a low one without a ceiling. The other
+> decisions stand.
+
 ## Terms
 
 - **Unreadable**: the stored widgets meta is `invalid` in the sense of `inspectWidgetsMeta` (`src/widgetsStore.js`): present and neither a valid version 3 meta nor a meta of a newer version. That includes a malformed meta, a value that is not an object, and a version 1 or 2 meta of an older build (decision 3 of `docs/remove-migrations.md`). `newer` is not unreadable: it is a rollback case and keeps its own message.

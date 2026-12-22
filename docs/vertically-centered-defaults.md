@@ -4,6 +4,14 @@
 
 `implemented`
 
+> **Amended by `docs/vertical-center.md`** (run 66): the stored row is counted from the middle of the window. Decisions 4 and 6: the row is
+> `floor((R - blockRows) / 2) - floor(R / 2)`, without `max(0, …)` and without a ceiling, and the page shows it by the window it has
+> (nothing is rewritten by a window change). Decision 5: the search may go above row 0. Decisions 7 and 9: a self-healed tile, a new link
+> and a restored metric are searched from the top row of the grid, not from row 0. These accepted exceptions no longer hold: a window
+> that changed between the write and the first look, a zero-height window at boot, a new link and a restored metric in row 0, a restored
+> single tile in row 0. In "Narrow windows center a two-row rectangle" the widened row now sits on the middle row or one row above it, not
+> half a row lower.
+
 > **Changed by run 50** (`docs/tab-return-refresh.md`): `healClearedDesk` has a further caller, `healReadDesk` (started by the tab-return re-read, `refreshDeskOnReturn`, after a decision that says apply); the first screen is still read only at boot and by that heal.
 
 > **Changed by run 51** (`docs/unreadable-grid-reset.md` decision 2): the centered row is never lower than the row at which the block would be centered in a 1280×800 window (`CEILING_REFERENCE_ROWS`: row 4 for one row, row 3 for two).
