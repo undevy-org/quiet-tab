@@ -5417,3 +5417,30 @@ describe("the Emoji option of the link dialog (run 67, emoji-icon decisions 1 to
     assert.ok(narrow < own && own < enlarged, "same specificity (:where), so the order decides: after the 451px block, before the 14.4rem one");
   });
 });
+
+describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
+  it("is a node of its own class, hidden from assistive technology, holding the emoji as a text node", async () => {
+    const js = await readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+    const body = js.match(/function createFavoriteEmojiNode\(emoji\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    assert.match(body, /createNode\("span", "favorite-emoji", emoji\)/);
+    assert.match(body, /setAttribute\("aria-hidden", "true"\)/);
+    assert.doesNotMatch(body, /innerHTML|favorite-letter/);
+    assert.match(js, /if \(model\.type === "emoji"\) return createFavoriteEmojiNode\(model\.emoji\);/);
+  });
+
+  it("takes the three cell sizes of the icon and the font sizes 24, 28 and 34px, never wraps and is cut 4px outside the cell", async () => {
+    const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").some((s) => s.trim() === selector)).map((m) => m[2]).join(";");
+    const base = rule(".favorite-emoji");
+    for (const declaration of [/width:\s*28px/, /height:\s*28px/, /font-size:\s*24px/, /white-space:\s*nowrap/, /overflow:\s*clip;/, /overflow-clip-margin:\s*4px/]) assert.match(base, declaration);
+    assert.doesNotMatch(base, /background|box-shadow|border/);
+    const tall = rule('.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji');
+    assert.match(tall, /width:\s*32px/);
+    assert.match(tall, /font-size:\s*28px/);
+    const big = rule('.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji');
+    assert.match(big, /width:\s*40px/);
+    assert.match(big, /font-size:\s*34px/);
+    assert.match(big, /align-self:\s*center/);
+  });
+});

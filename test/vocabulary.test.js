@@ -325,7 +325,7 @@ const ALLOWED = {
     '[data-favorite-action="cancel"]', "[data-favorite-action]"
   ],
   "class name": [
-    "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
+    "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-emoji", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
     "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__row--custom-icon", "favorite-form__row--manual-color", "favorite-form__hint", "favorite-form__control-column", "favorite-form__control-column favorite-form__color-controls", "favorite-form__row--emoji", "favorite-form__emoji-hint", "favorite-form__footer", "favorite-input",
     "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],

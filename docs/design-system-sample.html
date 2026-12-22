@@ -2133,7 +2133,8 @@ button.weather-tile {
   }
 }
 .favorite-icon,
-.favorite-letter {
+.favorite-letter,
+.favorite-emoji {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
@@ -2146,6 +2147,16 @@ button.weather-tile {
   border-radius: 50%;
   object-position: 100px 0;
 }
+.favorite-emoji {
+  display: grid;
+  place-items: center;
+  padding-top: 2px;
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
 .favorite-letter {
   display: grid;
   place-items: center;
@@ -2157,7 +2168,8 @@ button.weather-tile {
   padding-top: 1px;
 }
 .favorite-tile[data-h="2"][data-w="2"] .favorite-icon,
-.favorite-tile[data-h="2"][data-w="2"] .favorite-letter {
+.favorite-tile[data-h="2"][data-w="2"] .favorite-letter,
+.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
   width: 40px;
   height: 40px;
   align-self: center;
@@ -2170,9 +2182,17 @@ button.weather-tile {
   padding: 8px 6px;
 }
 .favorite-tile[data-w="1"][data-h="2"] .favorite-icon,
-.favorite-tile[data-w="1"][data-h="2"] .favorite-letter {
+.favorite-tile[data-w="1"][data-h="2"] .favorite-letter,
+.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji {
   width: 32px;
   height: 32px;
+}
+.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji {
+  font-size: 28px;
+}
+.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
+  padding-top: 3px;
+  font-size: 34px;
 }
 .favorite-tile[data-w="1"][data-h="2"] .favorite-tile__text {
   flex: 0 1 auto;

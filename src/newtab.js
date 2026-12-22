@@ -519,7 +519,16 @@ function attachDefaultFaviconCheck(image, url, makeLetter) {
   return null;
 }
 
+// docs/emoji-icon.md decision 6: the emoji is text in the icon cell; the tile's aria-label already names the link.
+function createFavoriteEmojiNode(emoji) {
+  const span = createNode("span", "favorite-emoji", emoji);
+  span.setAttribute("aria-hidden", "true");
+  return span;
+}
+
 function createFavoriteIconNode(model, item) {
+  if (model.type === "emoji") return createFavoriteEmojiNode(model.emoji);
+
   if (model.type === "image") {
     const image = createNode("img", "favorite-icon");
     image.alt = "";
