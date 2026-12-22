@@ -751,3 +751,254 @@ describe("visual language tokens of run 62 (controls)", () => {
     assert.deepEqual(declared(light, "--tooltip-gap"), [`${m[1]}px`]);
   });
 });
+
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Rulings 3 and 4, AS-VLM-14 in the part of the rules of the sheets): five components drawn ahead, in the product's sheets, on tokens.
+describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const norm = (s) => s.replace(/\s+/g, " ").trim();
+  const rulesOf = (css) => [...strip(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: norm(m[1]), body: m[2] }));
+  const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim().replace(/\s+/g, " ");
+  const one = (rules, selector) => {
+    const found = rules.filter((r) => r.selector.split(",").map((x) => norm(x)).includes(selector));
+    assert.ok(found.length >= 1, `a rule for ${selector}`);
+    return found[0]; // the first is the base rule; a later one of the same selector is in a media block (read there)
+  };
+  // the blocks of one at-rule query, cut at the balanced closing brace
+  const mediaBlocks = (css, query) => {
+    const text = strip(css);
+    const out = [];
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(`@media ${query} {`, from);
+      if (at < 0) return out;
+      let depth = 1, i = at + `@media ${query} {`.length;
+      while (depth > 0 && i < text.length) { depth += text[i] === "{" ? 1 : text[i] === "}" ? -1 : 0; i += 1; }
+      out.push(text.slice(at, i));
+      from = i;
+    }
+  };
+
+  // colours, from the tokens file: a theme is a map of token to value, the dark one over the light one
+  const hex = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); assert.ok(m, `a hex colour: ${v}`); return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); };
+  const lum = ([r, g, b]) => { const f = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const themes = async () => {
+    const css = strip(await read("design-tokens.css"));
+    const split = css.indexOf("@media (prefers-color-scheme: dark)");
+    const map = (scope) => Object.fromEntries([...scope.matchAll(/(?<![\w-])(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], norm(m[2])]));
+    const lightMap = map(css.slice(0, split));
+    const darkMap = { ...lightMap, ...map(css.slice(split, css.indexOf("\n}\n", split))) };
+    const resolver = (m) => {
+      const resolve = (name) => { let v = m[name]; assert.ok(v, `${name} is declared`); const alias = /^var\((--[\w-]+)\)$/.exec(v); return alias ? resolve(alias[1]) : v; };
+      return resolve;
+    };
+    return { light: resolver(lightMap), dark: resolver(darkMap), lightMap, darkMap };
+  };
+  const round2 = (x) => Number(x.toFixed(2));
+
+  it("controls.css holds .counter, .tag and .choice-row, surfaces.css holds .icon-bar and .action-strip, and newtab.css holds none of the five", async () => {
+    const controls = rulesOf(await read("controls.css")).map((r) => r.selector).join("\n");
+    const surfaces = rulesOf(await read("surfaces.css")).map((r) => r.selector).join("\n");
+    const newtab = rulesOf(await read("newtab.css")).map((r) => r.selector).join("\n");
+    for (const cls of ["counter", "tag", "choice-row"]) assert.match(controls, new RegExp(`(?:^|[\\s,])\\.${cls}(?![\\w-])`, "m"), `.${cls} in controls.css`);
+    for (const cls of ["icon-bar", "action-strip"]) assert.match(surfaces, new RegExp(`(?:^|[\\s,])\\.${cls}(?![\\w-])`, "m"), `.${cls} in surfaces.css`);
+    assert.doesNotMatch(newtab, /\.(?:counter|tag|choice-row|icon-bar|action-strip)(?![\w-])/);
+  });
+
+  it(".counter: a capsule at least 24px high that grows with the font, 10px sides, the accent with --color-on-accent, small, 600, digits of one width", async () => {
+    const rule = one(rulesOf(await read("controls.css")), ".counter");
+    assert.equal(decl(rule, "min-height"), "24px");
+    assert.equal(decl(rule, "height"), undefined, "no fixed height: the browser font may be 24px");
+    assert.equal(decl(rule, "padding"), "2px 9px", "9px and the 1px edge: 10px at the sides of the spec");
+    assert.equal(decl(rule, "white-space"), "nowrap");
+    assert.equal(decl(rule, "border-radius"), "var(--radius-pill)");
+    assert.equal(decl(rule, "background"), "var(--color-accent)");
+    assert.equal(decl(rule, "color"), "var(--color-on-accent)");
+    assert.equal(decl(rule, "font-size"), "var(--font-size-sm)");
+    assert.equal(decl(rule, "font-weight"), "var(--font-weight-control)");
+    assert.equal(decl(rule, "font-variant-numeric"), undefined, "the digits of one width come from the body's --font-numeric, inherited (the font pin allows two readers of it)");
+    assert.equal(decl(rule, "border"), "1px solid transparent", "a transparent edge: forced colors draw it");
+    const t = await themes();
+    assert.equal(t.light("--font-weight-control"), "600");
+    assert.equal(round2(ratio(hex(t.light("--color-on-accent")), hex(t.light("--color-accent")))), 12.08);
+  });
+
+  it(".tag: a capsule at least 22px high, 9px sides, --color-fill-soft or a tone, --color-text, extra small, 600; four tones: none, green, orange, red", async () => {
+    const rules = rulesOf(await read("controls.css"));
+    const rule = one(rules, ".tag");
+    assert.equal(decl(rule, "min-height"), "22px");
+    assert.equal(decl(rule, "height"), undefined);
+    assert.equal(decl(rule, "padding"), "2px 8px", "8px and the 1px edge: 9px at the sides of the spec");
+    assert.equal(decl(rule, "white-space"), "nowrap", "a label of one word, as the counter's");
+    assert.equal(decl(rule, "border-radius"), "var(--radius-pill)");
+    assert.equal(decl(rule, "background"), "var(--color-fill-soft)");
+    assert.equal(decl(rule, "color"), "var(--color-text)");
+    assert.equal(decl(rule, "font-size"), "var(--font-size-xs)");
+    assert.equal(decl(rule, "font-weight"), "var(--font-weight-control)");
+    assert.equal(decl(rule, "border"), "1px solid transparent");
+    for (const tone of ["green", "orange", "red"]) assert.equal(decl(one(rules, `.tag[data-tone="${tone}"]`), "background"), `var(--tone-${tone})`, tone);
+    assert.equal(rules.filter((r) => /\.tag\[data-tone/.test(r.selector)).length, 3, "no fourth tone");
+    assert.equal(rules.filter((r) => /\.tag\b/.test(r.selector) && /(?:^|[;\s])color:/.test(r.body)).length, 1, "the text colour is one rule: every tone keeps --color-text");
+  });
+
+  it(".tag: the text holds 12.53:1 or more in the light theme and 10.16:1 or more in the dark one on every fill (computed from the tokens)", async () => {
+    const t = await themes();
+    for (const [theme, want] of [["light", 12.53], ["dark", 10.16]]) {
+      const text = hex(t[theme]("--color-text"));
+      const worst = Math.min(...["--color-fill-soft", "--tone-green", "--tone-orange", "--tone-red"].map((n) => ratio(text, hex(t[theme](n)))));
+      assert.ok(round2(worst) >= want, `${theme} ${worst.toFixed(3)} against ${want}`);
+      assert.ok(round2(worst) < want + 0.05, `${theme}: the table's figure is the worst case, ${worst.toFixed(3)}`);
+    }
+  });
+
+  it(".choice-row: at least 48px, --radius-control, a 1px --border-control edge, a 20px round mark at the end; chosen: a 2px --color-text edge that moves nothing, 600, a filled mark with a check", async () => {
+    const rules = rulesOf(await read("controls.css"));
+    const row = one(rules, ".choice-row");
+    assert.equal(decl(row, "min-height"), "48px");
+    assert.equal(decl(row, "height"), undefined);
+    assert.equal(decl(row, "border-radius"), "var(--radius-control)");
+    assert.equal(decl(row, "border"), "1px solid var(--border-control)");
+    assert.equal(decl(row, "background"), "var(--panel)");
+    assert.equal(decl(row, "color"), "var(--text)");
+    const mark = one(rules, ".choice-row::before");
+    assert.equal(decl(mark, "width"), "20px");
+    assert.equal(decl(mark, "height"), "20px");
+    assert.equal(decl(mark, "border-radius"), "50%");
+    const chosen = one(rules, ".choice-row:has(input:checked)");
+    assert.equal(decl(chosen, "border-width"), "2px");
+    assert.equal(decl(chosen, "border-color"), "var(--text)");
+    assert.equal(decl(chosen, "font-weight"), "var(--font-weight-control)");
+    // the edge grows by 1px and the padding gives 1px back on every side: the content does not move
+    assert.equal(decl(row, "padding"), "12px 14px");
+    assert.equal(decl(chosen, "padding"), "11px 13px", "one px less than the row's on each side");
+    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::before"), "background"), "var(--text)");
+    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::before"), "border-color"), "var(--text)");
+    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::after"), "background"), "var(--panel)", "the check is the panel's colour on the filled mark");
+    assert.match(decl(one(rules, ".choice-row::after"), "clip-path"), /^polygon\(/, "the check mark is a cut-out box, empty until the row is chosen");
+    assert.equal(decl(one(rules, ".choice-row::after"), "width"), "20px");
+    assert.equal(decl(one(rules, ".choice-row::after"), "margin-inline-start"), "-20px", "over the mark, taking no room");
+  });
+
+  it(".choice-row: hover fills --color-fill-soft (not a disabled row), focus is the ring of the dialogs, disabled is the shared opacity with no hover, the native radio is the target", async () => {
+    const css = await read("controls.css");
+    const rules = rulesOf(css);
+    const hover = rules.filter((r) => /\.choice-row/.test(r.selector) && /:hover/.test(r.selector) && !/:checked/.test(r.selector));
+    assert.equal(hover.length, 1, "one plain hover rule (the chosen one under the pointer is the forced-colors rule)");
+    assert.match(hover[0].selector, /:not\(:has\(input:disabled\)\)/, "no hover on a disabled row");
+    assert.equal(decl(hover[0], "background"), "var(--color-fill-soft)");
+    const focus = one(rules, ".choice-row:has(input:focus-visible)");
+    assert.equal(decl(focus, "outline"), "2px solid transparent");
+    assert.equal(decl(focus, "outline-offset"), "2px");
+    assert.equal(decl(focus, "box-shadow"), "0 0 0 2px var(--focus-overlay-ring)");
+    const disabled = one(rules, ".choice-row:has(input:disabled)");
+    assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
+    assert.equal(decl(disabled, "cursor"), "default");
+    assert.match(css, /\.segmented__option input,\s*\.chip input,\s*\.choice-row input \{[^}]*position: absolute;[^}]*clip: rect\(0, 0, 0, 0\);/s, "the radio is hidden by the shared rule of the chip's, and still the one Tab stop");
+    assert.equal((strip(css).match(/clip: rect\(0, 0, 0, 0\)/g) ?? []).length, 1, "no second copy of the hiding rule");
+  });
+
+  it(".choice-row: the text holds 14.18:1 or more on the panel and 12.59:1 or more on the hovered fill, in both themes (computed)", async () => {
+    const t = await themes();
+    for (const [name, fill, want] of [["panel", "--panel", 14.18], ["hover", "--color-fill-soft", 12.59]]) {
+      const worst = Math.min(...["light", "dark"].map((th) => ratio(hex(t[th]("--color-text")), hex(t[th](fill)))));
+      assert.equal(round2(worst), want, name);
+    }
+  });
+
+  it(".choice-row: the bold text has its reserve, so the chosen row wraps as the others do", async () => {
+    const rules = rulesOf(await read("controls.css"));
+    const text = one(rules, ".choice-row__text");
+    assert.equal(decl(text, "display"), "grid");
+    assert.equal(decl(one(rules, ".choice-row__label"), "grid-area"), "1 / 1", "the visible text and its reserve share one cell (an unplaced text would take the next row and double the height)");
+    assert.equal(decl(one(rules, ".choice-row__text::after"), "grid-area"), "1 / 1");
+    const reserve = one(rules, ".choice-row__text::after");
+    assert.equal(decl(reserve, "content"), "attr(data-text)");
+    assert.equal(decl(reserve, "visibility"), "hidden");
+    assert.equal(decl(reserve, "font-weight"), "var(--font-weight-control)");
+  });
+
+  it(".icon-bar: a bar of 40px square buttons, 6px inside, on --panel with --shadow-popover; pressed is the accent with an --color-on-accent icon and a 1px edge; hover of the rest is --color-fill-soft; focus is the ring", async () => {
+    const rules = rulesOf(await read("surfaces.css"));
+    const bar = one(rules, ".icon-bar");
+    assert.equal(decl(bar, "padding"), "5px", "5px and the 1px edge: 6px inside");
+    assert.equal(decl(bar, "background"), "var(--panel)");
+    assert.equal(decl(bar, "box-shadow"), "var(--shadow-popover)");
+    assert.equal(decl(bar, "border"), "1px solid transparent");
+    assert.equal(decl(bar, "border-radius"), "var(--radius-popover)");
+    const button = one(rules, ".icon-bar__button");
+    assert.equal(decl(button, "width"), "40px");
+    assert.equal(decl(button, "height"), "40px");
+    assert.equal(decl(button, "border"), "1px solid transparent", "the pressed edge takes no room");
+    assert.equal(decl(button, "border-radius"), "var(--radius-control)");
+    const pressed = one(rules, '.icon-bar__button[aria-pressed="true"]');
+    assert.equal(decl(pressed, "background"), "var(--color-accent)");
+    assert.equal(decl(pressed, "color"), "var(--color-on-accent)");
+    assert.equal(decl(pressed, "border-color"), "var(--color-on-accent)");
+    const hover = one(rules, '.icon-bar__button:hover:not([aria-pressed="true"])');
+    assert.equal(decl(hover, "background"), "var(--color-fill-soft)");
+    const focus = one(rules, ".icon-bar__button:focus-visible");
+    assert.equal(decl(focus, "outline"), "2px solid transparent");
+    assert.equal(decl(focus, "box-shadow"), "0 0 0 2px var(--focus-overlay-ring)");
+    const t = await themes();
+    assert.equal(round2(ratio(hex(t.light("--color-on-accent")), hex(t.light("--color-accent")))), 12.08);
+  });
+
+  it(".action-strip: --radius-modal, --shadow-popover on --panel with --action-strip-image over it, wraps, one 36px .button--primary that is never stretched", async () => {
+    const rules = rulesOf(await read("surfaces.css"));
+    const strip_ = one(rules, ".action-strip");
+    assert.equal(decl(strip_, "border-radius"), "var(--radius-modal)");
+    assert.equal(decl(strip_, "box-shadow"), "var(--shadow-popover)");
+    assert.equal(decl(strip_, "background-color"), "var(--panel)");
+    assert.equal(decl(strip_, "background-image"), "var(--action-strip-image)");
+    assert.equal(decl(strip_, "background-origin"), "border-box", "the image spans the transparent edge, or the edge shows the repeat of its other end");
+    assert.equal(decl(strip_, "flex-wrap"), "wrap");
+    assert.equal(decl(strip_, "border"), "1px solid transparent");
+    assert.equal(decl(strip_, "height"), undefined);
+    const button = one(rules, ".action-strip .button");
+    assert.equal(decl(button, "min-height"), "36px");
+    assert.equal(decl(button, "width"), "auto", "the narrow-window rule .button { width: 100% } does not reach it");
+    const text = one(rules, ".action-strip__text");
+    assert.equal(decl(text, "color"), "var(--text)");
+  });
+
+  it("--action-strip-image runs warm, peach, violet, then the surface at 82 %; the hue share is 70 % light and 32 % dark; the text holds 12.57:1 (light) and 5.97:1 (dark) at the worst stop", async () => {
+    const t = await themes();
+    const stripImage = (map) => norm(map["--action-strip-image"] ?? "");
+    for (const [theme, map, share, want] of [["light", t.lightMap, 70, 12.57], ["dark", t.darkMap, 32, 5.97]]) {
+      const image = stripImage(map);
+      assert.match(image, /^linear-gradient\(90deg, /, theme);
+      const stops = [...image.matchAll(/color-mix\(in srgb, var\((--page-glow-[a-z]+)\) (\d+)%, var\(--color-surface\)\)(?: (\d+)%)?/g)];
+      assert.deepEqual(stops.map((m) => m[1]), ["--page-glow-warm", "--page-glow-peach", "--page-glow-violet"], `${theme}: the order of the hues`);
+      for (const m of stops) assert.equal(Number(m[2]), share, `${theme}: the share of ${m[1]}`);
+      assert.match(image, /var\(--color-surface\) 82%\)$/, `${theme}: the surface at 82 % of the width`);
+      assert.doesNotMatch(image, /#[0-9a-f]{3,8}\b|rgba?\(/i, "no colour of its own");
+      const surface = hex(t[theme]("--color-surface"));
+      const text = hex(t[theme]("--color-text"));
+      const worst = Math.min(...stops.map((m) => ratio(text, hex(t[theme](m[1])).map((c, i) => c * share / 100 + surface[i] * (1 - share / 100)))));
+      assert.equal(round2(worst), want, `${theme} ${worst.toFixed(3)}`);
+    }
+  });
+
+  it("with prefers-contrast: more the strip is plain (no image); in forced colors every one of the five has a system edge, and the chosen row and the pressed icon use Highlight and HighlightText", async () => {
+    const controls = await read("controls.css");
+    const surfaces = await read("surfaces.css");
+    assert.match(mediaBlocks(surfaces, "(prefers-contrast: more)").join("\n"), /\.action-strip \{\s*background-image: none;/);
+    const forced = [...mediaBlocks(controls, "(forced-colors: active)"), ...mediaBlocks(surfaces, "(forced-colors: active)")].join("\n");
+    assert.match(forced, /\.choice-row:has\(input:checked\) \{[^}]*forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText;/s);
+    assert.match(forced, /\.icon-bar__button\[aria-pressed="true"\] \{[^}]*forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText;/s);
+    for (const [file, css, sel] of [["controls.css", controls, ".counter"], ["controls.css", controls, ".tag"], ["surfaces.css", surfaces, ".icon-bar"], ["surfaces.css", surfaces, ".action-strip"]]) {
+      assert.equal(decl(one(rulesOf(css), sel), "border"), "1px solid transparent", `${sel} in ${file}: forced colors paint a transparent edge`);
+    }
+    assert.doesNotMatch(forced, /\.button--accent/, "the accent button has no rule of its own there");
+    // the plain hover rule is (0,3,1) and beats the chosen rule (0,2,1): a chosen row under the pointer needs its own Highlight rule
+    assert.match(forced, /\.choice-row:has\(input:checked\):hover:not\(:has\(input:disabled\)\) \{\s*background: Highlight;/);
+  });
+
+  it("--action-strip-image is the one new token, and docs/design-system.md names it (the token pin reads the document)", async () => {
+    const t = await themes();
+    const decls = Object.keys(t.lightMap).filter((n) => /action-strip/.test(n));
+    assert.deepEqual(decls, ["--action-strip-image"]);
+    assert.match(await readFile(new URL("../docs/design-system.md", import.meta.url), "utf8"), /`--action-strip-image`/);
+  });
+});

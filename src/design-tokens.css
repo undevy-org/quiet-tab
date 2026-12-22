@@ -118,6 +118,14 @@
   --wait-ring-image: conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a);
   --wait-ring-mask: radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%);
 
+  /* The strip with an action (docs/visual-language-moments.md decision 5): the brand texture as a gradient from the warm hue through peach and violet to the surface at 82 % of the width. The hues
+     are mixed into the surface at 70 % here (the text on the worst stop holds 12.57:1) and at 32 % in the dark theme (5.97:1). With prefers-contrast: more the strip is plain (surfaces.css). */
+  --action-strip-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--page-glow-warm) 70%, var(--color-surface)),
+    color-mix(in srgb, var(--page-glow-peach) 70%, var(--color-surface)) 27%,
+    color-mix(in srgb, var(--page-glow-violet) 70%, var(--color-surface)) 54%,
+    var(--color-surface) 82%);
+
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
   --panel: var(--color-surface);
@@ -281,6 +289,11 @@
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;
+    --action-strip-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--page-glow-warm) 32%, var(--color-surface)),
+      color-mix(in srgb, var(--page-glow-peach) 32%, var(--color-surface)) 27%,
+      color-mix(in srgb, var(--page-glow-violet) 32%, var(--color-surface)) 54%,
+      var(--color-surface) 82%);
     --page-wallpaper-strength: 0.4;
     --page-wallpaper-grain-strength: 0.07;
     --shadow-moment: none;

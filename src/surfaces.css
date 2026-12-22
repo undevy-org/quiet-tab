@@ -921,3 +921,107 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     corner-shape: squircle;
   }
 }
+
+/* Two components drawn ahead (docs/visual-language-moments.md decision 5, Ruling 3): no screen of the product builds them yet. Each has a transparent edge, which forced colors draw as a system edge. */
+
+/* The icon bar: a named group (role="group", aria-label) of 40px square buttons (an aria-label and aria-pressed each, each a Tab stop), 6px inside, on the panel with the popover's shadow.
+   The pressed button is the accent with --color-on-accent (12.08:1) and a 1px edge of it, so the state does not hang on the accent against a light panel (1.54:1, Ruling 4). */
+.icon-bar {
+  display: inline-flex;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 5px; /* plus the 1px edge: 6px inside */
+  border: 1px solid transparent;
+  border-radius: var(--radius-popover);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.icon-bar__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon-bar__button:hover:not([aria-pressed="true"]) {
+  background: var(--color-fill-soft);
+}
+
+.icon-bar__button[aria-pressed="true"] {
+  border-color: var(--color-on-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* The ring of the dialogs (a transparent outline for forced colors, the soft ring for the rest). */
+.icon-bar__button:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+/* The strip with an action, "Grid tidied." and "Undo": one line of text and one 36px .button--primary on the panel, the brand texture over it (--action-strip-image). It wraps in a narrow window
+   (the text takes 12rem before it gives the line up); the button is never stretched by the narrow-window rule of .button (width: 100%). */
+.action-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  padding: 10px 10px 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-modal);
+  background-color: var(--panel);
+  background-image: var(--action-strip-image);
+  background-origin: border-box; /* the transparent edge is painted over the image, not over its repeat */
+  box-shadow: var(--shadow-popover);
+}
+
+.action-strip__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.action-strip .button {
+  flex: none;
+  width: auto;
+  min-height: 36px;
+  margin-inline-start: auto;
+}
+
+/* More contrast asked for by the system: a plain strip, no texture. */
+@media (prefers-contrast: more) {
+  .action-strip {
+    background-image: none;
+  }
+}
+
+/* Forced colors: the pressed icon is Highlight on HighlightText (the adjust is off, as for the chosen chip; its icon follows through currentColor); its transparent focus outline stays CanvasText. */
+@media (forced-colors: active) {
+  .icon-bar__button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: CanvasText;
+    color: HighlightText;
+  }
+
+  .icon-bar__button[aria-pressed="true"]:focus-visible {
+    outline-color: CanvasText;
+  }
+}

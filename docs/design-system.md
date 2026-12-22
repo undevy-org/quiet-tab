@@ -81,6 +81,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--wizard-chip-fill-hover` | The same on a hovered row. Light: `var(--soft-fill-strong)`; dark: `#46413a` |
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
 | `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
+| `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`, no consumer yet): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
 | `--chip-fill-included-hover` | Fill of an included `On tile` chip under the pointer: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
 | `--icon-backdrop` | Backdrop under a favicon in the starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
@@ -117,6 +118,7 @@ Dark values are listed only where they differ from light; the dark theme is a wa
 | `--wait-ring-image` | `conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a)` | the same |
 | `--wait-ring-mask` | `radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%)` | the same |
 | `--chip-fill-included-hover` | `#d0ccc4` | `#49453e` |
+| `--action-strip-image` | `linear-gradient(90deg, …)` of the warm, peach and violet hues mixed 70 % into `--color-surface`, stops 0, 27 %, 54 %, then the surface at 82 % | the same with a 32 % share |
 | `--icon-backdrop` | `transparent` | `#efece6` |
 | `--letter-fill` | `rgb(0 0 0 / 6%)` | `rgb(255 255 255 / 12%)` |
 | `--icon-outline` | `transparent` | `#46413a` |

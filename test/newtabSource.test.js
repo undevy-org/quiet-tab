@@ -5285,3 +5285,39 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
     assert.doesNotMatch(css, /\.weather-tile__retry[^{]*\{[^}]*animation/);
   });
 });
+
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets and no screen builds them yet.
+describe("run 65 Task 4: no screen uses the five components yet (AS-VLM-15)", () => {
+  const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
+  const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
+  // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
+  const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
+
+  it("newtab.js and newtab.html name none of the five classes (nor their parts)", async () => {
+    const code = stripComments(await source());
+    const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
+    for (const name of ["choice-row", "icon-bar", "action-strip"]) {
+      assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
+      assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
+    }
+    for (const name of ["counter", "tag"]) {
+      assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
+      assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
+    }
+    assert.match('el.classList.add("tag"); x.className = "a counter"; <i class="b tag">', asClass("tag"), "the class reader reads the three forms");
+    assert.match('x.className = "a counter"', asClass("counter"));
+  });
+
+  it("the rules exist all the same: the sheets of the product hold the five (Ruling 3, so a consumer needs no rule of its own)", async () => {
+    const styles = stripCssComments(await appStyles());
+    for (const name of names) assert.match(styles, new RegExp(`\\.${name}(?![\\w-])`), name);
+  });
+
+  it("no other script of the package builds one either", async () => {
+    const dir = new URL("../src/", import.meta.url);
+    for (const file of (await readdir(dir)).filter((f) => f.endsWith(".js") && f !== "newtab.js")) {
+      const code = stripComments(await readFile(new URL(file, dir), "utf8"));
+      for (const name of ["choice-row", "icon-bar", "action-strip"]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
+    }
+  });
+});

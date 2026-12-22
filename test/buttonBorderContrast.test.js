@@ -196,9 +196,11 @@ describe("AS-VLM-11 (run 65, docs/visual-language-moments.md decision 4): .butto
     assert.ok(all.length >= 1 && all.some((b) => /onboarding-wizard__pill--active/.test(b)), "the blocks are found (the strip's forced rule is inside one)");
     for (const block of all) assert.doesNotMatch(block, /button--accent/);
   });
-  it("yellow is only in the wizard (no hover, pressed or focus rule of the accent button in newtab.css, none gives another button the accent fill)", () => {
+  it("the readers of the accent outside the wizard are the listed ones (no accent button rule in newtab.css; the sheets' readers are the wizard's and those of the components drawn ahead)", () => {
     assert.deepEqual(rules(newtabCss).filter((r) => /button--accent/.test(r.selector)), []);
-    const others = rules(surfacesCss).filter((r) => /var\(--color-accent(-hover|-pressed)?\)/.test(r.body)).map((r) => r.selector);
-    assert.deepEqual([...others].sort(), [".city-modal .button--accent:focus-visible", ".onboarding-wizard__pill--active"]);
+    const readers = (css) => rules(css).filter((r) => /var\(--color-accent(-hover|-pressed)?\)/.test(r.body)).map((r) => r.selector).sort();
+    // run 65 Task 4 (decision 5): the pressed button of the icon bar (surfaces.css) and the counter (controls.css) read the accent too, drawn ahead with no consumer yet; neither is a .button
+    assert.deepEqual(readers(surfacesCss), [".city-modal .button--accent:focus-visible", ".icon-bar__button[aria-pressed=\"true\"]", ".onboarding-wizard__pill--active"]);
+    assert.deepEqual(readers(controlsCss), [".button--accent", ".button--accent:hover:not(:disabled)", ".button--accent:active:not(:disabled)", ".counter"].sort());
   });
 });

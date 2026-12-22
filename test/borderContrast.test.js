@@ -83,9 +83,13 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control (do
     // an inset --border-control ring, its ring is the thumb's --segment-thumb-edge.
     // run 62 Task 3 (docs/visual-language-controls.md decision 3): the seam rule of two checked toggle options is gone with the chips; an excluded chip draws its own
     // 1px --border-control edge, so `.chip` is a control boundary of its own (below).
+    // run 65 Task 4 (docs/visual-language-moments.md decision 5): the choice row is a bordered control drawn ahead (its 1px edge is the table's). The ring of its mark is the
+    // implementation's choice: the boundary of a radio, which --border-control holds at 4.14:1 (light) and 4.39:1 (dark) on the panel. No screen builds it yet.
     const modalOverlay = [
       ".city-field",
-      ".onboarding-wizard__starter-check"
+      ".onboarding-wizard__starter-check",
+      ".choice-row",
+      ".choice-row::before"
     ];
     assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
   });
