@@ -3916,7 +3916,7 @@ const DRAG_THRESHOLD_PX = 6;
 const AUTOSCROLL_EDGE_PX = 48;
 const AUTOSCROLL_STEP_PX = 12;
 const DROP_RETURN_MS = 180;
-// { id (widget to move: the metric id for the hint tile), domId (rendered tile), tile, cell, layout, columns, metrics,
+// { id (widget to move: the metric id for the hint tile), domId (rendered tile), tile, cell, layout, columns, metrics, rowOffset,
 //   pointerId, startX, startY, lastX, lastY, baseLeft, baseTop, grab, started, frame, viewportRows, maxY, rows }
 let dragSession = null;
 let dropReturnTimer = 0;
