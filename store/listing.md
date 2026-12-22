@@ -55,6 +55,7 @@ https://github.com/undevy-org/quiet-tab
 1. `store/screenshots/1-grid-light.png`: the grid, light theme.
 2. `store/screenshots/2-grid-dark.png`: the grid, dark theme.
 3. `store/screenshots/3-edit-link.png`: edit mode with the Edit link dialog.
+4. `store/screenshots/4-first-run.png`: the first-run wizard, step 2 (starter links), on the light wallpaper.
 
 `store/screenshots/layout.json` is the tile layout the shots were taken with (displayed cells of a 14-column window:
 `[x, y, w, h]`). The site icons and names in the screenshots belong to their owners and are shown only as examples of
