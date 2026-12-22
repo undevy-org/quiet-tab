@@ -58,7 +58,7 @@ The Icon row offers the site icon, a letter taken from the name, and an image by
 
 5. **Storage.** `iconMode` gets the value `emoji`. A link gets an optional field `emoji`, written only by a save with `Emoji` chosen; a later save with another option keeps it (R4). The validator accepts the field when it is absent or a string of 1 to 32 UTF-16 units; the longest emoji today has 15. A link with `iconMode: "emoji"` and no `emoji` field is valid and draws its letter.
 
-6. **The tile.** The emoji stands in the icon cell of the tile, centred, without a circle or any backing, hidden from assistive technology: the tile's name already names the link. The cell keeps its size, 28, 32 or 40 px, so the text of the tile stands where it stands with a site icon. The font size is 24 px in the 28 px cell, 28 px in the 32 px cell and 34 px in the 40 px cell; design review may move these by up to 4 px (K4). The font is the system's colour emoji font. The emoji is text: it is set through a text node.
+6. **The tile.** The emoji stands in the icon cell of the tile, centred, without a circle or any backing, hidden from assistive technology: the tile's name already names the link. The cell keeps its size, 28, 32 or 40 px, so the text of the tile stands where it stands with a site icon. The font size is 24 px in the 28 px cell, 28 px in the 32 px cell and 34 px in the 40 px cell; design review may move these by up to 4 px (K4). The font is the system's colour emoji font. Plain centring of the text box puts the painted emoji 0.5 to 2.25 px too high on macOS (measured), so the text is moved down as the letter is, until its centre is within 1 px of the centre of the cell. The emoji is text: it is set through a text node.
 
 7. **Auto colour.** With `Color: Auto` the emoji is drawn on a 32 px canvas and its main colour is chosen by the same function as for a site icon. If the function finds none, the colour of the domain is used. The result goes through the same soft fill as every tile colour, so a grey, black or white emoji gives a neutral grey tile. It is computed after Add and after Save, written under the rule of `docs/small-defects.md` decision 4, which now also compares the emoji, and never recomputed on another device or at load. No network request is made for a link with an emoji.
 
@@ -149,7 +149,7 @@ The Tab order of Add link with `Emoji` chosen: Link, Name, Icon, Emoji, Color, S
 ### AS-EMI-11 Four sizes, two themes
 - Given: links with 🚀, ❤️, 7️⃣ and 👨‍👩‍👧 at 1×1, 2×1, 1×2 and 2×2; light and dark theme; neutral and filled tiles.
 - When: the grid is shown.
-- Then: the icon cell is 28, 28, 32 and 40 px and stands exactly where the site icon stands on the same tile; the painted emoji is inside the cell on macOS and its centre is within 1.5 px of the centre of the cell; there is no backing; the text of the tile has the same rectangles as with a site icon.
+- Then: the icon cell is 28, 28, 32 and 40 px and stands exactly where the site icon stands on the same tile; the painted emoji is inside the cell on macOS and its centre is within 1 px of the centre of the cell; there is no backing; the text of the tile has the same rectangles as with a site icon.
 - Verified by: E2E `dg-102-emoji-icon.mjs`
 
 ### AS-EMI-12 The colour comes from the emoji
