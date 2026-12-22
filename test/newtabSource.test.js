@@ -4226,8 +4226,14 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
       [".desktop-dialog .chip", "padding-inline: 8px"],
       [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 2px"],
       [".desktop-dialog .segmented__option", "padding-inline: 1px"],
-      [".desktop-dialog .chip", "padding-inline: 4px"]
-    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 2 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem");
+      [".desktop-dialog .chip", "padding-inline: 4px"],
+      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 0"]
+    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 2 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem, the Icon group's 0 at 12.5rem");
+    // At 32 px the four options do not fit beside the label from 801 px up, where the stacking block is off: the group wraps under it.
+    const wrap = cssRules(css).find((r) => r.selector === ".desktop-dialog .favorite-form__row:has(> .segmented--icon)");
+    assert.ok(wrap && decls(wrap).includes("flex-wrap: wrap"), "the Icon row wraps");
+    const minWidths = cssRules(css).filter((r) => r.selector === ".desktop-dialog .favorite-form__row > .segmented--icon").flatMap(decls);
+    assert.deepEqual(minWidths, ["min-width: min-content", "min-width: 0"], "never narrower than its labels beside the label; free to shrink once stacked");
     const controls = stripCss(await readCss("controls.css"));
     const chipRule = [...controls.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => norm(m[1]) === ".chip");
     assert.ok(chipRule, ".chip rule in controls.css");

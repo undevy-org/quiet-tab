@@ -1380,6 +1380,13 @@ input) {
   font-size: var(--font-size-title);
   font-weight: var(--font-weight-title);
 }
+.desktop-dialog .favorite-form__row:has(> .segmented--icon) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.desktop-dialog .favorite-form__row > .segmented--icon {
+  min-width: min-content;
+}
 @media (max-width: 400px), (max-width: 25rem) {
   .desktop-dialog .favorite-form__row {
     flex-wrap: wrap;
@@ -1395,6 +1402,9 @@ input) {
   .desktop-dialog .favorite-form__row > .city-field,
   .desktop-dialog .favorite-form__control-column {
     flex: 1 1 100%;
+  }
+  .desktop-dialog .favorite-form__row > .segmented--icon {
+    min-width: 0;
   }
 }
 @media (max-width: 451px) {
@@ -1432,6 +1442,11 @@ input) {
   }
   .desktop-dialog .chip {
     padding-inline: 4px;
+  }
+}
+@media (max-width: 12.5rem) {
+  .desktop-dialog :where(.segmented--icon) .segmented__option {
+    padding-inline: 0;
   }
 }
 .desktop-dialog__error {
