@@ -1059,7 +1059,7 @@ function createCityForm(mode, location) {
     skip.type = "button";
     skip.dataset.onboardingAction = "skip";
     skip.disabled = weatherBusy;
-    submitButton = createIconButton("button button--primary", "Continue", "arrowRight");
+    submitButton = createIconButton("button button--accent", "Continue", "arrowRight");
     submitButton.type = "submit";
     actions.append(skip, submitButton);
   } else {
@@ -1998,7 +1998,7 @@ function buildOnboardingStep2() {
   const back = createIconButton("button", "Back", "arrowLeft");
   back.type = "button";
   back.dataset.onboardingAction = "back";
-  const finish = createIconButton("button button--primary", "Finish", "check");
+  const finish = createIconButton("button button--accent", "Finish", "check");
   finish.type = "button";
   finish.dataset.onboardingAction = "finish";
   actions.append(back, finish);
@@ -2315,6 +2315,7 @@ function showOnboardingWizard() {
     throw error;
   }
   onboardingWizardRoot = root;
+  syncPageMoment();
   if (favoritesRoot) favoritesRoot.dataset.veiled = "true";
   activeCityForm?.place();
   weatherUi = openCityModalState(weatherUi, "onboarding");
@@ -2369,7 +2370,11 @@ function createWeatherMetricTile(item, cell, view) {
   tile.appendChild(glyph);
 
   const values = createNode("div", "weather-tile__values");
-  values.appendChild(createNode("span", "weather-tile__primary", model.primary));
+  // No value (the first load, an error tile that retries): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
+  const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
+  if (model.primary === null) primary.appendChild(createWaitRing());
+  else primary.textContent = model.primary;
+  values.appendChild(primary);
   if (model.secondary) values.appendChild(createNode("span", "weather-tile__secondary", model.secondary));
   tile.appendChild(values);
   const cityName = view?.location?.name;
@@ -2382,13 +2387,31 @@ function createWeatherMetricTile(item, cell, view) {
   tile.dataset.tooltipTrigger = "";
   tile.appendChild(description);
   if (retryable) {
-    // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
-    const retryGlyph = createNode("span", "weather-tile__retry");
-    retryGlyph.setAttribute("aria-hidden", "true");
-    retryGlyph.appendChild(createIconNode("refresh", { size: cell.w === 2 && cell.h === 2 ? 14 : 12 }));
-    tile.appendChild(retryGlyph);
+    if (model.busy) {
+      // An attempt is running. A tile with values shows the ring in the corner, in the box of the glyph it replaces; an error tile has its ring in the place of the value and
+      // nothing in the corner (docs/visual-language-moments.md decision 3). Edit mode is not retryable: its corner stays empty.
+      if (model.primary !== null) tile.appendChild(createWaitRing("corner"));
+    } else {
+      // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
+      const retryGlyph = createNode("span", "weather-tile__retry");
+      retryGlyph.setAttribute("aria-hidden", "true");
+      retryGlyph.appendChild(createIconNode("refresh", { size: cell.w === 2 && cell.h === 2 ? 14 : 12 }));
+      tile.appendChild(retryGlyph);
+    }
   }
   return tile;
+}
+
+const WAIT_RING_TURN_MS = 1600; // the same as `wait-ring-turn` in newtab.css
+
+// The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): decorative, the name and the description of the tile say what it says.
+function createWaitRing(place = "") {
+  const ring = createNode("span", place === "corner" ? "wait-ring wait-ring--corner" : "wait-ring");
+  ring.setAttribute("aria-hidden", "true");
+  // Every ring turns in the phase of the document clock, in and out of edit mode, so a render in the middle of a wait does not set it back: a negative delay of the
+  // clock's remainder of one turn. Reading the clock does not flush style (getAnimations() does, and a flush in the first render lays the names out before the Cyrillic file is requested).
+  ring.style.animationDelay = `${-((document.timeline.currentTime ?? 0) % WAIT_RING_TURN_MS)}ms`;
+  return ring;
 }
 
 // Spec § Weather / city: the hint takes the first enabled metric's cell and size; the map-pin glyph at 1×1 (the plus
@@ -3650,6 +3673,37 @@ function restoreFocus(target) {
 let renderedColumns = 0;
 let renderedCell = 0;
 
+// The page moment (docs/visual-language-moments.md decision 1): one function decides from what is drawn whether <html> carries data-page-moment and which one.
+// Precedence: the first-run wizard, the unreadable screen, the empty grid (only Settings and Add drawn). The newer-version message, a failed read and "nothing yet"
+// keep the ordinary page; "nothing yet" (no state and no error) is not a state at all and changes nothing. The first state of a load is applied at once; every
+// later CHANGE sets data-page-fade in the same step, which switches the 400 ms crossover of the four layers on for good (never removed). Edit mode, an open
+// dialog or a busy grid change nothing here: only the drawn tiles do.
+let pageMomentTaken = false;
+function syncPageMoment() {
+  const root = document.documentElement;
+  let next = null;
+  if (onboardingWizardRoot) next = "wizard";
+  else if (widgetsNewer) next = null;
+  else if (widgetsUnreadable) next = "unreadable";
+  else if (!widgetsState) {
+    if (!favoritesError) return;
+  } else {
+    if (!favoritesRoot?.querySelector(".desktop-grid")) return;
+    const drawn = [...favoritesRoot.querySelectorAll(".desktop-grid > [data-widget-id]")];
+    next = drawn.some((tile) => !tile.dataset.widgetId.startsWith("chrome:")) ? null : "empty";
+  }
+  if (pageMomentTaken && (root.dataset.pageMoment ?? null) === next) return;
+  if (pageMomentTaken) {
+    // The boxes of the two wallpaper layers exist only once <html> has the fade attribute, so the style is read between the two writes: the layers are then at their resting
+    // opacity before the moment changes it, and all four cross over (a box that appears with its end value would not transition).
+    root.dataset.pageFade = "";
+    void getComputedStyle(document.body, "::before").opacity;
+  }
+  pageMomentTaken = true;
+  if (next) root.dataset.pageMoment = next;
+  else delete root.dataset.pageMoment;
+}
+
 // The only render path: tiles absolutely positioned in the displayed layout (pure function of the stored grids and
 // the current column count; never written by a render), in (y, x) DOM order.
 function renderDesktop() {
@@ -3658,6 +3712,7 @@ function renderDesktop() {
   hideTooltip();
   if (widgetsNewer) {
     favoritesRoot.replaceChildren(createStatus(NEWER_WIDGETS_MESSAGE, { error: true, live: "assertive", full: true }));
+    syncPageMoment();
     return;
   }
   if (widgetsUnreadable) {
@@ -3668,11 +3723,13 @@ function renderDesktop() {
     reset.dataset.gridAction = "reset";
     block.append(createStatus(UNREADABLE_GRID_MESSAGE, { error: true, live: "assertive", full: true }), reset);
     favoritesRoot.replaceChildren(block);
+    syncPageMoment();
     return;
   }
   if (!widgetsState) {
     // Unavailable APIs or a failed read: say so instead of an empty, silently broken page.
     favoritesRoot.replaceChildren(...(favoritesError ? [createStatus(favoritesError, { error: true, live: "assertive", full: true })] : []));
+    syncPageMoment();
     return;
   }
 
@@ -3729,6 +3786,7 @@ function renderDesktop() {
   }
   favoritesRoot.dataset.edit = String(desktopUi.editMode);
   favoritesRoot.replaceChildren(grid);
+  syncPageMoment();
   // The page keeps the height its scroll position needs after a drag ended (the grid shrank): a bottom-padding term on .desktop,
   // set here before focus or settling can lay out and clamp. Inside the settling the pure formula; outside it can only shrink.
   const holding = dragSettling || dragHoldPx > 0;

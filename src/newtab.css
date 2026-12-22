@@ -57,6 +57,50 @@ html::after {
   opacity: calc(var(--page-grain-strength) * var(--page-texture));
 }
 
+/* The bright wallpaper (docs/visual-language-moments.md decision 1): two more fixed, inert layers on the body's pseudo-elements, at opacity 0 until <html> carries
+   data-page-moment (written by syncPageMoment in newtab.js: "wizard", "unreadable" or "empty"). With the attribute the glow's two layers go to 0 and these two take
+   their strengths times the switch, so --page-texture 0 (prefers-contrast: more) still gives the plain page. No mask, no filter, no blend mode, no will-change. The
+   transition exists only under data-page-fade, which the script sets with the first CHANGE of the moment: the first state of a load is drawn at once. */
+body::before,
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+}
+
+body::before {
+  background-image: var(--page-wallpaper-image);
+}
+
+body::after {
+  background-image: var(--page-grain-image);
+  background-repeat: repeat;
+}
+
+/* The two layers exist only on a page that has had a moment (the attribute, or the fade attribute that stays after the first change): an ordinary page that never had one
+   has no box for them at all, so nothing about its text, its fonts or its painting can differ from the page before this run. */
+html[data-page-moment] body::before,
+html[data-page-moment] body::after,
+html[data-page-fade] body::before,
+html[data-page-fade] body::after {
+  content: "";
+}
+
+html[data-page-moment]::before,
+html[data-page-moment]::after {
+  opacity: 0;
+}
+
+html[data-page-moment] body::before {
+  opacity: calc(var(--page-wallpaper-strength) * var(--page-texture));
+}
+
+html[data-page-moment] body::after {
+  opacity: calc(var(--page-wallpaper-grain-strength) * var(--page-texture));
+}
+
 .desktop {
   min-height: 100vh;
   box-sizing: border-box;
@@ -341,7 +385,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   outline-color: transparent; /* one ring, as in the dialogs (transparent still shows as a system outline in forced colors) */
 }
 
-/* The screen for an unreadable grid (docs/unreadable-grid-reset.md decision 4): one line and one button, centered in the window. */
+/* The screen for an unreadable grid (docs/unreadable-grid-reset.md decision 4): one line and one button, centered in the window. It stands on the wallpaper
+   (docs/visual-language-moments.md decision 1), so its line is the text colour, not the danger red: red on the yellow and blue zones would not hold 4.5:1 (decision 2). */
 .grid-unreadable {
   display: flex;
   flex-direction: column;
@@ -706,6 +751,10 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   color: var(--danger);
 }
 
+.grid-unreadable > .status--error {
+  color: var(--color-text);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -980,28 +1029,79 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   height: 14px;
 }
 
-.weather-tile--retry[data-retry="retrying"] .weather-tile__retry .icon {
-  animation: weather-retry-spin 1s linear infinite;
-}
-
 .weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
   opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
 }
 
-@keyframes weather-retry-spin {
+/* The waiting ring (docs/visual-language-moments.md decision 3): the conic image cut to a ring by the radial mask (both names, as the grain's), one turn in 1.6 s, endless. The phase of every ring
+   is the document clock's (a negative animation-delay set by createWaitRing in newtab.js), so a render in the middle of a wait does not set the rings back. It is decorative (aria-hidden): the name, the description and aria-busy
+   of the tile say what it says. */
+.wait-ring {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-image: var(--wait-ring-image);
+  -webkit-mask-image: var(--wait-ring-mask); /* Chrome before 120 knows only the prefixed name */
+  mask-image: var(--wait-ring-mask);
+  animation: wait-ring-turn 1.6s linear infinite;
+}
+
+@keyframes wait-ring-turn {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* Reduced motion: no spin; a stale tile (it keeps its values) shows the busy state by dimming them instead. */
+.weather-tile[data-w="2"][data-h="2"] .wait-ring {
+  width: 32px;
+  height: 32px;
+}
+
+/* In the place of the value: a box of one line of the value (1lh), the ring centred in it, so it takes the height the text takes and the tile's content stands where it stands with the value
+   (a baseline box would move the metric glyph by 2.6 to 5.8px). On the 1x2 tile of the cells 64 and 56 the line (17.6 and 15.4px) is lower than the ring, which then stands out of its box by the
+   same amount above and below: the column of values there is taller than the ring and takes it whole. */
+.weather-tile__primary--wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1lh;
+}
+
+/* In the corner (a stale tile that retries): the box of the refresh glyph it replaces, 12px at 4px, 14px at 6px on the 2x2 tile. */
+.wait-ring--corner {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.weather-tile[data-w="2"][data-h="2"] .wait-ring--corner {
+  top: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Reduced motion: the ring stands still; a stale tile (it keeps its values) shows the busy state by dimming them as well. */
 @media (prefers-reduced-motion: reduce) {
-  .weather-tile--retry[data-retry="retrying"] .weather-tile__retry .icon {
+  .wait-ring {
     animation: none;
   }
 
   .weather-tile--retry[data-retry="retrying"][data-stale="true"] .weather-tile__values {
     opacity: 0.7;
+  }
+}
+
+/* More contrast: one hue, from transparent to the text colour, so the whole head end of the ring is visible (forced colors: the block after the wallpaper's). */
+@media (prefers-contrast: more) {
+  .wait-ring {
+    background-image: conic-gradient(from 0deg, transparent, currentColor);
   }
 }
 
@@ -1121,6 +1221,32 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   html::before,
   html::after {
     display: none;
+  }
+}
+
+/* The crossover of the four layers (docs/visual-language-moments.md decision 1) exists only after the first change of the moment, and only where motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-page-fade]::before,
+  html[data-page-fade]::after,
+  html[data-page-fade] body::before,
+  html[data-page-fade] body::after {
+    transition: opacity var(--page-wallpaper-fade);
+  }
+}
+
+/* The wallpaper is not drawn under forced colors either (docs/visual-language-moments.md decision 1): the page stays the system Canvas. */
+@media (forced-colors: active) {
+  body::before,
+  body::after {
+    display: none;
+  }
+}
+
+/* The waiting ring in forced colors: one hue, from transparent to CanvasText (docs/visual-language-moments.md decision 3). */
+@media (forced-colors: active) {
+  .wait-ring {
+    forced-color-adjust: none; /* forced colors set a gradient to none: the ring is drawn by system colours only, so it is kept */
+    background-image: conic-gradient(from 0deg, transparent, CanvasText);
   }
 }
 

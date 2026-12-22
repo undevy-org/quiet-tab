@@ -524,6 +524,17 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
     assert.deepEqual(loose, []);
   });
 
+  it("the five components of run 65 (decision 5) are in the sheets and are token-only without a row of the allowlist: the pin stays at 6", async () => {
+    const five = /\.(?:counter|tag|choice-row|icon-bar|action-strip)(?![\w-])/;
+    const all = await sheets();
+    const found = all.flatMap(({ file, css }) => parse(prepare(css).text).declarations.filter((d) => five.test(d.selector)).map((d) => `${file} ${d.selector}`));
+    for (const cls of ["counter", "tag", "choice-row", "icon-bar", "action-strip"]) assert.ok(found.some((f) => new RegExp(`\\.${cls}(?![\\w-])`).test(f)), `.${cls} has declarations`);
+    const loose = all.flatMap(({ file, css }) => scan(file, css)).filter((v) => five.test(v.selector));
+    assert.deepEqual(loose.map((v) => `${v.file}: ${v.selector} { ${v.property}: ${v.value} } (${v.kind})`), []);
+    assert.equal(PINNED_ROWS, 6);
+    assert.ok(!ALLOWLIST.some((r) => five.test(r.selector)), "no row of the allowlist names one of the five");
+  });
+
   it("no @font-face and no remote address in a sheet other than the tokens", async () => {
     for (const { file, css } of await sheets()) {
       const { text, targets } = prepare(css);

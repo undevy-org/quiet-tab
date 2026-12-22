@@ -192,6 +192,179 @@
   max-width: 100%;
 }
 
+/* Three components drawn ahead (docs/visual-language-moments.md decision 5, Ruling 3): no screen of the product builds them yet, and the sample page shows them in both themes.
+   Heights are `min-height`, so a larger browser font grows them instead of cutting the text; the edge of each is transparent, which forced colors draw as a system edge. */
+
+/* The counter pill, "23 of 25": the accent with --color-on-accent (12.08:1); the digits are of one width through the body's --font-numeric, inherited. */
+.counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 24px;
+  padding: 2px 9px; /* plus the 1px edge: 10px at the sides */
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+  white-space: nowrap;
+}
+
+/* The tag, "Added": a label of one word that does not wrap (nowrap, as the counter's); the soft fill or one of three tones (data-tone green, orange, red), the text colour on every one (12.53:1 or more in light, 10.16:1 or more in dark). */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 2px 8px; /* plus the 1px edge: 9px at the sides */
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill-soft);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+  white-space: nowrap;
+}
+
+.tag[data-tone="green"] {
+  background: var(--tone-green);
+}
+
+.tag[data-tone="orange"] {
+  background: var(--tone-orange);
+}
+
+.tag[data-tone="red"] {
+  background: var(--tone-red);
+}
+
+/* The choice row: a label around a native radio (the one Tab stop of its group, the arrows choose; the group is a fieldset with a legend). Its text is .choice-row__text, which carries the
+   same words in its data-text attribute and holds the visible words in .choice-row__label. A hidden copy of data-text in bold, in the same grid cell, makes the row as tall bold as it is regular
+   (the pattern of .segmented__label), so it wraps alike chosen or not. The mark at the end is drawn by the two pseudo-elements: a ring that fills, and the check cut out over it. The chosen row
+   grows its edge to 2px and takes the same from its padding, so nothing inside moves. */
+.choice-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-control);
+  cursor: pointer;
+}
+
+.choice-row__text {
+  order: 1;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin-inline-end: var(--form-row-gap);
+  overflow-wrap: anywhere;
+}
+
+.choice-row__label {
+  grid-area: 1 / 1;
+}
+
+.choice-row__text::after {
+  grid-area: 1 / 1;
+  content: attr(data-text);
+  content: attr(data-text) / ""; /* no alternative text: a screen reader never reads the reserve */
+  visibility: hidden;
+  font-weight: var(--font-weight-control);
+}
+
+.choice-row::before {
+  content: "";
+  order: 2;
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-control);
+  border-radius: 50%;
+}
+
+/* The check: a box over the mark (the negative margin takes the room of the mark back), cut to a tick by the clip path and empty until the row is chosen. */
+.choice-row::after {
+  content: "";
+  order: 3;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-inline-start: -20px;
+  clip-path: polygon(26% 52%, 34% 44%, 44% 54%, 67% 31%, 75% 39%, 44% 70%);
+}
+
+.choice-row:hover:not(:has(input:disabled)) {
+  background: var(--color-fill-soft);
+}
+
+.choice-row:has(input:checked) {
+  padding: 11px 13px;
+  border-width: 2px;
+  border-color: var(--text);
+  font-weight: var(--font-weight-control);
+}
+
+.choice-row:has(input:checked)::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.choice-row:has(input:checked)::after {
+  background: var(--panel);
+}
+
+/* The ring of the dialogs: the transparent outline is what forced colors draw, the soft ring is what the rest see. */
+.choice-row:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+.choice-row:has(input:disabled) {
+  opacity: var(--control-disabled-opacity);
+  cursor: default;
+}
+
+/* Forced colors: the chosen row is Highlight on HighlightText with its mark inverted (the adjust is off, as for the chosen chip, so HighlightText does not vanish on a Canvas plate). */
+@media (forced-colors: active) {
+  .choice-row:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: CanvasText;
+    color: HighlightText;
+  }
+
+  /* The hover rule above is more specific than the chosen one: without this the chosen row under the pointer is HighlightText on the soft fill. */
+  .choice-row:has(input:checked):hover:not(:has(input:disabled)) {
+    background: Highlight;
+  }
+
+  .choice-row:has(input:checked)::before {
+    border-color: HighlightText;
+    background: HighlightText;
+  }
+
+  .choice-row:has(input:checked)::after {
+    background: Highlight;
+  }
+
+  .choice-row:has(input:checked):has(input:focus-visible) {
+    outline-color: CanvasText;
+  }
+}
+
 /* The `On tile` row (docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in each, side by side with the footer's gap. --glyph-check is the side of
    the on/off box: the one place of the number, read by .chip__glyph and by the reserve (--glyph-room). An excluded chip is the card colour with a 1 px edge of 3:1, an included chip is
    soft (docs/small-defects.md decision 2: --soft-fill-strong with a --text edge and text, so the main button stands alone); the box is drawn in both states, so a chip keeps its width. Hover and the included look are the rules below; there is no transition. */
@@ -303,7 +476,8 @@
 .segmented__glyph--size-2x2 { width: var(--glyph-long); height: var(--glyph-long); }
 
 .segmented__option input,
-.chip input {
+.chip input,
+.choice-row input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -417,6 +591,22 @@
 .button--primary:active:not(:disabled) {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
+}
+
+/* The yellow button of the first-run wizard, Continue and Finish and nothing else (docs/visual-language-moments.md decision 4). The edge and the text are --color-on-accent (12.08:1 on the
+   fill); hover and pressed change the fill only; focus keeps the fill and takes the ring of the dialogs (surfaces.css); disabled is the shared opacity of .button:disabled. Forced colors: the system draws it, as it draws .button--primary. After the shared rules. */
+.button--accent {
+  border-color: var(--color-on-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button--accent:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.button--accent:active:not(:disabled) {
+  background: var(--color-accent-pressed);
 }
 
 /* After .button: same specificity, so the .button border and color shorthands would otherwise win. */

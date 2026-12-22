@@ -34,6 +34,10 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
    No build step: stylesheets are linked from `newtab.html` in dependency order.
+9. **Yellow is rare.** Yellow (`--color-accent`, `#f2ce3c`) stands in three places only: the first-run wizard (its two main buttons and the active pills of its strip), the
+   pressed Settings tile while edit mode is on, and, drawn ahead with no consumer yet, the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of
+   another dialog, never a form field, a focus ring or a text colour, and never a status (a status is a tone: green, orange, red). The bright wallpaper of a moment is the same
+   hues at full colour and stands behind three screens only (see [Page texture](#page-texture)).
 
 ## Stylesheet map
 
@@ -42,7 +46,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 | `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark |
 | `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, city-field, colour input, list and menu rows |
 | `surfaces.css` | Modal shells, backdrops, popovers (Add menu, suggestions), the first-run wizard, the two-tone title, the busy cursor, the description of the city window, focus rings scoped to `.desktop-dialog` / `.city-modal` |
-| `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`), icons |
+| `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
 | `fonts/` | `onest-latin.woff2`, `onest-latin-ext.woff2`, `onest-cyrillic.woff2`, `onest-cyrillic-ext.woff2` and `OFL.txt` |
 
 Load order in `newtab.html`: tokens, controls, surfaces, newtab (pinned by `test/designSystem.test.js`). The page also preloads
@@ -71,12 +75,17 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-fill-soft` | Hover list rows, focused input background; alias `--soft-fill` |
 | `--color-fill-soft-strong` | Pressed and focused button background, a pressed suggestion row, a focused Add menu item, the dark theme's selected segment (`--segment-thumb`); alias `--soft-fill-strong` |
 | `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
-| `--color-accent` | The pressed Settings tile while edit mode is on: a rare accent for an active mode |
-| `--color-on-accent` | The icon and the edge on `--color-accent` |
+| `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
+| `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
+| `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
+| `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
 | `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: `--color-text` at 60 % over transparent (`color-mix`), 3:1 or more against every tile fill and the page |
 | `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest. Light: `var(--soft-fill)`; dark: `var(--soft-fill-strong)` (in the dark theme `--soft-fill` is too near the row surface) |
 | `--wizard-chip-fill-hover` | The same on a hovered row. Light: `var(--soft-fill-strong)`; dark: `#46413a` |
+| `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
+| `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
+| `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`, no consumer yet): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
 | `--chip-fill-included-hover` | Fill of an included `On tile` chip under the pointer: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
 | `--icon-backdrop` | Backdrop under a favicon in the starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
@@ -106,10 +115,14 @@ Dark values are listed only where they differ from light; the dark theme is a wa
 | `--color-danger` | `#b3261e` | `#ff8f85` |
 | `--color-fill-soft` / `--color-fill-soft-strong` / `--color-fill-quiet` | `#ece9e3` / `#e0dcd4` / `#e8e5df` | `#2f2b25` / `#3a362f` / `#1e1b17` |
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
+| `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
 | `--tile-edge` | `color-mix(in srgb, var(--color-text) 60%, transparent)` | the same formula |
 | `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill)` / `var(--soft-fill-strong)` | `var(--soft-fill-strong)` / `#46413a` |
+| `--wait-ring-image` | `conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a)` | the same |
+| `--wait-ring-mask` | `radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%)` | the same |
 | `--chip-fill-included-hover` | `#d0ccc4` | `#49453e` |
+| `--action-strip-image` | `linear-gradient(90deg, …)` of the warm, peach and violet hues mixed 70 % into `--color-surface`, stops 0, 27 %, 54 %, then the surface at 82 % | the same with a 32 % share |
 | `--icon-backdrop` | `transparent` | `#efece6` |
 | `--letter-fill` | `rgb(0 0 0 / 6%)` | `rgb(255 255 255 / 12%)` |
 | `--icon-outline` | `transparent` | `#46413a` |
@@ -247,6 +260,7 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
+| `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first-run wizard card on the wallpaper |
 | `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus, suggestions |
 | `--shadow-tooltip` | `0 18px 50px rgb(0 0 0 / 10%)` | Hover tooltip |
 | `--shadow-thumb` | `0 1px 3px rgb(60 50 30 / 14%)` in light, `none` in dark | The thumb of a segmented control (one shadow alone in its property, so `none` is valid) |
@@ -288,6 +302,20 @@ The glow and the grain, see [Page layers](#page-layers). `--page-texture` is the
 | `--page-grain-strength` | `0.035` | `0.05` | Opacity of the grain layer. A ceiling, see below |
 | `--page-grain-image` | an inline SVG tile | same | 220 px of fractal noise as one grey with alpha; inline, so nothing is requested |
 | `--page-grain-mask` | four radial gradients | same | The same four ellipses as the glow, in black at the same alphas: the grain shows only where the glow is |
+| `--page-wallpaper-strength` | `0.95` | `0.4` | Opacity of the wallpaper layer in a moment (times `--page-texture`) |
+| `--page-wallpaper-grain-strength` | `0.05` | `0.07` | Opacity of the wallpaper's grain, the same tile as the glow's with no mask (times `--page-texture`) |
+| `--page-wallpaper-fade` | `400ms` | same | The crossover between the ordinary page and the wallpaper, on opacity, after the first change of the moment |
+| `--page-wallpaper-image` | four radial gradients | same | The wallpaper: the four glow hues at full colour, `80vmax 70vmax at 0% 10%` (cool), `60vmax 50vmax at 30% -10%` (violet), `70vmax 60vmax at 100% 65%` (warm), `70vmax 46vmax at 62% 112%` (peach) |
+
+The wallpaper (docs/visual-language-moments.md decision 1) is the bright look of three moments: the first-run wizard, the unreadable screen and the empty grid
+(only Settings and Add). It is drawn by `body::before` and `body::after`, two more fixed, inert layers that are not drawn until `<html>` carries
+`data-page-moment` (`wizard`, `unreadable` or `empty`, written by `syncPageMoment` in `src/newtab.js` from what is drawn). With the attribute the glow's two
+layers go to 0 and these two take `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each times `--page-texture`, so the switch and
+`prefers-contrast: more` still give the plain page. The first state of a load is drawn at once; the first later change sets `data-page-fade`, which turns on the
+`--page-wallpaper-fade` crossover of all four layers (only with `prefers-reduced-motion: no-preference`). Forced colors do not draw the two layers
+(`body::before, body::after { display: none; }`). There is no mask, filter, blend mode or `will-change`, and no image file or request. The wizard card on it has
+a transparent edge and `--shadow-moment` (`0 24px 70px rgb(60 50 30 / 18%)` in light, `none` in dark), and its backdrop is transparent; with more contrast both
+come back (`--surface-backdrop`, `--border`). `--shadow-moment` is listed with the elevation tokens.
 
 ### Grid and tile tokens
 
@@ -402,8 +430,19 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
   absolutely placed in the top-right corner: **12px** icon at 4px offset in a 1-high tile and in a 1×2 tile, **14px** at 6px in a 2×2 tile, whatever the
   cell size. Colour `var(--text)`.
 - Ready: pointer cursor; an error tile shows the hover edge `--tile-edge`, a stale tile shows no change (its dashed border is its edge).
-  Retrying: the glyph spins (1s linear infinite; none with reduced motion, where a stale tile dims its values instead). Cooldown: glyph at
+  Retrying: the glyph is gone. A stale tile shows the waiting ring in the corner instead of the arrows (it keeps its values); an error tile shows the ring in the place of the value, with nothing in the corner (see Waiting ring below; with reduced motion the ring stands still and a stale tile dims its values). Cooldown: glyph at
   `--control-disabled-opacity` (0.62, the value of every disabled control; its stroke keeps 3:1 against the tile on every tone, the ready glyph is at 1), no hover change.
+
+### Waiting ring (`.wait-ring`)
+
+- A weather tile with no value yet (the first load, or an error tile that retries) shows `span.wait-ring` in `.weather-tile__primary` in place of the value: **20px**
+  (**32px** on a 2×2 tile), `aria-hidden`, no name and no text. The tile keeps `aria-busy`, its name and its description (`Loading weather…`, `Trying again…`).
+  The primary is a flex box one line high (`1lh`) with the ring centred in it, so the tile and its other rows keep the height they have with a value; on a 1×2 tile at the
+  cells 64 and 56 the line is 17.6 and 15.4px and the ring stands out of it by 1.2 to 2.3px, centred and not clipped.
+- A stale tile that retries keeps its values and shows the ring in the corner, in the box of the refresh glyph it replaces (**12px** at 4px, **14px** at 6px on 2×2).
+  In edit mode the ring stays in the place of the value and the corner is empty.
+- The ring is the token `--wait-ring-image` cut by `--wait-ring-mask`, one turn in 1.6s, linear and endless. Every ring takes its phase from the document clock (a negative `animation-delay` of the clock's remainder of one turn, set when the ring is made, so no style flush), so a render in the middle of a wait does not set it back. Reduced motion: it stands still. More contrast and forced colors: one hue from
+  transparent to `currentColor` (`CanvasText`).
 
 ### Overlays (desktop dialog, city modal)
 
@@ -429,8 +468,10 @@ and below all content.
 | `html::before` (glow) | `--page-glow-image`: four radial gradients, the cool colour at the top left (`60vmax 46vmax at 0% 0%`), the violet at the top (`40vmax 30vmax at 22% 0%`), the warm colour at the bottom right (`62vmax 48vmax at 100% 100%`), the peach at the bottom (`40vmax 30vmax at 76% 100%`) | `calc(var(--page-glow-strength) * var(--page-texture))` | none |
 | `html::after` (grain) | `--page-grain-image`, repeated | `calc(var(--page-grain-strength) * var(--page-texture))` | `--page-grain-mask` (`-webkit-mask-image` too, for Chrome before 120) |
 
-Both layers are `position: fixed; inset: 0; z-index: -1; pointer-events: none; content: ""`. They are static: no animation, no
-transition, no `will-change`, no blend mode, no filter, so reduced motion changes nothing and no rule depends on it. They are inert (no hit
+Both layers are `position: fixed; inset: 0; z-index: -1; pointer-events: none; content: ""`. They have no animation, no
+`will-change`, no blend mode and no filter. Their only transition is the `--page-wallpaper-fade` crossover with the wallpaper layers
+(`body::before`, `body::after`, see [Page texture](#page-texture)): it exists only after the first change of the moment (`data-page-fade`) and only with
+`prefers-reduced-motion: no-preference`, so with reduced motion the layers change at once. They are inert (no hit
 test, nothing announced). The centre of the page stays flat: the four ellipses are in the corners and the grain is masked out elsewhere.
 
 - **The switch.** `--page-texture: 0` draws the plain page: both opacities become 0. It is the whole of the off state; a test or a design
@@ -477,13 +518,20 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   | Secondary (`.button`) | `--color-surface`, edge `--color-border-control` | `--color-fill-soft` | `--color-fill-soft-strong` | `--color-text` |
   | Primary (`.button--primary`) | `--color-primary` | fill and edge `--color-primary-hover` | as hover | `--color-on-primary` |
   | Danger (`.button--danger`) | as secondary, edge and text `--color-danger` | `--color-fill-soft`, edge and text stay danger | `--color-fill-soft-strong` | `--color-danger` |
+  | Accent (`.button--accent`) | `--color-accent`, edge `--color-on-accent` | `--color-accent-hover` | `--color-accent-pressed` | `--color-on-accent` (12.08:1, 10.55:1, 8.91:1) |
 
   A hovered danger button keeps its red edge (before run 62 it turned black). In the dark theme the primary button is a light capsule with dark text.
+
+  **Yellow only in the wizard.** `.button--accent` is the yellow button of the first-run wizard: Continue on step 1 and Finish on step 2, and the active pills of its strip
+  (`.onboarding-wizard__pill--active`). It is the one place where the main button of a screen is not black or light (`docs/visual-language-moments.md` decision 4); the Save of the
+  Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
+  hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
+  pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
 - Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
-- Modifiers: `.button--primary`, `.button--danger`
+- Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
 **Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
@@ -608,6 +656,25 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
+### Five components, drawn ahead (no consumer yet)
+
+`.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components with no
+consumer yet") before any screen builds them (`docs/visual-language-moments.md` decision 5). No code in `src/` creates them: the rules wait in `controls.css` and
+`surfaces.css`, and a screen that needs one writes the markup below. The ideas that will use them are named here in words: a choice of what to do with a link that is
+already on the grid (the choice row), a bar that switches the weather metric a tile shows (the icon bar), a line that says a change was made and offers Undo (the strip),
+the result of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
+
+| Component | Size and shape | Tokens | Markup contract |
+|-----------|----------------|--------|-----------------|
+| `.choice-row` | At least **48px** high, `--radius-control` (14px), 1px `--color-border-control` edge; the mark is a **20px** circle at the end of the row | Rest `--color-surface`; hover `--color-fill-soft`; chosen: **2px** `--color-text` edge (padding 11px 13px, so nothing moves), weight 600, filled mark with a check; focus: the soft ring of the dialogs (`--focus-overlay-ring`) and a transparent 2px outline; disabled `--control-disabled-opacity`, no hover | A `label` around a native `input[type="radio"]` (hidden from the eye, not from the keyboard or a screen reader) and one `.choice-row__text` that holds the words twice: in `data-text` (it reserves the width of the bold weight, so the row does not change width when chosen) and in the nested `.choice-row__label`. The radios of one name sit in a `fieldset` with a `legend`: one Tab stop, the arrows choose |
+| `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and `--radius-control` (14px) on the buttons, so the corners stay concentric | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
+| `.action-strip` | `--radius-modal` (28px) panel with `--shadow-popover`, wraps; one **36px** `.button--primary`, never stretched; the text takes the rest and wraps under it at 280px | `--color-surface` with `--action-strip-image` over it (the text holds 12.57:1 light and 5.97:1 dark on the worst stop); plain with `prefers-contrast: more` | `div.action-strip` holding `p.action-strip__text` and one `button.button.button--primary` |
+| `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (12.53:1 light on the weakest, 10.16:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
+| `.counter` | At least **24px** high, **10px** at the sides, a capsule, **13px**, weight 600, tabular digits, one line | `--color-accent` with `--color-on-accent` (12.08:1 in both themes) | `span.counter` with the whole text, for example "23 of 25" |
+
+Neither the counter nor the tag wraps: a long number makes the pill wider, and at a large browser font it grows with the text instead of cutting it. In forced colors each of the
+five has a visible edge in the system colour, the chosen row and the pressed icon take `Highlight` and its text, and a disabled one is told from a rest one by the system.
+
 ### Form chrome (classes unchanged)
 
 - `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour
@@ -677,8 +744,8 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`. A confirmation, or a step that asks one question, takes a [two-tone title](#the-two-tone-title) (`createTwoToneTitle`); a form keeps one line.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge).
-3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a ring in the text colour).
-4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a ring in the text colour).
+4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the soft fill and the 2px overlay ring; a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
@@ -709,6 +776,9 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
+| The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
+| The pressed icon of `.icon-bar` and the `.counter` | yellow outside the wizard | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); with the pressed Settings tile the principle "Yellow is rare" counts them as the only places beside the wizard, and a screen that builds them answers to this document |
+| The text on the strip's gradient | measured on the worst stop, not on the flat surface | The gradient is the strip's own background; the figures are in `--action-strip-image` |
 | A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
 ## Archive: Phase 1 and Phase 2

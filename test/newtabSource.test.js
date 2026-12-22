@@ -707,7 +707,8 @@ describe("newtab city modal source", () => {
     assert.match(modal, /createIconButton\("button", "Cancel", "x"\)/);
     assert.match(modal, /createIconButton\("button button--primary", "Save", "check"\)/);
     assert.match(modal, /createIconButton\("button", "Skip", "x"\)/);
-    assert.match(modal, /createIconButton\("button button--primary", "Continue", "arrowRight"\)/);
+    // run 65 Task 2 (docs/visual-language-moments.md decision 4): Continue of the first-run wizard is the accent button; the Save of the Change city window, built by the same form, stays black
+    assert.match(modal, /createIconButton\("button button--accent", "Continue", "arrowRight"\)/);
     assert.match(modal, /form\.noValidate = true;/);
     assert.doesNotMatch(modal, /input\.required/);
     // AS-MO-06: change mode is prefilled from the stored city, caret at the end, no selection; no "Current:" line.
@@ -1396,7 +1397,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
     const code = await source();
     assert.match(fn(code, "createWeatherMetricTile"), /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/);
-    assert.match(fn(code, "createWeatherMetricTile"), /createIconNode\("refresh", \{ size: cell\.w === 2 && cell\.h === 2 \? 14 : 12 \}\)/);
+    assert.match(fn(code, "createWeatherMetricTile"), /createIconNode\("refresh", \{ size: cell\.w === 2 && cell\.h === 2 \? 14 : 12 \}\)/); // the glyph of a tile that is ready or in the pause; a waiting one has the ring (run 65 Task 3)
     assert.match(await css(), /\.weather-tile\[data-w="1"\]\[data-h="2"\] \.weather-tile__city\s*\{[^}]*overflow-wrap: anywhere;/s);
   });
 
@@ -3467,7 +3468,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.match(branch, /createIconButton\("button", "Reset grid", "refresh"\)/);
     assert.match(branch, /dataset\.gridAction = "reset"/);
     assert.match(branch, /createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\)/);
-    assert.match(branch, /favoritesRoot\.replaceChildren\(block\);\s*return;/);
+    assert.match(branch, /favoritesRoot\.replaceChildren\(block\);\s*syncPageMoment\(\);\s*return;/);
     assert.doesNotMatch(branch, /innerHTML/);
     assert.match(await code(), /const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read\.";/);
   });
@@ -4389,6 +4390,115 @@ describe("the page layers of the glow and the grain (run 61, decisions 3 and 4, 
   });
 });
 
+describe("run 65 Task 1: the wallpaper layers, the wizard card and the page moment (docs/visual-language-moments.md decision 1, AS-VLM-01 to 07, 17, 19, 20)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+
+  it("body::before and body::after are inert, fixed, full-window layers behind everything that start at opacity 0", async () => {
+    const list = await rules();
+    const both = ruleFor(list, "body::before, body::after").filter((r) => /position:/.test(r.body));
+    assert.equal(both.length, 1, "one shared rule of the two layers");
+    const exists = ruleFor(list, "html[data-page-moment] body::before, html[data-page-moment] body::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
+    assert.equal(exists.length, 1, "the boxes exist only on a page that has had a moment");
+    assert.match(exists[0].body, /^content: "";$/);
+    assert.doesNotMatch(both[0].body, /content:/, "an ordinary page has no box for the layers");
+    for (const re of [/position:\s*fixed;/, /inset:\s*0;/, /z-index:\s*-1;/, /pointer-events:\s*none;/, /opacity:\s*0;/]) assert.match(both[0].body, re);
+  });
+
+  it("the wallpaper layer paints --page-wallpaper-image and the grain layer --page-grain-image with no mask; each is at its strength times the switch only under data-page-moment", async () => {
+    const list = await rules();
+    const before = ruleFor(list, "body::before");
+    const after = ruleFor(list, "body::after");
+    assert.equal(before.length, 1);
+    assert.equal(after.length, 1);
+    assert.match(before[0].body, /background-image:\s*var\(--page-wallpaper-image\);/);
+    assert.match(after[0].body, /background-image:\s*var\(--page-grain-image\);/);
+    assert.doesNotMatch(after[0].body, /mask/, "the wallpaper's grain has no mask (decision 1)");
+    assert.match(ruleFor(list, "html[data-page-moment] body::before")[0]?.body ?? "", /opacity:\s*calc\(var\(--page-wallpaper-strength\) \* var\(--page-texture\)\);/);
+    assert.match(ruleFor(list, "html[data-page-moment] body::after")[0]?.body ?? "", /opacity:\s*calc\(var\(--page-wallpaper-grain-strength\) \* var\(--page-texture\)\);/);
+  });
+
+  it("with the attribute the glow's two layers go to 0", async () => {
+    const rule = ruleFor(await rules(), "html[data-page-moment]::before, html[data-page-moment]::after");
+    assert.equal(rule.length, 1);
+    assert.match(rule[0].body, /opacity:\s*0;/);
+  });
+
+  it("the transition of opacity lives only under html[data-page-fade] and only where motion is allowed, on all four layers; no bare layer rule has one", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const block = /@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/g;
+    const found = [...css.matchAll(block)].flatMap((m) => cssRulesOf(m[1])).filter((r) => /page-fade/.test(r.selector));
+    assert.equal(found.length, 1, "one rule of the fade");
+    assert.equal(found[0].selector, "html[data-page-fade]::before, html[data-page-fade]::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
+    assert.match(found[0].body, /^transition:\s*opacity var\(--page-wallpaper-fade\);$/);
+    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector))) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("no rule of the four layers uses a filter, a backdrop filter, a blend mode, will-change, contain or a transform (AS-VLM-17)", async () => {
+    for (const r of (await rules()).filter((x) => /(html|body)(\[[^\]]*\])*(\s+body)?::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /filter|mix-blend-mode|will-change|contain\s*:|isolation|transform/, `${r.selector} { ${r.body} }`);
+  });
+
+  it("forced colors do not draw the two wallpaper layers, in a rule of their own next to the glow's (which stays as it is)", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const blocks = [...css.matchAll(/@media \(forced-colors: active\) \{([\s\S]*?)\n\}/g)].map((m) => m[1].replace(/\s+/g, " "));
+    assert.ok(blocks.some((b) => /body::before,\s*body::after \{ display: none; \}/.test(b)), blocks.join(" | "));
+    assert.ok(blocks.some((b) => /html::before,\s*html::after \{ display: none; \}/.test(b)), "the glow's rule stays");
+  });
+
+  it("the layers read only tokens", async () => {
+    for (const r of (await rules()).filter((x) => /body(\s*)::(before|after)|body::(before|after)/.test(x.selector))) assert.doesNotMatch(r.body, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|url\(|gradient\(/i, `${r.selector} { ${r.body} }`);
+  });
+
+  it("the unreadable message is written in --color-text, not in the danger red (Ruling 5)", async () => {
+    const rule = ruleFor(await rules(), ".grid-unreadable > .status--error");
+    assert.equal(rule.length, 1);
+    assert.match(rule[0].body, /color:\s*var\(--color-text\);/);
+  });
+
+  it("only the wizard's backdrop is transparent and only its card has a transparent edge and the moment shadow; more contrast gives both back the ordinary look", async () => {
+    const text = stripCssComments(await surfaces());
+    const list = cssRulesOf(text);
+    assert.match(ruleFor(list, ".city-modal__backdrop")[0].body, /background:\s*var\(--surface-backdrop\);/, "every other dialog keeps black 50 %");
+    const bd = ruleFor(list, ".onboarding-wizard .city-modal__backdrop");
+    const card = ruleFor(list, ".onboarding-wizard .city-modal__dialog").filter((r) => /box-shadow/.test(r.body));
+    assert.equal(bd.length, 2, "one rule and one inside the contrast media query");
+    assert.match(bd[0].body, /background:\s*transparent;/);
+    assert.equal(card.length, 2);
+    assert.match(card[0].body, /border-color:\s*transparent;/);
+    assert.match(card[0].body, /box-shadow:\s*var\(--shadow-moment\);/);
+    const more = /@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
+    assert.match(more, /\.onboarding-wizard \.city-modal__backdrop \{\s*background: var\(--surface-backdrop\);/);
+    assert.match(more, /\.onboarding-wizard \.city-modal__dialog \{[^}]*border-color: var\(--border\);[^}]*box-shadow: var\(--shadow-modal\);/);
+  });
+
+  it("one function decides the page moment from what is drawn, sets the attribute and the fade attribute, and is called after every outcome of renderDesktop and when the wizard opens and closes", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/function syncPageMoment\(/g) ?? []).length, 1);
+    const fn = topLevelFunction(code, "syncPageMoment");
+    assert.match(fn, /dataset\.pageMoment/);
+    assert.match(fn, /dataset\.pageFade = ""/);
+    assert.equal((code.match(/dataset\.pageFade/g) ?? []).length, 1, "the fade attribute is set in one place");
+    assert.equal((code.match(/dataset\.pageMoment/g) ?? []).length >= 2, true);
+    const render = topLevelFunction(code, "renderDesktop");
+    assert.ok((render.match(/syncPageMoment\(/g) ?? []).length >= 4, "the three early returns and the end of the grid");
+    assert.match(topLevelFunction(code, "showOnboardingWizard"), /syncPageMoment\(\)/);
+    // the wizard is removed first and both closing paths draw the grid afterwards, so the moment is chosen by that render and never by the hide itself
+    assert.doesNotMatch(topLevelFunction(code, "hideOnboardingWizard"), /syncPageMoment\(/);
+    const closing = [...code.matchAll(/hideOnboardingWizard\(\{ completed: true \}\);[^]*?renderFavorites\(\);/g)];
+    assert.equal(closing.length, 2, "both closing paths of the wizard render the grid right after hiding it");
+  });
+
+  it("the moment is never chosen from the screens of a newer version and of a failed read, and the first state of the page is taken without the fade attribute", async () => {
+    const fn = topLevelFunction(stripComments(await source()), "syncPageMoment");
+    assert.match(fn, /else if \(widgetsNewer\) next = null;/);
+    assert.match(fn, /else if \(widgetsUnreadable\) next = "unreadable"/);
+    assert.match(fn, /"wizard"/);
+    assert.match(fn, /"empty"/);
+    assert.match(fn, /pageMomentTaken/, "a flag that the first state was taken");
+  });
+});
+
 describe("the Manual color row is scrolled into view and the Color hint wraps without a lone word (run 61 task 5, decisions 8 and 9, AS-VLG-17, 18)", () => {
   const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
   const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollManualColorRowIntoView"));
@@ -5032,5 +5142,182 @@ describe("run 64 Task 3: ordinary weather digits and the retry glyph in the paus
     assert.equal(decl(pause[0], "opacity"), "var(--control-disabled-opacity)");
     const withOpacity = rules.filter((r) => /\.weather-tile__retry\b/.test(r.selector) && /(?:^|[;\s])opacity:/.test(r.body)).map((r) => r.selector);
     assert.deepEqual(withOpacity, ['.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry'], "the ready and retrying glyph keep full strength");
+  });
+});
+
+// Run 65, Task 2 (docs/visual-language-moments.md decision 4, Accepted exception 1; AS-VLM-11, 12): the yellow strip and the two yellow buttons of the first-run wizard, and nowhere else.
+describe("run 65 Task 2: the accent button and the yellow strip live in the wizard only (AS-VLM-11, 12)", () => {
+  const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
+  const between = (code, from, to) => {
+    const start = code.indexOf(from);
+    const end = code.indexOf(to, start + from.length);
+    assert.ok(start > -1 && end > start, `${from} .. ${to}`);
+    return code.slice(start, end);
+  };
+  const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it("the class is on Continue (step 1 of the wizard) and on Finish (step 2) and on no other button of newtab.js; Save of the shared form stays button--primary", async () => {
+    const code = stripComments(await source());
+    assert.equal((code.match(/button--accent/g) ?? []).length, 2, "two uses in newtab.js");
+    assert.match(topLevelFunction(code, "buildOnboardingStep2"), /createIconButton\("button button--accent", "Finish", "check"\)/);
+    const form = between(code, "function createCityForm(mode, location)", "function buildCityModal(");
+    assert.match(form, /if \(mode === "onboarding"\) \{[\s\S]*createIconButton\("button button--accent", "Continue", "arrowRight"\)[\s\S]*\} else \{[\s\S]*createIconButton\("button button--primary", "Save", "check"\)/, "Continue only in the onboarding branch, Save black in the other");
+  });
+
+  it("no markup and no other sheet uses the class: newtab.html has none, and the rules live in controls.css and surfaces.css only", async () => {
+    assert.doesNotMatch(await read("newtab.html"), /button--accent/);
+    assert.doesNotMatch(await read("newtab.css"), /button--accent/);
+    assert.match(await read("controls.css"), /\.button--accent/);
+  });
+
+  it("the active pill of the strip is --color-accent (the other pill, the size and the name stay), and forced colors keep Highlight", async () => {
+    const rules = cssRulesOf(await read("surfaces.css"));
+    const active = rules.filter((r) => r.selector === ".onboarding-wizard__pill--active");
+    assert.ok(active.length >= 1, "the rule");
+    assert.equal(decl(active[0], "background"), "var(--color-accent)");
+    assert.doesNotMatch(active[0].body, /border-control/);
+    const rest = rules.find((r) => r.selector === ".onboarding-wizard__pill");
+    assert.equal(decl(rest, "height"), "5px");
+    assert.equal(decl(rest, "background"), "var(--soft-fill)");
+    assert.match(stripComments(await source()), /setAttribute\("aria-label", "Step 1 of 2"\)/);
+    assert.match(await read("surfaces.css"), /\.onboarding-wizard__pill--active \{\s*background: Highlight;/);
+  });
+
+  it("the focused accent button of a city window keeps its fill (the ring of the dialogs comes from the shared rule)", async () => {
+    const rules = cssRulesOf(await read("surfaces.css"));
+    const focus = rules.find((r) => r.selector === ".city-modal .button--accent:focus-visible");
+    assert.ok(focus, "the focus rule");
+    assert.equal(decl(focus, "background"), "var(--color-accent)");
+    const shared = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(".city-modal .button:focus-visible"));
+    assert.match(shared.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
+    assert.ok(rules.findIndex((r) => r === focus) > rules.findIndex((r) => r === shared), "after the shared rule");
+  });
+});
+
+// Run 65, Task 3 (docs/visual-language-moments.md decision 3, AS-VLM-08, 09, 10, 18): the waiting ring replaces the three dots and the spinning refresh glyph.
+describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 10, 18)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+  const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it("the tile draws one aria-hidden span.wait-ring inside .weather-tile__primary when the model has no value", async () => {
+    const code = stripComments(await source());
+    const ring = topLevelFunction(code, "createWaitRing");
+    assert.match(ring, /createNode\("span", place === "corner" \? "wait-ring wait-ring--corner" : "wait-ring"\)/);
+    assert.match(ring, /setAttribute\("aria-hidden", "true"\)/);
+    const tile = topLevelFunction(code, "createWeatherMetricTile");
+    assert.match(tile, /model\.primary === null/);
+    assert.match(tile, /primary\.appendChild\(createWaitRing\(\)\)/);
+    assert.doesNotMatch(tile, /"…"|\\u2026/, "no dots in the tile");
+  });
+
+  it("a stale tile that retries gets the ring in the corner in place of the glyph, an error tile that retries none, a tile ready or in the pause the glyph; edit mode no corner mark", async () => {
+    const tile = topLevelFunction(stripComments(await source()), "createWeatherMetricTile");
+    assert.match(tile, /if \(retryable\) \{[\s\S]*if \(model\.busy\) \{[\s\S]*if \(model\.primary !== null\) tile\.appendChild\(createWaitRing\("corner"\)\);[\s\S]*\} else \{[\s\S]*createNode\("span", "weather-tile__retry"\)/);
+    assert.equal((tile.match(/createIconNode\("refresh"/g) ?? []).length, 1, "the refresh glyph is built once");
+  });
+
+  it("the phase of every ring is a function of the document clock: a negative animation-delay of the clock's remainder of one turn, set at creation, no style flush", async () => {
+    const code = stripComments(await source());
+    const fnText = topLevelFunction(code, "createWaitRing");
+    assert.match(fnText, /ring\.style\.animationDelay = `\$\{-\(\(document\.timeline\.currentTime \?\? 0\) % WAIT_RING_TURN_MS\)\}ms`;/);
+    assert.match(code, /const WAIT_RING_TURN_MS = 1600;/);
+    assert.doesNotMatch(code, /alignWaitRings/, "getAnimations() flushes style in the first render and lays the names out before the Cyrillic file is requested");
+    assert.doesNotMatch(fnText, /editMode/, "in and out of edit mode");
+  });
+
+  it("the ring is a conic image cut by the radial mask (both names), 1.6s linear and endless, 20px and 32px on the 2x2 tile", async () => {
+    const list = await rules();
+    const ring = ruleFor(list, ".wait-ring").filter((r) => /var\(--wait-ring-image\)/.test(r.body));
+    assert.equal(ring.length, 1, "one rule paints the ring; the settings below only change the image");
+    assert.equal(decl(ring[0], "background-image"), "var(--wait-ring-image)");
+    assert.equal(decl(ring[0], "-webkit-mask-image"), "var(--wait-ring-mask)");
+    assert.equal(decl(ring[0], "mask-image"), "var(--wait-ring-mask)");
+    assert.equal(decl(ring[0], "animation"), "wait-ring-turn 1.6s linear infinite");
+    assert.equal(decl(ring[0], "width"), "20px");
+    assert.equal(decl(ring[0], "height"), "20px");
+    const big = ruleFor(list, '.weather-tile[data-w="2"][data-h="2"] .wait-ring');
+    assert.equal(big.length, 1);
+    assert.equal(decl(big[0], "width"), "32px");
+    assert.equal(decl(big[0], "height"), "32px");
+    assert.match(stripCssComments(await newtabCssText()), /@keyframes wait-ring-turn \{\s*to \{\s*transform: rotate\(360deg\);/);
+  });
+
+  it("the box of the ring in the place of the value is one line high and adds nothing to it: a centred flex box of 1lh, never a baseline box", async () => {
+    const list = await rules();
+    const box = ruleFor(list, ".weather-tile__primary--wait");
+    assert.equal(box.length, 1);
+    assert.equal(decl(box[0], "display"), "flex");
+    assert.equal(decl(box[0], "align-items"), "center");
+    assert.equal(decl(box[0], "justify-content"), "center");
+    assert.equal(decl(box[0], "height"), "1lh");
+  });
+
+  it("the corner ring has the box of the glyph it replaces: 12px at 4px, 14px at 6px on the 2x2 tile", async () => {
+    const list = await rules();
+    const corner = ruleFor(list, ".wait-ring--corner");
+    assert.equal(corner.length, 1);
+    assert.equal(decl(corner[0], "position"), "absolute");
+    assert.equal(decl(corner[0], "top"), "4px");
+    assert.equal(decl(corner[0], "right"), "4px");
+    assert.equal(decl(corner[0], "width"), "12px");
+    assert.equal(decl(corner[0], "height"), "12px");
+    assert.equal(decl(corner[0], "pointer-events"), "none");
+    const big = ruleFor(list, '.weather-tile[data-w="2"][data-h="2"] .wait-ring--corner');
+    assert.equal(big.length, 1);
+    assert.deepEqual(["top", "right", "width", "height"].map((p) => decl(big[0], p)), ["6px", "6px", "14px", "14px"]);
+  });
+
+  it("reduced motion stops the ring and the stale values still dim to 0.7; more contrast and forced colors draw one hue from transparent to currentColor and CanvasText", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const media = (query) => [...css.matchAll(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`, "g"))].map((m) => m[1]).join("\n");
+    const reduce = media("(prefers-reduced-motion: reduce)");
+    assert.match(reduce, /\.wait-ring \{\s*animation: none;/);
+    assert.match(reduce, /\.weather-tile--retry\[data-retry="retrying"\]\[data-stale="true"\] \.weather-tile__values \{\s*opacity: 0\.7;/);
+    assert.match(media("(prefers-contrast: more)"), /\.wait-ring \{\s*background-image: conic-gradient\(from 0deg, transparent, currentColor\);/);
+    assert.match(media("(forced-colors: active)"), /\.wait-ring \{\s*forced-color-adjust: none;[^\n]*\n\s*background-image: conic-gradient\(from 0deg, transparent, CanvasText\);/, "forced colors set a gradient to none, so the ring opts out of the adjustment and uses a system colour");
+    assert.ok(css.lastIndexOf("@media (forced-colors: active)") > css.indexOf("@keyframes tile-jiggle"), "after the first forced-colors block, which the outline test of run 59 reads");
+  });
+
+  it("the spin of the refresh glyph is gone: no weather-retry-spin, no animation on .weather-tile__retry", async () => {
+    const css = stripCssComments(await newtabCssText());
+    assert.doesNotMatch(css, /weather-retry-spin/);
+    assert.doesNotMatch(css, /\.weather-tile__retry[^{]*\{[^}]*animation/);
+  });
+});
+
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets and no screen builds them yet.
+describe("run 65 Task 4: no screen uses the five components yet (AS-VLM-15)", () => {
+  const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
+  const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
+  // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
+  const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
+
+  it("newtab.js and newtab.html name none of the five classes (nor their parts)", async () => {
+    const code = stripComments(await source());
+    const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
+    for (const name of ["choice-row", "icon-bar", "action-strip"]) {
+      assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
+      assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
+    }
+    for (const name of ["counter", "tag"]) {
+      assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
+      assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
+    }
+    assert.match('el.classList.add("tag"); x.className = "a counter"; <i class="b tag">', asClass("tag"), "the class reader reads the three forms");
+    assert.match('x.className = "a counter"', asClass("counter"));
+  });
+
+  it("the rules exist all the same: the sheets of the product hold the five (Ruling 3, so a consumer needs no rule of its own)", async () => {
+    const styles = stripCssComments(await appStyles());
+    for (const name of names) assert.match(styles, new RegExp(`\\.${name}(?![\\w-])`), name);
+  });
+
+  it("no other script of the package builds one either", async () => {
+    const dir = new URL("../src/", import.meta.url);
+    for (const file of (await readdir(dir)).filter((f) => f.endsWith(".js") && f !== "newtab.js")) {
+      const code = stripComments(await readFile(new URL(file, dir), "utf8"));
+      for (const name of ["choice-row", "icon-bar", "action-strip"]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
+    }
   });
 });

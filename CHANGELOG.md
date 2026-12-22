@@ -81,6 +81,26 @@ weather are tiles in four sizes that you place yourself.
     on the glowing page.
   - The stroke of an icon is a token (`--icon-stroke`, 2; `--icon-stroke-lg`, 1.5 for an icon created at 20 px or more, so the Settings and
     Add tiles are a little lighter).
+- Visual language, part 4 (`docs/visual-language-moments.md`): the bright background.
+  - The first-run wizard, the unreadable grid and the empty grid (only the Settings and Add tiles) stand on the full-colour background of the
+    four glow hues instead of the weak glow. It fades in and out in 400 ms when the moment changes (not on load, and not with reduced motion),
+    and is off with more contrast asked for by the system and under forced colors. The wizard's window has a soft shadow instead of the dark
+    veil and its edge; every other dialog keeps its veil. The message of the unreadable grid is written in the text colour, not in red.
+    A grid written by a newer version and a failed read keep the ordinary page.
+  - The first-run wizard is yellow: the active pills of its strip and its two main buttons, Continue and Finish (a new `.button--accent`,
+    `#f2ce3c` with the text and edge `#15130f`; hover `#e6c02f`, pressed `#d6b01c`, in both themes). The size, icon, words and behaviour of
+    the buttons are as before. Yellow stays inside the wizard: the Save of the Change city window, which shares the form with step 1, and the
+    main button of every other dialog stay the ordinary primary button.
+  - A weather tile that waits shows a turning ring in place of the "…" it showed before: 20 px (32 px on a 2x2 tile), a conic image of six hues cut to a
+    ring by a mask, one turn in 1.6 s. It is shown on the first load and on an error tile that retries; a stale tile that retries keeps its
+    values and shows a small ring (12 px, 14 px on 2x2) in the corner instead of the spinning arrows. Every ring turns in the phase of the
+    page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
+    forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
+    place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
+  - Five components are made ahead of any screen that uses them, with no consumer in the code yet: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+    bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
+    page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
+    yellow, the sizes and the markup contract.
 - Visual language, part 3 (`docs/visual-language-controls.md`): capsule controls, the two-tone title and six backlog defects.
   - Buttons are capsules (the same 40 px height and 14 px side padding, so no dialog row changes height). A hovered or pressed button keeps its
     own edge: a hovered danger button stays red instead of turning black. A disabled button shows the ordinary arrow; the waiting cursor shows

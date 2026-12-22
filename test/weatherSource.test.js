@@ -108,6 +108,16 @@ describe("newtab weather source", () => {
     assert.match(tiles, /Current UV index \$\{data\.uvIndex\} \(\$\{uvIndexLevel\(data\.uvIndex\)\}\)\. Today's peak/);
   });
 
+  it("a waiting tile keeps aria-busy, its name and its description; the ring is decorative and carries no name of its own (run 65 Task 3, AS-VLM-08)", async () => {
+    const code = await source();
+    const tile = code.slice(code.indexOf("function createWeatherMetricTile("), code.indexOf("function createCityHintTile("));
+    assert.match(tile, /if \(model\.busy\) tile\.setAttribute\("aria-busy", "true"\);/);
+    assert.match(tile, /createNode\("span", "sr-only", model\.description\)/);
+    const ring = code.slice(code.indexOf("function createWaitRing("), code.indexOf("\n}\n", code.indexOf("function createWaitRing(")));
+    assert.match(ring, /setAttribute\("aria-hidden", "true"\)/);
+    assert.doesNotMatch(ring, /aria-label|textContent|createNode\("span", "wait-ring", /, "no name and no text on the ring");
+  });
+
   it("builds focusable weather tiles described by a screen-reader-only text", async () => {
     const code = await source();
     const start = code.indexOf("function createWeatherMetricTile(");

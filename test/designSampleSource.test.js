@@ -277,6 +277,12 @@ describe("sample page: the stylesheet reader stops on what it cannot read", asyn
     assert.throws(() => translateCss("x.css", "@foo { .a { color: red } }"), /x\.css: an unhandled at-rule @foo/);
   });
 
+  it("stops when a data-page-moment or data-page-fade selector survives off .sample-screen", () => {
+    assert.throws(() => translateCss("x.css", ".a[data-page-moment] .b { color: red }"), /x\.css: a data-page-moment or data-page-fade selector survived/);
+    assert.throws(() => translateCss("x.css", ".a[data-page-fade] { color: red }"), /survived off \.sample-screen/);
+    assert.doesNotThrow(() => translateCss("x.css", "html[data-page-moment] body::before { opacity: 1 }"));
+  });
+
   it("stops when html or body survives as a type selector (also after a combinator)", () => {
     assert.throws(() => translateCss("x.css", "html > body .a { color: red }"), /x\.css: html or body as a selector survived/);
     assert.throws(() => translateCss("x.css", ".a:not(body) { color: red }"), /html or body as a selector survived/);
@@ -326,5 +332,92 @@ describe("sample page: the long dash and the product texts", () => {
     assert.equal(productText(source, "Delete ${label}", { label: "Example" }), "Delete Example");
     assert.equal(productText(source, "Add weather tile\u2026"), "Add weather tile\u2026");
     assert.throws(() => productText(source, "Weather is unavailable right now."), /Weather is unavailable right now\./);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the five components, the accent button, the ring and the wallpaper frames on the page.
+
+describe("sample page: the new look of docs/visual-language-moments.md", () => {
+  const sectionOf = (html, theme, idPrefix) => {
+    const container = html.slice(html.indexOf(`data-sample-theme="${theme}" data-sample-cell`));
+    const from = container.indexOf(`<h2 class="sample-h2" id="${idPrefix}`);
+    const to = container.indexOf("</section>", from);
+    return from < 0 ? "" : container.slice(from, to);
+  };
+
+  it("has a section of the five components in both themes, with the rows and states of decision 5", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const five = sectionOf(html, theme, `sample-five-${theme}`);
+      assert.ok(five.length > 0, `the section sample-five-${theme}`);
+      for (const title of ["Choice row", "Icon bar", "Strip with an action", "Tag", "Counter pill"]) assert.ok(five.includes(`>${title}</h3>`), title);
+      for (const state of ["rest", "hover", "chosen", "focus", "disabled", "pressed", "one line", "wrapped at 280px", "no tone", "green", "orange", "red", "short number", "long number"]) {
+        assert.ok(five.includes(`>${state}</figcaption>`), `${theme}: the state ${state}`);
+      }
+      assert.match(five, /<fieldset class="sample-choices"><legend/);
+      assert.match(five, /<input type="radio" name="[^"]+"/);
+      assert.match(five, /<span class="choice-row__text" data-text="Keep both"><span class="choice-row__label">Keep both<\/span><\/span>/);
+      assert.match(five, /<div class="icon-bar" role="group" aria-label="[^"]+">/);
+      assert.match(five, /<button type="button" class="icon-bar__button" aria-label="[^"]+" aria-pressed="true"/);
+      assert.match(five, /<div class="action-strip"><p class="action-strip__text">Grid tidied\.<\/p>/);
+      assert.match(five, /<span class="tag" data-tone="red">/);
+      assert.match(five, /<span class="counter">12345 of 20000<\/span>/);
+    }
+  });
+
+  it("says in its section note that the five have no consumer yet", async () => {
+    assert.match(await page(), /no screen of the product builds them yet/);
+  });
+
+  it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const buttons = sectionOf(html, theme, `sample-button-${theme}`);
+      assert.ok(buttons.includes(">Accent (on the page)</h3>"), `${theme}: the row Accent`);
+      assert.ok((buttons.match(/button--accent/g) ?? []).length >= 7, `${theme}: five states, the city window focus and the caption`);
+      assert.match(buttons, /<code>\.button--accent<\/code>/);
+    }
+  });
+
+  it("gives the wizard samples a yellow Continue (on and off) and Finish", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const dialogs = sectionOf(html, theme, `sample-dialog-${theme}`);
+      const wizardRow = dialogs.slice(dialogs.indexOf(">First-run wizard</h3>"));
+      assert.ok(wizardRow.length > 0 && dialogs.includes(">First-run wizard</h3>"), `${theme}: the wizard row`);
+      const accent = [...wizardRow.matchAll(/<button type="(\w+)" class="button button--accent"([^>]*)>[\s\S]*?<\/button>/g)].map((m) => ({ type: m[1], attrs: m[2], text: m[0].replace(/<[^>]+>/g, "") }));
+      const continues = accent.filter((b) => b.text === "Continue");
+      assert.ok(continues.some((b) => /\bdisabled\b/.test(b.attrs)), `${theme}: a Continue with an empty field is disabled`);
+      assert.ok(continues.some((b) => !/\bdisabled\b/.test(b.attrs)), `${theme}: a Continue with a city chosen is on`);
+      assert.ok(wizardRow.includes(">step 1: city chosen (Continue on)</figcaption>"), `${theme}: the caption`);
+      assert.ok(accent.some((b) => b.text === "Finish" && !/\bdisabled\b/.test(b.attrs)), `${theme}: Finish is on`);
+    }
+  });
+
+  it("shows the waiting ring in three sizes and keeps the ring in the existing waiting and retrying tile samples", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      assert.ok(sectionOf(html, theme, `sample-tile-${theme}`).includes(">Waiting ring (20px, 32px and the corner ring)</h3>"), `${theme}: the ring row`);
+    }
+    assert.ok((html.match(/<span class="wait-ring wait-ring--corner" aria-hidden="true">/g) ?? []).length >= 4, "corner rings");
+    assert.ok((html.match(/<span class="wait-ring" aria-hidden="true">/g) ?? []).length >= 8, "rings in the place of a value");
+    assert.ok(!/weather-tile__primary">\u2026/.test(html), "no ellipsis stands in the place of a value");
+  });
+
+  it("draws the three frames of the wallpaper with the frame's own wall, in both themes", async () => {
+    const html = markupOf(await page());
+    for (const moment of ["wizard", "unreadable", "empty"]) {
+      const count = (html.match(new RegExp(`<div class="sample-screen" data-page-moment="${moment}"><div class="sample-screen__wall"></div>`, "g")) ?? []).length;
+      assert.equal(count, 2, `${moment}: one frame per theme`);
+    }
+  });
+
+  it("makes the generator stop on null, undefined, NaN and [object Object] in a text or an attribute, and leaves a stylesheet alone", async () => {
+    const { assertNoNullText } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
+    for (const bad of ["<p>Value: null</p>", "<p>undefined</p>", '<span data-w="null">x</span>', '<i aria-label="undefined"></i>', "<b>NaN px</b>", "<b>[object Object]</b>"]) {
+      assert.throws(() => assertNoNullText(bad), /is in the markup of the page/, bad);
+    }
+    assert.doesNotThrow(() => assertNoNullText("<style>a{content:null}</style><p>nullable, a nullish value</p>"));
   });
 });

@@ -52,8 +52,10 @@
   --color-fill-soft: #ece9e3;
   --color-fill-soft-strong: #e0dcd4;
   --color-fill-quiet: #e8e5df; /* system tiles and the hint tile */
-  --color-accent: #f2ce3c; /* the pressed tile of edit mode: a rare accent for an active mode */
-  --color-on-accent: #15130f; /* the icon and the edge on the accent */
+  --color-accent: #f2ce3c; /* the pressed Settings tile of edit mode, the active pills and the Continue and Finish buttons of the first-run wizard: a rare accent */
+  --color-on-accent: #15130f; /* the icon and the edge on the accent, and the edge and text of .button--accent */
+  --color-accent-hover: #e6c02f; /* the hover and pressed fills of .button--accent, the same in both themes (docs/visual-language-moments.md decision 4); --color-on-accent holds 10.55:1 and 8.91:1 on them */
+  --color-accent-pressed: #d6b01c;
   /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 %, 3:1 against every fill. */
@@ -98,6 +100,31 @@
     radial-gradient(40vmax 30vmax at 22% 0%, rgb(0 0 0 / 55%), transparent 65%),
     radial-gradient(62vmax 48vmax at 100% 100%, rgb(0 0 0 / 90%), transparent 62%),
     radial-gradient(40vmax 30vmax at 76% 100%, rgb(0 0 0 / 50%), transparent 66%);
+
+  /* The bright wallpaper of the three moments (docs/visual-language-moments.md decision 1): the same four hues as the glow, at full colour, on two other fixed layers
+     (body::before and body::after, src/newtab.css) whose boxes exist only while <html data-page-moment> or <html data-page-fade> is set. --page-texture multiplies both strengths, so the switch of
+     run 61 and prefers-contrast: more still give the plain page. The grain is the same tile as the glow's, with no mask. The fade is the crossover between the two looks. */
+  --page-wallpaper-strength: 0.95;
+  --page-wallpaper-grain-strength: 0.05;
+  --page-wallpaper-fade: 400ms;
+  --page-wallpaper-image:
+    radial-gradient(80vmax 70vmax at 0% 10%, var(--page-glow-cool), transparent 68%),
+    radial-gradient(60vmax 50vmax at 30% -10%, var(--page-glow-violet), transparent 70%),
+    radial-gradient(70vmax 60vmax at 100% 65%, var(--page-glow-warm), transparent 68%),
+    radial-gradient(70vmax 46vmax at 62% 112%, var(--page-glow-peach), transparent 70%);
+
+  /* The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): a conic gradient of six hues cut to a ring by a radial mask (both names where used,
+     as the grain's), one turn in 1.6s (src/newtab.css). With prefers-contrast: more and in forced colors the sheet draws one hue from transparent to currentColor / CanvasText instead. */
+  --wait-ring-image: conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a);
+  --wait-ring-mask: radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%);
+
+  /* The strip with an action (docs/visual-language-moments.md decision 5): the brand texture as a gradient from the warm hue through peach and violet to the surface at 82 % of the width. The hues
+     are mixed into the surface at 70 % here (the text on the worst stop holds 12.57:1) and at 32 % in the dark theme (5.97:1). With prefers-contrast: more the strip is plain (surfaces.css). */
+  --action-strip-image: linear-gradient(90deg,
+    color-mix(in srgb, var(--page-glow-warm) 70%, var(--color-surface)),
+    color-mix(in srgb, var(--page-glow-peach) 70%, var(--color-surface)) 27%,
+    color-mix(in srgb, var(--page-glow-violet) 70%, var(--color-surface)) 54%,
+    var(--color-surface) 82%);
 
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
@@ -232,6 +259,7 @@
   /* Elevation */
   --surface-backdrop: rgb(0 0 0 / 50%);
   --shadow-modal: 0 24px 70px rgb(0 0 0 / 32%);
+  --shadow-moment: 0 24px 70px rgb(60 50 30 / 18%); /* the first-run card on the wallpaper (decision 1): a warm, light shadow; the dark theme shows the height by its fill */
   --shadow-popover: 0 12px 32px rgb(0 0 0 / 18%);
   --shadow-tooltip: 0 18px 50px rgb(0 0 0 / 10%);
   --shadow-status: var(--shadow-popover);
@@ -261,6 +289,14 @@
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;
+    --action-strip-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--page-glow-warm) 32%, var(--color-surface)),
+      color-mix(in srgb, var(--page-glow-peach) 32%, var(--color-surface)) 27%,
+      color-mix(in srgb, var(--page-glow-violet) 32%, var(--color-surface)) 54%,
+      var(--color-surface) 82%);
+    --page-wallpaper-strength: 0.4;
+    --page-wallpaper-grain-strength: 0.07;
+    --shadow-moment: none;
     --icon-backdrop: #efece6;
     --letter-fill: rgb(255 255 255 / 12%);
     --icon-outline: #46413a;
