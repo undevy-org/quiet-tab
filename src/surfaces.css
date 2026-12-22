@@ -748,10 +748,10 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 }
 
-/* The four options of the Icon row have 2 px at the sides in every window (docs/emoji-icon.md decision 1). `:where` keeps the specificity of the
+/* The four options of the Icon row have 3 px at the sides (docs/emoji-icon.md decision 1): the inset of the thumb, so the selected label never passes its edge. `:where` keeps the specificity of the
    blocks around it: after the 451 px block it wins over that one, and the 14.4rem block below wins over it with its 1 px. */
 .desktop-dialog :where(.segmented--icon) .segmented__option {
-  padding-inline: 2px;
+  padding-inline: 3px;
 }
 
 /* Run 61 (Onest, docs/visual-language-font-glow.md decision 2, measured): the font is wider than the system one, so the threshold is 14.4rem (288 px at 20 px, where 14rem left the 2×2 label cut by 0.6 to 6.6 px in 280 to 287 px) and the side padding is 1 px (2 px left the Custom and 2×2 labels cut by 20.5 px against 18.7 px on the system font at 24 px in a 280 px window, which was already cut). Before the font: 14rem and 4 px.

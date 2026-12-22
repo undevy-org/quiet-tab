@@ -4224,11 +4224,11 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(padRules.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [
       [".desktop-dialog .segmented__option", "padding: 0 5px"],
       [".desktop-dialog .chip", "padding-inline: 8px"],
-      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 2px"],
+      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 3px"],
       [".desktop-dialog .segmented__option", "padding-inline: 1px"],
       [".desktop-dialog .chip", "padding-inline: 4px"],
       [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 0"]
-    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 2 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem, the Icon group's 0 at 12.5rem");
+    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 3 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem, the Icon group's 0 at 12.5rem");
     // At 32 px the four options do not fit beside the label from 801 px up, where the stacking block is off: the group wraps under it.
     const wrap = cssRules(css).find((r) => r.selector === ".desktop-dialog .favorite-form__row:has(> .segmented--icon)");
     assert.ok(wrap && decls(wrap).includes("flex-wrap: wrap"), "the Icon row wraps");
@@ -5408,9 +5408,9 @@ describe("the Emoji option of the link dialog (run 67, emoji-icon decisions 1 to
     assert.doesNotMatch(rule(HINT_STYLE)?.body ?? "", /display:/);
   });
 
-  it("the options of the Icon group have 2px at the sides in every window and the 1px of the 14.4rem block wins", async () => {
+  it("the options of the Icon group have 3px at the sides and the 1px of the 14.4rem block wins", async () => {
     const css = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
-    const own = css.search(/\.desktop-dialog :where\(\.segmented--icon\) \.segmented__option \{\s*padding-inline: 2px;\s*\}/);
+    const own = css.search(/\.desktop-dialog :where\(\.segmented--icon\) \.segmented__option \{\s*padding-inline: 3px;\s*\}/);
     const narrow = css.indexOf("@media (max-width: 451px)");
     const enlarged = css.indexOf("@media (max-width: 14.4rem)");
     assert.ok(own > -1 && narrow > -1 && enlarged > -1, "the rule and the two blocks exist");
