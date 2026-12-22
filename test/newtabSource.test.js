@@ -2324,7 +2324,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   it("an emoji link samples its emoji drawn on a canvas, centred by its painted box, with the domain colour as the fallback", async () => {
     const code = await source();
     const resolve = functionText(code, "resolveAutoBackgroundColor");
-    assert.match(resolve, /if \(iconModel\.type === "emoji"\) \{\s*return \(await extractImageBackgroundColor\(iconModel\.emoji, \{ loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas \}\)\) \?\? fallback;\s*\}/);
+    assert.match(resolve, /if \(iconModel\.type === "emoji"\) \{\s*if \(toEmoji\(iconModel\.emoji\) === null\) return fallback;[^\n]*\s*return \(await extractImageBackgroundColor\(iconModel\.emoji, \{ loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas \}\)\) \?\? fallback;\s*\}/);
     assert.ok(resolve.indexOf('iconModel.type === "emoji"') < resolve.indexOf("!iconModel.sampleable"), "an emoji is not sampleable as an image: it is handled first");
     const draw = functionText(code, "drawEmojiCanvas");
     assert.match(draw, /createBrowserCanvas\(32, 32\)/);

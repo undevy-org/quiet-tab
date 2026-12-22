@@ -9,7 +9,7 @@ import {
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, viewportRows
@@ -946,6 +946,7 @@ async function resolveAutoBackgroundColor(item) {
   const iconModel = getFavoriteIconModel(item, { faviconBaseUrl });
 
   if (iconModel.type === "emoji") {
+    if (toEmoji(iconModel.emoji) === null) return fallback; // a synced emoji this browser does not know is drawn as an empty box, and its black is no colour
     return (await extractImageBackgroundColor(iconModel.emoji, { loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas })) ?? fallback;
   }
 
