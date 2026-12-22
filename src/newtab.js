@@ -3966,7 +3966,7 @@ function beginPointerDrag(event, tile) {
   const maxY = maxDropRow(layout, id, cell.h, screenRows);
   const occupiedRows = Math.max(0, ...[...layout.values()].map((g) => g.y + g.h));
   dragSession = {
-    id, domId: tile.dataset.widgetId, tile, cell, layout, columns, metrics,
+    id, domId: tile.dataset.widgetId, tile, cell, layout, columns, metrics, rowOffset: pageRowOffset,
     pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY,
     baseLeft: origin.left + cell.x * step, baseTop: origin.top + cell.y * step,
     grab: { x: clamp(grabCell.x - cell.x, cell.w - 1), y: clamp(grabCell.y - cell.y, cell.h - 1) },
@@ -4087,7 +4087,7 @@ function stopDragFrame(s) {
 // The dragged tile's node in `grid` while a drag goes on across a render: edit mode on and the tile present in the new layout. The ONE condition
 // of both reattachDrag (picks the drag up again, else cancels it) and the render's drag-height rule (docs/backlog-closeout.md decision 1).
 function draggedTileIn(grid) {
-  if (!dragSession || !desktopUi.editMode) return null;
+  if (!dragSession || !desktopUi.editMode || dragSession.rowOffset !== pageRowOffset) return null; // the grid moved by rows: the session's cells are stale
   return grid.querySelector(`:scope > [data-widget-id="${CSS.escape(dragSession.domId)}"]`);
 }
 
@@ -4152,11 +4152,10 @@ async function commitDrop(s, target) {
   }
   const cell = { x: target.x, y: target.y, w: s.cell.w, h: s.cell.h };
   pendingDrop = { domId: s.domId, id: s.id, cell };
-  const rowOffsetAtDrop = pageRowOffset; // `target` is a shown cell
   settleTileAt(s.tile, s.id, cell);
   try {
     const ok = await runDesktopMutation(
-      (columns) => widgetsService.moveWidget(s.id, { x: target.x, y: target.y }, { columns, viewportRows: s.viewportRows, rowOffset: rowOffsetAtDrop }),
+      (columns) => widgetsService.moveWidget(s.id, { x: target.x, y: target.y }, { columns, viewportRows: s.viewportRows, rowOffset: s.rowOffset }),
       {
         renderPending: false,
         onFailure: (message) => {
@@ -4168,7 +4167,8 @@ async function commitDrop(s, target) {
       }
     );
     pendingDrop = null;
-    if (releaseDeferredRowOffset()) renderFavorites();
+    // The render at the end of the write kept the tile on `cell`: draw it again when the offset is to be computed, or was raised by that render.
+    if (releaseDeferredRowOffset() || pageRowOffset !== s.rowOffset) renderFavorites();
     if (ok) {
       dragSettling = false;
       focusDragTile(s.domId);

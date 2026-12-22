@@ -100,7 +100,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /< DRAG_THRESHOLD_PX\) return; \/\/ still a tap/);
     // Drop: moveWidget with the metric id behind the hint tile, through the atomic mutation runner; focus re-queried.
     assert.match(code, /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
-    assert.match(code, /runDesktopMutation\(\s*\(columns\) => widgetsService\.moveWidget\(s\.id, \{ x: target\.x, y: target\.y \}, \{ columns, viewportRows: s\.viewportRows, rowOffset: rowOffsetAtDrop \}\),/);
+    assert.match(code, /runDesktopMutation\(\s*\(columns\) => widgetsService\.moveWidget\(s\.id, \{ x: target\.x, y: target\.y \}, \{ columns, viewportRows: s\.viewportRows, rowOffset: s\.rowOffset \}\),/);
     assert.match(code, /focusDragTile\(s\.domId\)/);
     assert.match(code, /canPlace\(s\.layout, s\.id, \{ \.\.\.target, w: s\.cell\.w, h: s\.cell\.h \}, s\.columns, s\.viewportRows\)/);
     // Cancels: Escape layer, pointercancel, window blur, leaving the window, resize, leaving edit mode.
@@ -3867,7 +3867,7 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
   it("decision 1 and AS-BC-02 (c): the drag-height rule and reattachDrag take their condition from ONE predicate (the dragged tile in the new grid, edit mode on)", async () => {
     const code = stripComments(await source());
     const predicate = topLevelFunction(code, "draggedTileIn");
-    assert.match(predicate, /if \(!dragSession \|\| !desktopUi\.editMode\) return null;/);
+    assert.match(predicate, /if \(!dragSession \|\| !desktopUi\.editMode \|\| dragSession\.rowOffset !== pageRowOffset\) return null;/);
     assert.match(predicate, /grid\.querySelector\(`:scope > \[data-widget-id="\$\{CSS\.escape\(dragSession\.domId\)\}"\]`\)/);
     const reattach = topLevelFunction(code, "reattachDrag");
     assert.match(reattach, /const tile = grid \? draggedTileIn\(grid\) : null;\s*if \(!tile\) \{\s*stopDragFrame\(s\);\s*dragSession = null;\s*desktopUi = endDrag\(desktopUi\);\s*return;/);
@@ -5367,6 +5367,7 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.match(note, /displayLayout\(state\.items, columns\)/);
     assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
     assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
+    assert.match(note, /if \(widgetsState && cells\(widgetsState\) !== cells\(next\)\) rowOffsetStale = true;/);
     assert.equal(count(all, "noteReReadState("), 3, "the definition and the two re-reads");
     assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
@@ -5378,9 +5379,12 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     const all = await code();
     assert.equal(count(all, "releaseDeferredRowOffset("), 4);
     const commit = await fnOf("commitDrop");
-    assert.match(commit, /const rowOffsetAtDrop = pageRowOffset;/);
+    assert.match(await fnOf("beginPointerDrag"), /rowOffset: pageRowOffset,/, "the drop is judged and written with the offset the drag was drawn with");
+    assert.match(commit, /viewportRows: s\.viewportRows, rowOffset: s\.rowOffset \}/);
+    assert.match(await fnOf("releaseDeferredRowOffset"), /if \(!offsetAwaitsDrop\) return false;\s*offsetAwaitsDrop = false;\s*rowOffsetStale = true;\s*return true;/, "spent once: the next drop keeps the offset");
     assert.match(commit, /onFailure: \(message\) => \{\s*releaseDeferredRowOffset\(\);\s*pendingDrop = null;/);
-    assert.match(commit, /pendingDrop = null;\s*if \(releaseDeferredRowOffset\(\)\) renderFavorites\(\);/);
+    assert.match(commit, /pendingDrop = null;\s*if \(releaseDeferredRowOffset\(\) \|\| pageRowOffset !== s\.rowOffset\) renderFavorites\(\);/, "also when the render of the write raised the offset");
+    assert.match(await fnOf("draggedTileIn"), /dragSession\.rowOffset !== pageRowOffset\) return null;/, "a drag ends when the grid moves under it");
     assert.match(await fnOf("recoverFromGoneLink"), /releaseDeferredRowOffset\(\);/);
     assert.match(await fnOf("beginPointerDrag"), /const layout = shiftRows\(displayLayout\(widgetsState\.items, columns\), pageRowOffset\);/);
   });
