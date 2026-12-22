@@ -929,9 +929,25 @@ function createBrowserCanvas(width, height) {
   return canvas;
 }
 
+// docs/emoji-icon.md decision 7: the emoji drawn on a canvas with its painted box on the centre; its colour is read as the colour of a site icon is.
+function drawEmojiCanvas(emoji) {
+  const canvas = createBrowserCanvas(32, 32);
+  const context = canvas.getContext("2d");
+  context.font = "32px sans-serif";
+  const box = context.measureText(emoji);
+  const x = (32 + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
+  const y = (32 + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+  context.fillText(emoji, x, y);
+  return canvas;
+}
+
 async function resolveAutoBackgroundColor(item) {
   const fallback = fallbackColorForDomain(item.domain);
   const iconModel = getFavoriteIconModel(item, { faviconBaseUrl });
+
+  if (iconModel.type === "emoji") {
+    return (await extractImageBackgroundColor(iconModel.emoji, { loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas })) ?? fallback;
+  }
 
   if (!iconModel.sampleable) {
     return fallback;

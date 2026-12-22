@@ -2319,6 +2319,21 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
     assert.match(body, /loadImage:\s*(?:async\s*)?\(\)\s*=>\s*image\b/);
     assert.doesNotMatch(body, /loadImage:\s*loadBrowserImage/);
   });
+
+  // docs/emoji-icon.md decision 7
+  it("an emoji link samples its emoji drawn on a canvas, centred by its painted box, with the domain colour as the fallback", async () => {
+    const code = await source();
+    const resolve = functionText(code, "resolveAutoBackgroundColor");
+    assert.match(resolve, /if \(iconModel\.type === "emoji"\) \{\s*return \(await extractImageBackgroundColor\(iconModel\.emoji, \{ loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas \}\)\) \?\? fallback;\s*\}/);
+    assert.ok(resolve.indexOf('iconModel.type === "emoji"') < resolve.indexOf("!iconModel.sampleable"), "an emoji is not sampleable as an image: it is handled first");
+    const draw = functionText(code, "drawEmojiCanvas");
+    assert.match(draw, /createBrowserCanvas\(32, 32\)/);
+    assert.match(draw, /context\.font = "32px sans-serif";/);
+    assert.match(draw, /context\.measureText\(emoji\)/);
+    assert.match(draw, /const x = \(32 \+ box\.actualBoundingBoxLeft - box\.actualBoundingBoxRight\) \/ 2;/);
+    assert.match(draw, /const y = \(32 \+ box\.actualBoundingBoxAscent - box\.actualBoundingBoxDescent\) \/ 2;/);
+    assert.match(draw, /context\.fillText\(emoji, x, y\);/);
+  });
 });
 
 describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-polish.md)", () => {
