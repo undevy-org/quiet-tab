@@ -457,7 +457,7 @@ const sizeOptions = () => [
   ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
   ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
 ];
-const iconOptions = () => [["favicon", P("From site")], ["letter", P("Letter")], ["custom", P("Custom")]];
+const iconOptions = () => [["favicon", P("Site")], ["letter", P("Letter")], ["emoji", P("Emoji")], ["custom", P("Custom")]];
 const colorOptions = () => [["none", P("None")], ["auto", P("Auto")], ["manual", P("Manual")]];
 const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
 
@@ -621,7 +621,7 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false } = {}) {
     formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
     formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
     formRow(c, P("Custom icon"), (id) => textInput({ value: invalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid, describedBy: invalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
-    formRow(c, P("Color"), (id) => `<div class="favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
+    formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
     formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
     formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id }))
@@ -783,7 +783,7 @@ function segments(c) {
   );
   out.push(
     row(c, "The Color row with its hint (Auto or Manual chosen)", () => [
-      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
+      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
     ])
   );
   return out.join("");

@@ -64,9 +64,18 @@
   display: flex;
 }
 
-/* The Color row (docs/visual-language-foundation.md decision 6): the segmented control with the hint under it, one column. The colour input lives in its own row,
-   Manual color, which is in the layout only while Manual is checked (the pattern of the Custom icon row above). */
-.favorite-form__color-controls {
+/* The Emoji row (docs/emoji-icon.md decision 2), the pattern of the Custom icon row above. */
+.favorite-form__row--emoji {
+  display: none;
+}
+
+.favorite-form:has(input[name="iconMode"][value="emoji"]:checked) .favorite-form__row--emoji {
+  display: flex;
+}
+
+/* A control with its hint under it, one column: the Color row (docs/visual-language-foundation.md decision 6) and the Emoji row (docs/emoji-icon.md decision 2).
+   The colour input lives in its own row, Manual color, which is in the layout only while Manual is checked (the pattern of the Custom icon row above). */
+.favorite-form__control-column {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -78,14 +87,14 @@
   min-width: 0;
 }
 
-/* The label Color stands level with the segmented control, not with the column of the control and its hint (the row centres its label on the column, which is
+/* The label Color (or Emoji) stands level with its control, not with the column of the control and its hint (the row centres its label on the column, which is
    a hint taller than the control, so the label sank below the segments): the row aligns to the top, the label is one control high with its text centred.
    Stacked (a narrow window) the label stands above its control and keeps its own height, see the block of surfaces.css and the query below. */
-.favorite-form__row:has(> .favorite-form__color-controls) {
+.favorite-form__row:has(> .favorite-form__control-column) {
   align-items: flex-start;
 }
 
-.favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label {
+.favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label {
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -93,18 +102,23 @@
 }
 
 @media (max-width: 400px), (max-width: 25rem) {
-  .favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label {
+  .favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label {
     display: block;
     min-height: 0;
   }
 }
 
-.favorite-form__hint {
-  display: none;
+/* The hint under a control. The Color hint is shown by the Color choice, the Emoji hint with its row, so neither depends on the other. */
+.favorite-form__hint,
+.favorite-form__emoji-hint {
   margin: 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   text-wrap: pretty; /* no lone word on the last line (docs/visual-language-font-glow.md decision 9) */
+}
+
+.favorite-form__hint {
+  display: none;
 }
 
 .favorite-form:has(input[name="backgroundColorSource"][value="auto"]:checked) .favorite-form__hint,
