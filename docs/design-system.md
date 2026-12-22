@@ -195,6 +195,7 @@ The text of a tile and of a first-run starter row (the Typography section below 
 |------|------|--------|-------|
 | `.favorite-tile__label` (the tile name) | `13px`, `line-height: 1.3` | `600` | `newtab.css` |
 | `.favorite-letter` (the letter of a tile) | `15px` | `800` | `newtab.css` |
+| `.favorite-emoji` (the emoji of a tile) | `24px` in the 28px cell, `28px` in the 32px cell (1×2), `34px` in the 40px cell (2×2), `line-height: 1` | none | `newtab.css` |
 | `.weather-tile__primary` (the value) | `18px` (the cell steps of the Grid tokens table below replace it) | `700` | `newtab.css` |
 | `.weather-tile__secondary` (the second line) | `11px` (the same steps) | `500` | `newtab.css` |
 | `.city-hint-tile[data-w="1"][data-h="2"]` (the hint text) | `11px`, `line-height: 1.25` | `600` | `newtab.css` |
@@ -368,9 +369,9 @@ The four overlay sizes are in `rem`, so they follow Chrome's "Font size" setting
 font size, 16px unless changed). What scales: all text in dialogs, the first-run wizard, the city modal, the Add menu and the suggestion
 list, and also the shared tooltip, the page status chip and the page-level `.status` texts. What does not: tile text (link label and host,
 letter, weather values, hint captions) and the glyph sizes, the cell and grid metrics (`--cell-size`, `--grid-gap`, `--grid-pad`), the
-starter icon letter (12px in a fixed 22px box), and the control geometry (40px controls, the 100px label column, the 420px dialog, the 36px
+starter icon letter (12px in a fixed 22px box), the emoji of a tile (below), and the control geometry (40px controls, the 100px label column, the 420px dialog, the 36px
 icon button): text grows inside it, and where it does not fit the element grows (a segmented option has `min-height`, so a wrapped label
-such as "From site" makes its group taller) or the dialog scrolls (the sticky footer of `docs/layers-low-window.md`).
+makes its group taller) or the dialog scrolls (the sticky footer of `docs/layers-low-window.md`).
 
 Dialog rows stack (label above its control) in windows up to 400px at the default font size and up to 600px at 150 %
 (`@media (max-width: 400px), (max-width: 25rem)`: `rem` in a media query is the browser's default font size). The side padding of a
@@ -379,7 +380,8 @@ earlier font and the 2x2 label would be cut at 24px in a 420px dialog. The 451px
 kept, and `@media (max-width: 14.4rem)` takes `padding-inline: 1px` (288px at 20px, 346px at 24px; the number was `14rem` and `4px` before
 Onest). A browser font size below the default scales the overlay text down too. At a browser font of 32px the heads of the segmented
 labels are cut by more than on the earlier font in windows narrower than 366px (`docs/typography-copy.md` Accepted exception 5,
-widened by `docs/visual-language-font-glow.md`). Spec `docs/typography-copy.md`.
+widened by `docs/visual-language-font-glow.md`). Spec `docs/typography-copy.md`. The `Icon` group has its own side padding (see
+`.segmented` below).
 
 ## Tiles
 
@@ -407,6 +409,12 @@ tile the dashed outline is drawn inside the tile (`outline-offset: -6px`, `--col
 which in the dark theme is the colour of `--color-on-accent`. The tile that was just added keeps its 3 px `--focus-ring` ring as one more
 `box-shadow` layer, in two sets of keyframes: a neutral tile in the light theme lists `--shadow-tile-near` and `--shadow-tile-far` first,
 then the ring; a neutral tile in the dark theme and every filled tile list the ring alone.
+
+**The icon cell of a link** holds the site icon, a custom image, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
+tile. An emoji (`span.favorite-emoji`, `aria-hidden`, a text node) has no circle and no backing and is drawn by the system's colour emoji
+font. It is moved down as the letter is (`padding-top` 2px, 3px in the 40px cell) so that it is centred, never wraps, and what is painted
+more than 4px outside the cell is cut (`overflow: clip; overflow-clip-margin: 4px`), so a sign the system draws as several never covers the
+text of the tile (`docs/emoji-icon.md` decision 6).
 
 Accepted exception: the pressed Settings tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 
@@ -558,6 +566,10 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 - Track: `.segmented` is `border-radius: var(--radius-pill)`, 1px `var(--color-border-control)` border (3:1 against the card), fill `--segment-track`, outer height **40px** minimum (`min-height`); `overflow: hidden` stays (it clips the forced-colors fill to the capsule). There are no dividers between options: the thumb says where the choice is
 - Option: `min-height: calc(var(--control-height) - 2 * var(--control-border-width))` giving **38px** at the default font size; a label that wraps at a larger browser font makes all options of the group (and the group) taller, nothing is cut by the group's `overflow: hidden`. The whole option is the hit target
 - Option padding `4px clamp(4px, calc(16px - 0.5rem), 8px)`: the 4px above and below matter only for a wrapped label; the side padding is 8px at the default browser font, 6px at 20px and 4px at 24px and above. In a dialog up to 451px wide it is `0 5px` with `white-space: nowrap`; in a window at most `14.4rem` wide (the browser's default font size times 14.4: 230.4px at 16px, never matching, 288px at 20px, 345.6px at 24px, bound included) `padding-inline: 1px`, for every dialog segment and chip (`docs/visual-language-font-glow.md` decision 2)
+- The `Icon` group (`.segmented--icon`: `Site`, `Letter`, `Emoji`, `Custom`, four equal options) has **3px** at the sides instead (the inset
+  of the thumb), 1px in windows of `14.4rem` and narrower like every group, and **0** in windows of `12.5rem` and narrower (250px at 20px,
+  300px at 24px). Where its labels do not fit beside the row label it goes under it (`flex-wrap` on the row), also in a wide window at a
+  browser font of 32px. A label that does not fit a quarter of the group makes its own option wider (`docs/emoji-icon.md` decision 1)
 - Font `--font-size-sm` (**13px** at the default font size). Unselected: `--color-text-muted`, hover `--color-text`. Selected: `--color-text` and weight **600** (`--font-weight-control`)
 - **Thumb:** the selected option's `::before`, inset `--segment-thumb-inset` (3px, a length written once in `controls.css`), `--radius-pill`, fill `--segment-thumb` (white in the light theme, a lighter card in the dark one), a 1px edge in `--segment-thumb-edge` (`--color-text`) and `--shadow-thumb`. When a label wraps the option grows and the thumb with it. The label is above the thumb (`z-index`), so no text is painted under it. `pointer-events: none`: the option stays the hit target
 - **State is never colour alone.** The thumb against the track is 1.21:1 in the light theme and 1.43:1 in the dark one, so the fill is not a contrast cue (accepted exception). The cues are the ring (15:1 against the track), the weight 600 and the text colour. No transition: the thumb appears on the chosen option at once (it does not slide), so reduced motion has nothing to switch off
@@ -621,7 +633,17 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 - The dialog grows by the hint and by the `Manual color` row when they appear.
 - When `Manual` is chosen in a dialog that scrolls, the dialog scrolls, instantly and by the least amount, so that the whole `Manual color`
   row and `DIALOG_SCROLL_MARGIN_PX` (5px) are above the top of the sticky footer. It never scrolls up, never moves focus and reserves no
-  space (`scrollManualColorRowIntoView` in `newtab.js`; spec `docs/visual-language-font-glow.md` decision 8).
+  space (`scrollDialogRowIntoView` in `newtab.js`; spec `docs/visual-language-font-glow.md` decision 8).
+
+### The `Emoji` row (`.favorite-form__row--emoji`)
+
+- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Custom icon` row): a `.favorite-input` named `emoji`
+  (no placeholder, autocomplete and spelling check off) and, 6px below it, `p.favorite-form__emoji-hint` in the style of the `Color` hint. Both
+  stand in `.favorite-form__control-column`, and the row aligns its label with the field, as the `Color` row does.
+- The hint: `Press Control + Command + Space to pick one.` on macOS, `Press Windows + period to pick one.` on Windows, `Type or paste one emoji.`
+  elsewhere. It is the field's description; an error of the field comes before it.
+- One emoji stays in the field after every edit. When `Emoji` is chosen in a dialog that scrolls, the dialog scrolls by the least amount to
+  show the whole row (`scrollDialogRowIntoView`, the rule of the `Manual color` row). Spec `docs/emoji-icon.md` decisions 2 to 4.
 
 ### `.city-field`
 
@@ -709,7 +731,7 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a footprint shape glyph and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); Cancel, Add |
+| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Custom icon` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a footprint shape glyph and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); Cancel, Add |
 | Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Two-tone title (`Hide`, then the rest); Cancel, Hide (primary, `eyeOff`) |

@@ -748,8 +748,9 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 }
 
-/* The four options of the Icon row have 3 px at the sides (docs/emoji-icon.md decision 1): the inset of the thumb, so the selected label never passes its edge. `:where` keeps the specificity of the
-   blocks around it: after the 451 px block it wins over that one, and the 14.4rem block below wins over it with its 1 px. */
+/* The four options of the Icon row have 3 px at the sides (docs/emoji-icon.md decision 1): the inset of the thumb, so at 3 px the selected label does not pass its edge; the 14.4rem and 12.5rem
+   blocks below take less (docs/visual-language-controls.md, accepted exception 14). `:where` keeps the specificity of the blocks around it: after the 451 px block it wins over that one, and the
+   14.4rem block below wins over it with its 1 px. */
 .desktop-dialog :where(.segmented--icon) .segmented__option {
   padding-inline: 3px;
 }

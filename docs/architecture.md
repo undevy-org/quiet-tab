@@ -22,8 +22,8 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/widgetsService.js` | Add/update/delete for links, `writeAutoAccent` (the colour sampled from a favicon, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label) and `moveWidget` (drop at a cell, `PlacementError` when the block is taken). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
 | `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger), `tooltipCoversTile` (does it cover any other tile) and `tooltipPassesThrough` (must it be pass-through, by overlap, by a gap under 8px or by covering another tile). |
-| `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
-| `src/favoriteIcon.js` | Chooses a favicon, custom image, or letter icon for a tile. (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
+| `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the emoji recogniser `toEmoji(text)` and `keepOneEmoji(text, caret)` (`docs/emoji-icon.md` decisions 3 and 4), the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
+| `src/favoriteIcon.js` | Chooses a favicon, custom image, emoji or letter icon for a tile (`letter` takes the first grapheme of the name). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
@@ -57,7 +57,10 @@ is sharded instead (layout version 3):
   `grid: { x, y, w, h }` (cell coordinates; `w` and `h` are 1 or 2; `x` is a
   signed integer counted in columns from the center line of the grid, `y` from
   the top row):
-  - `favorite`: a link (URL, label, icon mode, color); the colour has a source,
+  - `favorite`: a link (URL, label, icon mode, color); the icon mode is `favicon`,
+    `letter`, `emoji` or `custom`, and the optional `emoji` (a string of 1 to 32
+    UTF-16 units, not checked against the Unicode set) holds the last emoji saved
+    with `emoji` (`docs/emoji-icon.md` decision 5); the colour has a source,
     `backgroundColorSource` of `none` (the default of a new link: a neutral tile, the
     stored `backgroundColor` is not painted), `auto` (the colour sampled from the
     favicon or taken from the domain) or `manual`, and the optional `manualColor` holds

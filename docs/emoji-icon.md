@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №67 (`emoji-icon`). A link tile can show one emoji in place of the site icon, a letter or a custom image.
 
