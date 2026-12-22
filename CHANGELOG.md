@@ -91,6 +91,12 @@ weather are tiles in four sizes that you place yourself.
     `#f2ce3c` with the text and edge `#15130f`; hover `#e6c02f`, pressed `#d6b01c`, in both themes). The size, icon, words and behaviour of
     the buttons are as before. Yellow stays inside the wizard: the Save of the Change city window, which shares the form with step 1, and the
     main button of every other dialog stay the ordinary primary button.
+  - A weather tile that waits shows a turning ring in place of the "…" it showed before: 20 px (32 px on a 2x2 tile), a conic image of six hues cut to a
+    ring by a mask, one turn in 1.6 s. It is shown on the first load and on an error tile that retries; a stale tile that retries keeps its
+    values and shows a small ring (12 px, 14 px on 2x2) in the corner instead of the spinning arrows. Every ring turns in the phase of the
+    page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
+    forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
+    place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
 - Visual language, part 3 (`docs/visual-language-controls.md`): capsule controls, the two-tone title and six backlog defects.
   - Buttons are capsules (the same 40 px height and 14 px side padding, so no dialog row changes height). A hovered or pressed button keeps its
     own edge: a hovered danger button stays red instead of turning black. A disabled button shows the ordinary arrow; the waiting cursor shows

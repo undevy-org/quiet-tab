@@ -555,9 +555,13 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const toneName = tone ?? model.tone;
   const descId = c.id(`weather-desc-${metric}`);
   const glyph = `<span class="weather-tile__glyph" aria-hidden="true">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
-  const values = `<div class="weather-tile__values"><span class="weather-tile__primary">${esc(model.primary)}</span>${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
-  const cityLine = h === 2 && model.primary !== "\u2014" ? `<span class="weather-tile__city">${esc(city)}</span>` : "";
-  const retryGlyph = retryable ? `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>` : "";
+  // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
+  const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
+  const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
+  // no city line on a tile that has no value yet (the ring stands there) or shows the error dash
+  const cityLine = h === 2 && model.primary !== null && model.primary !== "\u2014" ? `<span class="weather-tile__city">${esc(city)}</span>` : "";
+  // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
+  const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
   return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
@@ -951,7 +955,8 @@ function tiles(c) {
       fig(c, "stale (dashed edge)", wt({ result: "stale" })),
       fig(c, "error: retry ready", wt({ result: "error" })),
       fig(c, "error: retry hover", wt({ result: "error", state: "hover" })),
-      fig(c, "error: retrying", wt({ result: "error", retry: "retrying" })),
+      fig(c, "error: retrying (the ring in the place of the value)", wt({ result: "error", retry: "retrying" })),
+      fig(c, "stale: retrying (the ring in the corner)", wt({ result: "stale", retry: "retrying" })),
       fig(c, "error: cooldown", wt({ result: "error", retry: "cooldown" })),
       fig(c, "stale: retry ready", wt({ result: "stale" })),
       fig(c, "stale: retry cooldown", wt({ result: "stale", retry: "cooldown" }))
@@ -1204,7 +1209,7 @@ const SAMPLE_CSS = `
 .sample-tilebox { padding: 12px 12px 12px; }
 .sample-tilebox .desktop { min-height: 0; padding: 0; }
 .sample-theme .desktop[data-edit="true"] .desktop-grid > [data-widget-id] { animation: none !important; }
-.sample-theme .weather-tile--retry[data-retry="retrying"] .weather-tile__retry .icon { animation-play-state: paused; }
+.sample-theme .wait-ring { animation-play-state: paused; }
 .sample-ctx { position: relative !important; inset: auto !important; top: auto !important; left: auto !important; transform: none !important; z-index: auto !important; display: block; width: auto; max-height: none; }
 .sample-ctx.city-modal { padding: 0; }
 .sample-ctx.desktop-dialog { box-sizing: border-box; min-width: min(320px, 100%); max-width: 100%; }

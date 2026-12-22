@@ -2370,7 +2370,11 @@ function createWeatherMetricTile(item, cell, view) {
   tile.appendChild(glyph);
 
   const values = createNode("div", "weather-tile__values");
-  values.appendChild(createNode("span", "weather-tile__primary", model.primary));
+  // No value (the first load, an error tile that retries): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
+  const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
+  if (model.primary === null) primary.appendChild(createWaitRing());
+  else primary.textContent = model.primary;
+  values.appendChild(primary);
   if (model.secondary) values.appendChild(createNode("span", "weather-tile__secondary", model.secondary));
   tile.appendChild(values);
   const cityName = view?.location?.name;
@@ -2383,13 +2387,31 @@ function createWeatherMetricTile(item, cell, view) {
   tile.dataset.tooltipTrigger = "";
   tile.appendChild(description);
   if (retryable) {
-    // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
-    const retryGlyph = createNode("span", "weather-tile__retry");
-    retryGlyph.setAttribute("aria-hidden", "true");
-    retryGlyph.appendChild(createIconNode("refresh", { size: cell.w === 2 && cell.h === 2 ? 14 : 12 }));
-    tile.appendChild(retryGlyph);
+    if (model.busy) {
+      // An attempt is running. A tile with values shows the ring in the corner, in the box of the glyph it replaces; an error tile has its ring in the place of the value and
+      // nothing in the corner (docs/visual-language-moments.md decision 3). Edit mode is not retryable: its corner stays empty.
+      if (model.primary !== null) tile.appendChild(createWaitRing("corner"));
+    } else {
+      // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
+      const retryGlyph = createNode("span", "weather-tile__retry");
+      retryGlyph.setAttribute("aria-hidden", "true");
+      retryGlyph.appendChild(createIconNode("refresh", { size: cell.w === 2 && cell.h === 2 ? 14 : 12 }));
+      tile.appendChild(retryGlyph);
+    }
   }
   return tile;
+}
+
+const WAIT_RING_TURN_MS = 1600; // the same as `wait-ring-turn` in newtab.css
+
+// The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): decorative, the name and the description of the tile say what it says.
+function createWaitRing(place = "") {
+  const ring = createNode("span", place === "corner" ? "wait-ring wait-ring--corner" : "wait-ring");
+  ring.setAttribute("aria-hidden", "true");
+  // Every ring turns in the phase of the document clock, in and out of edit mode, so a render in the middle of a wait does not set it back: a negative delay of the
+  // clock's remainder of one turn. Reading the clock does not flush style (getAnimations() does, and a flush in the first render lays the names out before the Cyrillic file is requested).
+  ring.style.animationDelay = `${-((document.timeline.currentTime ?? 0) % WAIT_RING_TURN_MS)}ms`;
+  return ring;
 }
 
 // Spec § Weather / city: the hint takes the first enabled metric's cell and size; the map-pin glyph at 1×1 (the plus

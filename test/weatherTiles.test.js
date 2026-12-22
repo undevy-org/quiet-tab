@@ -48,10 +48,10 @@ describe("describeWeatherMetric", () => {
     for (const k of keys) assert.equal(describeWeatherMetric({ metricKey: k, result: { status: "no-location", data: null }, size: "wide" }), null);
   });
 
-  it("loading: '…', busy, no tone, 'Loading weather…'", () => {
+  it("loading: no value (the ring stands there), busy, no tone, 'Loading weather…'", () => {
     for (const k of keys) {
       const m = describeWeatherMetric({ metricKey: k, result: null, size: "square" });
-      assert.deepEqual([m.primary, m.busy, m.tone, m.description], ["…", true, null, "Loading weather…"]);
+      assert.deepEqual([m.primary, m.busy, m.tone, m.description], [null, true, null, "Loading weather…"]);
     }
   });
 
@@ -115,7 +115,7 @@ describe("describeWeatherMetric", () => {
     for (const k of keys) for (const z of sizes) {
       const m = describeWeatherMetric({ metricKey: k, result: null, size: z });
       assert.deepEqual([m.primary, m.secondary, m.tone, m.stale, m.busy, m.description],
-        ["…", null, null, false, true, "Loading weather…"]);
+        [null, null, null, false, true, "Loading weather…"]);
     }
   });
 
@@ -174,10 +174,10 @@ describe("describeWeatherMetric", () => {
       }
     });
 
-    it("an error tile retrying shows '…', is busy and says it is trying again", () => {
+    it("an error tile retrying has no value (the ring stands there), is busy and says it is trying again", () => {
       for (const k of keys) {
         const m = describeWeatherMetric({ metricKey: k, result: failed, size: "square", retry: "retrying" });
-        assert.deepEqual([m.primary, m.busy, m.description, m.stale], ["…", true, "Trying again…", false]);
+        assert.deepEqual([m.primary, m.busy, m.description, m.stale, m.retry], [null, true, "Trying again…", false, "retrying"]);
       }
     });
 
@@ -213,7 +213,7 @@ describe("describeWeatherMetric", () => {
       const t = describeWeatherMetric({ metricKey: "temperature", result: ready, size: "square" });
       assert.deepEqual(t, { label: "Temperature", primary: "21", secondary: null, tone: t.tone, stale: false, busy: false, description: t.description, retry: null });
       const l = describeWeatherMetric({ metricKey: "uv", result: null, size: "square" });
-      assert.deepEqual(l, { label: "UV index", primary: "…", secondary: null, tone: null, stale: false, busy: true, description: "Loading weather…", retry: null });
+      assert.deepEqual(l, { label: "UV index", primary: null, secondary: null, tone: null, stale: false, busy: true, description: "Loading weather…", retry: null });
     });
   });
 });

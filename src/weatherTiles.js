@@ -62,7 +62,8 @@ function readyModel(metricKey, data, size, stale = false) {
 // `size` is "square" | "wide" | "tall" (1×2). `result` is null while loading, else a weatherService result. Returns null when no tile
 // should exist (no city). `retry` ("ready" | "retrying" | "cooldown", default "ready") only matters for
 // error and stale results: the model's `retry` is the phase for those and null for every other state;
-// while retrying it is `busy`, an error tile shows "…" and the description says it is trying again.
+// while retrying it is `busy`, an error tile has no value (`primary: null`, as a first load has none: the tile draws the waiting ring there,
+// docs/visual-language-moments.md decision 3) and the description says it is trying again.
 // `now` (ms, optional, supplied by the caller, never read here) adds the age sentence to a stale description
 // (docs/weather-reliability.md decision 3); without it, or without a finite `fetchedAt`, the description is the plain one.
 export function describeWeatherMetric({ metricKey, result, size, retry = "ready", now }) {
@@ -70,7 +71,7 @@ export function describeWeatherMetric({ metricKey, result, size, retry = "ready"
   const base = { label, secondary: null, tone: null, stale: false, busy: false, retry: null };
 
   if (result === null || result === undefined) {
-    return { ...base, primary: "…", busy: true, description: "Loading weather…" };
+    return { ...base, primary: null, busy: true, description: "Loading weather…" };
   }
   if (result.status === "no-location") {
     return null;
@@ -79,7 +80,7 @@ export function describeWeatherMetric({ metricKey, result, size, retry = "ready"
   if (result.status === "error") {
     return {
       ...base,
-      primary: retrying ? "…" : "—",
+      primary: retrying ? null : "—",
       busy: retrying,
       retry,
       description: retrying ? TRYING_AGAIN : `Weather unavailable: ${result.error}`

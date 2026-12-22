@@ -1029,28 +1029,79 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   height: 14px;
 }
 
-.weather-tile--retry[data-retry="retrying"] .weather-tile__retry .icon {
-  animation: weather-retry-spin 1s linear infinite;
-}
-
 .weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
   opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
 }
 
-@keyframes weather-retry-spin {
+/* The waiting ring (docs/visual-language-moments.md decision 3): the conic image cut to a ring by the radial mask (both names, as the grain's), one turn in 1.6 s, endless. The phase of every ring
+   is the document clock's (a negative animation-delay set by createWaitRing in newtab.js), so a render in the middle of a wait does not set the rings back. It is decorative (aria-hidden): the name, the description and aria-busy
+   of the tile say what it says. */
+.wait-ring {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-image: var(--wait-ring-image);
+  -webkit-mask-image: var(--wait-ring-mask); /* Chrome before 120 knows only the prefixed name */
+  mask-image: var(--wait-ring-mask);
+  animation: wait-ring-turn 1.6s linear infinite;
+}
+
+@keyframes wait-ring-turn {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* Reduced motion: no spin; a stale tile (it keeps its values) shows the busy state by dimming them instead. */
+.weather-tile[data-w="2"][data-h="2"] .wait-ring {
+  width: 32px;
+  height: 32px;
+}
+
+/* In the place of the value: a box of one line of the value (1lh), the ring centred in it, so it takes the height the text takes and the tile's content stands where it stands with the value
+   (a baseline box would move the metric glyph by 2.6 to 5.8px). On the 1x2 tile of the cells 64 and 56 the line (17.6 and 15.4px) is lower than the ring, which then stands out of its box by the
+   same amount above and below: the column of values there is taller than the ring and takes it whole. */
+.weather-tile__primary--wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1lh;
+}
+
+/* In the corner (a stale tile that retries): the box of the refresh glyph it replaces, 12px at 4px, 14px at 6px on the 2x2 tile. */
+.wait-ring--corner {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.weather-tile[data-w="2"][data-h="2"] .wait-ring--corner {
+  top: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+}
+
+/* Reduced motion: the ring stands still; a stale tile (it keeps its values) shows the busy state by dimming them as well. */
 @media (prefers-reduced-motion: reduce) {
-  .weather-tile--retry[data-retry="retrying"] .weather-tile__retry .icon {
+  .wait-ring {
     animation: none;
   }
 
   .weather-tile--retry[data-retry="retrying"][data-stale="true"] .weather-tile__values {
     opacity: 0.7;
+  }
+}
+
+/* More contrast: one hue, from transparent to the text colour, so the whole head end of the ring is visible (forced colors: the block after the wallpaper's). */
+@media (prefers-contrast: more) {
+  .wait-ring {
+    background-image: conic-gradient(from 0deg, transparent, currentColor);
   }
 }
 
@@ -1188,6 +1239,14 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   body::before,
   body::after {
     display: none;
+  }
+}
+
+/* The waiting ring in forced colors: one hue, from transparent to CanvasText (docs/visual-language-moments.md decision 3). */
+@media (forced-colors: active) {
+  .wait-ring {
+    forced-color-adjust: none; /* forced colors set a gradient to none: the ring is drawn by system colours only, so it is kept */
+    background-image: conic-gradient(from 0deg, transparent, CanvasText);
   }
 }
 

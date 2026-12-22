@@ -113,6 +113,11 @@
     radial-gradient(70vmax 60vmax at 100% 65%, var(--page-glow-warm), transparent 68%),
     radial-gradient(70vmax 46vmax at 62% 112%, var(--page-glow-peach), transparent 70%);
 
+  /* The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): a conic gradient of six hues cut to a ring by a radial mask (both names where used,
+     as the grain's), one turn in 1.6s (src/newtab.css). With prefers-contrast: more and in forced colors the sheet draws one hue from transparent to currentColor / CanvasText instead. */
+  --wait-ring-image: conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a);
+  --wait-ring-mask: radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%);
+
   /* Legacy aliases (grid and existing rules) */
   --bg: var(--color-bg);
   --panel: var(--color-surface);

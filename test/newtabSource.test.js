@@ -1397,7 +1397,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
     const code = await source();
     assert.match(fn(code, "createWeatherMetricTile"), /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/);
-    assert.match(fn(code, "createWeatherMetricTile"), /createIconNode\("refresh", \{ size: cell\.w === 2 && cell\.h === 2 \? 14 : 12 \}\)/);
+    assert.match(fn(code, "createWeatherMetricTile"), /createIconNode\("refresh", \{ size: cell\.w === 2 && cell\.h === 2 \? 14 : 12 \}\)/); // the glyph of a tile that is ready or in the pause; a waiting one has the ring (run 65 Task 3)
     assert.match(await css(), /\.weather-tile\[data-w="1"\]\[data-h="2"\] \.weather-tile__city\s*\{[^}]*overflow-wrap: anywhere;/s);
   });
 
@@ -5191,5 +5191,97 @@ describe("run 65 Task 2: the accent button and the yellow strip live in the wiza
     const shared = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(".city-modal .button:focus-visible"));
     assert.match(shared.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
     assert.ok(rules.findIndex((r) => r === focus) > rules.findIndex((r) => r === shared), "after the shared rule");
+  });
+});
+
+// Run 65, Task 3 (docs/visual-language-moments.md decision 3, AS-VLM-08, 09, 10, 18): the waiting ring replaces the three dots and the spinning refresh glyph.
+describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 10, 18)", () => {
+  const rules = async () => cssRulesOf(await newtabCssText());
+  const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
+  const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
+
+  it("the tile draws one aria-hidden span.wait-ring inside .weather-tile__primary when the model has no value", async () => {
+    const code = stripComments(await source());
+    const ring = topLevelFunction(code, "createWaitRing");
+    assert.match(ring, /createNode\("span", place === "corner" \? "wait-ring wait-ring--corner" : "wait-ring"\)/);
+    assert.match(ring, /setAttribute\("aria-hidden", "true"\)/);
+    const tile = topLevelFunction(code, "createWeatherMetricTile");
+    assert.match(tile, /model\.primary === null/);
+    assert.match(tile, /primary\.appendChild\(createWaitRing\(\)\)/);
+    assert.doesNotMatch(tile, /"…"|\\u2026/, "no dots in the tile");
+  });
+
+  it("a stale tile that retries gets the ring in the corner in place of the glyph, an error tile that retries none, a tile ready or in the pause the glyph; edit mode no corner mark", async () => {
+    const tile = topLevelFunction(stripComments(await source()), "createWeatherMetricTile");
+    assert.match(tile, /if \(retryable\) \{[\s\S]*if \(model\.busy\) \{[\s\S]*if \(model\.primary !== null\) tile\.appendChild\(createWaitRing\("corner"\)\);[\s\S]*\} else \{[\s\S]*createNode\("span", "weather-tile__retry"\)/);
+    assert.equal((tile.match(/createIconNode\("refresh"/g) ?? []).length, 1, "the refresh glyph is built once");
+  });
+
+  it("the phase of every ring is a function of the document clock: a negative animation-delay of the clock's remainder of one turn, set at creation, no style flush", async () => {
+    const code = stripComments(await source());
+    const fnText = topLevelFunction(code, "createWaitRing");
+    assert.match(fnText, /ring\.style\.animationDelay = `\$\{-\(\(document\.timeline\.currentTime \?\? 0\) % WAIT_RING_TURN_MS\)\}ms`;/);
+    assert.match(code, /const WAIT_RING_TURN_MS = 1600;/);
+    assert.doesNotMatch(code, /alignWaitRings/, "getAnimations() flushes style in the first render and lays the names out before the Cyrillic file is requested");
+    assert.doesNotMatch(fnText, /editMode/, "in and out of edit mode");
+  });
+
+  it("the ring is a conic image cut by the radial mask (both names), 1.6s linear and endless, 20px and 32px on the 2x2 tile", async () => {
+    const list = await rules();
+    const ring = ruleFor(list, ".wait-ring").filter((r) => /var\(--wait-ring-image\)/.test(r.body));
+    assert.equal(ring.length, 1, "one rule paints the ring; the settings below only change the image");
+    assert.equal(decl(ring[0], "background-image"), "var(--wait-ring-image)");
+    assert.equal(decl(ring[0], "-webkit-mask-image"), "var(--wait-ring-mask)");
+    assert.equal(decl(ring[0], "mask-image"), "var(--wait-ring-mask)");
+    assert.equal(decl(ring[0], "animation"), "wait-ring-turn 1.6s linear infinite");
+    assert.equal(decl(ring[0], "width"), "20px");
+    assert.equal(decl(ring[0], "height"), "20px");
+    const big = ruleFor(list, '.weather-tile[data-w="2"][data-h="2"] .wait-ring');
+    assert.equal(big.length, 1);
+    assert.equal(decl(big[0], "width"), "32px");
+    assert.equal(decl(big[0], "height"), "32px");
+    assert.match(stripCssComments(await newtabCssText()), /@keyframes wait-ring-turn \{\s*to \{\s*transform: rotate\(360deg\);/);
+  });
+
+  it("the box of the ring in the place of the value is one line high and adds nothing to it: a centred flex box of 1lh, never a baseline box", async () => {
+    const list = await rules();
+    const box = ruleFor(list, ".weather-tile__primary--wait");
+    assert.equal(box.length, 1);
+    assert.equal(decl(box[0], "display"), "flex");
+    assert.equal(decl(box[0], "align-items"), "center");
+    assert.equal(decl(box[0], "justify-content"), "center");
+    assert.equal(decl(box[0], "height"), "1lh");
+  });
+
+  it("the corner ring has the box of the glyph it replaces: 12px at 4px, 14px at 6px on the 2x2 tile", async () => {
+    const list = await rules();
+    const corner = ruleFor(list, ".wait-ring--corner");
+    assert.equal(corner.length, 1);
+    assert.equal(decl(corner[0], "position"), "absolute");
+    assert.equal(decl(corner[0], "top"), "4px");
+    assert.equal(decl(corner[0], "right"), "4px");
+    assert.equal(decl(corner[0], "width"), "12px");
+    assert.equal(decl(corner[0], "height"), "12px");
+    assert.equal(decl(corner[0], "pointer-events"), "none");
+    const big = ruleFor(list, '.weather-tile[data-w="2"][data-h="2"] .wait-ring--corner');
+    assert.equal(big.length, 1);
+    assert.deepEqual(["top", "right", "width", "height"].map((p) => decl(big[0], p)), ["6px", "6px", "14px", "14px"]);
+  });
+
+  it("reduced motion stops the ring and the stale values still dim to 0.7; more contrast and forced colors draw one hue from transparent to currentColor and CanvasText", async () => {
+    const css = stripCssComments(await newtabCssText());
+    const media = (query) => [...css.matchAll(new RegExp(`@media ${query.replace(/[()]/g, "\\$&")} \\{([\\s\\S]*?)\\n\\}`, "g"))].map((m) => m[1]).join("\n");
+    const reduce = media("(prefers-reduced-motion: reduce)");
+    assert.match(reduce, /\.wait-ring \{\s*animation: none;/);
+    assert.match(reduce, /\.weather-tile--retry\[data-retry="retrying"\]\[data-stale="true"\] \.weather-tile__values \{\s*opacity: 0\.7;/);
+    assert.match(media("(prefers-contrast: more)"), /\.wait-ring \{\s*background-image: conic-gradient\(from 0deg, transparent, currentColor\);/);
+    assert.match(media("(forced-colors: active)"), /\.wait-ring \{\s*forced-color-adjust: none;[^\n]*\n\s*background-image: conic-gradient\(from 0deg, transparent, CanvasText\);/, "forced colors set a gradient to none, so the ring opts out of the adjustment and uses a system colour");
+    assert.ok(css.lastIndexOf("@media (forced-colors: active)") > css.indexOf("@keyframes tile-jiggle"), "after the first forced-colors block, which the outline test of run 59 reads");
+  });
+
+  it("the spin of the refresh glyph is gone: no weather-retry-spin, no animation on .weather-tile__retry", async () => {
+    const css = stripCssComments(await newtabCssText());
+    assert.doesNotMatch(css, /weather-retry-spin/);
+    assert.doesNotMatch(css, /\.weather-tile__retry[^{]*\{[^}]*animation/);
   });
 });

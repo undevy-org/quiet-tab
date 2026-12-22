@@ -606,6 +606,24 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   });
 });
 
+describe("the waiting ring tokens (run 65, decision 3, AS-VLM-08, 10)", () => {
+  const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
+  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+
+  it("--wait-ring-image is one conic gradient of the six hues of decision 3 and back to the first, the same in both themes", async () => {
+    const css = await read();
+    const image = /--wait-ring-image:([\s\S]*?);\s*--/.exec(rootBlock(css))?.[1].replace(/\s+/g, " ").trim();
+    assert.equal(image, "conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a)");
+    assert.doesNotMatch(darkBlock(css), /--wait-ring-/, "the ring is the same in the dark theme");
+  });
+
+  it("--wait-ring-mask is a radial gradient: transparent to 58 %, solid from 72 to 88 %, transparent at the rim", async () => {
+    const mask = /--wait-ring-mask:([\s\S]*?);\s*--/.exec(rootBlock(await read()))?.[1].replace(/\s+/g, " ").trim();
+    assert.equal(mask, "radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%)");
+  });
+});
+
 describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
