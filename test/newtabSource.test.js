@@ -89,7 +89,7 @@ describe("newtab favorites source", () => {
     const code = await source();
     assert.match(
       code,
-      /import \{\s*canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, viewportRows\s*\} from "\.\/desktopLayout\.js";/
+      /import \{\s*canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows\s*\} from "\.\/desktopLayout\.js";/
     );
     assert.match(code, /const DRAG_THRESHOLD_PX = 6;/);
     assert.match(code, /const AUTOSCROLL_EDGE_PX = 48;/);
@@ -100,7 +100,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /< DRAG_THRESHOLD_PX\) return; \/\/ still a tap/);
     // Drop: moveWidget with the metric id behind the hint tile, through the atomic mutation runner; focus re-queried.
     assert.match(code, /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
-    assert.match(code, /runDesktopMutation\(\s*\(columns\) => widgetsService\.moveWidget\(s\.id, \{ x: target\.x, y: target\.y \}, \{ columns, viewportRows: s\.viewportRows \}\),/);
+    assert.match(code, /runDesktopMutation\(\s*\(columns\) => widgetsService\.moveWidget\(s\.id, \{ x: target\.x, y: target\.y \}, \{ columns, viewportRows: s\.viewportRows, rowOffset: rowOffsetAtDrop \}\),/);
     assert.match(code, /focusDragTile\(s\.domId\)/);
     assert.match(code, /canPlace\(s\.layout, s\.id, \{ \.\.\.target, w: s\.cell\.w, h: s\.cell\.h \}, s\.columns, s\.viewportRows\)/);
     // Cancels: Escape layer, pointercancel, window blur, leaving the window, resize, leaving edit mode.
@@ -129,7 +129,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /settleTileAt\(s\.tile, s\.id, cell\);/);
     assert.match(code, /if \(pendingDrop\) \{\s*const tile = grid\.querySelector/);
     // Failure (PlacementError or storage): message in #desktop-status, the tile animates back from where it is.
-    assert.match(code, /onFailure: \(message\) => \{\s*pendingDrop = null;\s*showDesktopStatus\(message\);[^\n]*\n\s*returnDraggedTile\(s\);/);
+    assert.match(code, /onFailure: \(message\) => \{\s*releaseDeferredRowOffset\(\);[^\n]*\n\s*pendingDrop = null;\s*showDesktopStatus\(message\);[^\n]*\n\s*returnDraggedTile\(s\);/);
     assert.match(code, /if \(onFailure\) \{\s*setFavoritesBusy\(false\);\s*if \(generation === favoritesGeneration\) onFailure\(message\);\s*return false;/);
     // Minor 3: a drop while another write is busy sends nothing and returns the tile (never left fixed/dragging).
     assert.match(code, /async function commitDrop\(s, target\) \{\s*if \(favoritesBusy\) \{\s*returnDraggedTile\(s\);/);
@@ -1034,7 +1034,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("renders from displayLayout of the current column count, skips cell-less (hidden) metrics and sorts the DOM by (y, x)", async () => {
     const render = fn(await source(), "renderDesktop");
-    assert.match(render, /const layout = displayLayout\(items, columns\);/);
+    assert.match(render, /const layout = shownRows\(displayLayout\(items, columns\)\);/);
+    assert.match(render, /grid\.style\.setProperty\("--row-offset", String\(pageRowOffset\)\);/);
     assert.match(render, /const columns = currentColumns\(\);/);
     assert.match(render, /if \(!cell\) continue;/);
     assert.match(render, /entries\.sort\(\(a, b\) => a\.cell\.y - b\.cell\.y \|\| a\.cell\.x - b\.cell\.x\);/);
@@ -1117,13 +1118,16 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(styles, /grid-column: span 2/);
   });
 
-  it("re-renders on resize only when the column count or the cell size changed, and a resize never writes", async () => {
+  it("re-renders on resize only when the column count, the cell size or the rows of the window changed, and a resize never writes", async () => {
     const code = await source();
     const start = code.indexOf('window.addEventListener("resize", () => {');
     assert.ok(start > -1);
     const handler = code.slice(start, code.indexOf("\n});\n", start));
     assert.match(handler, /requestAnimationFrame/);
     assert.match(handler, /currentColumns\(\) !== renderedColumns \|\| gridMetrics\(viewportWidth\(\)\)\.cell !== renderedCell/);
+    // compared with what O was computed for, not with the last render (cancelDrag renders before the comparison, SK-01)
+    assert.match(handler, /const moved = windowKey\(\) !== offsetWindow;\s*if \(moved\) \{\s*if \(pendingDrop\) offsetAwaitsDrop = true;[^\n]*\n\s*else rowOffsetStale = true;\s*\}\s*if \(moved \|\| /);
+    assert.match(code, /const windowKey = \(\) => `\$\{viewportRows\(document\.documentElement\.clientHeight, viewportWidth\(\)\)\},\$\{currentColumns\(\)\},\$\{gridMetrics\(viewportWidth\(\)\)\.cell\}`;/);
     assert.doesNotMatch(handler, /widgetsService|storage/);
   });
 
@@ -1450,7 +1454,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(recover, /pendingDrop = null;/);
     assert.match(recover, /neighborTargets\(error\.id\)/);
     assert.match(recover, /await widgetsService\.getState\(\)/);
-    assert.match(recover, /finishFavoritesAction\(generation, \(\) => \{\s*if \(fresh\) widgetsState = fresh;/);
+    assert.match(recover, /finishFavoritesAction\(generation, \(\) => \{\s*releaseDeferredRowOffset\(\);\s*if \(fresh\) \{\s*noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(recover, /fresh = outcome\.state;/);
     assert.match(recover, /const outcome = await healClearedDesk\(fresh\);/);
     assert.match(recover, /if \(outcome\.healed\) neighbours = \[SETTINGS_TILE_ID\];/);
@@ -3580,6 +3584,8 @@ describe("run 53: code with no visible effect is pinned (AS-QDL-06, decision 6)"
     const layout = await read("../src/desktopLayout.js");
     const first = layout.slice(layout.indexOf("// The first-placement rule"), layout.indexOf("export function firstPlacementRow"));
     assert.ok(first.length > 0);
+    assert.match(first, /a block of `blockRows` is centered in the window it is written in \(an odd free row goes below\)/);
+    assert.match(layout, /a NaN \/ Infinity height gives a non-integer, which `placeMissing` rejects: row 0\)\.\nexport function viewportRows\(/);
     assert.doesNotMatch(layout, /CEILING_REFERENCE_ROWS|centeredDefaultRow/);
     assert.match(layout, /a stored `grid\.y` is signed and counts from the window's middle row/);
     const store = await read("../src/widgetsStore.js");
@@ -3997,7 +4003,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
   it("decision 3, branch review M1: a heal that succeeded spends the failed-ensure flag in healClearedDesk, after `healed` is known and before the city is dropped", async () => {
     const fn = topLevelFunction(await code(), "healClearedDesk");
     assert.equal((fn.match(/widgetsEnsureFailed = false;/g) ?? []).length, 1, "one statement");
-    assert.match(fn, /if \(healed\) widgetsEnsureFailed = false;\s*if \(healed\) await dropCityClearedElsewhere\(\);\s*return \{ state: result, healed, failed: !healed \};/, "under `healed` only: a failed heal keeps the flag");
+    assert.match(fn, /if \(healed\) widgetsEnsureFailed = false;\s*if \(healed\) await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;\s*return \{ state: result, healed, failed: !healed \};/, "under `healed` only: a failed heal keeps the flag");
     assert.ok(fn.indexOf("const healed =") < fn.indexOf("widgetsEnsureFailed = false;"), "after healed is known");
   });
 
@@ -5317,6 +5323,73 @@ describe("run 65 Task 4: no screen uses the five components yet (AS-VLM-15)", ()
     for (const file of (await readdir(dir)).filter((f) => f.endsWith(".js") && f !== "newtab.js")) {
       const code = stripComments(await readFile(new URL(file, dir), "utf8"));
       for (const name of ["choice-row", "icon-bar", "action-strip"]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
+    }
+  });
+});
+
+describe("run 66 task 3: the row offset of the page (docs/vertical-center.md decisions 3, 4, 8, 10)", () => {
+  const code = async () => stripComments(await source());
+  const fnOf = async (name) => topLevelFunction(await code(), name);
+  const count = (text, needle) => text.split(needle).length - 1;
+
+  it("has one offset, computed in one place from the window of the render and held otherwise", async () => {
+    const all = await code();
+    const shown = await fnOf("shownRows");
+    assert.equal(count(all, "let pageRowOffset = 0;"), 1);
+    assert.equal(count(all, "rowOffset(layout"), 1, "the one computation");
+    assert.equal(count(shown, "rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()))"), 1);
+    assert.equal(count(all, "pageRowOffset = "), 3, "the declaration and the two writes of shownRows");
+    assert.equal(count(shown, "pageRowOffset = "), 2);
+    assert.match(shown, /if \(rowOffsetStale\) \{[\s\S]*offsetWindow = windowKey\(\);\s*rowOffsetStale = false;/);
+    // the one exception to holding it: a tile would stand above the top
+    assert.match(shown, /pageRowOffset = Math\.max\(pageRowOffset, \.\.\.\[\.\.\.layout\.values\(\)\]\.map\(\(g\) => -g\.y\)\);/);
+    assert.match(shown, /return shiftRows\(layout, pageRowOffset\);/);
+    assert.equal(count(all, "shownRows("), 2, "the definition and renderDesktop");
+  });
+
+  it("asks for a new offset only at the moments of decision 4", async () => {
+    const all = await code();
+    // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed
+    assert.match(all, /let rowOffsetStale = true;/);
+    assert.equal(count(all, "rowOffsetStale = true"), 6);
+    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset"]) {
+      assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
+    }
+    const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
+    assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
+    assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
+    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);\s*rowOffsetStale = true;/);
+  });
+
+  it("compares the tiles of a re-read state with the shown ones: id, cell and size for the current columns", async () => {
+    const all = await code();
+    const note = await fnOf("noteReReadState");
+    assert.match(note, /displayLayout\(state\.items, columns\)/);
+    assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
+    assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
+    assert.equal(count(all, "noteReReadState("), 3, "the definition and the two re-reads");
+    assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
+    assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
+    assert.doesNotMatch(await fnOf("runDesktopMutation"), /noteReReadState|rowOffsetStale/, "an own write keeps the offset");
+    assert.doesNotMatch(await fnOf("refreshAutoAccent"), /noteReReadState|rowOffsetStale/);
+  });
+
+  it("waits with a resize during the write of a drop until the write ends, and drops with the offset of the drop", async () => {
+    const all = await code();
+    assert.equal(count(all, "releaseDeferredRowOffset("), 4);
+    const commit = await fnOf("commitDrop");
+    assert.match(commit, /const rowOffsetAtDrop = pageRowOffset;/);
+    assert.match(commit, /onFailure: \(message\) => \{\s*releaseDeferredRowOffset\(\);\s*pendingDrop = null;/);
+    assert.match(commit, /pendingDrop = null;\s*if \(releaseDeferredRowOffset\(\)\) renderFavorites\(\);/);
+    assert.match(await fnOf("recoverFromGoneLink"), /releaseDeferredRowOffset\(\);/);
+    assert.match(await fnOf("beginPointerDrag"), /const layout = shiftRows\(displayLayout\(widgetsState\.items, columns\), pageRowOffset\);/);
+  });
+
+  it("adds no style or size read of a tile to compute it (decision 10)", async () => {
+    const all = await code();
+    const key = all.slice(all.indexOf("const windowKey = "), all.indexOf("\n", all.indexOf("const windowKey = ")));
+    for (const text of [await fnOf("shownRows"), await fnOf("noteReReadState"), key]) {
+      assert.doesNotMatch(text, /getComputedStyle|getAnimations|getBoundingClientRect|offsetWidth|offsetHeight|scrollHeight/);
     }
   });
 });

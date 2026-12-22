@@ -12,7 +12,7 @@ import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } 
 import { favoriteTileName, favoriteTileText, splitTwoToneTitle } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
-  canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, viewportRows
+  canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
 import { holdReleasable, pageHoldHeight } from "./desktopLayout.js";
 import {
@@ -2254,6 +2254,7 @@ async function finishOnboardingWizard() {
   try {
     if (!onboardingStartersCommitted && widgetsService) {
       await layOutFinishIsland(inputs);
+      rowOffsetStale = true;
     }
     if (onboardingStore) {
       try {
@@ -3304,6 +3305,7 @@ async function healClearedDesk(state) {
   // a heal that succeeded spends the failed-ensure flag whatever it says: the notice was read before it (`healNoticeFor`), and a flag left true would turn the next heal's honest reset message silent
   if (healed) widgetsEnsureFailed = false;
   if (healed) await dropCityClearedElsewhere();
+  rowOffsetStale = true; // a cleared storage starts over; set last, so that no render in between spends it on the old state
   return { state: result, healed, failed: !healed };
 }
 
@@ -3419,7 +3421,11 @@ async function recoverFromGoneLink(generation, error) {
   if (outcome.healed) neighbours = [SETTINGS_TILE_ID];
   if (outcome.failed) leaveEditModeAfterFailedHeal();
   finishFavoritesAction(generation, () => {
-    if (fresh) widgetsState = fresh;
+    releaseDeferredRowOffset();
+    if (fresh) {
+      noteReReadState(fresh);
+      widgetsState = fresh;
+    }
   });
   if (outcome.failed) {
     showLayoutRestoreFailure();
@@ -3570,6 +3576,7 @@ function applyReadDesk(fresh) {
   if (isSameValue(fresh, widgetsState)) return;
   const focused = focusedWidgetId();
   const neighbours = focused && !focused.badge ? neighborTargets(focused.id) : null;
+  noteReReadState(fresh);
   widgetsState = fresh;
   renderFavorites();
   if (neighbours && (!document.activeElement || document.activeElement === document.body)) focusWidgetTarget(neighbours, { preventScroll: true });
@@ -3673,6 +3680,42 @@ function restoreFocus(target) {
 let renderedColumns = 0;
 let renderedCell = 0;
 
+// The row offset O of the page (docs/vertical-center.md decision 4): displayed row = stored row + O. Held from render to render and computed only
+// when `rowOffsetStale` is set. `offsetWindow` is the window it was computed for: a resize compares with it, not with the last render (cancelDrag's).
+let pageRowOffset = 0;
+let rowOffsetStale = true;
+let offsetWindow = "";
+let offsetAwaitsDrop = false; // the window changed while a drop was being written
+const windowKey = () => `${viewportRows(document.documentElement.clientHeight, viewportWidth())},${currentColumns()},${gridMetrics(viewportWidth()).cell}`;
+
+// The layout in displayed rows. The only place that computes O.
+function shownRows(layout) {
+  if (rowOffsetStale) {
+    pageRowOffset = rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()));
+    offsetWindow = windowKey();
+    rowOffsetStale = false;
+  } else {
+    // held, except that no tile may stand above the top (another tab put it higher)
+    pageRowOffset = Math.max(pageRowOffset, ...[...layout.values()].map((g) => -g.y));
+  }
+  return shiftRows(layout, pageRowOffset);
+}
+
+// A state re-read from the storage moves the grid only if it has other tiles on it, or other cells or sizes, for these columns.
+function noteReReadState(next) {
+  const columns = currentColumns();
+  const cells = (state) => [...displayLayout(state.items, columns)].map(([id, g]) => `${id} ${g.x} ${g.y} ${g.w} ${g.h}`).sort().join();
+  if (widgetsState && cells(widgetsState) !== cells(next)) rowOffsetStale = true;
+}
+
+// A resize that came while a drop was being written: O is computed once, at the end of the write, from the state shown then.
+function releaseDeferredRowOffset() {
+  if (!offsetAwaitsDrop) return false;
+  offsetAwaitsDrop = false;
+  rowOffsetStale = true;
+  return true;
+}
+
 // The page moment (docs/visual-language-moments.md decision 1): one function decides from what is drawn whether <html> carries data-page-moment and which one.
 // Precedence: the first-run wizard, the unreadable screen, the empty grid (only Settings and Add drawn). The newer-version message, a failed read and "nothing yet"
 // keep the ordinary page; "nothing yet" (no state and no error) is not a state at all and changes nothing. The first state of a load is applied at once; every
@@ -3741,7 +3784,7 @@ function renderDesktop() {
   renderedColumns = columns;
   renderedCell = metrics.cell;
   const items = widgetsState.items;
-  const layout = displayLayout(items, columns);
+  const layout = shownRows(displayLayout(items, columns));
   const view = weatherService ? effectiveWeatherResult() : undefined;
 
   const entries = [];
@@ -3776,6 +3819,7 @@ function renderDesktop() {
   const grid = createNode("div", "desktop-grid");
   const ownRows = Math.max(1, ...entries.map(({ cell }) => cell.y + cell.h));
   grid.style.setProperty("--grid-columns", String(columns));
+  grid.style.setProperty("--row-offset", String(pageRowOffset));
   grid.style.setProperty("--rows", String(ownRows));
   grid.append(...entries.flatMap(({ nodes }) => nodes));
   // A render while a drag goes on keeps the drag grid's height (docs/backlog-closeout.md decision 1): the new grid is as high as the
@@ -3848,7 +3892,7 @@ function restoreKeyboardTooltip(id) {
   showTooltipFor(tile, "keyboard"); // the owner is the keyboard: the tooltip stays pass-through and closes with the focus only
 }
 
-// A resize only re-renders (when the column count or the cell size changed); it never writes.
+// A resize only re-renders (when the column count, the cell size or the rows of the window changed); it never writes.
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
@@ -3857,7 +3901,12 @@ window.addEventListener("resize", () => {
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (!widgetsState || widgetsNewer || renderedColumns === 0) return; // nothing is rendered yet: the first render (after the first-run decision) lays the grid out
-    if (currentColumns() !== renderedColumns || gridMetrics(viewportWidth()).cell !== renderedCell) renderFavorites();
+    const moved = windowKey() !== offsetWindow;
+    if (moved) {
+      if (pendingDrop) offsetAwaitsDrop = true; // drawn with the old O until the write ends: the dropped tile keeps its row
+      else rowOffsetStale = true;
+    }
+    if (moved || currentColumns() !== renderedColumns || gridMetrics(viewportWidth()).cell !== renderedCell) renderFavorites();
     placeAddMenu(); // after the re-render: the Add tile may have moved
   });
 });
@@ -3903,7 +3952,7 @@ function beginPointerDrag(event, tile) {
   hideTooltip();
   const id = tile.dataset.metricId ?? tile.dataset.widgetId; // the hint tile stands for the first enabled metric
   const columns = currentColumns();
-  const layout = displayLayout(widgetsState.items, columns);
+  const layout = shiftRows(displayLayout(widgetsState.items, columns), pageRowOffset);
   const cell = layout.get(id);
   if (!cell) return; // hidden metrics have no tile and never reach moveWidget
   const metrics = gridMetrics(viewportWidth());
@@ -4103,13 +4152,15 @@ async function commitDrop(s, target) {
   }
   const cell = { x: target.x, y: target.y, w: s.cell.w, h: s.cell.h };
   pendingDrop = { domId: s.domId, id: s.id, cell };
+  const rowOffsetAtDrop = pageRowOffset; // `target` is a shown cell
   settleTileAt(s.tile, s.id, cell);
   try {
     const ok = await runDesktopMutation(
-      (columns) => widgetsService.moveWidget(s.id, { x: target.x, y: target.y }, { columns, viewportRows: s.viewportRows }),
+      (columns) => widgetsService.moveWidget(s.id, { x: target.x, y: target.y }, { columns, viewportRows: s.viewportRows, rowOffset: rowOffsetAtDrop }),
       {
         renderPending: false,
         onFailure: (message) => {
+          releaseDeferredRowOffset(); // the render at the end of the return computes it
           pendingDrop = null;
           showDesktopStatus(message); // #desktop-status, role=alert; edit mode stays on
           returnDraggedTile(s);
@@ -4117,6 +4168,7 @@ async function commitDrop(s, target) {
       }
     );
     pendingDrop = null;
+    if (releaseDeferredRowOffset()) renderFavorites();
     if (ok) {
       dragSettling = false;
       focusDragTile(s.domId);
