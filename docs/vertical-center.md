@@ -8,7 +8,7 @@ Run №66 (`vertical-center`), part A of the idea "a visible grid in edit mode a
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3 (decision 9).
 
-Amends: `docs/unreadable-grid-reset.md` decision 2 (the ceiling is removed), `docs/vertically-centered-defaults.md` decisions 4 and 6 (the row is relative, not absolute), `docs/centered-grid.md` (the signed coordinate now covers `y`), `docs/post-onboarding-grid.md` decision 6 (`dy`).
+Amends: `docs/unreadable-grid-reset.md` decision 2 (the ceiling is removed), `docs/vertically-centered-defaults.md` decisions 4 and 6 (the row is relative, not absolute), 7 and 9 (a restored system tile, a new link and a restored weather tile no longer go to row 0), `docs/centered-grid.md` (the signed coordinate now covers `y`), `docs/post-onboarding-grid.md` decision 6 (`dy`).
 
 Related: `docs/widget-drag-limits.md`, `docs/drag-scroll-target.md`, `docs/tab-return-refresh.md`, `docs/architecture.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsService.js`, `src/widgetsStore.js`, `src/newtab.js`.
 
@@ -51,7 +51,7 @@ The column of a tile is stored from the center line of the window, the row from 
    - `placeMissing` when all six default tiles are missing (`h = defaultBlockRows(columns)`): the first appearance, Reset grid, the heal of a cleared storage;
    - the island (`dy`, `h` = the island's height).
    
-   The search around occupied rows stays (nearest row, the one above first) and may now go to negative rows. Without a valid `screen` the rule is computed with R = 1.
+   The search around occupied rows stays (nearest row, the one above first) and may now go to negative rows. Without a valid `screen` (for the island: without a valid number of rows) the top is stored row 0.
 
 3. **The offset.** `O = clamp(T + originRow(R), 0, max(0, R - H)) - T`. So:
    - a grid that fits where it was put stands there, counted from the center;
@@ -62,18 +62,21 @@ The column of a tile is stored from the center line of the window, the row from 
    With no tile on the grid `O = originRow(R)`. A hidden weather tile has no cell and does not count for T and H.
 
 4. **The offset is held.** The page computes O and keeps it. It is computed again only:
-   - at load;
+   - at the first render after a load (Reset grid reloads the page, so it is this case);
    - on a resize that changes R, the number of columns or the cell size (today a change of height alone does not render; now it does when R changes);
-   - when the re-read on a tab's return applies a different grid;
-   - after a heal, Reset grid and onboarding Finish.
+   - when the page shows a state it has re-read from the storage and not got back from its own successful write (the return to the tab, a re-read that waited for a dialog or a drag to end, the re-read after a late Auto colour found the link changed, the re-read after a link turned out to be deleted in another tab), and that state **places the tiles differently**: the set of tiles on the grid, or the cell or size of any of them, packed for the current columns, is not the one shown before. A change of anything else (a name, an address, a colour, the order of the items) keeps O;
+   - after a heal of a cleared storage;
+   - after onboarding Finish.
    
-   The page's own changes (drop, add, delete, resize, hide and show of a weather tile, undo of a failed drop) keep O. The one exception: if a tile would stand above displayed row 0 (another tab put it there), O is raised to `-T`. O is never written.
+   Everything else keeps O: every render by itself (weather data, edit mode, focus, the busy state) and the page's own changes (drop, add, delete, resize, hide and show of a weather tile), also when they were built on fresh data of another tab, and also when they failed. The one exception: if a tile would stand above displayed row 0 (another tab put it there), O is raised to `-T` and kept. O is never written.
+   
+   **While a drop is being written** a resize does not compute O at once: the page draws the grid for the new window with the old O and the dropped tile stays on the row it was dropped on. O is computed once when the write ends, from the state shown then: the new one after a success, the old one after a failure. The drop itself is converted with the O of the moment of the drop.
 
 5. **A new tile.** `placeNew` searches from row T of the grid, not from the top of the window: the first row from T down that has a free block, in it the block nearest to the center line, ties to the right. On an empty grid the search starts at stored row 0. The same start is used for a restored weather tile, for links added by onboarding outside the island, for tiles without a valid cell, and for `placeMissing` with one to five missing tiles.
    
    `placeResized` does not change: it searches from the tile's own row down.
 
-6. **Dragging.** The drop area is the displayed rows from 0 to `maxDropRow`, as today, so a tile can be put in any row of the first screen of a shifted grid, and never above the visible top. The page passes its O with the drop; the service converts the target to a stored row and refuses a drop without an integer O (`PlacementError`). Everything the user drops on is what the page showed.
+6. **Dragging.** The drop area is the displayed rows from 0 to `maxDropRow`, as today, so a tile can be put in any row of the first screen of a shifted grid, and never above the visible top. The page passes its O with the drop. The service shifts the packed layout by that O into displayed rows, checks the target there (displayed row 0 or lower down, `maxDropRow`, no overlap) and stores `target row - O`; a drop without an integer O is refused (`PlacementError`). `maxDropRow` is unchanged: when a tile stands in the last row of the first screen, the row below it is a target too, and the page can scroll by that row while the drag goes on. Everything the user drops on is what the page showed.
 
 7. **Storage gets no shift.** Every write of the service works in stored rows, so a grid shown shifted on a laptop is not rewritten with laptop rows. After a drop only the dragged tile changes its `y` (tiles that were wrapped for the current columns are written as today). A change of the window writes nothing.
 
@@ -133,11 +136,13 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 | `widgetsService.js` `mutate`, `rebase`, `addFavorite(s)`, `updateFavorite`, `updateWeatherMetric` | packed rows are written | the same in stored rows |
 | `widgetsService.js` `moveWidget`, `sanitizeViewportRows` | target is a stored row | target is a displayed row, converted with the page's O |
 | `widgetsService.js` `placeholderGrid` (a hidden metric) | `{ x: 0, y: 0 }` | unchanged, a stored cell |
-| `widgetsStore.js` `hasValidGrid`, `ensureWidgetsLayout` | through `isValidGrid`, `placeMissing` | unchanged code, new meaning |
+| `widgetsStore.js` `hasValidGrid`, `ensureWidgetsLayout` and the read of an item, `onboardingLayout.js` `isFreshDesk`, `desktopLayout.js` `sizeOf` | through `isValidGrid`, `placeMissing` | unchanged code, a negative `y` is valid |
+| `newtab.js` `firstScreen`, the rows passed by onboarding Finish | R of the window | unchanged |
+| `newtab.js` `displayedSize` | reads only `w` and `h` | unchanged |
 | `newtab.js` `renderDesktop` (`--y`, `--rows`, DOM order, the kept drag height) | from the layout | from the layout plus O |
 | `newtab.js` drag (`beginPointerDrag`, `reattachDrag`, `commitDrop`, `pendingDrop`) | from the layout | from the layout plus O |
 | `newtab.js` resize listener | columns or cell changed | R too |
-| `newtab.js` load, `applyReadDesk`, `healClearedDesk`, `recoverFromGoneLink`, Reset grid, Finish | n/a | compute O again |
+| `newtab.js` load, `applyReadDesk`, `recoverFromGoneLink`, the heals (`healClearedDesk` and its callers), Finish | n/a | compute O again by decision 4 |
 | `newtab.css` `--y`, `--rows`, `.tile-remove`, `.drop-highlight` | displayed rows | unchanged |
 
 `renderDesktop` also picks the page moment (the bright wallpaper of an empty or unreadable grid). It depends on which tiles are drawn, not on rows, so it is not affected.
@@ -178,12 +183,12 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 
 ### AS-VCT-06 A live resize moves the grid and writes nothing
 - Given: an open tab at 1280×1440 with the first block written there.
-- When: the window becomes 1280×800, then 1280×600, then 1280×1440; then its height changes by 10 px without changing R.
-- Then: the block is at rows 4, 3, 8; the 10 px change does not render (the tile nodes are the same); storage is unchanged; an open Add menu stays next to the Add tile.
+- When: the window becomes 1280×800, then 1280×600, then 500×800, then 1280×1440; then its height changes by 10 px without changing R.
+- Then: the block is at rows 4, 3, 5 (two rows high at 500), 8; the 10 px change does not render (the tile nodes are the same); storage is unchanged; an open Add menu stays next to the Add tile.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-07 Dragging in a shifted window: only the dragged tile moves
-- Given: the block at stored row 0 and link A at stored row -8, 1280×800: A is in displayed row 0, the block in row 8.
+- Given: the block at stored row 0 (displayed columns 3 to 10) and a 1×1 link A at stored row -8, stored column -7 (displayed column 0), 1280×800: A is in displayed row 0, the block in row 8.
 - When: in edit mode A is dragged to displayed row 5 of its own column.
 - Then: A is in row 5, the block is still in row 8 with the same rectangles; the stored `y` of A is -3 and the other items are byte-equal. Edit mode off, another drag that is dropped back, and a re-render by arriving weather data do not move the block.
 - Verified by: E2E `dg-101-vertical-center.mjs`
@@ -194,10 +199,10 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 - Then: at 800 A is in row 1 and the block in row 4; at 1440 A is in row 5 and the block in row 8, where it was before the drag; storage is unchanged.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
-### AS-VCT-09 The drop area is the visible first screen
+### AS-VCT-09 The drop area starts at the visible top
 - Given: the grid of AS-VCT-07 before the drag, 1280×800.
-- When: A is dragged with the pointer above the grid, then to the last row of the window, then onto a tile of the block.
-- Then: the outline is in row 0, then in row 8, then invalid; a drop above the grid lands in row 0; the invalid drop returns the tile and writes nothing; dragging adds no scroll.
+- When: A is dragged with the pointer above the grid, then over row 8 of column 0, then onto a tile of the block; in a second drag it is dropped above the grid from row 5.
+- Then: the outline is in row 0, then in row 8 (valid), then invalid; the invalid drop returns the tile and writes nothing; the drop above the grid lands in row 0 (stored row -8). The block stands in the last row of the first screen, so during the drag the page is one row (24 px of scroll) higher than the window, as before this change; after the drag it does not scroll.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-10 A new link stands next to the tiles
@@ -209,7 +214,7 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 ### AS-VCT-11 A restored weather tile stands next to the tiles
 - Given: the first block at 1280×1440 (row 8) with the UV tile hidden and its cell taken by a link.
 - When: UV is turned on again from the Add menu.
-- Then: it takes the free cell of row 8 nearest to the center line, not a row above; the other tiles do not move.
+- Then: it takes the free cell of row 8 nearest to the center line (displayed column 11), not a row above; the other tiles do not move.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-12 An empty grid of links
@@ -219,9 +224,9 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-13 Changing a tile's size
-- Given: the block at stored row 0 and link A at stored row -8, 1280×800.
-- When: A is made 2×2 in Edit link; then a link beside the block that has no room is made 2×1.
-- Then: A keeps its top left cell in row 0; the second takes the first free place from its own row down; no other tile moves.
+- Given: the grid of AS-VCT-07 before the drag and a 1×1 link B at stored row 0, stored column -5 (displayed column 2, left of the temperature tile), 1280×800.
+- When: A is made 2×2 in Edit link; then B is made 2×1.
+- Then: A keeps its top left cell, column 0 of row 0; B moves to columns 11 and 12 of row 8; no other tile moves.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-14 Onboarding Finish
@@ -230,20 +235,20 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 - Then: the island of 3 rows (zero links) has its top at displayed row 3, 7, 11, 4, and the island of 4 rows (three links) at row 2, 6, 11, 4; one write; nothing moves after it.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
-### AS-VCT-15 Reset grid
-- Given: an unreadable grid (meta `invalid`), 1280×1080 and 1280×600.
-- When: Reset grid is confirmed.
-- Then: the block is at displayed row 6 and 3; the messages and the focus are as in `docs/unreadable-grid-reset.md`.
+### AS-VCT-15 Reset grid and a cleared storage
+- Given: (a) an unreadable grid (meta `invalid`), 1280×1080 and 1280×600; (b) an open tab at 1280×1080 with the grid of AS-VCT-07, and the storage cleared by another tab.
+- When: (a) Reset grid is confirmed; (b) the user returns to the tab.
+- Then: (a) the block is at displayed row 6 and 3; (b) the block is at displayed row 6. The messages and the focus are as in `docs/unreadable-grid-reset.md` and `docs/tab-return-refresh.md`.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-16 Two tabs of different height
-- Given: one profile with the block at stored row 0 and A at stored row -8; tab one at 1280×1440, tab two at 1280×800.
-- When: in tab one A is carried to displayed row 5 and the user returns to tab two; then returns to tab one without a change.
-- Then: tab two shows A in row 1 and the block in row 4; tab one keeps A in row 5 and the block in row 8; the only write is the drop.
+- Given: one profile with the grid of AS-VCT-07 before the drag; (a) tab one at 1280×1440, tab two at 1280×800; (b) tab one at 1280×800, tab two at 1280×1440.
+- When: in tab one A is carried to displayed row 5; the user returns to tab two, then to tab one without a change; in (b) A is then renamed in tab two and the user returns to tab one.
+- Then: (a) tab two shows A in row 1 and the block in row 4; tab one keeps A in row 5 and the block in row 8. (b) tab two shows A in row 5 and the block in row 8; tab one keeps A in row 5 and the block in row 8 (a new tab there would show rows 1 and 4), also after the rename, and shows the new name. The only writes are the drop and the rename.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-17 A tab opened with zero height
-- Given: an empty profile and a window whose `clientHeight` is 0 at load, then 800.
+- Given: an empty profile and a window 1280 px wide whose `clientHeight` is 0 at load, then 800.
 - When: the window gets its height.
 - Then: the block is stored at row 0 and shown in row 4; it does not stay in the top row.
 - Verified by: E2E `dg-101-vertical-center.mjs`; if the harness cannot make a height of 0, the storage of that case plus a unit test of R = 1
@@ -263,16 +268,31 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 ### AS-VCT-20 Quick and repeated actions
 - Given: the grid of AS-VCT-07, 1280×800.
 - When: a drop is followed at once by a second drag; the window changes its height during a drag; the window changes its height while the write of a drop is pending; a write fails.
-- Then: the second drag starts from the shown cell; a resize cancels the drag and nothing is written; the pending tile settles on its cell in the new window; after the failure the tile returns to its cell and the block has not moved.
+- Then: the second drag starts from the shown cell; a resize cancels the drag and nothing is written. A is dropped on row 5 with a delayed write and the window becomes 1280×600: while the write is pending A stays in row 5 and the block in row 8; after a success A is in row 0 and the block in row 3; after a failure A is in row 0 and the block in row 8. After a failure without a resize A returns to row 0 and the block has not moved.
 - Verified by: E2E `dg-101-vertical-center.mjs`
+
+### AS-VCT-21 A tile that another tab put higher is never above the top
+- Given: an open tab at 1280×800 with the block at stored row 0 and A at stored row -3, stored column -7 (displayed rows 4 and 1); then the storage is changed so that A is at stored row -8, and the tab does not re-read it.
+- When: a 1×1 link is added in that tab.
+- Then: A is in displayed row 0, the block in row 8, the new link in row 0, displayed column 7.
+- Verified by: E2E `dg-101-vertical-center.mjs`
+
+### AS-VCT-22 The top tile goes away
+- Given: the grid of AS-VCT-07 before the drag, 1280×800.
+- When: A is deleted; then a new tab opens.
+- Then: in the first tab the block stays in row 8 with the same rectangles; in the new tab it is in row 4.
+- Verified by: E2E `dg-101-vertical-center.mjs`
+
+### Covered by unit tests only
+One to five missing system tiles are put back from row T; links that onboarding adds when the island does not fit (a window of 4 columns or fewer) are placed from row T; a first placement without a valid `screen` is stored at row 0; a drop without an integer O is refused. A new link that lands below the first screen is brought into view as today (`docs/architecture.md`, the reveal of an added link).
 
 ## Affected earlier scenarios
 
-The seeds of the harness describe rows from the top; they convert to stored rows for the window of the scenario (9 rows at 1280×800 unless named). Scenarios that state the old rule directly get the new expectation: `dg-36`, `dg-57`, `dg-59`, `dg-65`, `dg-91`. A scenario whose subject is the ceiling itself is retired. No expectation is weakened: a row that is the same under both rules stays a literal.
+The seeds of the harness describe rows from the top; they convert to stored rows for the window of the scenario (9 rows at 1280×800 unless named), and so do the assertions that compare a stored `y` with a displayed row (for example in `dg-55`). Scenarios that state the old rule directly get the new expectation: `dg-36`, `dg-57`, `dg-59`, `dg-65`, `dg-91`. A scenario whose subject is the ceiling itself is retired. No expectation is weakened: a row that is the same under both rules stays a literal.
 
 ## Review focus
 
-- **Scenarios and states:** the moments when O is computed again and when it must be held (decision 4); a render between a drop and its write; a pending drop across a resize; an own change over fresh data from another tab; T when the top tile is deleted or hidden.
+- **Scenarios and states:** the moments when O is computed again and when it must be held (decision 4); a render between a drop and its write; a pending drop across a resize; which re-reads compute O again and which keep it; an own change over fresh data from another tab; T when the top tile is deleted or hidden.
 - **Visual and layout:** the height ladder; the top and bottom edges in low windows; no scroll where the grid fits; no jump after the first paint; 500 and 320 px.
 - **Accessibility and texts:** the DOM order equals the shown order; the focus ring in row 0; no text changes.
 
@@ -292,3 +312,7 @@ The seeds of the harness describe rows from the top; they convert to stored rows
 - Tidy Up and any rearranging of the user's tiles.
 - Migration of stored rows.
 - Animation of the shift.
+
+## Changes after the reviews
+
+- 2026-12-22, round 1 (stage 1 report `SR-01..08`, spec gate `L0-01..09`): decision 4 names every moment and defines "places the tiles differently" (SR-02, L0-03, L0-04); a resize during the write of a drop is defined with numbers (SR-03, L0-02); decision 6 says where the service checks a drop (SR-06); the first placement without a valid `screen` is row 0 (SR-08, L0-07); AS-VCT-09 follows the unchanged `maxDropRow` (SR-01, L0-01); AS-VCT-13, 16 and 20 have full data and literals (SR-04, SR-05, L0-06); AS-VCT-21 and 22 are new (SR-04, L0-05); AS-VCT-06 and 15 cover a live change of columns and the heal, the rest is named as unit tests (L0-08); the table of places, "Amends" and the affected assertions are completed (SR-07, L0-09).
