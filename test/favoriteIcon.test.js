@@ -141,3 +141,36 @@ describe("getFavoriteLetter", () => {
     assert.equal(getFavoriteLetter(favorite({ label: "", domain: "" })), "?");
   });
 });
+
+describe("emoji mode (docs/emoji-icon.md decisions 5, 8)", () => {
+  it("returns an emoji model for a link with an emoji", () => {
+    const model = getFavoriteIconModel(favorite({ iconMode: "emoji", emoji: "\u{1F680}" }), { faviconBaseUrl: BASE });
+    assert.deepEqual(model, { type: "emoji", emoji: "\u{1F680}", alt: "Example" });
+  });
+
+  it("returns the letter for emoji mode without an emoji", () => {
+    for (const emoji of [undefined, ""]) {
+      const model = getFavoriteIconModel(favorite({ iconMode: "emoji", emoji }), { faviconBaseUrl: BASE });
+      assert.equal(model.type, "letter", JSON.stringify(emoji));
+      assert.equal(model.letter, "E");
+    }
+  });
+
+  it("does not draw a kept emoji in another mode", () => {
+    const model = getFavoriteIconModel(favorite({ iconMode: "letter", emoji: "\u{1F680}" }), { faviconBaseUrl: BASE });
+    assert.equal(model.type, "letter");
+  });
+
+  it("takes the first grapheme of the name as the letter", () => {
+    const cases = [
+      ["\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} Family", "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"],
+      ["\u{1F1EC}\u{1F1EA} Georgia", "\u{1F1EC}\u{1F1EA}"],
+      ["\u{E9}cole", "\u{C9}"],
+      ["\u{43F}\u{440}\u{438}\u{432}\u{435}\u{442}", "\u{41F}"],
+      ["e\u{301}cole", "E\u{301}"]
+    ];
+    for (const [label, letter] of cases) {
+      assert.equal(getFavoriteLetter(favorite({ label })), letter, label);
+    }
+  });
+});

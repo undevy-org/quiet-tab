@@ -43,4 +43,36 @@ describe("widgetsService.addFavorites", () => {
     const state = await service.getState();
     assert.equal(state.items.filter((item) => item.type === "favorite").length, 2);
   });
+
+  // docs/emoji-icon.md decisions 4, 5: the field is written only with emoji mode, completed; a bad value writes nothing.
+  it("writes emoji only in emoji mode and refuses a bad value without a write", async () => {
+    const storageArea = createMemoryStorageArea();
+    const store = createWidgetsStore(storageArea, { now: () => NOW });
+    let id = 0;
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `id-${++id}` });
+    await assert.rejects(
+      service.addFavorites(
+        [
+          { url: "https://a.com/", iconMode: "emoji", emoji: "\u{1F680}" },
+          { url: "https://b.com/", iconMode: "emoji", emoji: "A" }
+        ],
+        { columns: 12 }
+      ),
+      { message: "Enter an emoji", field: "emoji" }
+    );
+    assert.equal((await service.getState()).items.length, 0);
+
+    await service.addFavorites(
+      [
+        { url: "https://a.com/", iconMode: "emoji", emoji: " \u{2764} " },
+        { url: "https://b.com/", iconMode: "letter", emoji: "A" },
+        { url: "https://c.com/", emoji: "\u{1F680}" }
+      ],
+      { columns: 12 }
+    );
+    const items = (await service.getState()).items;
+    assert.equal(items[0].emoji, "\u{2764}\u{FE0F}");
+    assert.equal(Object.hasOwn(items[1], "emoji"), false);
+    assert.equal(Object.hasOwn(items[2], "emoji"), false);
+  });
 });
