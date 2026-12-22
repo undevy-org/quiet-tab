@@ -558,8 +558,8 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
   const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
-  // no city line on a tile that has no value yet (the ring stands there) or shows the error dash
-  const cityLine = h === 2 && model.primary !== null && model.primary !== "\u2014" ? `<span class="weather-tile__city">${esc(city)}</span>` : "";
+  // the city line follows the product (createWeatherMetricTile): a tall tile whose result names a city shows it, an error tile included; a loading tile has no result yet, so no city
+  const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city">${esc(city)}</span>` : "";
   // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
   const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
