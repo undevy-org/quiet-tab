@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №65 (`visual-language-moments`), backlog row 193: stage 3, the last stage of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06 and his answers of 2026-12-21, below), with backlog row 190 (the composition of the marquee promo tile). Stage 1 is runs №60 and №61, stage 2 is runs №62 and №63.
 
