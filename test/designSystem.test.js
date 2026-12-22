@@ -1002,3 +1002,42 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
     assert.match(await readFile(new URL("../docs/design-system.md", import.meta.url), "utf8"), /`--action-strip-image`/);
   });
 });
+
+// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the document says where yellow is and is not, and carries the five components with their sizes and contract.
+describe("docs/design-system.md: yellow and the five components", () => {
+  const doc = () => readFile(new URL("../docs/design-system.md", import.meta.url), "utf8");
+
+  it("has the principle of yellow, with the two places and what yellow is never", async () => {
+    const text = await doc();
+    const principle = text.slice(text.indexOf("9. **Yellow is rare.**"), text.indexOf("## Stylesheet map")).replace(/\s+/g, " ");
+    assert.ok(principle.length > 0, "principle 9");
+    assert.match(principle, /first-run wizard/);
+    assert.match(principle, /three places only/);
+    assert.match(principle, /pressed Settings tile/);
+    assert.match(principle, /never the main button of another dialog/);
+    assert.match(principle, /never a status/);
+  });
+
+  it("marks the five components as having no consumer yet and gives their sizes, tokens and the markup contract", async () => {
+    const text = await doc();
+    const from = text.indexOf("### Five components, drawn ahead (no consumer yet)");
+    const section = text.slice(from, text.indexOf("### Form chrome"));
+    assert.ok(from > 0 && section.length > 0, "the section");
+    for (const name of ["`.choice-row`", "`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
+    assert.match(section, /No code in `src\/` creates them/);
+    for (const literal of ["**48px**", "**20px**", "**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`data-text`", "`.choice-row__label`", "`fieldset`", "`aria-pressed`"]) {
+      assert.ok(section.includes(literal), literal);
+    }
+    assert.match(section, /Neither the counter nor the tag wraps/);
+    assert.doesNotMatch(section, /quiet-tab-notes|\.private\//, "a public document names no private notes");
+  });
+
+  it("says in one phrase how .button--accent looks in forced colors", async () => {
+    assert.match((await doc()).replace(/\s+/g, " "), /In forced colors the system draws `\.button--accent` as it draws any button: hover and pressed are the system's, and what differs is the focus and the disabled state/);
+  });
+
+  it("lists the yellow outside the wizard among the accepted exceptions", async () => {
+    const text = await doc();
+    assert.match(text.slice(text.indexOf("## Accepted exceptions")), /The pressed icon of `\.icon-bar` and the `\.counter` \| yellow outside the wizard/);
+  });
+});

@@ -417,9 +417,9 @@ function row(c, title, make, { note = "" } = {}) {
 // ---------------------------------------------------------------------------------------------------------------------------
 // Controls (createSegmentedOption, createSegmentedControl, createToggleGroup, createFormRow, createIconButton)
 
-function button(label, { variant = "", iconName = "", state = "", disabled = false, type = "button" } = {}) {
+function button(label, { variant = "", iconName = "", state = "", disabled = false, type = "button", attrs = {} } = {}) {
   const cls = ["button", variant].filter(Boolean).join(" ");
-  return `<button type="${type}" class="${cls}"${S(state)}${A({ disabled })}>${iconName ? icon(iconName) : ""}${esc(label)}</button>`;
+  return `<button type="${type}" class="${cls}"${A(attrs)}${S(state)}${A({ disabled })}>${iconName ? icon(iconName) : ""}${esc(label)}</button>`;
 }
 
 function segmentedOption(name, { value, text, glyph = "", checked = false, aria = "", hover = false, focus = false, chip = false, type }) {
@@ -566,9 +566,9 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
 
-function chromeTile(role, { state = "", pressed = false } = {}) {
+function chromeTile(role, { state = "", pressed = false, x = 0, y = 0 } = {}) {
   const settings = role === "settings";
-  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(settings ? P("Settings") : P("Add link"))}"${settings ? ` aria-pressed="${pressed}"` : ""} style="${place({ w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(settings ? "settings" : "plus", { size: 20 })}</button>`;
+  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(settings ? P("Settings") : P("Add link"))}"${settings ? ` aria-pressed="${pressed}"` : ""} style="${place({ x, y, w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(settings ? "settings" : "plus", { size: 20 })}</button>`;
 }
 
 function hintTile(w, h, { state = "" } = {}) {
@@ -687,12 +687,12 @@ function starterRow({ row, checked, state = "", disabled = false }) {
 const wizardProgress = (step) =>
   `<div class="onboarding-wizard__progress" role="img" aria-label="${esc(P("Step ${n} of 2", { n: step }))}"><span class="onboarding-wizard__pill${step === 1 ? " onboarding-wizard__pill--active" : ""}"></span><span class="onboarding-wizard__pill${step === 2 ? " onboarding-wizard__pill--active" : ""}"></span></div>`;
 
-function wizard(c, step, { titleState = "" } = {}) {
+function wizard(c, step, { titleState = "", value = "" } = {}) {
   const t1 = c.id("onboarding-step1-title");
   const t2 = c.id("onboarding-step2-title");
   let body;
   if (step === 1) {
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding" })}</div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
   } else {
     const rows = starterRows().map((s) => starterRow(s)).join("");
     body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${twoToneTitle("onboarding-wizard__step-title", P("Add starter links"), 2, { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
@@ -707,7 +707,8 @@ function buttons(c) {
   const variants = [
     ["Secondary", "", P("Cancel"), "x"],
     ["Primary", "button--primary", P("Save"), "check"],
-    ["Danger", "button--danger", P("Delete"), "trash2"]
+    ["Danger", "button--danger", P("Delete"), "trash2"],
+    ["Accent", "button--accent", P("Continue"), "arrowRight"]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -718,13 +719,14 @@ function buttons(c) {
   );
   rows.push(
     row(c, "Focus in a dialog (soft fill and 2px ring)", () =>
-      variants.map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
-    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page." })
+      variants.filter(([title]) => title !== "Accent").map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
+    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page. The accent button stands only in the first-run wizard, a city window: its focus is in the row below." })
   );
   rows.push(
     row(c, "Focus in the city window (the primary keeps its fill)", () => [
       fig(c, "secondary focus", inCityCard(button(P("Cancel"), { iconName: "x", state: "focus" }))),
-      fig(c, "primary focus", inCityCard(button(P("Save"), { variant: "button--primary", iconName: "check", state: "focus" })))
+      fig(c, "primary focus", inCityCard(button(P("Save"), { variant: "button--primary", iconName: "check", state: "focus" }))),
+      fig(c, "accent focus", inCityCard(button(P("Continue"), { variant: "button--accent", iconName: "arrowRight", state: "focus" })))
     ])
   );
   return rows.join("");
@@ -800,6 +802,66 @@ function chips(c) {
       fig(c, "focus on an included chip", inDialog(group([true, "focus"], [false, ""]))),
       fig(c, "focus on an excluded chip", inDialog(group([true, ""], [false, "focus"])))
     ])
+  ].join("");
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Five components drawn ahead, no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
+// the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
+
+// One row of a group of choices. `state` is the drawn state of the label ("hover") or of its radio ("focus").
+function choiceRow(name, { text, value, checked = false, disabled = false, state = "" }) {
+  const input = `<input type="radio" name="${name}" value="${esc(value)}"${A({ checked, disabled })}${S(state === "focus" ? "focus" : "")}>`;
+  return `<label class="choice-row"${S(state === "hover" ? "hover" : "")}>${input}<span class="choice-row__text" data-text="${esc(text)}"><span class="choice-row__label">${esc(text)}</span></span></label>`;
+}
+
+// A group of choices: native radios of one name in a fieldset with a legend (one Tab stop, the arrows choose). The first row carries the state under test.
+function choiceGroup(c, first) {
+  const name = c.id("choice");
+  const rows = [
+    choiceRow(name, { text: "Keep both", value: "both", ...first }),
+    choiceRow(name, { text: "Replace the old one", value: "replace" }),
+    choiceRow(name, { text: "Skip it", value: "skip" })
+  ];
+  return `<fieldset class="sample-choices"><legend class="sample-choices__legend">If a link is already there</legend>${rows.join("")}</fieldset>`;
+}
+
+// The icon bar: a named group of buttons that each carry an aria-label and aria-pressed; `pressed`, `hover` and `focus` are the index of the button in that state (-1: none).
+function iconBar({ pressed = -1, hover = -1, focus = -1 } = {}) {
+  const items = [["thermometer", "temperature"], ["droplet", "precipitation"], ["wind", "airQuality"], ["sun", "uv"]];
+  const buttons = items.map(([glyph, metric], i) => `<button type="button" class="icon-bar__button" aria-label="${esc(metricName(metric))}" aria-pressed="${pressed === i}"${S(hover === i ? "hover" : focus === i ? "focus" : "")}>${icon(glyph, { size: 20 })}</button>`);
+  return `<div class="icon-bar" role="group" aria-label="Show on the grid">${buttons.join("")}</div>`;
+}
+
+// The strip with an action: one line of text and one .button--primary; `width` is the width of the frame it stands in (it wraps in a narrow one).
+const actionStrip = (width) => `<div style="width:${width}px;max-width:100%"><div class="action-strip"><p class="action-strip__text">Grid tidied.</p>${button("Undo", { variant: "button--primary" })}</div></div>`;
+
+function fiveComponents(c) {
+  const tag = (text, tone) => `<span class="tag"${tone ? ` data-tone="${esc(tone)}"` : ""}>${esc(text)}</span>`;
+  return [
+    row(c, "Choice row", () => [
+      fig(c, "rest", choiceGroup(c, {})),
+      fig(c, "hover", choiceGroup(c, { state: "hover" })),
+      fig(c, "chosen", choiceGroup(c, { checked: true })),
+      fig(c, "focus", choiceGroup(c, { state: "focus" })),
+      fig(c, "disabled", choiceGroup(c, { disabled: true }))
+    ], { note: "<code>.choice-row</code>: a label around a native radio, the radios of one name in a <code>fieldset</code> with a <code>legend</code> (one Tab stop, the arrows choose). The chosen row has a 2px edge and the filled mark; nothing inside it moves." }),
+    row(c, "Icon bar", () => [
+      fig(c, "rest", iconBar()),
+      fig(c, "hover", iconBar({ hover: 1 })),
+      fig(c, "pressed", iconBar({ pressed: 1 })),
+      fig(c, "focus", iconBar({ focus: 1 }))
+    ], { note: "<code>.icon-bar</code>: a named group of 40px buttons, each with an <code>aria-label</code> and <code>aria-pressed</code>. The pressed one is the accent." }),
+    row(c, "Strip with an action", () => [fig(c, "one line", actionStrip(440)), fig(c, "wrapped at 280px", actionStrip(280))], {
+      note: "<code>.action-strip</code>: one line of text and one <code>.button--primary</code> on the panel, the brand texture over it. It wraps in a narrow window; with more contrast it is plain."
+    }),
+    row(c, "Tag", () => [fig(c, "no tone", tag("Queued", "")), fig(c, "green", tag("Added", "green")), fig(c, "orange", tag("Already there", "orange")), fig(c, "red", tag("Didn't fit", "red"))], {
+      note: "<code>.tag</code> with <code>data-tone</code> absent, <code>green</code>, <code>orange</code> or <code>red</code>. A tag does not wrap."
+    }),
+    row(c, "Counter pill", () => [fig(c, "short number", `<span class="counter">23 of 25</span>`), fig(c, "long number", `<span class="counter">12345 of 20000</span>`)], {
+      note: "<code>.counter</code>: the accent with <code>--color-on-accent</code>, the digits of one width. A counter does not wrap."
+    })
   ].join("");
 }
 
@@ -973,6 +1035,15 @@ function tiles(c) {
     ])
   );
 
+  out.push(
+    row(c, "Waiting ring (20px, 32px and the corner ring)", () => [
+      fig(c, "20px: in the place of the value", wt({ result: "loading" })),
+      fig(c, "32px: in the place of the value on the 2\u00d72 tile", wt({ result: "loading" }, 2, 2)),
+      fig(c, "12px: in the corner of a stale tile that retries", wt({ result: "stale", retry: "retrying" })),
+      fig(c, "14px: in the corner of the 2\u00d72 tile", wt({ result: "stale", retry: "retrying" }, 2, 2))
+    ], { note: "<code>.wait-ring</code>: a conic gradient cut to a ring, one turn in 1.6 s, aria-hidden. It stands still on this page, as the retry glyph did. With more contrast it is one dark colour." })
+  );
+
   const chromeEdit = (role, state) => one(chromeTile(role, { state }), { w: 1, h: 1, edit: true });
   out.push(
     row(c, "Settings and Add", () => [
@@ -1049,6 +1120,7 @@ function dialogs(c) {
     ]),
     row(c, "First-run wizard", () => [
       fig(c, "step 1: city", `<div class="sample-stage sample-stage--modal">${wizard(c, 1)}</div>`),
+      fig(c, "step 1: city chosen (Continue on)", `<div class="sample-stage sample-stage--modal">${wizard(c, 1, { value: "Tbilisi, Georgia" })}</div>`),
       fig(c, "step 1: title in focus", `<div class="sample-stage sample-stage--modal">${wizard(c, 1, { titleState: "focus" })}</div>`),
       fig(c, "step 2: starter links", `<div class="sample-stage sample-stage--modal">${wizard(c, 2)}</div>`)
     ])
@@ -1143,6 +1215,25 @@ function pageFrames(c) {
     "The page: glow and grain (html::before and html::after)",
     () => [fig(c, "texture on", frame(false), "sample-fig--wide"), fig(c, "texture off (--page-texture: 0)", frame(true), "sample-fig--wide")],
     { note: "A frame of 16:10 draws the glow as a 1280 by 800 window does: the radii are in the units of the frame. Two weak corners; the centre stays calm." }
+  );
+}
+
+// The bright wallpaper of a moment (docs/visual-language-moments.md decision 1): the same frame, its attribute data-page-moment in the place of <html>'s, and the frame's own wall element in the
+// place of <body>'s two layers; the glow's two layers go to 0 under it, as on the page. Each frame holds what the product draws in that moment.
+function wallpaperFrames(c) {
+  const frame = (moment, inner) => `<div class="sample-screen" data-page-moment="${moment}"><div class="sample-screen__wall"></div>${inner}</div>`;
+  const corner = (inner, w, h) => `<div class="sample-corner sample-corner--tl"><div class="desktop" data-edit="false"><div class="desktop-grid" style="--grid-columns:${w};--rows:${h}">${inner}</div></div></div>`;
+  const unreadable = `<div class="grid-unreadable"><p class="status status--error status--full" role="alert" aria-live="assertive">${esc(P("Your grid couldn't be read."))}</p>${button(P("Reset grid"), { iconName: "refresh", attrs: { "data-grid-action": "reset" } })}</div>`;
+  const empty = chromeTile("settings") + chromeTile("add", { x: 1 });
+  return row(
+    c,
+    "The page: the wallpaper of a moment (data-page-moment)",
+    () => [
+      fig(c, "wizard", frame("wizard", wizard(c, 1)), "sample-fig--wide"),
+      fig(c, "unreadable grid", frame("unreadable", unreadable), "sample-fig--wide"),
+      fig(c, "empty grid", frame("empty", corner(empty, 2, 1)), "sample-fig--wide")
+    ],
+    { note: "The bright wallpaper stands behind the first-run wizard, the screen of an unreadable grid and a grid with only Settings and Add; the glow gives way to it. The frame draws it in its own units, so the hues fill it as they fill a 1280 by 800 window." }
   );
 }
 
@@ -1260,6 +1351,10 @@ const SAMPLE_CSS = `
 .sample-screen { position: relative; isolation: isolate; overflow: hidden; container-type: size; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
 .sample-screen::before, .sample-screen::after, .sample-screen__wall::before, .sample-screen__wall::after { position: absolute; }
 .sample-screen__wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sample-screen > .city-modal { position: absolute; inset: 0; padding: 0; }
+.sample-screen .grid-unreadable { position: absolute; inset: 0; min-height: 0; }
+.sample-choices { display: grid; gap: 8px; width: 300px; max-width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sample-choices__legend { margin: 0 0 4px; padding: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-control); }
 .sample-corner { position: absolute; }
 .sample-corner .desktop { min-height: 0; padding: 0; }
 .sample-corner--tl { top: 16px; left: 16px; }
@@ -1278,13 +1373,14 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-type", "Typography", "One family, Onest. Sizes, weights and digits come from the tokens.", () => typography(c)],
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
-    ["foundations-page", "Page layers", "", () => pageFrames(c)],
-    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
+    ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
+    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>, <code>.button--accent</code> (the first-run wizard only: Continue and Finish). Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>, <code>.favorite-form__hint</code>.", () => fields(c)],
     ["icon-button", "Icon button", "<code>.icon-button</code>.", () => iconButtons(c)],
     ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
+    ["five", "Components with no consumer yet", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: no screen of the product builds them yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Two-tone title", "<code>.two-tone-title__lead</code>, <code>.two-tone-title__tail</code>.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
@@ -1307,6 +1403,13 @@ function themeContainer(theme, registry, tokens) {
     .join("");
   const name = theme === "light" ? "Light" : "Dark";
   return `<div class="sample-theme" data-sample-theme="${theme}" data-sample-cell="72" style="--cell-size:72px;--grid-gap:8px;--grid-pad:16px"><header><h1 class="sample-h1">${name} theme</h1></header>${body}</div>`;
+}
+
+// A value that was never set shows up as the word null, undefined or NaN, or as [object Object], in a text or an attribute of the page (a waiting tile once drew the null of its model). The build stops and names the place.
+export function assertNoNullText(html) {
+  const markup = html.replace(/<style[\s\S]*?<\/style>/g, "");
+  const found = /.{0,40}(?:\b(?:null|undefined|NaN)\b|\[object Object\]).{0,40}/i.exec(markup);
+  if (found) throw new Error(`build-sample-page: the word null, undefined or NaN, or [object Object], is in the markup of the page: ${found[0]}. To fix: a builder in scripts/build-sample-page.mjs wrote a value that is not set; then run \`${COMMAND}\``);
 }
 
 export function buildSamplePage({ root = REPO } = {}) {
@@ -1344,6 +1447,7 @@ ${dark}
 </body>
 </html>
 `;
+  assertNoNullText(html);
   return { html, components: lightComponents.size, states: lightStates, tokens: tokens.length, dropped };
 }
 

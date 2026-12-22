@@ -34,6 +34,10 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
    No build step: stylesheets are linked from `newtab.html` in dependency order.
+9. **Yellow is rare.** Yellow (`--color-accent`, `#f2ce3c`) stands in three places only: the first-run wizard (its two main buttons and the active pills of its strip), the
+   pressed Settings tile while edit mode is on, and, drawn ahead with no consumer yet, the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of
+   another dialog, never a form field, a focus ring or a text colour, and never a status (a status is a tone: green, orange, red). The bright wallpaper of a moment is the same
+   hues at full colour and stands behind three screens only (see [Page texture](#page-texture)).
 
 ## Stylesheet map
 
@@ -519,8 +523,8 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   **Yellow only in the wizard.** `.button--accent` is the yellow button of the first-run wizard: Continue on step 1 and Finish on step 2, and the active pills of its strip
   (`.onboarding-wizard__pill--active`). It is the one place where the main button of a screen is not black or light (`docs/visual-language-moments.md` decision 4); the Save of the
   Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
-  hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws the button, as it
-  draws `.button--primary`. The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
+  hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
+  pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
 - Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
@@ -650,6 +654,25 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
+### Five components, drawn ahead (no consumer yet)
+
+`.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components with no
+consumer yet") before any screen builds them (`docs/visual-language-moments.md` decision 5). No code in `src/` creates them: the rules wait in `controls.css` and
+`surfaces.css`, and a screen that needs one writes the markup below. The ideas that will use them are named here in words: a choice of what to do with a link that is
+already on the grid (the choice row), a bar that switches the weather metric a tile shows (the icon bar), a line that says a change was made and offers Undo (the strip),
+the result of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
+
+| Component | Size and shape | Tokens | Markup contract |
+|-----------|----------------|--------|-----------------|
+| `.choice-row` | At least **48px** high, `--radius-control` (14px), 1px `--color-border-control` edge; the mark is a **20px** circle at the end of the row | Rest `--color-surface`; hover `--color-fill-soft`; chosen: **2px** `--color-text` edge (padding 11px 13px, so nothing moves), weight 600, filled mark with a check; focus: the soft ring of the dialogs (`--focus-overlay-ring`) and a transparent 2px outline; disabled `--control-disabled-opacity`, no hover | A `label` around a native `input[type="radio"]` (hidden from the eye, not from the keyboard or a screen reader) and one `.choice-row__text` that holds the words twice: in `data-text` (it reserves the width of the bold weight, so the row does not change width when chosen) and in the nested `.choice-row__label`. The radios of one name sit in a `fieldset` with a `legend`: one Tab stop, the arrows choose |
+| `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and on the buttons | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
+| `.action-strip` | `--radius-modal` (28px) panel with `--shadow-popover`, wraps; one **36px** `.button--primary`, never stretched; the text takes the rest and wraps under it at 280px | `--color-surface` with `--action-strip-image` over it (the text holds 12.57:1 light and 5.97:1 dark on the worst stop); plain with `prefers-contrast: more` | `div.action-strip` holding `p.action-strip__text` and one `button.button.button--primary` |
+| `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (12.53:1 light on the weakest, 10.16:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
+| `.counter` | At least **24px** high, **10px** at the sides, a capsule, **13px**, weight 600, tabular digits, one line | `--color-accent` with `--color-on-accent` (12.08:1 in both themes) | `span.counter` with the whole text, for example "23 of 25" |
+
+Neither the counter nor the tag wraps: a long number makes the pill wider, and at a large browser font it grows with the text instead of cutting it. In forced colors each of the
+five has a visible edge in the system colour, the chosen row and the pressed icon take `Highlight` and its text, and a disabled one is told from a rest one by the system.
+
 ### Form chrome (classes unchanged)
 
 - `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour
@@ -752,6 +775,8 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
 | The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
+| The pressed icon of `.icon-bar` and the `.counter` | yellow outside the wizard | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); with the pressed Settings tile the principle "Yellow is rare" counts them as the only places beside the wizard, and a screen that builds them answers to this document |
+| The text on the strip's gradient | measured on the worst stop, not on the flat surface | The gradient is the strip's own background; the figures are in `--action-strip-image` |
 | A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
 ## Archive: Phase 1 and Phase 2
