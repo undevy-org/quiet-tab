@@ -235,7 +235,7 @@ Outside the scenarios "From site" is also in `scripts/build-sample-page.mjs` (it
 - **A dark emoji on a dark tile is hard to see** (🖤 in the dark theme, 🤍 in the light one). There is no backing by K4; the person can choose another emoji or a colour.
 - **A larger browser font.** At 20 and 24 px the four options are not equally wide in the windows named in decision 1; every label stays whole.
 - **Undo after a replacement.** The field is rewritten by the page, so Cmd+Z may not bring the previous emoji back.
-- **An emoji newer than the system's font** shows on that system as an empty box or as several signs, cut at the edge of the icon cell.
+- **An emoji newer than the system's font** shows on that system as an empty box or as several signs, cut at the edge of the icon cell. When the browser knows the emoji and the font does not, `Color: Auto` reads the box, so the tile is neutral grey.
 - **A long chain of combining marks** at the start of a name can stand outside the circle of `Letter`.
 - **Chrome older than 112** does not know the set of decision 4, so there no emoji can be saved; the rest of the page works.
 
