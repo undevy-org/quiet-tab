@@ -1,9 +1,8 @@
-// The post-onboarding island (docs/post-onboarding-grid.md): pure data and rules, no DOM, no storage. The island's row is the centered
-// row capped by the island's own height (docs/unreadable-grid-reset.md decision 2): row 3 at most for 3 rows, row 2 for 4 or 5 rows.
-import { CHROME_IDS, DEFAULT_ENTRY_ORDER, centeredDefaultRow, defaultSize, isValidGrid } from "./desktopLayout.js";
+// The post-onboarding island (docs/post-onboarding-grid.md): pure data and rules, no DOM, no storage. The island's stored row follows the
+// first-placement rule (docs/vertical-center.md): it is centered in the window it is written in.
+import { CHROME_IDS, DEFAULT_ENTRY_ORDER, defaultSize, firstPlacementRow, isValidGrid } from "./desktopLayout.js";
 
 export const MAX_ISLAND_LINKS = 8;
-const MAX_ROWS = 4096; // same bound as widgetsService sanitizeViewportRows
 
 // § Island table, normative. Rows top to bottom, characters left to right. T temperature, P precipitation, Q air quality,
 // U UV, S Settings, + Add, digits = link j (the j-th added starter). Each symbol covers one solid rectangle.
@@ -80,10 +79,8 @@ export function isFreshDesk(items) {
 }
 
 // Stored grids for the island of k links, or null when it does not apply: k not an integer 0..8, linkIds not k ids, or the island
-// wider than the window. `rows` = first-screen rows at Finish (anything but an integer 1..4096 means dy = 0). dy is the centered row
-// capped by the island's own height (`centeredDefaultRow`, docs/unreadable-grid-reset.md decision 2): at most row 3 for 3 rows and row 2
-// for 4 or 5 rows, so the island ends at row 5 or 6 at the latest and Settings and Add in its last row stay on the first screen of a
-// low window.
+// wider than the window. `rows` = first-screen rows at Finish; `dy` is the first-placement row of the island's height, in stored rows (it
+// may be negative), and stored row 0 when `rows` is not a usable count.
 export function islandPlacements({ k, linkIds, rows, columns }) {
   if (!Number.isInteger(k) || k < 0 || k > MAX_ISLAND_LINKS) return null;
   if (!Array.isArray(linkIds) || linkIds.length !== k) return null;
@@ -92,7 +89,7 @@ export function islandPlacements({ k, linkIds, rows, columns }) {
   const island = ISLANDS[k];
   if (!Number.isInteger(columns) || island.W > columns) return null;
   const dx = -Math.floor(island.W / 2);
-  const dy = Number.isInteger(rows) && rows >= 1 && rows <= MAX_ROWS ? centeredDefaultRow(rows, island.H) : 0;
+  const dy = firstPlacementRow(rows, island.H);
   const out = new Map();
   for (const [symbol, cell] of island.cells) {
     const id = SYSTEM_SYMBOL_IDS[symbol] ?? linkIds[Number(symbol) - 1];

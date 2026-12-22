@@ -3576,13 +3576,12 @@ describe("run 53: code with no visible effect is pinned (AS-QDL-06, decision 6)"
     assert.match(await source(), /const downgrade = Boolean\(failed && result\?\.status === "error" && weatherResult\?\.data\);/);
   });
 
-  it("the comments of centeredDefaultRow, viewportRows and resetUnreadableWidgets are the new text (pins on the strings, not on the logic)", async () => {
+  it("the comments of firstPlacementRow, viewportRows and resetUnreadableWidgets are the new text (pins on the strings, not on the logic)", async () => {
     const layout = await read("../src/desktopLayout.js");
-    const centered = layout.slice(layout.indexOf("// The row of the first placement of the whole default block"), layout.indexOf("export function centeredDefaultRow"));
-    assert.ok(centered.length > 0);
-    assert.doesNotMatch(centered, /The same value is/);
-    assert.doesNotMatch(centered, /Callers:/);
-    assert.match(layout, /`centeredDefaultRow` counts a window of more than CEILING_REFERENCE_ROWS \(below\) rows as CEILING_REFERENCE_ROWS rows\./);
+    const first = layout.slice(layout.indexOf("// The first-placement rule"), layout.indexOf("export function firstPlacementRow"));
+    assert.ok(first.length > 0);
+    assert.doesNotMatch(layout, /CEILING_REFERENCE_ROWS|centeredDefaultRow/);
+    assert.match(layout, /a stored `grid\.y` is signed and counts from the window's middle row/);
     const store = await read("../src/widgetsStore.js");
     const reset = store.slice(store.indexOf("// resetUnreadableWidgets:"), store.indexOf("export function resetUnreadableWidgets"));
     assert.ok(reset.length > 0);

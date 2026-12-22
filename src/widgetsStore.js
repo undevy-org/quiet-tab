@@ -326,9 +326,9 @@ export function createWidgetsStore(
 // Writes only for a `valid` (v3) or `missing` meta; `newer` and `invalid` (a v1 or v2 meta included) are left alone.
 // Item keys are written before the meta; idempotent.
 // Optional `screen` = { rows, columns } (the first screen of this boot, `newtab.js` `firstScreen()`): when ALL six system items are
-// absent (the first appearance), the block is centered vertically in it, never lower than the row it would take in a 1280x800 window
-// for the block's height (docs/vertically-centered-defaults.md, docs/unreadable-grid-reset.md decision 2); `placeMissing` validates it.
-// A partial self-heal, or no / an invalid `screen`, keeps the row-0 rule. `y` is never recomputed later.
+// absent (the first appearance), the block takes the first-placement row of it (docs/vertical-center.md, centered, stored from the middle
+// row); `placeMissing` validates it. No / an invalid `screen` means stored row 0; a partial self-heal starts at the grid's top row.
+// `y` is never recomputed later.
 // ---------------------------------------------------------------------------
 export const ENSURED_IDS = [...WEATHER_METRIC_IDS, CHROME_IDS.settings, CHROME_IDS.add];
 

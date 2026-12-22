@@ -107,12 +107,14 @@ describe("viewportRows (AS-DL-04, decision 2)", () => {
 });
 
 describe("isValidGrid (v3: a signed x counts from the center line)", () => {
-  it("accepts 1/2 spans, an integer x of either sign and a non-negative integer y", () => {
+  it("accepts 1/2 spans and an integer x and y of either sign (docs/vertical-center.md decision 1)", () => {
     assert.equal(isValidGrid(g(0, 0, 2, 2)), true);
     assert.equal(isValidGrid(g(-7, 0)), true);
     assert.equal(isValidGrid(g(6, 3, 2, 1)), true);
     assert.equal(isValidGrid(g(0, 0, 3, 1)), false);
-    assert.equal(isValidGrid(g(0, -1)), false);
+    assert.equal(isValidGrid(g(0, -1)), true);
+    assert.equal(isValidGrid(g(-7, -30, 2, 2)), true);
+    assert.equal(isValidGrid(g(0, -0.5)), false);
     assert.equal(isValidGrid(g(0.5, 0)), false);
     assert.equal(isValidGrid(g(-0.5, 0)), false);
     assert.equal(isValidGrid(undefined), false);
@@ -519,57 +521,45 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
   const xs = (map) => six.map((id) => map.get(id).x);
   const link = (refColumn, y, w = 1, h = 1) => fav(`l${refColumn}-${y}`, g(refColumn - 6, y, w, h)); // reference column -> stored
 
-  // Run 51 (docs/unreadable-grid-reset.md decision 2): the centered row is capped by the row at which the block is centered in a 1280x800 window
-  // (9 rows); the rows above 9 give the cap (4, 3, 3, 2, 2 for b = 1..5), so R = 11..13 with b = 1 and R = 10 with b = 2 are no longer 5, 5, 6 and 4.
-  it("centeredDefaultRow(R, b) = min(cap(b), max(0, floor((R - b) / 2))): tables", () => {
-    const one = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4];
-    one.forEach((y, i) => assert.equal(engine.centeredDefaultRow(i + 1, 1), y, `R=${i + 1}, b=1`));
-    const two = [0, 0, 0, 1, 1, 2, 2, 3, 3, 3];
-    two.forEach((y, i) => assert.equal(engine.centeredDefaultRow(i + 1, 2), y, `R=${i + 1}, b=2`));
+  // docs/vertical-center.md decision 2: the stored top is floor((R - h) / 2) - floor(R / 2); there is no ceiling.
+  it("firstPlacementRow(R, h): tables of stored rows for h = 1 and 2", () => {
+    const one = [0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0];
+    one.forEach((y, i) => assert.equal(engine.firstPlacementRow(i + 1, 1), y, `R=${i + 1}, h=1`));
+    const two = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1];
+    two.forEach((y, i) => assert.equal(engine.firstPlacementRow(i + 1, 2), y, `R=${i + 1}, h=2`));
   });
-  it("centeredDefaultRow: R < b, R = b and the spec examples", () => {
-    assert.equal(engine.centeredDefaultRow(1, 4), 0);
-    assert.equal(engine.centeredDefaultRow(3, 4), 0);
-    assert.equal(engine.centeredDefaultRow(2, 2), 0);
-    assert.equal(engine.centeredDefaultRow(4, 4), 0);
-    for (const [R, b, y] of [[9, 1, 4], [8, 1, 3], [7, 1, 3], [5, 1, 2], [4, 1, 1], [3, 1, 1], [2, 1, 0], [1, 1, 0], [13, 1, 4], [17, 1, 4], [26, 1, 4], [10, 2, 3], [9, 2, 3]]) {
-      assert.equal(engine.centeredDefaultRow(R, b), y, `(${R}, ${b})`);
+  it("firstPlacementRow: R < h, R = h and large windows", () => {
+    for (const [R, h, y] of [[1, 4, -2], [3, 4, -2], [2, 2, -1], [4, 4, -2], [9, 1, 0], [8, 1, -1], [26, 1, -1], [10, 2, -1], [9, 3, -1], [9, 4, -2], [4096, 1, -1], [4096, 4, -2]]) {
+      assert.equal(engine.firstPlacementRow(R, h), y, `(${R}, ${h})`);
     }
   });
-  it("CEILING_REFERENCE_ROWS is the number of rows of a 1280x800 window (AS-UGR-01)", () => {
-    assert.equal(engine.CEILING_REFERENCE_ROWS, viewportRows(800, 1280));
-    assert.equal(engine.CEILING_REFERENCE_ROWS, 9);
+  it("the ceiling is gone: no CEILING_REFERENCE_ROWS and no centeredDefaultRow (AS-UGR-01)", () => {
+    assert.equal(engine.CEILING_REFERENCE_ROWS, undefined);
+    assert.equal(engine.centeredDefaultRow, undefined);
+    assert.equal(viewportRows(800, 1280), 9);
   });
-  it("the two forms of the ceiling agree: min(cap, centered) = the centered row of a window counted as at most 9 rows high (rows 1..80, b 1..12)", () => {
-    const CEIL = 9; // written out, not read from the module
+  it("shown in the window it was written in, a block stands at max(0, floor((R - h) / 2)) (rows 1..80, h 1..12)", () => {
     for (let rows = 1; rows <= 80; rows += 1) {
-      for (let b = 1; b <= 12; b += 1) {
-        const capped = Math.min(Math.max(0, Math.floor((CEIL - b) / 2)), Math.max(0, Math.floor((rows - b) / 2)));
-        const clamped = Math.max(0, Math.floor((Math.min(rows, CEIL) - b) / 2));
-        assert.equal(capped, clamped, `forms (${rows}, ${b})`);
-        assert.equal(engine.centeredDefaultRow(rows, b), capped, `centeredDefaultRow(${rows}, ${b})`);
+      for (let h = 1; h <= 12; h += 1) {
+        const top = engine.firstPlacementRow(rows, h);
+        const layout = new Map([["a", g(0, top, 1, h)]]);
+        assert.equal(top + engine.rowOffset(layout, rows), Math.max(0, Math.floor((rows - h) / 2)), `(${rows}, ${h})`);
       }
     }
   });
-  it("centeredDefaultRow table over rows 1..40 and b = 1..5: unchanged up to 9 rows, the cap 4, 3, 3, 2, 2 above (AS-UGR-01)", () => {
-    const CAP = [4, 3, 3, 2, 2];
-    const FIRST12 = { // rows 1..12
-      1: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4],
-      2: [0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3],
-      3: [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3],
-      4: [0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2],
-      5: [0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2]
-    };
-    for (let b = 1; b <= 5; b += 1) {
-      for (let rows = 1; rows <= 40; rows += 1) {
-        const want = rows <= 12 ? FIRST12[b][rows - 1] : CAP[b - 1];
-        assert.equal(engine.centeredDefaultRow(rows, b), want, `rows ${rows}, b ${b}`);
-      }
+  it("firstPlacementRow table over rows 1..40 and h = 1..5: the stored row depends only on the parity of R", () => {
+    const ODD_EVEN = { 1: [0, -1], 2: [-1, -1], 3: [-1, -2], 4: [-2, -2], 5: [-2, -3] };
+    for (let h = 1; h <= 5; h += 1) {
+      for (let rows = 1; rows <= 40; rows += 1) assert.equal(engine.firstPlacementRow(rows, h), ODD_EVEN[h][rows % 2 === 1 ? 0 : 1], `rows ${rows}, h ${h}`);
     }
   });
-  it("for every block height the result at more than 9 rows equals the result at 9 rows (AS-UGR-01)", () => {
-    for (let b = 1; b <= 12; b += 1) {
-      for (let rows = 10; rows <= 60; rows += 1) assert.equal(engine.centeredDefaultRow(rows, b), engine.centeredDefaultRow(9, b), `rows ${rows}, b ${b}`);
+  it("a taller window shows the block lower: at 26 rows in rows 12, 12, 11, 11, 10 for h = 1..5 (AS-UGR-01)", () => {
+    const shown = [1, 2, 3, 4, 5].map((h) => engine.firstPlacementRow(26, h) + engine.originRow(26));
+    assert.deepEqual(shown, [12, 12, 11, 11, 10]);
+  });
+  it("an R that is not an integer 1..4096 stores a first placement at row 0", () => {
+    for (const rows of [0, -1, 1.5, NaN, Infinity, 4097, "9", null, undefined]) {
+      for (const h of [1, 4]) assert.equal(engine.firstPlacementRow(rows, h), 0, `${String(rows)}, h ${h}`);
     }
   });
   it("defaultBlockRows(C) is the displayed height of the six tiles (decision 3)", () => {
@@ -578,16 +568,16 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
     assert.equal(engine.defaultBlockRows(6), 2);
     assert.equal(engine.defaultBlockRows(2), 4);
   });
-  it("placeMissing with a screen: run 15 x, centered y", () => {
+  it("placeMissing with a screen: run 15 x, the y of the first-placement rule", () => {
     const m = placeMissing(six, [], { rows: 9, columns: 14 });
     assert.deepEqual(xs(m), SIX_X);
     assert.deepEqual(six.map((id) => [m.get(id).w, m.get(id).h]), [[1, 1], [2, 1], [2, 1], [1, 1], [1, 1], [1, 1]]);
-    assert.deepEqual(ys(m), [4, 4, 4, 4, 4, 4]);
-    assert.deepEqual(ys(placeMissing(six, [], { rows: 10, columns: 6 })), Array(6).fill(3)); // the two-row block is capped at row 3 from R = 10 (run 51)
-    assert.deepEqual(ys(placeMissing(six, [], { rows: 9, columns: 4 })), Array(6).fill(3));
+    assert.deepEqual(ys(m), [0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(ys(placeMissing(six, [], { rows: 10, columns: 6 })), Array(6).fill(-1));
+    assert.deepEqual(ys(placeMissing(six, [], { rows: 9, columns: 4 })), Array(6).fill(-1));
     assert.deepEqual(ys(placeMissing(six, [], { rows: 1, columns: 14 })), Array(6).fill(0));
   });
-  it("no screen and invalid screens give exactly today's result (row 0)", () => {
+  it("no screen and invalid screens store the block at row 0", () => {
     const today = plain(placeMissing(six, []));
     assert.deepEqual(Object.values(today).map((x) => x.y), Array(6).fill(0));
     const bad = [
@@ -609,18 +599,18 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
       assert.deepEqual(plain(placeMissing(ids, existing, screen)), plain(placeMissing(ids, existing)), ids.join());
     }
   });
-  it("placeMissing with all six absent and a tall screen: row 4 for 8 or more columns, row 3 for 4 or 6 columns, row 2 for 2 columns; x as before (AS-UGR-01, 02)", () => {
-    for (const rows of [10, 11, 13, 17, 26, 80]) {
+  it("placeMissing with all six absent and a tall screen: no ceiling, the stored row follows the block height and the parity of R (AS-UGR-01, 02)", () => {
+    for (const [rows, oneRow] of [[10, -1], [11, 0], [13, 0], [17, 0], [26, -1], [80, -1]]) {
       for (const columns of [8, 10, 14, 22, 30]) {
         const m = placeMissing(six, [], { rows, columns });
-        assert.deepEqual(ys(m), Array(6).fill(4), `rows ${rows}, columns ${columns}`);
+        assert.deepEqual(ys(m), Array(6).fill(oneRow), `rows ${rows}, columns ${columns}`);
         assert.deepEqual(xs(m), SIX_X);
       }
-      for (const columns of [4, 6]) assert.deepEqual(ys(placeMissing(six, [], { rows, columns })), Array(6).fill(3), `rows ${rows}, columns ${columns}`);
-      assert.deepEqual(ys(placeMissing(six, [], { rows, columns: 2 })), Array(6).fill(2), `rows ${rows}, columns 2`);
+      for (const columns of [4, 6]) assert.deepEqual(ys(placeMissing(six, [], { rows, columns })), Array(6).fill(-1), `rows ${rows}, columns ${columns}`);
+      assert.deepEqual(ys(placeMissing(six, [], { rows, columns: 2 })), Array(6).fill(-2), `rows ${rows}, columns 2`);
     }
   });
-  it("1..5 ids with a tall screen equal the same call with no screen: row 0, the ceiling does not reach the partial self-heal (AS-UGR-05)", () => {
+  it("1..5 ids with a tall screen equal the same call with no screen: the screen does not reach the partial self-heal (AS-UGR-05)", () => {
     const subsets = [[CHROME_IDS.settings], [CHROME_IDS.add], six.slice(0, 4), six.slice(0, 5), [...six.slice(0, 4), CHROME_IDS.settings], [CHROME_IDS.settings, CHROME_IDS.add]];
     const existingSets = [[], [fav("a", g(-5, 0)), fav("b", g(4, 0))], [fav("tall", g(-1, 0, 2, 2))]];
     for (const screen of [{ rows: 10, columns: 14 }, { rows: 17, columns: 14 }, { rows: 26, columns: 6 }]) {
@@ -631,40 +621,190 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
     assert.deepEqual([...placeMissing([CHROME_IDS.settings], [], { rows: 26, columns: 14 }).values()].map((x) => x.y), [0]);
   });
   describe("a target row that is not free (decision 5; AS-VC-10)", () => {
-    const screen = { rows: 9, columns: 14 }; // Y0 = 4
+    const screen = { rows: 9, columns: 14 }; // stored target row 0
     const run = (existing, s = screen) => placeMissing(six, existing, s);
     it("links at reference 4 and 8 in the target row: the row above", () => {
-      const m = run([link(4, 4), link(8, 4)]);
-      assert.deepEqual(ys(m), Array(6).fill(3));
+      const m = run([link(4, 0), link(8, 0)]);
+      assert.deepEqual(ys(m), Array(6).fill(-1));
       assert.deepEqual(xs(m), SIX_X);
     });
-    it("rows 4 and 3 blocked: the row below (distance 1, above first, then below)", () => {
-      assert.deepEqual(ys(run([link(4, 4), link(8, 4), link(4, 3), link(8, 3)])), Array(6).fill(5));
+    it("rows 0 and -1 blocked: the row below (distance 1, above first, then below)", () => {
+      assert.deepEqual(ys(run([link(4, 0), link(8, 0), link(4, -1), link(8, -1)])), Array(6).fill(1));
     });
-    it("a block in row 0 only does not matter", () => {
-      assert.deepEqual(ys(run([link(4, 0), link(8, 0)])), Array(6).fill(4));
+    it("a block in row 4 only does not matter", () => {
+      assert.deepEqual(ys(run([link(4, 4), link(8, 4)])), Array(6).fill(0));
     });
-    it("in a tall window the ceiling row 4 is where the search starts: links at 4 and 8 in row 4 give row 3, rows 4 and 3 blocked give row 5 (run 51)", () => {
+    it("in a window of an even number of rows the search starts at row -1: blocked it gives -2, rows -1 and -2 blocked give 0", () => {
       const tall = { rows: 26, columns: 14 };
-      assert.deepEqual(ys(run([link(4, 4), link(8, 4)], tall)), Array(6).fill(3));
-      assert.deepEqual(ys(run([link(4, 4), link(8, 4), link(4, 3), link(8, 3)], tall)), Array(6).fill(5));
+      assert.deepEqual(ys(run([link(4, -1), link(8, -1)], tall)), Array(6).fill(-2));
+      assert.deepEqual(ys(run([link(4, -1), link(8, -1), link(4, -2), link(8, -2)], tall)), Array(6).fill(0));
     });
-    it("Y0 = 0 with row 0 blocked: row 1 (row -1 is skipped)", () => {
-      assert.deepEqual(ys(run([link(4, 0), link(8, 0)], { rows: 1, columns: 14 })), Array(6).fill(1));
+    it("the target row 0 of a 1-row screen blocked: row -1", () => {
+      assert.deepEqual(ys(run([link(4, 0), link(8, 0)], { rows: 1, columns: 14 })), Array(6).fill(-1));
     });
-    it("144 one-cell links fill rows 0..11: row 12", () => {
-      const links = [];
-      for (let y = 0; y < 12; y += 1) for (let c = 0; c < 12; c += 1) links.push(link(c, y));
-      assert.deepEqual(ys(run(links)), Array(6).fill(12));
+    it("without a screen the target is row 0 and the row above is still tried first", () => {
+      assert.deepEqual(ys(placeMissing(six, [link(4, 0), link(8, 0)])), Array(6).fill(-1));
     });
-    it("a 2x2 item covers rows 4 and 5, a link blocks row 3: the first free row by distance is row 2", () => {
-      const existing = [fav("tall", g(4 - 6, 4, 2, 2)), link(6, 3)];
-      assert.deepEqual(ys(run(existing)), Array(6).fill(2));
+    it("144 one-cell links fill rows 0..11: the row above them; rows -6..5 full: row 6", () => {
+      const block = (from) => {
+        const links = [];
+        for (let y = from; y < from + 12; y += 1) for (let c = 0; c < 12; c += 1) links.push(link(c, y));
+        return links;
+      };
+      assert.deepEqual(ys(run(block(0))), Array(6).fill(-1));
+      assert.deepEqual(ys(run(block(-6))), Array(6).fill(6));
+    });
+    it("a 2x2 item covers rows 0 and 1, a link blocks row -1: the first free row by distance is row -2", () => {
+      const existing = [fav("tall", g(4 - 6, 0, 2, 2)), link(6, -1)];
+      assert.deepEqual(ys(run(existing)), Array(6).fill(-2));
     });
     it("hidden metrics occupy nothing; items far outside the 12 columns do not block", () => {
-      const existing = [metricItem("weather:uv", g(-2, 4), false), fav("far", g(40, 4)), fav("farLeft", g(-40, 4))];
-      assert.deepEqual(ys(run(existing)), Array(6).fill(4));
+      const existing = [metricItem("weather:uv", g(-2, 0), false), fav("far", g(40, 0)), fav("farLeft", g(-40, 0))];
+      assert.deepEqual(ys(run(existing)), Array(6).fill(0));
     });
+  });
+});
+
+// Run 66 (docs/vertical-center.md): stored rows are signed; the displayed row is the stored row plus the row offset.
+describe("vertical center: the origin row and the row offset (decision 3)", () => {
+  const map = (...rows) => new Map(rows.map(([y, h = 1], i) => [`t${i}`, g(i, y, 1, h)]));
+  const shown = (layout, rows) => [...engine.shiftRows(layout, engine.rowOffset(layout, rows)).values()].map((c) => c.y);
+  const R = (height, width = 1280) => viewportRows(height, width);
+
+  it("originRow is floor(R / 2); an R that is not an integer 1..4096 counts as 1", () => {
+    for (const [rows, row] of [[1, 0], [2, 1], [9, 4], [10, 5], [26, 13], [4096, 2048]]) assert.equal(engine.originRow(rows), row, `R=${rows}`);
+    for (const bad of [0, -3, 1.5, NaN, Infinity, 4097, "9", null, undefined]) assert.equal(engine.originRow(bad), 0, String(bad));
+  });
+  it("a grid that fits where it was put stands there, counted from the center", () => {
+    assert.equal(engine.rowOffset(map([0]), 9), 4);
+    assert.equal(engine.rowOffset(map([-2], [1]), 9), 4);
+  });
+  it("a grid that sticks out at the top is moved down to row 0", () => {
+    assert.deepEqual(shown(map([-8], [0]), 9), [0, 8]);
+  });
+  it("a grid that sticks out at the bottom and fits is moved up to the last row (AS-VCT-05)", () => {
+    assert.deepEqual(shown(map([3], [8]), R(800)), [3, 8]);
+    assert.deepEqual(shown(map([3], [8]), R(600)), [1, 6]);
+    assert.equal(engine.rowOffset(map([3], [8]), 9), 0);
+    assert.equal(engine.rowOffset(map([3], [8]), 7), -2);
+  });
+  it("a grid taller than the first screen starts at row 0", () => {
+    assert.deepEqual(shown(map([-1], [3], [13]), 9), [0, 4, 14]);
+  });
+  it("the bottom edge counts the height of a tile", () => {
+    assert.deepEqual(shown(map([4, 2]), 9), [7]);
+  });
+  it("an empty layout gives the origin row; a hidden weather tile has no cell and does not count", () => {
+    assert.equal(engine.rowOffset(new Map(), 9), 4);
+    assert.equal(engine.rowOffset(new Map(), 0), 0);
+    const items = [fav("a", g(0, 0)), metricItem("weather:uv", g(1, -20), false)];
+    assert.equal(engine.rowOffset(displayLayout(items, 14), 9), 4);
+  });
+  it("an invalid R counts as 1: the top is row 0", () => {
+    for (const bad of [0, 1.5, NaN, 4097, undefined]) assert.equal(engine.rowOffset(map([-3]), bad), 3, String(bad));
+  });
+  it("shiftRows returns a new map and leaves the input alone", () => {
+    const layout = map([-3], [2, 2]);
+    const out = engine.shiftRows(layout, 4);
+    assert.deepEqual(plain(out), { t0: g(0, 1), t1: g(1, 6, 1, 2) });
+    assert.deepEqual(plain(layout), { t0: g(0, -3), t1: g(1, 2, 1, 2) });
+    assert.notEqual(out, layout);
+  });
+});
+
+describe("vertical center: the tables of the spec", () => {
+  // Displayed row of the top of the block or island written in that very window: [width, height, R, b, block, 3 rows, 4 rows, 5 rows]
+  const TABLE = [
+    [1280, 600, 7, 1, 3, 2, 1, 1], [1280, 800, 9, 1, 4, 3, 2, 2], [1280, 900, 10, 1, 4, 3, 3, 2], [1280, 1080, 13, 1, 6, 5, 4, 4],
+    [1280, 1300, 15, 1, 7, 6, 5, 5], [1280, 1440, 17, 1, 8, 7, 6, 6], [1280, 2160, 26, 1, 12, 11, 11, 10],
+    [500, 600, 8, 2, 3, 2, 2, 1], [500, 800, 10, 2, 4, 3, 3, 2], [500, 900, 12, 2, 5, 4, 4, 3], [500, 1080, 14, 2, 6, 5, 5, 4],
+    [500, 1300, 17, 2, 7, 7, 6, 6], [500, 1440, 19, 2, 8, 8, 7, 7], [500, 2160, 29, 2, 13, 13, 12, 12]
+  ];
+  it("14 windows: the block and the islands of 3, 4 and 5 rows", () => {
+    for (const [width, height, R, b, ...want] of TABLE) {
+      assert.equal(viewportRows(height, width), R, `${width}x${height}`);
+      assert.equal(engine.defaultBlockRows(effectiveColumns(width)), b, `${width}x${height}`);
+      const got = [b, 3, 4, 5].map((h) => {
+        const top = engine.firstPlacementRow(R, h);
+        return top + engine.rowOffset(new Map([["a", g(0, top, 1, h)]]), R);
+      });
+      assert.deepEqual(got, want, `${width}x${height}`);
+    }
+  });
+  it("AS-VCT-01, 02: the stored row of the first block and its displayed row", () => {
+    const six = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add];
+    const first = (width, height) => {
+      const rows = viewportRows(height, width);
+      const columns = effectiveColumns(width);
+      const stored = placeMissing(six, [], { rows, columns });
+      const items = six.map((id) => ({ id, type: "chrome", grid: stored.get(id) }));
+      const layout = displayLayout(items, columns);
+      return [stored.get(CHROME_IDS.add).y, Math.min(...[...layout.values()].map((c) => c.y)) + engine.rowOffset(layout, rows)];
+    };
+    assert.deepEqual([600, 800, 900, 1080, 1440, 2160].map((h) => first(1280, h)), [[0, 3], [0, 4], [-1, 4], [0, 6], [0, 8], [-1, 12]]);
+    for (const [width, height, row] of [[500, 600, 3], [500, 800, 4], [500, 1440, 8], [320, 568, 3], [320, 800, 5]]) {
+      assert.equal(first(width, height)[1], row, `${width}x${height}`);
+    }
+  });
+  it("written in a tall window, shown in another: the block of 2160 (AS-VCT-03)", () => {
+    const layout = new Map([["a", g(0, -1)]]);
+    const got = [600, 800, 900, 1080, 1440, 2160].map((h) => -1 + engine.rowOffset(layout, viewportRows(h, 1280)));
+    assert.deepEqual(got, [2, 3, 4, 5, 7, 12]);
+  });
+  it("written in a tall window, shown in another: three tiles 8 rows apart (AS-VCT-04)", () => {
+    const layout = new Map([["a", g(0, -8)], ["b", g(0, 0)], ["z", g(0, 8)]]);
+    const got = [600, 800, 900, 1080, 1440, 2160].map((h) => [...engine.shiftRows(layout, engine.rowOffset(layout, viewportRows(h, 1280))).values()].map((c) => c.y));
+    assert.deepEqual(got, [[0, 8, 16], [0, 8, 16], [0, 8, 16], [0, 8, 16], [0, 8, 16], [5, 13, 21]]);
+  });
+  it("AS-VCT-18: the first block of 2160 and 200 links added after it are 15 rows", () => {
+    const stored = placeMissing(["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add], [], { rows: 26, columns: 14 });
+    const layout = displayLayout([...stored].map(([id, grid]) => ({ id, type: "chrome", grid })), 14);
+    for (let i = 0; i < 200; i += 1) layout.set(`l${i}`, placeNew(layout, { w: 1, h: 1 }, 14));
+    const ysOf = [...layout.values()].map((c) => c.y);
+    assert.equal(Math.max(...ysOf) - Math.min(...ysOf) + 1, 15);
+    assert.deepEqual([800, 1440, 2160].map((h) => Math.min(...ysOf) + engine.rowOffset(layout, viewportRows(h, 1280))), [0, 2, 11]);
+  });
+});
+
+describe("vertical center: the search for a place starts at the top row of the grid (decision 5)", () => {
+  it("placeNew takes the row of the top tile, above and below row 0", () => {
+    assert.deepEqual(placeNew(new Map([["a", g(0, -5)], ["b", g(0, 3)]]), { w: 1, h: 1 }, 14), g(7, -5));
+    assert.deepEqual(placeNew(new Map([["a", g(0, 12)]]), { w: 1, h: 1 }, 14), g(7, 12));
+    assert.deepEqual(placeNew(new Map(), { w: 1, h: 1 }, 14), g(7, 0));
+  });
+  it("unplaced items start at the top row of the placed ones, else at row 0", () => {
+    assert.deepEqual(displayLayout([fav("a", g(0, -4)), { id: "x", type: "favorite" }], 14).get("x"), g(6, -4));
+    assert.deepEqual(displayLayout([fav("a", g(0, 9)), { id: "x", type: "favorite" }], 14).get("x"), g(6, 9));
+    assert.deepEqual(displayLayout([{ id: "x", type: "favorite" }], 14).get("x"), g(7, 0));
+  });
+  it("1..5 missing system tiles start at the top row of the existing tiles, a hidden metric does not count", () => {
+    const at = (existing) => placeMissing([CHROME_IDS.settings], existing).get(CHROME_IDS.settings).y;
+    assert.equal(at([fav("a", g(-5, -7)), fav("b", g(0, 2))]), -7);
+    assert.equal(at([fav("a", g(-5, 6))]), 6);
+    assert.equal(at([metricItem("weather:uv", g(0, -9), false), fav("a", g(-5, 2))]), 2);
+    assert.equal(at([]), 0);
+  });
+  it("placeResized and canPlace work on negative stored rows; canPlace refuses a row above the visible top", () => {
+    const layout = new Map([["a", g(2, -3)], ["b", g(3, -3)]]);
+    assert.deepEqual(placeResized(layout, "a", { w: 2, h: 1 }, 14), g(4, -3, 2, 1));
+    assert.deepEqual(placeResized(layout, "a", { w: 1, h: 2 }, 14), g(2, -3, 1, 2));
+    const top = new Map([["a", g(0, 0)]]);
+    assert.equal(canPlace(top, "a", g(1, -1), 14, 9), false);
+    assert.equal(canPlace(top, "a", g(1, 0), 14, 9), true);
+  });
+  it("the packing does not depend on the shift: stored rows moved by k give the same layout moved by k", () => {
+    const items = [
+      ...defaultRow(), fav("a", g(-4, 0)), fav("b", g(20, 2)), fav("c", g(-30, 2, 2, 2)), fav("d", g(-30, 3)), fav("e", g(5, -3, 2, 1)),
+      { id: "x", type: "favorite" }, { id: "y", type: "favorite" }
+    ];
+    for (const columns of [2, 4, 6, 14, 22]) {
+      const base = displayLayout(items, columns);
+      for (const k of [-40, -7, -1, 1, 5, 40]) {
+        const moved = items.map((item) => (item.grid ? { ...item, grid: { ...item.grid, y: item.grid.y + k } } : item));
+        const want = [...base].map(([id, c]) => [id, { ...c, y: c.y + k }]);
+        assert.deepEqual([...displayLayout(moved, columns)], want, `${columns} columns, k ${k}`);
+      }
+    }
   });
 });
 

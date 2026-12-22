@@ -355,7 +355,7 @@ describe("widgetsService", () => {
     };
     await assert.rejects(() => service.updateFavorite("missing", { label: "Missing" }, COLS), gone("missing"));
     await assert.rejects(() => service.deleteFavorite("missing", COLS), gone("missing"));
-    await assert.rejects(() => service.moveWidget("missing", { x: 0, y: 0 }, COLS), gone("missing"));
+    await assert.rejects(() => service.moveWidget("missing", { x: 0, y: 0 }, { ...COLS, rowOffset: 0 }), gone("missing"));
     assert.equal(JSON.stringify(await store.getState()), before);
   });
 
@@ -409,7 +409,7 @@ describe("widgetsService", () => {
     // The move targets the cell the delete frees: it only succeeds if the two run one after the other.
     await Promise.all([
       serviceA.deleteFavorite("fav-a", COLS),
-      serviceB.moveWidget("fav-c", { x: 0, y: 0 }, COLS)
+      serviceB.moveWidget("fav-c", { x: 0, y: 0 }, { ...COLS, rowOffset: 0 })
     ]);
 
     const stored = await store.getState();
@@ -421,11 +421,11 @@ describe("widgetsService", () => {
     await service.addFavorite({ url: "example.com" }, COLS);
 
     await assert.rejects(
-      () => service.moveWidget("missing", { x: 0, y: 0 }, COLS),
+      () => service.moveWidget("missing", { x: 0, y: 0 }, { ...COLS, rowOffset: 0 }),
       LinkGoneError // an unknown id is a link gone elsewhere (docs/stale-link-and-host-contrast.md); the lock must still be free
     );
 
-    const state = await service.moveWidget("fav-1", { x: 3, y: 0 }, COLS);
+    const state = await service.moveWidget("fav-1", { x: 3, y: 0 }, { ...COLS, rowOffset: 0 });
     assert.deepEqual(gridsOf(state), { "fav-1": g(3, 0) });
   });
 
@@ -438,7 +438,7 @@ describe("widgetsService", () => {
   it("rejects a move onto an occupied cell with a PlacementError", async () => {
     const { service, store } = await createHarness();
     await seed(store, [favorite({ id: "a", grid: g(0, 0) }), favorite({ id: "b", grid: g(1, 0) })]);
-    await assert.rejects(() => service.moveWidget("a", { x: 1, y: 0 }, COLS), PlacementError);
+    await assert.rejects(() => service.moveWidget("a", { x: 1, y: 0 }, { ...COLS, rowOffset: 0 }), PlacementError);
   });
 });
 
@@ -452,16 +452,16 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
 
   it("moveWidget with viewportRows 9 accepts a row of the first screen and stores it", async () => {
     const { service, store } = await twoTiles();
-    const state = await service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, viewportRows: 9 });
+    const state = await service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, rowOffset: 0, viewportRows: 9 });
     assert.deepEqual(gridsOf(state, 15), { A: g(4, 7), B: g(0, 1) });
     assert.deepEqual(gridsOf(await store.getState(), 15), { A: g(4, 7), B: g(0, 1) });
   });
 
   it("without viewportRows the old rule holds (lowest row 1: row 2 at most)", async () => {
     const { service, store } = await twoTiles();
-    await assert.rejects(() => service.moveWidget("A", { x: 4, y: 7 }, { columns: 15 }), PlacementError);
+    await assert.rejects(() => service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, rowOffset: 0 }), PlacementError);
     assert.deepEqual(gridsOf(await store.getState(), 15), { A: g(0, 0), B: g(0, 1) });
-    const state = await service.moveWidget("A", { x: 4, y: 2 }, { columns: 15 });
+    const state = await service.moveWidget("A", { x: 4, y: 2 }, { columns: 15, rowOffset: 0 });
     assert.deepEqual(gridsOf(state, 15), { A: g(4, 2), B: g(0, 1) });
   });
 
@@ -469,7 +469,7 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
     for (const bad of [Number.NaN, 1.5, -1, "9", null, Number.POSITIVE_INFINITY, 4097, 1e9]) {
       const { service, store } = await twoTiles();
       await assert.rejects(
-        () => service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, viewportRows: bad }),
+        () => service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, rowOffset: 0, viewportRows: bad }),
         PlacementError,
         String(bad)
       );
@@ -479,26 +479,26 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
 
   it("the upper bound 4096 itself is a valid viewportRows", async () => {
     const { service } = await twoTiles();
-    const state = await service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, viewportRows: 4096 });
+    const state = await service.moveWidget("A", { x: 4, y: 7 }, { columns: 15, rowOffset: 0, viewportRows: 4096 });
     assert.deepEqual(shown(state.items.find((item) => item.id === "A").grid, 15), g(4, 7));
   });
 
   it("the last column is a target; one past it is not", async () => {
     const { service } = await twoTiles();
-    const state = await service.moveWidget("A", { x: 14, y: 0 }, { columns: 15 });
+    const state = await service.moveWidget("A", { x: 14, y: 0 }, { columns: 15, rowOffset: 0 });
     assert.deepEqual(shown(state.items.find((item) => item.id === "A").grid, 15), g(14, 0));
     const fresh = await twoTiles();
-    await assert.rejects(() => fresh.service.moveWidget("A", { x: 15, y: 0 }, { columns: 15 }), PlacementError);
+    await assert.rejects(() => fresh.service.moveWidget("A", { x: 15, y: 0 }, { columns: 15, rowOffset: 0 }), PlacementError);
   });
 
   it("a 2-wide block ends at the last column: x 21 of 23 fits, x 22 does not", async () => {
     const h = await createHarness();
     await seed(h.store, [favorite({ id: "A", grid: g(0, 0, 2, 1) })], 23);
-    const state = await h.service.moveWidget("A", { x: 21, y: 0 }, { columns: 23 });
+    const state = await h.service.moveWidget("A", { x: 21, y: 0 }, { columns: 23, rowOffset: 0 });
     assert.deepEqual(shown(state.items[0].grid, 23), g(21, 0, 2, 1));
     const fresh = await createHarness();
     await seed(fresh.store, [favorite({ id: "A", grid: g(0, 0, 2, 1) })], 23);
-    await assert.rejects(() => fresh.service.moveWidget("A", { x: 22, y: 0 }, { columns: 23 }), PlacementError);
+    await assert.rejects(() => fresh.service.moveWidget("A", { x: 22, y: 0 }, { columns: 23, rowOffset: 0 }), PlacementError);
   });
 
   it("a column count above 12 is accepted for every mutation", async () => {
@@ -506,7 +506,7 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
       const { service } = await twoTiles();
       const added = await service.addFavorite({ url: "example.com" }, { columns });
       assert.equal(added.items.length, 3, `add at ${columns}`);
-      const moved = await service.moveWidget("A", { x: columns - 1, y: 0 }, { columns });
+      const moved = await service.moveWidget("A", { x: columns - 1, y: 0 }, { columns, rowOffset: 0 });
       assert.deepEqual(shown(moved.items.find((item) => item.id === "A").grid, columns), g(columns - 1, 0), `move at ${columns}`);
       const resized = await service.updateFavorite("A", { w: 2 }, { columns });
       assert.equal(resized.items.find((item) => item.id === "A").grid.w, 2, `resize at ${columns}`);
@@ -517,7 +517,7 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
     for (const columns of [1, 1.5, Number.NaN, "15", undefined, null, 0, -4]) {
       const { service } = await twoTiles();
       const message = /The current column count is required/;
-      await assert.rejects(() => service.moveWidget("A", { x: 1, y: 0 }, { columns }), message, String(columns));
+      await assert.rejects(() => service.moveWidget("A", { x: 1, y: 0 }, { columns, rowOffset: 0 }), message, String(columns));
       await assert.rejects(() => service.addFavorite({ url: "example.com" }, { columns }), message, String(columns));
       await assert.rejects(() => service.deleteFavorite("A", { columns }), message, String(columns));
     }
@@ -526,11 +526,11 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
   it("own row (N1): a tile that sits below the allowed area may stay in its row without viewportRows", async () => {
     const { service, store } = await createHarness();
     await seed(store, [favorite({ id: "A", grid: g(0, 5) }), favorite({ id: "B", grid: g(1, 0) }), favorite({ id: "C", grid: g(2, 0) })], 15);
-    const state = await service.moveWidget("A", { x: 3, y: 5 }, { columns: 15 });
+    const state = await service.moveWidget("A", { x: 3, y: 5 }, { columns: 15, rowOffset: 0 });
     assert.deepEqual(shown(state.items.find((item) => item.id === "A").grid, 15), g(3, 5));
-    await assert.rejects(() => service.moveWidget("A", { x: 3, y: 6 }, { columns: 15 }), PlacementError);
+    await assert.rejects(() => service.moveWidget("A", { x: 3, y: 6 }, { columns: 15, rowOffset: 0 }), PlacementError);
     // and with viewportRows (the first screen is shorter than the own row)
-    const up = await service.moveWidget("A", { x: 4, y: 8 }, { columns: 15, viewportRows: 9 });
+    const up = await service.moveWidget("A", { x: 4, y: 8 }, { columns: 15, rowOffset: 0, viewportRows: 9 });
     assert.deepEqual(shown(up.items.find((item) => item.id === "A").grid, 15), g(4, 8));
   });
 
@@ -538,11 +538,11 @@ describe("widgetsService: whole-window drag (AS-DL-11)", () => {
     // lowest row 12, 9 viewport rows: row 13 is the last target, 14 is not.
     const h = await createHarness();
     await seed(h.store, [favorite({ id: "A", grid: g(0, 0) }), favorite({ id: "L", grid: g(10, 12) })], 15);
-    const state = await h.service.moveWidget("A", { x: 3, y: 13 }, { columns: 15, viewportRows: 9 });
+    const state = await h.service.moveWidget("A", { x: 3, y: 13 }, { columns: 15, rowOffset: 0, viewportRows: 9 });
     assert.deepEqual(shown(state.items.find((item) => item.id === "A").grid, 15), g(3, 13));
     const fresh = await createHarness();
     await seed(fresh.store, [favorite({ id: "A", grid: g(0, 0) }), favorite({ id: "L", grid: g(10, 12) })], 15);
-    await assert.rejects(() => fresh.service.moveWidget("A", { x: 3, y: 14 }, { columns: 15, viewportRows: 9 }), PlacementError);
+    await assert.rejects(() => fresh.service.moveWidget("A", { x: 3, y: 14 }, { columns: 15, rowOffset: 0, viewportRows: 9 }), PlacementError);
   });
 });
 
@@ -659,8 +659,8 @@ describe("widgetsService with weather metrics", () => {
     await assert.rejects(service.deleteFavorite("weather:uv", COLS), (error) => !(error instanceof LinkGoneError) && /Link not found/.test(error.message));
     await assert.rejects(service.updateFavorite("weather:uv", { label: "x" }, COLS), (error) => !(error instanceof LinkGoneError) && /Link not found/.test(error.message));
     await service.updateWeatherMetric("weather:uv", { enabled: false }, COLS);
-    await assert.rejects(service.moveWidget("weather:uv", { x: 0, y: 5 }, COLS), (error) => !(error instanceof LinkGoneError) && /Tile not found/.test(error.message));
-    await assert.rejects(service.moveWidget("f0", { x: 99, y: 99 }, COLS), (error) => !(error instanceof LinkGoneError)); // an existing id keeps the old paths (here a placement refusal)
+    await assert.rejects(service.moveWidget("weather:uv", { x: 0, y: 5 }, { ...COLS, rowOffset: 0 }), (error) => !(error instanceof LinkGoneError) && /Tile not found/.test(error.message));
+    await assert.rejects(service.moveWidget("f0", { x: 99, y: 99 }, { ...COLS, rowOffset: 0 }), (error) => !(error instanceof LinkGoneError)); // an existing id keeps the old paths (here a placement refusal)
   });
 
   it("every mutation reports the newer-version message (not 'not found') when the meta became newer", async () => {
@@ -671,7 +671,7 @@ describe("widgetsService with weather metrics", () => {
     const snapshot = await area.get(null);
     const message = { message: NEWER_WIDGETS_MESSAGE };
     await assert.rejects(service.updateWeatherMetric("weather:uv", { enabled: false }, COLS), message);
-    await assert.rejects(service.moveWidget("weather:uv", { x: 0, y: 1 }, COLS), message);
+    await assert.rejects(service.moveWidget("weather:uv", { x: 0, y: 1 }, { ...COLS, rowOffset: 0 }), message);
     await assert.rejects(service.deleteFavorite("f0", COLS), message);
     await assert.rejects(service.updateFavorite("f0", { label: "x" }, COLS), message);
     await assert.rejects(service.addFavorite({ url: "https://n.example.com" }, COLS), message);
@@ -706,21 +706,21 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     return { service, store, sets };
   }
 
-  it("fresh desk, k = 3: one set(), the table grids (rows 9: dx -2, dy 2), 3 ids", async () => {
+  it("fresh desk, k = 3: one set(), the table grids (rows 9: dx -2, dy -2), 3 ids", async () => {
     const { service, store, sets } = await harness(FRESH());
     const ids = await service.addFavorites([starter(1), starter(2), starter(3)], { columns: 12, island: { rows: 9 } });
     assert.deepEqual(ids, ["fav-1", "fav-2", "fav-3"]);
     assert.equal(sets.length, 1, "exactly one chrome.storage.sync.set");
     assert.deepEqual(storedGridsOf(await store.getState()), {
-      "weather:temperature": { x: -2, y: 2, w: 1, h: 2 },
-      "weather:precipitation": { x: -1, y: 2, w: 2, h: 1 },
-      "weather:airQuality": { x: -1, y: 3, w: 2, h: 1 },
-      "weather:uv": { x: 0, y: 4, w: 1, h: 1 },
-      "chrome:settings": { x: 0, y: 5, w: 1, h: 1 },
-      "chrome:add": { x: 1, y: 5, w: 1, h: 1 },
-      "fav-1": { x: -2, y: 4, w: 2, h: 2 },
-      "fav-2": { x: 1, y: 2, w: 1, h: 2 },
-      "fav-3": { x: 1, y: 4, w: 1, h: 1 }
+      "weather:temperature": { x: -2, y: -2, w: 1, h: 2 },
+      "weather:precipitation": { x: -1, y: -2, w: 2, h: 1 },
+      "weather:airQuality": { x: -1, y: -1, w: 2, h: 1 },
+      "weather:uv": { x: 0, y: 0, w: 1, h: 1 },
+      "chrome:settings": { x: 0, y: 1, w: 1, h: 1 },
+      "chrome:add": { x: 1, y: 1, w: 1, h: 1 },
+      "fav-1": { x: -2, y: 0, w: 2, h: 2 },
+      "fav-2": { x: 1, y: -2, w: 1, h: 2 },
+      "fav-3": { x: 1, y: 0, w: 1, h: 1 }
     });
   });
 
@@ -729,8 +729,8 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     assert.deepEqual(await service.addFavorites([], { columns: 12, island: { rows: 9 } }), []);
     assert.equal(sets.length, 1);
     const grids = storedGridsOf(await store.getState());
-    assert.deepEqual(grids["weather:temperature"], { x: -1, y: 3, w: 1, h: 2 });
-    assert.deepEqual(grids["chrome:add"], { x: 1, y: 5, w: 1, h: 1 });
+    assert.deepEqual(grids["weather:temperature"], { x: -1, y: -1, w: 1, h: 2 });
+    assert.deepEqual(grids["chrome:add"], { x: 1, y: 1, w: 1, h: 1 });
   });
 
   it("fresh desk keeps the added links as favorites with their data (island only moves grids)", async () => {
@@ -802,6 +802,21 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     }
   });
 
+  it("links the island does not fit are placed from the top row of the grid (docs/vertical-center.md)", async () => {
+    // hand-arranged but still fresh: temperature far above the other system tiles
+    const loose = [...FRESH().map((item) => (item.id === "weather:temperature" ? { ...item, grid: g(2, -6) } : { ...item, grid: { ...item.grid, y: 0 } }))];
+    const rowsOfLinks = async (columns, n) => {
+      const { service, store } = await harness(loose);
+      const ids = await service.addFavorites(Array.from({ length: n }, (_, i) => starter(i + 1)), { columns, island: { rows: 9 } });
+      const grids = storedGridsOf(await store.getState());
+      assert.equal(grids["weather:temperature"].h, 1, "no island");
+      return ids.map((id) => grids[id].y);
+    };
+    assert.deepEqual(await rowsOfLinks(4, 6), [-6, -5, -4, -3, -2, -1]);
+    assert.deepEqual(await rowsOfLinks(4, 7), [-6, -5, -4, -3, -2, -1, 2]); // rows 0 and 1 hold the other system tiles
+    assert.deepEqual(await rowsOfLinks(2, 1), [-5]);
+  });
+
   it("island: null behaves as no island option", async () => {
     const { service, store } = await harness(FRESH());
     const ids = await service.addFavorites([starter(1)], { columns: 12, island: null });
@@ -815,7 +830,7 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     assert.equal(ids.length, 1);
     const state = await store.getState();
     assert.equal(state.items.length, 7);
-    assert.deepEqual(storedGridsOf(state)["weather:temperature"], { x: -1, y: 3, w: 1, h: 1 }, "k = 1 island: W = 3");
+    assert.deepEqual(storedGridsOf(state)["weather:temperature"], { x: -1, y: -1, w: 1, h: 1 }, "k = 1 island: W = 3");
   });
 
   it("more than 8 links: no island (AS-POG-17)", async () => {
@@ -853,6 +868,145 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     const store = createWidgetsStore(area, { now: () => NOW });
     const service = createWidgetsService({ store, now: () => NOW, createId: () => "x" });
     await assert.rejects(service.addFavorites([], { columns: 12, island: { rows: 9 } }));
+  });
+});
+
+// docs/vertical-center.md: stored rows are signed; the page passes its row offset with a drop, everything else stays in stored rows.
+describe("widgetsService vertical center (stored rows, drop offset)", () => {
+  const STORED = (id, x, y, w = 1, h = 1) => (id.startsWith("weather:")
+    ? metric(id, { grid: g(x, y, w, h) })
+    : { id, type: "chrome", role: id.split(":")[1], grid: g(x, y, w, h) });
+  // the block of a 1280px window (14 columns, displayed columns 3..10) at stored row `y`
+  const block = (y) => [
+    STORED("weather:temperature", -4, y), STORED("weather:precipitation", -3, y, 2, 1), STORED("weather:airQuality", -1, y, 2, 1),
+    STORED("weather:uv", 1, y), STORED("chrome:settings", 2, y), STORED("chrome:add", 3, y)
+  ];
+  const linkAt = (id, x, y, w = 1, h = 1) => favorite({ id, url: `https://${id}.example/`, domain: `${id}.example`, grid: g(x, y, w, h) });
+  const C14 = { columns: 14 };
+
+  async function setup(items) {
+    const area = createMemoryStorageArea();
+    const store = createWidgetsStore(area, { now: () => NOW });
+    let id = 0;
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `n${++id}`, defaultBackgroundColor: () => "#24292f" });
+    await store.setState({ version: 3, items, createdAt: NOW, updatedAt: NOW });
+    const sets = [];
+    const set = area.set.bind(area);
+    area.set = async (values) => {
+      sets.push(Object.keys(values));
+      return set(values);
+    };
+    const raw = async () => {
+      const all = await area.get(null);
+      return Object.fromEntries(Object.entries(all).filter(([key]) => key.startsWith("quietTabWidget:")).map(([key, value]) => [key.slice(15), JSON.stringify(value)]));
+    };
+    const grids = async () => storedGridsOf(await store.getState());
+    return { service, store, area, sets, raw, grids };
+  }
+  const othersUnchanged = (before, after, changed) => {
+    for (const id of Object.keys(before).filter((key) => !changed.includes(key))) assert.equal(after[id], before[id], id);
+  };
+
+  it("a drop in a shifted grid takes the shown row and stores it minus the offset; one write, the rest byte for byte (AS-VCT-07)", async () => {
+    const h = await setup([...block(0), linkAt("A", -7, -8)]);
+    const before = await h.raw();
+    await h.service.moveWidget("A", { x: 0, y: 5 }, { ...C14, viewportRows: 9, rowOffset: 8 });
+    assert.deepEqual((await h.grids()).A, g(-7, -3));
+    assert.equal(h.sets.length, 1, "one write");
+    othersUnchanged(before, await h.raw(), ["A"]);
+  });
+
+  it("a negative offset is applied the same way", async () => {
+    const h = await setup([...block(3), linkAt("A", -7, 5)]);
+    await h.service.moveWidget("A", { x: 0, y: 1 }, { ...C14, viewportRows: 9, rowOffset: -3 });
+    assert.deepEqual((await h.grids()).A, g(-7, 4));
+  });
+
+  it("the drop area is the shown rows: above row 0 and below maxDropRow are refused, nothing written (AS-VCT-09)", async () => {
+    const h = await setup([...block(0), linkAt("A", -7, -8)]);
+    const before = await h.area.get(null);
+    for (const y of [-1, 10]) {
+      await assert.rejects(h.service.moveWidget("A", { x: 0, y }, { ...C14, viewportRows: 9, rowOffset: 8 }), PlacementError, String(y));
+    }
+    await assert.rejects(h.service.moveWidget("A", { x: 3, y: 8 }, { ...C14, viewportRows: 9, rowOffset: 8 }), PlacementError, "on the block");
+    assert.deepEqual(await h.area.get(null), before);
+    await h.service.moveWidget("A", { x: 0, y: 0 }, { ...C14, viewportRows: 9, rowOffset: 8 });
+    assert.deepEqual((await h.grids()).A, g(-7, -8));
+  });
+
+  it("a drop without an integer offset is refused and writes nothing", async () => {
+    for (const rowOffset of [undefined, null, 1.5, NaN, Infinity, "8"]) {
+      const h = await setup([...block(0), linkAt("A", -7, -8)]);
+      await assert.rejects(h.service.moveWidget("A", { x: 0, y: 5 }, { ...C14, viewportRows: 9, rowOffset }), PlacementError, String(rowOffset));
+      assert.equal(h.sets.length, 0, String(rowOffset));
+    }
+  });
+
+  it("a gone or hidden tile is reported before the offset is looked at", async () => {
+    const h = await setup(block(0).map((item) => (item.id === "weather:uv" ? { ...item, enabled: false } : item)));
+    await assert.rejects(h.service.moveWidget("missing", { x: 0, y: 0 }, C14), LinkGoneError);
+    await assert.rejects(h.service.moveWidget("weather:uv", { x: 0, y: 0 }, C14), /Tile not found/);
+  });
+
+  it("the other writes keep stored rows: a shifted grid is not rewritten with shown rows", async () => {
+    const h = await setup([...block(0), linkAt("A", -7, -8)]);
+    const before = await h.raw();
+    await h.service.updateFavorite("A", { label: "Renamed" }, C14);
+    assert.deepEqual((await h.grids()).A, g(-7, -8));
+    othersUnchanged(before, await h.raw(), ["A"]);
+  });
+
+  it("new links start at the top row of the grid: six beside the block, then the row below; the block stays (AS-VCT-10)", async () => {
+    const h = await setup(block(-1));
+    const before = await h.raw();
+    for (let i = 0; i < 20; i += 1) await h.service.addFavorite({ url: `https://l${i}.example.com` }, C14);
+    const grids = await h.grids();
+    assert.deepEqual(grids.n1, g(4, -1)); // column 11
+    assert.deepEqual(grids.n2, g(-5, -1)); // column 2
+    const rows = Array.from({ length: 20 }, (_, i) => grids[`n${i + 1}`].y);
+    assert.equal(rows.filter((y) => y === -1).length, 6);
+    assert.equal(rows.filter((y) => y === 0).length, 14);
+    othersUnchanged(before, await h.raw(), Array.from({ length: 20 }, (_, i) => `n${i + 1}`));
+  });
+
+  it("a restored weather tile takes the nearest free cell of the grid's top row (AS-VCT-11)", async () => {
+    for (const y of [0, -1]) {
+      const items = [...block(y).map((item) => (item.id === "weather:uv" ? { ...item, enabled: false } : item)), linkAt("L", 1, y)];
+      const h = await setup(items);
+      const before = await h.raw();
+      await h.service.updateWeatherMetric("weather:uv", { enabled: true }, C14);
+      assert.deepEqual((await h.grids())["weather:uv"], g(4, y), `top row ${y}`); // column 11
+      othersUnchanged(before, await h.raw(), ["weather:uv"]);
+    }
+  });
+
+  it("a hidden metric's placeholder cell does not count as the top row", async () => {
+    const items = [...block(-5).map((item) => (item.id === "weather:uv" ? { ...item, enabled: false, grid: g(0, 0) } : item))];
+    const h = await setup(items);
+    await h.service.addFavorite({ url: "https://a.example.com" }, C14);
+    const grids = await h.grids();
+    assert.equal(grids.n1.y, -5);
+    assert.deepEqual(grids["weather:uv"], g(0, 0));
+  });
+
+  it("an empty grid of links: a link appears beside Settings and Add, and after its deletion they are where they were (AS-VCT-12)", async () => {
+    const items = block(0).map((item) => (item.id.startsWith("weather:") ? { ...item, enabled: false } : item));
+    const h = await setup(items);
+    const before = await h.raw();
+    await h.service.addFavorite({ url: "https://a.example.com" }, C14);
+    assert.deepEqual((await h.grids()).n1, g(0, 0));
+    await h.service.deleteFavorite("n1", C14);
+    assert.deepEqual(await h.raw(), before);
+  });
+
+  it("a resize keeps the top left cell; a tile that no longer fits moves on its own row (AS-VCT-13)", async () => {
+    const h = await setup([...block(0), linkAt("A", -7, -8), linkAt("B", -5, 0)]);
+    const before = await h.raw();
+    await h.service.updateFavorite("A", { w: 2, h: 2 }, C14);
+    assert.deepEqual((await h.grids()).A, g(-7, -8, 2, 2));
+    await h.service.updateFavorite("B", { w: 2 }, C14);
+    assert.deepEqual((await h.grids()).B, g(4, 0, 2, 1)); // columns 11 and 12
+    othersUnchanged(before, await h.raw(), ["A", "B"]);
   });
 });
 
@@ -1504,7 +1658,7 @@ describe("widgetsService tile text options (run 58)", () => {
       let item = itemOf(state, "f0");
       assert.equal(item.showName, false);
       assert.equal(Object.hasOwn(item, "showLink"), false);
-      state = await service.moveWidget("f0", { x: 5, y: 2 }, { ...COLS, viewportRows: 4 });
+      state = await service.moveWidget("f0", { x: 5, y: 2 }, { ...COLS, viewportRows: 4, rowOffset: 0 });
       item = itemOf(state, "f0");
       assert.equal(item.showName, false);
       assert.equal(Object.hasOwn(item, "showLink"), false);
@@ -1519,7 +1673,7 @@ describe("widgetsService tile text options (run 58)", () => {
       assert.equal(itemOf(state, "weather:temperature").showCity, false);
       state = await service.updateWeatherMetric("weather:temperature", { h: 2 }, COLS);
       assert.equal(itemOf(state, "weather:temperature").showCity, false);
-      state = await service.moveWidget("weather:temperature", { x: 0, y: 2 }, { ...COLS, viewportRows: 4 });
+      state = await service.moveWidget("weather:temperature", { x: 0, y: 2 }, { ...COLS, viewportRows: 4, rowOffset: 0 });
       assert.equal(itemOf(state, "weather:temperature").showCity, false);
     });
 

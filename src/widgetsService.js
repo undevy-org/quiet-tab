@@ -5,6 +5,7 @@ import {
   isValidGrid,
   placeNew,
   placeResized,
+  shiftRows,
   sizeOf,
   toStored
 } from "./desktopLayout.js";
@@ -592,7 +593,8 @@ export function createWidgetsService({
       });
     },
 
-    // Drop at cell (x, y). Rejected with PlacementError when the block overlaps, overflows or lies below the allowed row
+    // Drop at the cell (x, y) the page shows: displayed row = stored row + `options.rowOffset` (required, an integer), and the stored row is
+    // written back. PlacementError without the offset or when the block overlaps, overflows, or lies above row 0 or below the allowed row
     // (`options.viewportRows` adds the rows of the first screen, see maxDropRow).
     moveWidget(id, target, options) {
       return mutate(options, ({ base, columns }) => {
@@ -603,10 +605,12 @@ export function createWidgetsService({
           throw base.items.some((item) => item.id === id) ? new Error("Tile not found") : new LinkGoneError(id);
         }
         const next = { x: target?.x, y: target?.y, w: current.w, h: current.h };
-        if (!isValidGrid(next) || !canPlace(layout, id, next, columns, sanitizeViewportRows(options?.viewportRows))) {
+        const offset = options?.rowOffset;
+        if (!Number.isInteger(offset) || !isValidGrid(next) ||
+          !canPlace(shiftRows(layout, offset), id, next, columns, sanitizeViewportRows(options?.viewportRows))) {
           throw new PlacementError();
         }
-        return withGrid(base.items, id, toStored(next, columns));
+        return withGrid(base.items, id, toStored({ ...next, y: next.y - offset }, columns));
       });
     }
   };

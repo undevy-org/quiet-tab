@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_ENTRY_ORDER, centeredDefaultRow } from "../src/desktopLayout.js";
+import { DEFAULT_ENTRY_ORDER } from "../src/desktopLayout.js";
 import { ISLANDS, MAX_ISLAND_LINKS, isFreshDesk, islandPlacements } from "../src/onboardingLayout.js";
 
 // INDEPENDENT literal copy of docs/post-onboarding-grid.md § Island table (do not import the rows from the module).
@@ -111,21 +111,29 @@ describe("island table (docs/post-onboarding-grid.md § Island table)", () => {
   }
 });
 
+// docs/vertical-center.md § Rows by window height: the DISPLAYED top row of the island in the window it is written in, by island height
+// (3, 4, 5). The stored dy is that row minus floor(rows / 2). Literal copy of the spec table, not computed from src/.
+const SHOWN_ROW = {
+  7: [2, 1, 1], 9: [3, 2, 2], 10: [3, 3, 2], 13: [5, 4, 4], 15: [6, 5, 5], 17: [7, 6, 6], 26: [11, 11, 10],
+  8: [2, 2, 1], 12: [4, 4, 3], 14: [5, 5, 4], 19: [8, 7, 7], 29: [13, 12, 12]
+};
+const dyOf = (rows, H) => SHOWN_ROW[rows][H - 3] - Math.floor(rows / 2);
+
 describe("islandPlacements", () => {
   const ids = (n) => Array.from({ length: n }, (_, i) => `fav-${i + 1}`);
 
-  it("k = 3 at rows 9: stored frame dx = -2, dy = centeredDefaultRow(9, 4) = 2", () => {
+  it("k = 3 at rows 9: stored frame dx = -2, dy = -2 (the island shows in row 2)", () => {
     const map = islandPlacements({ k: 3, linkIds: ids(3), rows: 9, columns: 14 });
     assert.deepEqual(Object.fromEntries(map), {
-      "weather:temperature": { x: -2, y: 2, w: 1, h: 2 },
-      "weather:precipitation": { x: -1, y: 2, w: 2, h: 1 },
-      "weather:airQuality": { x: -1, y: 3, w: 2, h: 1 },
-      "weather:uv": { x: 0, y: 4, w: 1, h: 1 },
-      "chrome:settings": { x: 0, y: 5, w: 1, h: 1 },
-      "chrome:add": { x: 1, y: 5, w: 1, h: 1 },
-      "fav-1": { x: -2, y: 4, w: 2, h: 2 },
-      "fav-2": { x: 1, y: 2, w: 1, h: 2 },
-      "fav-3": { x: 1, y: 4, w: 1, h: 1 }
+      "weather:temperature": { x: -2, y: -2, w: 1, h: 2 },
+      "weather:precipitation": { x: -1, y: -2, w: 2, h: 1 },
+      "weather:airQuality": { x: -1, y: -1, w: 2, h: 1 },
+      "weather:uv": { x: 0, y: 0, w: 1, h: 1 },
+      "chrome:settings": { x: 0, y: 1, w: 1, h: 1 },
+      "chrome:add": { x: 1, y: 1, w: 1, h: 1 },
+      "fav-1": { x: -2, y: 0, w: 2, h: 2 },
+      "fav-2": { x: 1, y: -2, w: 1, h: 2 },
+      "fav-3": { x: 1, y: 0, w: 1, h: 1 }
     });
   });
 
@@ -135,51 +143,38 @@ describe("islandPlacements", () => {
     assert.deepEqual(Object.fromEntries(a), Object.fromEntries(b));
   });
 
-  it("dy is centeredDefaultRow(rows, H) and 0 for a low window", () => {
+  it("dy is the first-placement row, also for a window lower than the island (AS-VCT-14)", () => {
+    const ROWS = [1, 3, 4, 9, 20];
+    const BY_H = { 3: [-1, -1, -2, -1, -2], 4: [-2, -2, -2, -2, -2], 5: [-2, -2, -3, -2, -3] };
     for (const row of TABLE) {
-      for (const rows of [1, 3, 4, 9, 20]) {
+      ROWS.forEach((rows, i) => {
         const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows, columns: 14 });
-        assert.equal(map.get("weather:temperature").y, centeredDefaultRow(rows, row.H), `k=${row.k} rows=${rows}`);
+        assert.equal(map.get("weather:temperature").y, BY_H[row.H][i], `k=${row.k} rows=${rows}`);
         assert.equal(map.get("weather:temperature").x, -Math.floor(row.W / 2), `k=${row.k}`);
-      }
+      });
     }
-    assert.equal(islandPlacements({ k: 6, linkIds: ids(6), rows: 4, columns: 14 }).get("weather:temperature").y, 0);
   });
 
-  // Run 51 (docs/unreadable-grid-reset.md decision 2, AS-UGR-04): dy is the centered row capped by the row at which an island of this height is centered in a
-  // 1280x800 window (9 rows): 3 for H = 3, 2 for H = 4 and 5. The literals below do not call centeredDefaultRow.
-  it("dy is capped by the island height: rows 9, 10, 11, 14, 19, 26 for every k (AS-UGR-04)", () => {
-    const BY_H = { // dy by rows 9, 10, 11, 14, 19, 26; `before` = floor((rows - H) / 2), the row before the ceiling
-      3: { dy: [3, 3, 3, 3, 3, 3], before: [3, 3, 4, 5, 8, 11] },
-      4: { dy: [2, 2, 2, 2, 2, 2], before: [2, 3, 3, 5, 7, 11] },
-      5: { dy: [2, 2, 2, 2, 2, 2], before: [2, 2, 3, 4, 7, 10] }
-    };
-    const ROWS = [9, 10, 11, 14, 19, 26];
+  it("dy follows the spec height table for islands of 3, 4 and 5 rows, with no ceiling (AS-VCT-14)", () => {
     for (const row of TABLE) {
-      const want = BY_H[row.H];
-      ROWS.forEach((rows, i) => {
-        assert.equal(Math.floor((rows - row.H) / 2), want.before[i], `test table k=${row.k} rows=${rows}`);
+      for (const rows of Object.keys(SHOWN_ROW).map(Number)) {
         const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows, columns: 14 });
-        const dx = -Math.floor(row.W / 2);
-        assert.equal(map.get("weather:temperature").y, want.dy[i], `k=${row.k} rows=${rows}`);
-        assert.equal(map.get("weather:temperature").x, dx, `k=${row.k} rows=${rows} x`);
-      });
-      // the cap changes the row from rows 10 (an even H) or 11 (an odd H): the first rows whose uncapped row is above the cap
-      const firstBiting = ROWS.find((rows, i) => want.before[i] !== want.dy[i]);
-      assert.equal(firstBiting, row.H % 2 === 0 ? 10 : 11, `k=${row.k} first rows at which the cap bites`);
+        assert.equal(map.get("weather:temperature").y, dyOf(rows, row.H), `k=${row.k} rows=${rows}`);
+      }
     }
+    // a tall window keeps the island in the middle, where the ceiling held it in row 2 or 3
+    assert.equal(islandPlacements({ k: 3, linkIds: ids(3), rows: 26, columns: 14 }).get("weather:temperature").y, -2);
+    assert.equal(islandPlacements({ k: 6, linkIds: ids(6), rows: 26, columns: 14 }).get("weather:temperature").y, -3);
   });
-  it("an island written at 9 rows or more ends at row 5 (H 3 or 4) or row 6 (H 5) at the latest, with Settings and Add in that last row, among the first 6 or 7 rows (AS-UGR-04)", () => {
-    const LAST = { 3: 5, 4: 5, 5: 6 }; // the last row of the island, whatever the height of the window
-    const FIRST_SCREEN = { 3: 6, 4: 6, 5: 7 }; // rows of the lowest window whose first screen holds that last row (504 and 584 px at 1280 wide)
+  it("an island written at 9 rows or more stands inside the first screen with Settings and Add in its last row", () => {
     for (const row of TABLE) {
-      for (const rows of [9, 10, 11, 14, 19, 26, 80]) {
+      for (const rows of [9, 10, 13, 15, 17, 26]) {
         const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows, columns: 14 });
         const last = Math.max(...[...map.values()].map((cell) => cell.y + cell.h - 1));
-        assert.equal(last, LAST[row.H], `k=${row.k} rows=${rows} last row of the island`);
         assert.equal(map.get("chrome:settings").y, last, `k=${row.k} rows=${rows} Settings in the last row`);
         assert.equal(map.get("chrome:add").y, last, `k=${row.k} rows=${rows} Add in the last row`);
-        assert.ok(last < FIRST_SCREEN[row.H], `k=${row.k} rows=${rows}: row ${last} is among the first ${FIRST_SCREEN[row.H]} rows`);
+        assert.equal(last + Math.floor(rows / 2), SHOWN_ROW[rows][row.H - 3] + row.H - 1, `k=${row.k} rows=${rows} shown last row`);
+        assert.ok(last + Math.floor(rows / 2) < rows, `k=${row.k} rows=${rows}: inside the first screen`);
       }
     }
   });
@@ -188,7 +183,7 @@ describe("islandPlacements", () => {
     for (const row of TABLE) {
       const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows: 9, columns: 14 });
       assert.equal(map.size, 6 + row.k);
-      const dx = -Math.floor(row.W / 2); const dy = centeredDefaultRow(9, row.H);
+      const dx = -Math.floor(row.W / 2); const dy = dyOf(9, row.H);
       const covered = new Set();
       for (const g of map.values()) {
         for (let x = g.x; x < g.x + g.w; x += 1) for (let y = g.y; y < g.y + g.h; y += 1) {
@@ -225,7 +220,7 @@ describe("islandPlacements", () => {
   });
 
   it("rows 4096 is the largest valid value, 4097 means dy = 0", () => {
-    assert.equal(islandPlacements({ k: 3, linkIds: ids(3), rows: 4096, columns: 14 }).get("weather:temperature").y, centeredDefaultRow(4096, 4));
+    assert.equal(islandPlacements({ k: 3, linkIds: ids(3), rows: 4096, columns: 14 }).get("weather:temperature").y, -2);
     assert.equal(islandPlacements({ k: 3, linkIds: ids(3), rows: 4097, columns: 14 }).get("weather:temperature").y, 0);
   });
 

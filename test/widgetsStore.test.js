@@ -413,19 +413,20 @@ function v2Area(items, { order = items.map((item) => item.id), meta = {}, area: 
   );
 }
 describe("layout version 3: validators and reads", () => {
-  it("a negative x is a valid stored grid; a negative y or a chrome tile larger than 1x1 is not", () => {
+  it("negative x and y are valid stored grids; a fractional one or a chrome tile larger than 1x1 is not", () => {
     assert.equal(isWidgetsState(currentState([placed({ grid: cell(-7, 0) })])), true);
-    assert.equal(isWidgetsState(currentState([placed({ grid: cell(-1, -1) })])), false);
+    assert.equal(isWidgetsState(currentState([placed({ grid: cell(-1, -1) })])), true);
+    assert.equal(isWidgetsState(currentState([placed({ grid: cell(-1, -0.5) })])), false);
     assert.equal(isWidgetsState(currentState([placed({ grid: cell(-0.5, 0) })])), false);
     assert.equal(isWidgetsState(currentState([chromeAt("settings", cell(-1, 0, 2, 1))])), false);
     assert.equal(isWidgetsState(currentState([chromeAt("settings", cell(-1, 0))])), true);
   });
-  it("round-trips negative x through the store and reads a bad y as unplaced", async () => {
+  it("round-trips negative x and y through the store and reads a fractional y as unplaced", async () => {
     const area = createMemoryStorageArea();
     const store = createWidgetsStore(area, { now: () => NOW });
-    await store.setState(currentState([placed({ id: "left", grid: cell(-7, 0) }), placed({ id: "right", grid: cell(6, 2) })]));
-    assert.deepEqual((await store.getState()).items.map((item) => item.grid), [cell(-7, 0), cell(6, 2)]);
-    await area.set({ [itemKeyOf("left")]: placed({ id: "left", grid: cell(-7, -1) }) });
+    await store.setState(currentState([placed({ id: "left", grid: cell(-7, -3) }), placed({ id: "right", grid: cell(6, 2) })]));
+    assert.deepEqual((await store.getState()).items.map((item) => item.grid), [cell(-7, -3), cell(6, 2)]);
+    await area.set({ [itemKeyOf("left")]: placed({ id: "left", grid: cell(-7, -1.5) }) });
     assert.equal((await store.getState()).items[0].grid, undefined);
   });
   it("a v2 meta reads as an empty state and nothing is written (it is invalid, not migrated)", async () => {

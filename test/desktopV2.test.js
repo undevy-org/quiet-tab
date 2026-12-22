@@ -133,7 +133,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     };
 
     it("a fresh install with { screen } writes y = Y0 for all six, x as before, one items set then the meta set", async () => {
-      for (const [screen, y] of [[{ rows: 9, columns: 14 }, 4], [{ rows: 8, columns: 14 }, 3], [{ rows: 1, columns: 14 }, 0], [{ rows: 10, columns: 6 }, 3], [{ rows: 9, columns: 4 }, 3]]) {
+      for (const [screen, y] of [[{ rows: 9, columns: 14 }, 0], [{ rows: 8, columns: 14 }, -1], [{ rows: 1, columns: 14 }, 0], [{ rows: 10, columns: 6 }, -1], [{ rows: 9, columns: 4 }, -1]]) {
         const area = createMemoryStorageArea();
         const calls = recording(area);
         const result = await ensureWidgetsLayout(area, { screen });
@@ -148,9 +148,9 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
         assert.deepEqual(meta.order, SIX);
       }
     });
-    it("a fresh install in a tall window writes the ceiling row: y = 4 at 14 columns, y = 3 at 6 and 4 columns (run 51, AS-UGR-01, 02)", async () => {
-      for (const [screen, y] of [[{ rows: 10, columns: 14 }, 4], [{ rows: 11, columns: 14 }, 4], [{ rows: 19, columns: 14 }, 4], [{ rows: 26, columns: 14 }, 4], [{ rows: 17, columns: 30 }, 4],
-        [{ rows: 11, columns: 6 }, 3], [{ rows: 19, columns: 6 }, 3], [{ rows: 12, columns: 4 }, 3], [{ rows: 19, columns: 4 }, 3]]) {
+    it("a fresh install in a tall window writes the centered row, with no ceiling (AS-VCT-01)", async () => {
+      for (const [screen, y] of [[{ rows: 7, columns: 14 }, 0], [{ rows: 10, columns: 14 }, -1], [{ rows: 11, columns: 14 }, 0], [{ rows: 13, columns: 14 }, 0], [{ rows: 17, columns: 14 }, 0], [{ rows: 19, columns: 14 }, 0], [{ rows: 26, columns: 14 }, -1], [{ rows: 17, columns: 30 }, 0],
+        [{ rows: 11, columns: 6 }, -1], [{ rows: 19, columns: 6 }, -1], [{ rows: 12, columns: 4 }, -1], [{ rows: 19, columns: 4 }, -1]]) {
         const area = createMemoryStorageArea();
         const result = await ensureWidgetsLayout(area, { screen });
         assert.deepEqual(result, { changed: true, meta: "missing" });
@@ -178,7 +178,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       assert.deepEqual(await resetUnreadableWidgets(area), { reset: true, meta: "invalid" });
       assert.equal(inspectWidgetsMeta(await area.get(WIDGETS_META_KEY)), "missing");
       assert.deepEqual(await ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } }), { changed: true, meta: "missing" });
-      assert.deepEqual(await gridsOf(area), atRow(4), "the six defaults at the first-appearance row, none of the leftover cells");
+      assert.deepEqual(await gridsOf(area), atRow(0), "the six defaults at the first-appearance row, none of the leftover cells");
       const stored = await area.get(null);
       assert.deepEqual(Object.keys(stored).sort(), [WIDGETS_META_KEY, "quietTabWeatherLocation", ...SIX.map(widgetItemStorageKey)].sort(), "no f0, and the city stays");
       assert.equal(stored[widgetItemStorageKey("weather:temperature")].enabled, true, "the default temperature, not the hidden leftover");
@@ -200,9 +200,9 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       assert.equal((await ensureWidgetsLayout(area, { screen: { rows: 3, columns: 14 } })).changed, false);
       assert.equal(calls.length, 0);
       assert.deepEqual(await area.get(null), before);
-      assert.deepEqual(await gridsOf(area), atRow(4));
+      assert.deepEqual(await gridsOf(area), atRow(0));
     });
-    it("a partial missing set ignores the screen: the same result as without one (self-heal stays row 0)", async () => {
+    it("a partial missing set ignores the screen: the same result as without one (self-heal goes by the grid)", async () => {
       const gone = [["chrome:settings"], ["chrome:add"], SIX.slice(0, 4), ["weather:uv", "chrome:add"], SIX.slice(0, 5)];
       for (const missing of gone) {
         const run = async (options) => {
@@ -220,12 +220,12 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     });
     it("all six absent next to links: the block takes the nearest free row of the centered one (the engine's row search)", async () => {
       const area = createMemoryStorageArea();
-      await seedV3(area, [fav("a", { grid: g(-2, 4) }), fav("b", { grid: g(2, 4) })]);
+      await seedV3(area, [fav("a", { grid: g(-2, 0) }), fav("b", { grid: g(2, 0) })]);
       await ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } });
       const grids = await gridsOf(area);
-      assert.deepEqual(grids["weather:temperature"], g(-4, 3));
-      assert.deepEqual(grids.a, g(-2, 4));
-      assert.deepEqual(grids.b, g(2, 4));
+      assert.deepEqual(grids["weather:temperature"], g(-4, -1)); // row 0 has no room for 8 cells: the row above first
+      assert.deepEqual(grids.a, g(-2, 0));
+      assert.deepEqual(grids.b, g(2, 0));
     });
     it("a rejected write leaves storage as it was and the next call with another screen writes for that screen", async () => {
       const area = createMemoryStorageArea();
@@ -238,9 +238,22 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       await assert.rejects(ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } }), /Chrome Sync/);
       assert.deepEqual(await area.get(null), {});
       fail = false;
-      await ensureWidgetsLayout(area, { screen: { rows: 7, columns: 14 } });
-      assert.deepEqual(await gridsOf(area), atRow(3));
+      await ensureWidgetsLayout(area, { screen: { rows: 8, columns: 14 } });
+      assert.deepEqual(await gridsOf(area), atRow(-1));
     });
+  });
+  it("one to five missing system tiles are put back from the top row of the grid, not from row 0 (docs/vertical-center.md)", async () => {
+    const SIX = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:settings", "chrome:add"];
+    const AT = { "weather:temperature": g(-4, -3), "weather:precipitation": g(-3, -3, 2, 1), "weather:airQuality": g(-1, -3, 2, 1), "weather:uv": g(1, -3), "chrome:settings": g(2, -3), "chrome:add": g(3, -3) };
+    for (const missing of [1, 2, 3, 4, 5]) {
+      const area = createMemoryStorageArea();
+      const kept = SIX.slice(missing);
+      await seedV3(area, kept.map((id) => (id.startsWith("weather:") ? metric(id, { grid: AT[id] }) : chrome(id.slice(7), AT[id]))));
+      await ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } });
+      const grids = await gridsOf(area);
+      for (const id of SIX.slice(0, missing)) assert.equal(grids[id].y, -3, `${missing} missing: ${id}`);
+      for (const id of kept) assert.deepEqual(grids[id], AT[id], `${missing} missing: ${id} did not move`);
+    }
   });
   it("self-heals a missing chrome tile around existing widgets: the nearest free cell to the center", async () => {
     const area = createMemoryStorageArea();
@@ -378,7 +391,7 @@ describe("widgetsService (displayed-layout writes; stored from the center line)"
   });
   it("AS-36: an edit while narrow persists the displayed grids of every widget, in the frame of that column count", async () => {
     const { area, service } = await setup([fav("A", { grid: g(0, 0) }), fav("B", { grid: g(5, 0, 2, 1) }), fav("D", { grid: g(8, 0, 2, 2) })]);
-    await service.moveWidget("A", { x: 0, y: 2 }, { columns: 6 });
+    await service.moveWidget("A", { x: 0, y: 2 }, { columns: 6, rowOffset: 0 });
     assert.deepEqual(shown(await gridsOf(area), 6), { A: g(0, 2), B: g(2, 0, 2, 1), D: g(4, 0, 2, 2) });
     assert.deepEqual(await gridsOf(area), { A: g(-3, 2), B: g(-1, 0, 2, 1), D: g(1, 0, 2, 2) }); // stored = displayed - 3
   });
@@ -391,8 +404,8 @@ describe("widgetsService (displayed-layout writes; stored from the center line)"
   it("AS-18: a drop on an occupied cell is rejected and nothing is written", async () => {
     const { area, service } = await setup([fav("a", { grid: g(0, 0) }), fav("b", { grid: g(1, 0) })]);
     const before = await area.get(null);
-    await assert.rejects(service.moveWidget("a", { x: 1, y: 0 }, { columns: 12 }), PlacementError);
-    await assert.rejects(service.moveWidget("a", { x: 0, y: 5 }, { columns: 12 }), PlacementError); // too far below
+    await assert.rejects(service.moveWidget("a", { x: 1, y: 0 }, { columns: 12, rowOffset: 0 }), PlacementError);
+    await assert.rejects(service.moveWidget("a", { x: 0, y: 5 }, { columns: 12, rowOffset: 0 }), PlacementError); // too far below
     await assert.rejects(service.updateFavorite("a", { w: 2 }, { columns: 1 }), /column count/);
     assert.deepEqual(await area.get(null), before);
   });
@@ -459,7 +472,7 @@ describe("widgetsService stores the centered frame (AS-CG-04, 05, 06, 12, 13)", 
   });
   it("AS-CG-06: a drag is stored relative to the center; another width keeps the distance from the center", async () => {
     const { area, service } = await setupStored([...defaultRowStored(), fav("A", { grid: g(4, 0) })]);
-    await service.moveWidget("A", { x: 13, y: 2 }, { ...C, viewportRows: 9 }); // as the page passes it: the first screen is a drop target
+    await service.moveWidget("A", { x: 13, y: 2 }, { ...C, viewportRows: 9, rowOffset: 0 }); // as the page passes it: the first screen is a drop target
     assert.deepEqual((await gridsOf(area)).A, g(6, 2));
     assert.deepEqual(shown(await gridsOf(area), 22).A, g(17, 2)); // 22 columns: still 6 right of the center line
   });
@@ -496,7 +509,7 @@ describe("widgetsService stores the centered frame (AS-CG-04, 05, 06, 12, 13)", 
     const service = createWidgetsService({ store: createWidgetsStore(area), now: () => NOW });
     const message = { message: "Your saved grid could not be read, so changes are paused. Reload this tab; if this keeps happening, update Quiet Tab." };
     await assert.rejects(service.addFavorite({ url: "https://c.example.com" }, C), message);
-    await assert.rejects(service.moveWidget("a", { x: 3, y: 0 }, C), message);
+    await assert.rejects(service.moveWidget("a", { x: 3, y: 0 }, { ...C, rowOffset: 0 }), message);
     await assert.rejects(service.updateFavorite("a", { label: "x" }, C), message);
     await assert.rejects(service.updateWeatherMetric("weather:uv", { enabled: false }, C), message);
     await assert.rejects(service.deleteFavorite("a", C), message);
@@ -523,7 +536,7 @@ describe("write guard: only a valid or missing meta may be written (final review
       const service = createWidgetsService({ store, now: () => NOW, createId: () => "new1" });
       const before = await area.get(null);
       await assert.rejects(service.addFavorite({ url: "https://c.example.com" }, { columns: 12 }), { message });
-      await assert.rejects(service.moveWidget("a", { x: 3, y: 0 }, { columns: 12 }), { message });
+      await assert.rejects(service.moveWidget("a", { x: 3, y: 0 }, { columns: 12, rowOffset: 0 }), { message });
       await assert.rejects(service.updateFavorite("a", { backgroundColor: "#112233", backgroundColorSource: "auto" }, { columns: 12 }), { message });
       await assert.rejects(store.setState({ version: 3, items: [fav("z", { grid: g(0, 0) })], createdAt: NOW, updatedAt: NOW }), { message });
       await assert.rejects(store.assertWritable(), { message });

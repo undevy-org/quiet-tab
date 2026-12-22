@@ -1,8 +1,9 @@
 
 // src/desktopLayout.js — pure grid engine: no DOM, no storage. Spec: § Grid metrics, § Display layout, § Placement rules.
 // Since layout version 3 (docs/centered-grid.md) a stored `grid.x` is signed and counts from the window's center line:
-// displayed column = grid.x + originColumn(C). Everything in this module that takes a "layout" works in DISPLAYED cells;
-// `toStored` / `toDisplayed` convert, and `placeMissing` works on stored grids.
+// displayed column = grid.x + originColumn(C). Likewise (docs/vertical-center.md) a stored `grid.y` is signed and counts from the window's middle row:
+// displayed row = grid.y + rowOffset. `toStored` / `toDisplayed` convert columns and `shiftRows` rows. The layout and search functions accept
+// rows of either frame; `maxDropRow`, `canPlace` and the pointer helpers take displayed rows.
 export const MIN_COLUMNS = 2;
 export const REFERENCE_COLUMNS = 12;
 export const CHROME_IDS = { settings: "chrome:settings", add: "chrome:add" };
@@ -35,20 +36,45 @@ export const toStored = (grid, columns) => ({ ...grid, x: grid.x - originColumn(
 export const toDisplayed = (grid, columns) => ({ ...grid, x: grid.x + originColumn(columns) });
 
 // Rows that fit the first screen: `height` is document.documentElement.clientHeight, `width` picks the metrics. Also the `screen.rows`
-// of `placeMissing` (a NaN / Infinity height gives a non-integer, which `placeMissing` rejects: row 0 as before). It returns the real
-// number of rows; `centeredDefaultRow` counts a window of more than CEILING_REFERENCE_ROWS (below) rows as CEILING_REFERENCE_ROWS rows.
+// of `placeMissing` (a NaN / Infinity height gives a non-integer, which `placeMissing` rejects: row 0).
 export function viewportRows(height, width) {
   const { cell, gap, pad } = gridMetrics(width);
   return Math.max(1, Math.floor((height - 2 * pad + gap) / (cell + gap)));
 }
 
-// v3: `x` is any integer (signed, from the center line).
+// Outside 1..4096 a number of rows is not one: the offset counts it as 1, a first placement stores row 0.
+const validRows = (rows) => Number.isInteger(rows) && rows >= 1 && rows <= 4096;
+
+export const originRow = (rows) => Math.floor((validRows(rows) ? rows : 1) / 2);
+
+// The first-placement rule: a block of `blockRows` is centered in the window it is written in (an odd free row goes below).
+// Negative offsets are fine: `rowOffset` keeps the top on screen.
+export function firstPlacementRow(rows, blockRows) {
+  return validRows(rows) ? Math.floor((rows - blockRows) / 2) - originRow(rows) : 0;
+}
+
+const topRow = (layout) => (layout.size ? Math.min(...[...layout.values()].map((g) => g.y)) : 0);
+
+// Displayed row = stored row + this. The grid stands where it was put, pushed back into the first screen; a grid taller than
+// the screen starts at row 0. An empty grid puts stored row 0 in the middle.
+export function rowOffset(layout, rows) {
+  const origin = originRow(rows);
+  if (!layout.size) return origin;
+  const screen = validRows(rows) ? rows : 1;
+  const top = topRow(layout);
+  const height = Math.max(...[...layout.values()].map((g) => g.y + g.h)) - top;
+  return Math.min(Math.max(0, top + origin), Math.max(0, screen - height)) - top;
+}
+
+export const shiftRows = (layout, offset) => new Map([...layout].map(([id, g]) => [id, { ...g, y: g.y + offset }]));
+
+// `x` and `y` are signed integers, from the center line and the middle row.
 export function isValidGrid(grid) {
   return (
     grid !== null &&
     typeof grid === "object" &&
     Number.isInteger(grid.x) &&
-    Number.isInteger(grid.y) && grid.y >= 0 &&
+    Number.isInteger(grid.y) &&
     (grid.w === 1 || grid.w === 2) &&
     (grid.h === 1 || grid.h === 2)
   );
@@ -57,7 +83,7 @@ export function isValidGrid(grid) {
 const cellKey = (x, y) => `${x},${y}`;
 
 function blockFree(occupied, x, y, w, h, columns) {
-  if (x < 0 || y < 0 || x + w > columns) return false;
+  if (x < 0 || x + w > columns) return false; // rows are signed: no bound here
   for (let dx = 0; dx < w; dx += 1) {
     for (let dy = 0; dy < h; dy += 1) {
       if (occupied.has(cellKey(x + dx, y + dy))) return false;
@@ -85,11 +111,11 @@ function firstFree(occupied, w, h, columns, startY = 0, startX = 0) {
 // The scan start for an item anchored at column `x`: the nearest column that can hold the block.
 const clampStart = (x, w, columns) => Math.min(Math.max(0, x), Math.max(0, columns - w));
 
-// New tile: the first row (from 0) that has a free w×h block; in it the block whose center is nearest to the center line
+// New tile: the first row (from `startY`) that has a free w×h block; in it the block whose center is nearest to the center line
 // (`min |x + w/2 - columns/2|`, compared as integers), ties to the right (the larger x).
-function nearestFree(occupied, w, h, columns) {
+function nearestFree(occupied, w, h, columns, startY) {
   if (w > columns) throw new RangeError("Tile is wider than the grid");
-  for (let y = 0; ; y += 1) {
+  for (let y = startY; ; y += 1) {
     const spot = nearestInRow(occupied, w, h, columns, y);
     if (spot) return spot;
   }
@@ -110,13 +136,12 @@ function nearestInRow(occupied, w, h, columns, y) {
   return best === null ? null : { x: best, y, w, h };
 }
 
-// Rows by distance from `target`: target, target - 1, target + 1, target - 2, ... (the nearer row above wins a tie, a row
-// below 0 is skipped). Unbounded downward, so the first row that has a free block always comes.
+// Rows by distance from `target`: target, target - 1, target + 1, target - 2, ... (the nearer row above wins a tie).
+// Unbounded both ways, so the first row that has a free block always comes.
 function nearestFreeAround(occupied, w, h, columns, target) {
   if (w > columns) throw new RangeError("Tile is wider than the grid");
   for (let d = 0; ; d += 1) {
     for (const y of d === 0 ? [target] : [target - d, target + d]) {
-      if (y < 0) continue;
       const spot = nearestInRow(occupied, w, h, columns, y);
       if (spot) return spot;
     }
@@ -133,10 +158,10 @@ export function isOnGrid(item) {
   return item.type !== "weather-metric" || item.enabled === true;
 }
 
-// Displayed layout = pure function of stored grids and C. Returns Map id -> {x,y,w,h} in DISPLAYED cells. Never persisted
+// Displayed columns, stored rows: a pure function of stored grids and C. Returns Map id -> {x,y,w,h}. Never persisted
 // by itself. `items` is in `order`; hidden metrics are ignored. An item is tried at its anchored cell (stored x + origin);
 // if that block is not free it takes the first free block scanning its own row from the nearest column that fits, then the
-// rows below from column 0. Items without a valid grid come last and take the new-tile rule (nearest to the center).
+// rows below from column 0. Items without a valid grid come last and take the new-tile rule from the top row of the placed ones.
 export function displayLayout(items, columns) {
   const origin = originColumn(columns);
   const onGrid = items.map((item, index) => ({ item, index })).filter(({ item }) => isOnGrid(item));
@@ -155,7 +180,7 @@ export function displayLayout(items, columns) {
   }
   for (const { item } of unplaced) {
     const { w, h } = sizeOf(item);
-    const spot = nearestFree(occupied, w, h, columns);
+    const spot = nearestFree(occupied, w, h, columns, topRow(layout));
     mark(occupied, spot);
     layout.set(item.id, spot);
   }
@@ -195,7 +220,7 @@ export function holdReleasable({ scrollY, clientHeight, naturalHeight } = {}) {
 
 // Drop/resize validity against a displayed layout: inside the columns, no overlap, not below `maxDropRow`.
 export function canPlace(layout, id, { x, y, w, h }, columns, viewportRows = 0) {
-  return y <= maxDropRow(layout, id, h, viewportRows) && blockFree(occupancyOf(layout, id), x, y, w, h, columns);
+  return y >= 0 && y <= maxDropRow(layout, id, h, viewportRows) && blockFree(occupancyOf(layout, id), x, y, w, h, columns);
 }
 
 // Resize: own old block counts as free; keep (x,y) if the new block fits, else the first free block scanning its own row
@@ -207,9 +232,9 @@ export function placeResized(layout, id, { w, h }, columns) {
   return firstFree(occupied, w, h, columns, current.y, clampStart(current.x, w, columns));
 }
 
-// New link / restored metric: the free block nearest to the center line, first row that has one (decision 4).
+// New link / restored metric: from the top row of the grid, the first row with a free block, nearest to the center line.
 export function placeNew(layout, { w, h }, columns) {
-  return nearestFree(occupancyOf(layout, null), w, h, columns);
+  return nearestFree(occupancyOf(layout, null), w, h, columns, topRow(layout));
 }
 
 // Cell under a pointer, minus the grab offset (cell the pointer grabbed inside the block).
@@ -241,21 +266,6 @@ export function defaultSize(id) {
   return DEFAULT_METRIC_SIZES[id] ?? { w: 1, h: 1 };
 }
 
-// The rows of the reference window of the ceiling for the first block (docs/unreadable-grid-reset.md decision 2): a 1280x800 window has
-// viewportRows(800, 1280) = 9 rows (a unit test pins the equality, so the constant cannot drift from its meaning).
-export const CEILING_REFERENCE_ROWS = 9;
-
-// The row of the first placement of the whole default block (docs/vertically-centered-defaults.md decision 4): the free
-// rows of the first screen split equally, the extra one below; never above row 0. Since run 51 never below the row at which a block
-// of this height is centered in the reference window: min(cap, centered), cap = max(0, floor((CEILING_REFERENCE_ROWS - blockRows) / 2))
-// (4, 3, 3, 2, 2, 1, 1, 0 for blockRows 1..8), so a grid written in a tall window is still on the first screen of a low window of the same
-// width (a stored `y` is never recomputed).
-export function centeredDefaultRow(rows, blockRows) {
-  const centered = Math.max(0, Math.floor((rows - blockRows) / 2));
-  const cap = Math.max(0, Math.floor((CEILING_REFERENCE_ROWS - blockRows) / 2));
-  return Math.min(cap, centered);
-}
-
 // Displayed height of the six default tiles at `columns` (decision 3): taken from `displayLayout`, never from a table.
 export function defaultBlockRows(columns) {
   let y = 0;
@@ -276,25 +286,22 @@ const validScreen = (screen) =>
   Number.isInteger(screen.rows) && screen.rows >= 1 && Number.isInteger(screen.columns) && screen.columns >= MIN_COLUMNS;
 
 // Defaults / ensure (decision 6), in the STORED frame both ways: the missing ids (in DEFAULT_ENTRY_ORDER) are laid out as ONE
-// contiguous row block (so the weather tiles stay together and in order) in the first row from 0 with a free run of the
-// total width, at the position nearest to the center of the 12 reference columns (ties to the right). `existing` holds
-// items with their stored grids; only those on the grid with a valid grid occupy cells.
-// Optional `screen` = { rows, columns } (integers, rows >= 1, columns >= 2): when ALL six default ids are requested, the row
-// search starts at the centered row of the first screen, capped at the centered row of the reference window for the height of this
-// block (`centeredDefaultRow`: the ceiling by block height, so a taller block takes a higher row), and goes by distance (above first)
-// instead of from row 0. That row is only where the search starts: with other tiles in the way the nearest free row is taken.
-// Without a valid `screen`, or with 1..5 ids (self-heal), the result is exactly the row-0 rule.
+// contiguous row block (so the weather tiles stay together and in order) at the position nearest to the center of the 12
+// reference columns (ties to the right). `existing` holds items with their stored grids; only those on the grid with a valid
+// grid occupy cells. All six missing: the nearest free row to the first-placement row of `screen` = { rows, columns } (integers,
+// rows >= 1, columns >= 2), without one to row 0, above first. 1..5 (self-heal): from the top row of the existing tiles down.
 export function placeMissing(missingIds, existing, screen) {
   const ids = DEFAULT_ENTRY_ORDER.filter((entry) => missingIds.includes(entry));
   const out = new Map();
   if (ids.length === 0) return out;
-  const occupied = new Set();
-  for (const item of existing) if (isOnGrid(item) && isValidGrid(item.grid)) mark(occupied, toDisplayed(item.grid, REFERENCE_COLUMNS));
+  const taken = new Map();
+  for (const item of existing) if (isOnGrid(item) && isValidGrid(item.grid)) taken.set(item.id, toDisplayed(item.grid, REFERENCE_COLUMNS));
+  const occupied = occupancyOf(taken, null);
   const width = ids.reduce((sum, id) => sum + defaultSize(id).w, 0);
-  const centered = ids.length === DEFAULT_ENTRY_ORDER.length && validScreen(screen);
-  const block = centered
-    ? nearestFreeAround(occupied, width, 1, REFERENCE_COLUMNS, centeredDefaultRow(screen.rows, defaultBlockRows(screen.columns)))
-    : nearestFree(occupied, width, 1, REFERENCE_COLUMNS);
+  const block = ids.length === DEFAULT_ENTRY_ORDER.length
+    ? nearestFreeAround(occupied, width, 1, REFERENCE_COLUMNS,
+      validScreen(screen) ? firstPlacementRow(screen.rows, defaultBlockRows(screen.columns)) : 0)
+    : nearestFree(occupied, width, 1, REFERENCE_COLUMNS, topRow(taken));
   let x = block.x;
   for (const id of ids) {
     const { w, h } = defaultSize(id);
