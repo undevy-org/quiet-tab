@@ -8,7 +8,7 @@ Run №67 (`emoji-icon`). A link tile can show one emoji in place of the site ic
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3.
 
-Amends: `docs/tile-text-options.md` (the Icon row has four options), `docs/small-defects.md` decision 5 (the rule of the hidden field now covers two fields), `docs/typography-copy.md` decision 3 and `docs/layers-weather-polish.md` decision 12 (their example "From site" is now "Site" and no longer wraps).
+Amends: `docs/tile-text-options.md` (the Icon row has four options), `docs/small-defects.md` decision 5 (the rule of the hidden field now covers two fields), `docs/typography-copy.md` decision 3 and `docs/layers-weather-polish.md` decision 12 (their example "From site" is now "Site" and no longer wraps), `docs/visual-language-font-glow.md` decision 2 and `docs/visual-language-controls.md` (the side padding of the Icon group).
 
 Related: `docs/design-system.md`, `docs/visual-language-foundation.md` (the Color row and the soft fill), `docs/link-dialog-validation.md`; code: `src/favoritesShared.js`, `src/favoriteIcon.js`, `src/favoriteColor.js`, `src/widgetsStore.js`, `src/widgetsService.js`, `src/newtab.js`, `src/newtab.css`, `src/controls.css`.
 
