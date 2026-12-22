@@ -8,7 +8,7 @@ Run №66 (`vertical-center`), part A of the idea "a visible grid in edit mode a
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3 (decision 9).
 
-Amends: `docs/unreadable-grid-reset.md` decision 2 (the ceiling is removed), `docs/vertically-centered-defaults.md` decisions 4 and 6 (the row is relative, not absolute), 7 and 9 (a restored system tile, a new link and a restored weather tile no longer go to row 0), `docs/centered-grid.md` (the signed coordinate now covers `y`), `docs/post-onboarding-grid.md` decision 6 (`dy`).
+Amends: `docs/unreadable-grid-reset.md` decision 2 (the ceiling is removed), `docs/vertically-centered-defaults.md` decisions 4 and 6 (the row is relative, not absolute), 5 (the search may go above row 0), 7 and 9 (a restored system tile, a new link and a restored weather tile no longer go to row 0), `docs/centered-grid.md` (the signed coordinate now covers `y`; decisions 4 and 6: the search for a place starts at the top row of the grid, not at row 0), `docs/post-onboarding-grid.md` decision 6 (`dy`).
 
 Related: `docs/widget-drag-limits.md`, `docs/drag-scroll-target.md`, `docs/tab-return-refresh.md`, `docs/architecture.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsService.js`, `src/widgetsStore.js`, `src/newtab.js`.
 
@@ -36,7 +36,7 @@ The column of a tile is stored from the center line of the window, the row from 
 
 ## Terms
 
-- **R**: the rows of the first screen, `viewportRows(clientHeight, width)`. An R that is not an integer from 1 to 4096 counts as 1.
+- **R**: the rows of the first screen, `viewportRows(clientHeight, width)`. For the offset, an R that is not an integer from 1 to 4096 counts as 1; for a first placement see decision 2.
 - **Origin row**: `originRow(R) = floor(R / 2)`, the displayed row of stored row 0 when nothing is shifted.
 - **Stored row**: `grid.y`, a signed integer. **Displayed row**: counted from the top padding, 0 and up.
 - **T** and **H**: the top stored row and the height in rows of the tiles that are on the grid, after they are packed for the current columns.
@@ -70,7 +70,7 @@ The column of a tile is stored from the center line of the window, the row from 
    
    Everything else keeps O: every render by itself (weather data, edit mode, focus, the busy state) and the page's own changes (drop, add, delete, resize, hide and show of a weather tile), also when they were built on fresh data of another tab, and also when they failed. The one exception: if a tile would stand above displayed row 0 (another tab put it there), O is raised to `-T` and kept. O is never written.
    
-   **While a drop is being written** a resize does not compute O at once: the page draws the grid for the new window with the old O and the dropped tile stays on the row it was dropped on. O is computed once when the write ends, from the state shown then: the new one after a success, the old one after a failure. The drop itself is converted with the O of the moment of the drop.
+   **While a drop is being written** a resize does not compute O at once: the page draws the grid for the new window with the old O and the dropped tile stays on the row it was dropped on. O is computed once when the write ends, from the state shown then: the new one after a success; after a failure the old one, or the re-read one when the link turned out to be deleted. The drop itself is converted with the O of the moment of the drop.
 
 5. **A new tile.** `placeNew` searches from row T of the grid, not from the top of the window: the first row from T down that has a free block, in it the block nearest to the center line, ties to the right. On an empty grid the search starts at stored row 0. The same start is used for a restored weather tile, for links added by onboarding outside the island, for tiles without a valid cell, and for `placeMissing` with one to five missing tiles.
    
@@ -201,7 +201,7 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 
 ### AS-VCT-09 The drop area starts at the visible top
 - Given: the grid of AS-VCT-07 before the drag, 1280×800.
-- When: A is dragged with the pointer above the grid, then over row 8 of column 0, then onto a tile of the block; in a second drag it is dropped above the grid from row 5.
+- When: A is dragged with the pointer above the grid, then over row 8 of column 0, then onto a tile of the block; in a second part A is first dropped on row 5 (stored row -3), then dragged above the grid and released.
 - Then: the outline is in row 0, then in row 8 (valid), then invalid; the invalid drop returns the tile and writes nothing; the drop above the grid lands in row 0 (stored row -8). The block stands in the last row of the first screen, so during the drag the page is one row (24 px of scroll) higher than the window, as before this change; after the drag it does not scroll.
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
@@ -266,7 +266,7 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### AS-VCT-20 Quick and repeated actions
-- Given: the grid of AS-VCT-07, 1280×800.
+- Given: the grid of AS-VCT-07 before the drag, 1280×800.
 - When: a drop is followed at once by a second drag; the window changes its height during a drag; the window changes its height while the write of a drop is pending; a write fails.
 - Then: the second drag starts from the shown cell; a resize cancels the drag and nothing is written. A is dropped on row 5 with a delayed write and the window becomes 1280×600: while the write is pending A stays in row 5 and the block in row 8; after a success A is in row 0 and the block in row 3; after a failure A is in row 0 and the block in row 8. After a failure without a resize A returns to row 0 and the block has not moved.
 - Verified by: E2E `dg-101-vertical-center.mjs`
@@ -284,7 +284,7 @@ Every place that treats `y` as a row from the top on `d4cc8e1`; each is either c
 - Verified by: E2E `dg-101-vertical-center.mjs`
 
 ### Covered by unit tests only
-One to five missing system tiles are put back from row T; links that onboarding adds when the island does not fit (a window of 4 columns or fewer) are placed from row T; a first placement without a valid `screen` is stored at row 0; a drop without an integer O is refused. A new link that lands below the first screen is brought into view as today (`docs/architecture.md`, the reveal of an added link).
+One to five missing system tiles are put back from row T; links that onboarding adds when the island does not fit (any island at 2 columns, the islands of six and seven links at 4) are placed from row T; a first placement without a valid `screen` is stored at row 0; a drop without an integer O is refused. A new link that lands below the first screen is brought into view as today (`docs/architecture.md`, the reveal of an added link).
 
 ## Affected earlier scenarios
 
@@ -316,3 +316,4 @@ The seeds of the harness describe rows from the top; they convert to stored rows
 ## Changes after the reviews
 
 - 2026-12-22, round 1 (stage 1 report `SR-01..08`, spec gate `L0-01..09`): decision 4 names every moment and defines "places the tiles differently" (SR-02, L0-03, L0-04); a resize during the write of a drop is defined with numbers (SR-03, L0-02); decision 6 says where the service checks a drop (SR-06); the first placement without a valid `screen` is row 0 (SR-08, L0-07); AS-VCT-09 follows the unchanged `maxDropRow` (SR-01, L0-01); AS-VCT-13, 16 and 20 have full data and literals (SR-04, SR-05, L0-06); AS-VCT-21 and 22 are new (SR-04, L0-05); AS-VCT-06 and 15 cover a live change of columns and the heal, the rest is named as unit tests (L0-08); the table of places, "Amends" and the affected assertions are completed (SR-07, L0-09).
+- 2026-12-22, round 2 (`SR2-01..03`, `L0-10`, `L0-11`), wording only: the second part of AS-VCT-09 first puts A on row 5; the grid of AS-VCT-20 is the one before the drag; the state after a drop of a deleted link (decision 4); an invalid R in a first placement (Terms); "Amends"; which islands do not fit.
