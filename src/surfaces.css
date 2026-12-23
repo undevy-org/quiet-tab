@@ -297,7 +297,7 @@
   text-wrap: pretty;
 }
 
-/* Locked list = keyboard scroll stop. The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the
+/* Locked list = keyboard stop, from which the arrows scroll the list (one column) or the card (two). The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the
    ring whole when focus scrolls the card: forced-colors outline 2px + 2px offset = 4px, plus one pixel for Chrome's integer scroll offsets
    (a literal, as in the city modal's rule); on the resting state because the scroll happens at the moment of focus. */
 .onboarding-wizard__starters[data-starters-locked="true"] {
