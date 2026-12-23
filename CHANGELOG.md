@@ -113,7 +113,7 @@ weather are tiles in four sizes that you place yourself.
     page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
     forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
     place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
-  - Five components are made ahead of any screen that uses them, with no consumer in the code yet: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+  - Five components are made ahead of any screen that uses them, with no consumer in the code yet, except the strip, which `Tidy up` uses: a choice row (`.choice-row`, a native radio in a labelled row), an icon
     bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
     page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
     yellow, the sizes and the markup contract.

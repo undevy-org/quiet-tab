@@ -2981,7 +2981,9 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   gridBar.inert = true;
   document.body.append(backdrop, root);
   watchDialogScrolls(root);
-  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus(); // the first enabled control (a disabled city-field is skipped)
+  // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
+  // taller than the window opens at its title.
+  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
   return true;
 }
 

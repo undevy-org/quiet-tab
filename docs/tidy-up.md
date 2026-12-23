@@ -113,6 +113,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    - A failed write closes the dialog; the chip shows the message of the failure; the grid stays as it was; `Tidy up` can be pressed again.
    - If the stored grid turned out to be tidy by the time of the write (another tab did it), the dialog closes, the tab shows that grid and the chip says `The grid is already tidy.` There is no strip, and an earlier one is over.
    - However the dialog closes, the focus goes to `Tidy up` in the panel.
+   - In a window too low for the dialog it opens at its title, not scrolled to `Cancel` (the footer with the buttons is always in view). The same for the other confirms.
 
 10. **The strip and Undo.** After a successful tidy the strip `Grid tidied.` with the button `Undo` appears where the chip stands. It is `.action-strip` in a container with `role="status"` that is always in the document, so it is announced politely; it does not take the focus. In edit mode it follows the panel in the Tab order: Tab from `Tidy up` leads to `Undo`.
     - **How long.** 10 seconds from the moment it appears, however long the write took. While the pointer is over the strip, the focus is inside it, or the strip is not painted (below), the time stands still; 10 full seconds start again when that is over. Nothing else stops it: it runs on under the Add menu, outside edit mode and while the tab is hidden.
