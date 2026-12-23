@@ -59,14 +59,14 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    - A press on the panel never leaves edit mode and never starts a drag.
    - It is not painted and takes no pointer events while a tile is being dragged, so the place under it can be seen and used. It comes back when the drag ends, however it ends.
    - Under a dialog, the city window or the Add menu it lies lower than they do; while a dialog or the city window is open it is `inert`.
-   - It never changes C, R, the cell size, O or a stored value.
+   - Its appearing and going never change C, R, the cell size, O or a stored value.
    - While a write is in flight a press on `Tidy up` does nothing, as a press on a tile does.
 
 3. **Room for the panel.** The panel is fixed 16 px above the bottom edge of the window. While it is shown the page has room for it below the grid: its height plus 16 px, measured, so it follows the browser font and a wrapped panel. The chip and the strip stand above the panel in edit mode and at the place of the chip, 16 px from the bottom, outside it. While the strip is shown it has room below the grid exactly as the chip has today, in and outside edit mode. Everything that counts the room of the chip now counts the panel and whichever of the two is shown: the bottom padding of the page, `scroll-padding-bottom` and the check that a tile is safely inside the window.
    - A tile under the panel or the strip can always be scrolled out from under it.
    - When edit mode starts and the panel would cover a part of the Settings tile, the page scrolls by the least amount that frees it, at once. In every other case entering edit mode moves nothing.
    - A drag does not use this room: it neither lets a grid that fits the window scroll, nor moves the page when the drag starts or ends. If the page is already scrolled into the room when a drag starts, exactly that much is held until the end of the drag (the hold of `docs/drag-scroll-target.md`).
-   - Leaving edit mode, or the end of the strip, takes its room away; a page scrolled to its very end moves by at most that room. If the strip ends while a tile is dragged, the hold of the chip covers it: the page does not move until the drag ends.
+   - Leaving edit mode, or the end of the strip, takes its room away; a page scrolled to its very end moves by at most that room. If the strip ends while a tile is dragged, its room is kept until the drag ends, so the page does not move under the tile.
 
 4. **Order.** The tiles are taken as the grid shows them at the current columns: by displayed row, then by displayed column. Tiles that a narrow window has wrapped are taken where they are seen. Hidden weather tiles do not take part and keep their stored placeholder.
 
@@ -186,7 +186,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-05 Already tidy
 - Given: a grid that has just been tidied.
 - When: `Tidy up` is pressed again in the same window.
-- Then: no dialog and no write; the chip says `The grid is already tidy.` in the neutral look; the focus stays on the button.
+- Then: no dialog and no write; the chip says `The grid is already tidy.` in the neutral look; the focus stays on the button. If the block stood away from its place because O was held after a drop, it goes to the place of decision 7, still with no dialog and no write.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-06 The confirm
@@ -222,7 +222,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-11 A slow write
 - Given: a storage that answers a write after 12 seconds, longer than the time of the strip (10) and of the chip (8).
 - When: the tidy is confirmed, and during the wait `Tidy up`, `Cancel`, Escape and the backdrop are pressed; later `Undo` is pressed and during the wait a tile and `Tidy up` are pressed.
-- Then: during the first wait the dialog stays, is `aria-busy` and nothing else is sent; then the strip appears. During the second wait the strip is gone, the tidied grid stays, no dialog opens; then the previous grid is back. Each action wrote once. The strip of the tidy has its full 10 seconds after the answer. The same wait before a refused Undo ends with the strip of decision 10 and a second `Undo` that works.
+- Then: during the first wait the dialog stays, is `aria-busy` and nothing else is sent; then the strip appears. During the second wait the strip is gone, the tidied grid stays, no dialog opens; then the previous grid is back. Each action wrote once. The strip of the tidy has its full 10 seconds after the answer. When the write of `Undo` fails after the same wait, the strip comes back with `Couldn't undo — Chrome Sync may be full, offline or unavailable.` and a second `Undo` works; when the write of the tidy fails after it, the end is that of AS-TDY-12 (a). The time is driven by the page's clock.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-12 A failed write
@@ -252,7 +252,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-16 Dragging where the panel stands
 - Given: 1280×600, edit mode, a grid that fills the first screen, the page at the top; and the same page scrolled to its end.
 - When: a tile is dragged over the place of the panel, held near the bottom edge of the window, dropped there or let go with Escape.
-- Then: the panel is not painted during the drag; the outline is seen and the drop lands there; the page does not move when the drag starts or ends; a grid that fits the window does not start to scroll; the panel is back after the drag.
+- Then: the panel is not painted during the drag; the outline is seen and the drop lands there; the page does not move when the drag starts or ends; the room of the panel adds no scroll (during the drag the page is as high as it would be without the panel; the extra row of the drop area is as today); the panel is back after the drag.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-17 Keyboard only
