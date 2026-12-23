@@ -1186,7 +1186,7 @@ input,
   padding-top: var(--modal-actions-margin-top);
   padding-bottom: var(--surface-modal-padding);
 }
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions {
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions {
   position: sticky;
   bottom: calc(-1 * var(--surface-modal-padding));
   z-index: 1;
@@ -1194,11 +1194,11 @@ input,
   border-top: 1px solid var(--border);
   background: var(--panel);
 }
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden]) {
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden]) {
   margin-bottom: 6px;
 }
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
   padding-top: calc(var(--modal-actions-margin-top) - 7px);
 }
 .onboarding-wizard__starter {

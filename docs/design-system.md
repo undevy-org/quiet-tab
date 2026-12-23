@@ -748,7 +748,7 @@ Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--tit
 
 **The button row of the first-run wizard** (`.onboarding-wizard .city-modal__actions`: `Skip | Continue` on step 1, `Back | Finish` on step 2) takes the recipe of the link dialog's footer
 (`docs/small-defects.md` decision 1). A resting card is laid out as before (the row's bottom margin is the card's padding, taken into the row). While the card scrolls
-(`data-scrolls="true"` on `.city-modal__dialog`, kept by a `ResizeObserver` on the card and both steps) the row is `position: sticky` on the padding edge of the card, with an opaque
+(`city-modal__dialog--scroll` and `data-scrolls="true"` on `.city-modal__dialog`, the second kept by a `ResizeObserver` on the card and both steps; both are needed, because a list over a card that does not scroll makes the second true) the row is `position: sticky` on the padding edge of the card, with an opaque
 `--panel` fill and a 1px `--border` line above it: **76px** high, 16px from the top of the line to the buttons, 20px from the buttons to the card's padding edge (21px to its
 outer edge). With an error shown above it the row is **70px** (the 6px of room the error needs come out of the 16px, so the error stays 16px above the buttons) and the error ends at least
 5px above the line even at the end of the scroll; the card scrolls to a new error by the least amount, and an error taller than the room above the row shows its first line.

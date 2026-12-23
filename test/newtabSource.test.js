@@ -5041,7 +5041,7 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
 // E2E dg-99 (g1..g6); here the structural facts of src/ that keep the change inside the wizard and tidy.
 describe("wizard button row pinned to the card (run 64, decision 1)", () => {
   const surfacesCss = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-  const PIN = '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions';
+  const PIN = '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions';
   const declared = (rule, decl) => rule.body.split(";").map((d) => d.trim()).includes(decl);
 
   it("every rule that pins, lines or paints a row of `.city-modal__actions` is scoped under .onboarding-wizard: the change-city window keeps its own row (Ruling 1)", async () => {
@@ -5057,7 +5057,7 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const plain = rules.find((r) => r.selector === ".city-modal__actions");
     assert.ok(plain, "the window's own row rule is still there");
     assert.doesNotMatch(plain.body, /sticky|border-top|background|padding|margin-bottom/, "the window's row has no sticky layer, line, background or moved padding");
-    assert.equal(rules.filter((r) => /\.city-modal__dialog\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
+    assert.equal(rules.filter((r) => /\.city-modal__dialog(?:--scroll)?\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
   });
 
   it("the wizard's row has the recipe of the link dialog's footer: the padding moves inside (negative margin), the sticky layer, the opaque panel and the 1px --border line belong to a scrolling card only", async () => {
@@ -5073,9 +5073,17 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.ok(padding && declared(padding, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding))"), "scroll-padding-bottom is the row's full box");
   });
 
+  // The list over a card that does not scroll reaches past its bottom edge, which counts in its scrollHeight, so data-scrolls says "true" there after a resize. A row pinned then
+  // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
+  it("the row, its line and the room of an error need the card's scroll class too: data-scrolls alone does not pin a card whose overflow is visible", async () => {
+    const rules = cssRulesOf(await surfacesCss()).filter((r) => /\.city-modal__dialog[^ ]*\[data-scrolls/.test(r.selector));
+    assert.equal(rules.length, 3, "the pinned row, the error above it and the row under an error");
+    for (const rule of rules) for (const s of rule.selector.split(/,\s*(?=\.onboarding-wizard )/)) assert.match(s, /^\.onboarding-wizard \.city-modal__dialog--scroll\[data-scrolls="true"\] /, `${s} needs the scroll class`);
+  });
+
   it("a shown error keeps 6px above the line in the layout (the spec wants 5 and scrollTop is whole pixels): 6px of margin-bottom, taken from the row's padding-top (16px - 7px), on both steps", async () => {
     const rules = cssRulesOf(await surfacesCss());
-    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden])');
+    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden])');
     assert.ok(err && declared(err, "margin-bottom: 6px"), "the error's 6px");
     const row = rules.find((r) => r.selector.includes('.onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions') && r.selector.includes(":has(> .status--error:not([hidden])) + .city-modal__actions"));
     assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 7px)"), "the row gives the 6px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
