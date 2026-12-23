@@ -30,9 +30,9 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 | K6 | 2026-12-06 | The confirm names both facts: the grid changes on all devices, and, only with fewer than 12 columns, that the result will look different on a wide screen. | decision 9 |
 | K7 | 2026-12-06 | The person is told beforehand about everything that will happen, limits included. | decision 9, Texts |
 | K8 | 2026-12-23 | The limit of the extension package rises from 260 000 to 280 000 bytes. Tidy Up goes without the visible lattice. | decision 11, Non-goals |
+| K9 | 2026-12-23 | The panel stands at the bottom of the window, in the middle ("Leave it at the bottom"). A grid taller than the window starts at the very top, so a panel at the top would always cover its first row, and no scroll could free it. | decision 3 |
 
-**Ruling** (chosen by the author, not said by Kier):
-- R1. The panel stands at the bottom of the window, in the middle. The record of K1 can also be read as "above the grid"; the bottom is the author's choice. A grid that is taller than the window starts at the very top, so a panel at the top would always cover its first row, and no scroll could free it.
+**Ruling** (chosen by the author, not said by Kier; R1 became K9):
 - R2. An already tidy grid gets a line that says so, not a confirm that promises a change.
 - R3. The Undo line stays when edit mode is left, and its time stands still while the pointer or the focus is on it.
 - R4. The confirm also says that the change can be undone.
@@ -153,7 +153,7 @@ All paragraphs of the dialog are its description (`aria-describedby`). A failed 
 | Confirm | `Cancel`, `Tidy up` | as in every dialog | as in every dialog |
 | Strip button | `Undo` | 36 px high (`.action-strip`) | the contract of `.action-strip`; the soft ring |
 
-The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; this feature's own rules set only the surface of the panel (tokens of the popover) and the soft ring of the overlays on its button and on `Undo`, never the look of a button. The new icon is `layout-dashboard` of the vendored Lucide set.
+The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; this feature's own rules set only the surface of the panel (tokens of the popover), the soft ring of the overlays on its button and on `Undo`, and the 8 px between the paragraphs of this dialog, never the look of a button. The new icon is `layout-dashboard` of the vendored Lucide set.
 
 ## Acceptance scenarios
 
@@ -186,13 +186,13 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-05 Already tidy
 - Given: a grid that has just been tidied.
 - When: `Tidy up` is pressed again in the same window.
-- Then: no dialog and no write; the chip says `The grid is already tidy.` in the neutral look; the focus stays on the button. If the block stood away from its place because O was held after a drop, it goes to the place of decision 7, still with no dialog and no write.
+- Then: no dialog and no write; the chip says `The grid is already tidy.` in the neutral look; the focus stays on the button. Second case: a grid with one tile stored below the first screen is loaded (O is computed for it), and the tile is dragged to its cell of the packing. `Tidy up`: no dialog and no write, the block goes to the place of decision 7.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-06 The confirm
 - Given: a grid that is not tidy, windows 1280×800 and 768×1024.
 - When: the dialog opens.
-- Then: title, paragraphs and buttons are those of Texts, the third paragraph only at 768×1024 (C = 8); the title is one text in one tone; the focus is on `Cancel`; the description has every shown paragraph. A resize from 1280 to 768 px and back shows and hides the third paragraph. Cancel, Escape and the backdrop close it, write nothing and return the focus to `Tidy up`.
+- Then: title, paragraphs and buttons are those of Texts, the third paragraph only at 768×1024 (C = 8); the title is one text in one tone; the paragraphs stand 8 px apart; the focus is on `Cancel`; the description has every shown paragraph. A resize from 1280 to 768 px and back shows and hides the third paragraph. Cancel, Escape and the backdrop close it, write nothing and return the focus to `Tidy up`.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-07 Undo
@@ -257,8 +257,8 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 
 ### AS-TDY-17 Keyboard only
 - Given: edit mode entered with Enter on Settings.
-- When: Tab goes past the last tile; `Tidy up` is pressed with Enter, Tab and Enter confirm; Tab, Enter on `Undo`; then Escape on `Tidy up`.
-- Then: the Tab order is the tiles, `Tidy up`, `Undo` while it is shown; the ring is seen on each; every step works; Escape leaves edit mode and the focus is on Settings.
+- When: Tab goes past the last tile; `Tidy up` is pressed with Enter, Tab and Enter confirm; Tab, Enter on `Undo`; then Escape on `Tidy up`. After another tidy: Escape on `Undo`, twice.
+- Then: the Tab order is the tiles, `Tidy up`, `Undo` while it is shown; the ring is seen on each; every step works; Escape on `Tidy up` leaves edit mode and the focus is on Settings. The first Escape on `Undo` leaves edit mode, the strip and the focus stay; the second changes nothing.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-18 Quick and repeated presses
