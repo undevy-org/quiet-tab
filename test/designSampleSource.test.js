@@ -380,6 +380,16 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
+  it("lays the cards of the city window and the wizard in the flow of a frame without a height, so the centring of the product does not move them out of it", async () => {
+    const html = await page();
+    for (const selector of [".sample-stage--dialog .desktop-dialog", ".sample-stage--modal .city-modal__dialog", ".sample-ctx.city-modal > .city-modal__dialog"]) {
+      const at = html.lastIndexOf(`${selector} {`);
+      assert.ok(at > 0, `${selector} has a rule`);
+      const body = html.slice(at, html.indexOf("}", at));
+      assert.match(body, /top: auto; left: auto; transform: none;/, selector);
+    }
+  });
+
   it("gives the wizard samples a yellow Continue (on and off) and Finish", async () => {
     const html = markupOf(await page());
     for (const theme of ["light", "dark"]) {

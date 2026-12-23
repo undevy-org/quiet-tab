@@ -479,6 +479,20 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   width: auto;
 }
 
+/* It stands alone on the page background, so it keeps the line and the fills of the page (docs/visual-style-fill.md decision 1). */
+.grid-unreadable .button {
+  --control-edge: var(--border-control);
+  background: var(--panel);
+}
+
+.grid-unreadable .button:hover {
+  background: var(--soft-fill);
+}
+
+.grid-unreadable .button:active {
+  background: var(--soft-fill-strong);
+}
+
 /* the plain .button ring (3 px --focus) is 1.8:1 (light) on this page background; the same soft ring as .desktop-status__reload:focus-visible */
 .grid-unreadable .button:focus-visible {
   background: var(--soft-fill-strong);

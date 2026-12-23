@@ -4,6 +4,8 @@
 
 `implemented` — revision 2 (2026-10-10) after the initiative spec review (notes `pipeline/reports/onboarding-grid-initiative-spec-review.md`). **Part 3** of the onboarding-grid initiative. Renamed from `onboarding-starter-footprints.md`: the link footprint hints moved into part 2's normative island table (`docs/post-onboarding-grid.md` § Island table), so this spec covers only the step 2 list UI. Independent of part 1 and part 2; may ship in any order.
 
+> **Superseded in part (run 68, `docs/visual-style-fill.md` decisions 1 and 9):** the rows are 48 px high, filled, and stand in two columns; one column in a very narrow window or at a very large browser font.
+
 Decision: **do it**. Replace step 2's three-zone row (checkbox · text · preview tile) with **one full-width starter row** that looks like a grid link tile; the **20×20 check is on the right** of that row, not a separate column.
 
 **Data compatibility: not required** (no storage change).

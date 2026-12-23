@@ -268,9 +268,9 @@ function scan(file, css) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// The allowlist: one reviewed row per exception (Ruling 12). A seventh row is a change of the pinned count below, in the same diff.
+// The allowlist: one reviewed row per exception (Ruling 12). A sixth row is a change of the pinned count below, in the same diff.
 
-const PINNED_ROWS = 6;
+const PINNED_ROWS = 5;
 const ALLOWLIST = [
   {
     file: "newtab.css", selector: ".favorite-tile", property: "--letter-circle", valueContains: "hsl(var(--chip-hue",
@@ -281,12 +281,8 @@ const ALLOWLIST = [
     reason: "A computed colour: the hue and the shares come from tokens, the product of a stored number and a token has no literal."
   },
   {
-    file: "controls.css", selector: ".segmented__glyph", property: "border-radius", valueContains: "1.5px",
-    reason: "The corner of a 12 px CSS-drawn glyph of a segmented option, tied to that fixed shape and not to a role; not an icon of the set."
-  },
-  {
-    file: "controls.css", selector: ".chip__glyph", property: "border-radius", valueContains: "3px",
-    reason: "The corner of the 12 px on/off glyph of a chip, tied to that fixed shape and not to a role."
+    file: "controls.css", selector: ".segmented__glyph", property: "border-radius", valueContains: "2.5px",
+    reason: "The corner of a 14 px CSS-drawn glyph of a segmented option, tied to that fixed shape and not to a role; not an icon of the set."
   },
   {
     file: "surfaces.css", selector: ".onboarding-wizard__starter-icon", property: "border-radius", valueContains: "4px",
@@ -524,14 +520,14 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
     assert.deepEqual(loose, []);
   });
 
-  it("the five components of run 65 (decision 5) are in the sheets and are token-only without a row of the allowlist: the pin stays at 6", async () => {
+  it("the five components of run 65 (decision 5) are in the sheets and are token-only without a row of the allowlist: the pin stays at 5", async () => {
     const five = /\.(?:counter|tag|choice-row|icon-bar|action-strip)(?![\w-])/;
     const all = await sheets();
     const found = all.flatMap(({ file, css }) => parse(prepare(css).text).declarations.filter((d) => five.test(d.selector)).map((d) => `${file} ${d.selector}`));
     for (const cls of ["counter", "tag", "choice-row", "icon-bar", "action-strip"]) assert.ok(found.some((f) => new RegExp(`\\.${cls}(?![\\w-])`).test(f)), `.${cls} has declarations`);
     const loose = all.flatMap(({ file, css }) => scan(file, css)).filter((v) => five.test(v.selector));
     assert.deepEqual(loose.map((v) => `${v.file}: ${v.selector} { ${v.property}: ${v.value} } (${v.kind})`), []);
-    assert.equal(PINNED_ROWS, 6);
+    assert.equal(PINNED_ROWS, 5);
     assert.ok(!ALLOWLIST.some((r) => five.test(r.selector)), "no row of the allowlist names one of the five");
   });
 

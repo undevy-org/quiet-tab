@@ -6,6 +6,8 @@
 
 Run №65 (`visual-language-moments`), backlog row 193: stage 3, the last stage of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06 and his answers of 2026-12-21, below), with backlog row 190 (the composition of the marquee promo tile). Stage 1 is runs №60 and №61, stage 2 is runs №62 and №63.
 
+> **Superseded in part (run 68, `docs/visual-style-fill.md` decision 1):** the yellow button of the first-run wizard has its dark edge only with `prefers-contrast: more`; decision M8 (a 3:1 edge) now holds for the fields one types in.
+>
 > **Amended by `docs/tidy-up.md`** (run 69): decision 5 and Ruling 3: `.action-strip` has its first consumer, "Grid tidied." with Undo; the package limit is 280 000 bytes.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Nothing stored changes: no key, no field, no schema. Everything lives in CSS tokens and rules, in the markup that `src/newtab.js` builds, in one field of the pure weather model, in the sample page and in image files outside the package.

@@ -106,7 +106,7 @@ describe("overlay control CSS (AS-DS-10)", () => {
     const base = css.search(/^\.button \{/m);
     const danger = css.search(/^\.button--danger \{/m);
     assert.ok(base > -1 && danger > base, `.button at ${base}, .button--danger at ${danger}`);
-    assert.match(css.slice(danger, css.indexOf("}", danger)), /border-color: var\(--danger\);\s*color: var\(--danger\);/);
+    assert.match(css.slice(danger, css.indexOf("}", danger)), /\{\s*color: var\(--danger\);/);
   });
 
   it("keeps vertical padding on suggestion rows so a wrapped city name does not touch the row edges", async () => {
@@ -184,10 +184,10 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     assert.deepEqual(px, [], "overlay text follows the browser font size");
   });
 
-  it("the two literal sizes of surfaces.css use tokens: the starter label --font-size-sm, the city field hint --font-size-xs", async () => {
+  it("the starter label uses --font-size-sm; the hint of the city field has no look of its own (it is read out only, docs/visual-style-fill.md decision 6)", async () => {
     const css = await read("surfaces.css");
     assert.match(css, /\.onboarding-wizard__starter-label \{[^}]*font-size:\s*var\(--font-size-sm\);/s);
-    assert.match(css, /\.city-field__hint \{[^}]*font-size:\s*var\(--font-size-xs\);/s);
+    assert.doesNotMatch(css, /\.city-field__hint/);
   });
 
   it("the tooltip, the page status chip and the page-level error text size themselves with tokens only, so they scale with the font (Ruling of decision 2)", async () => {
@@ -198,6 +198,11 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
       assert.ok(found.length > 0, `${selector} sets a font-size`);
       for (const d of found) assert.equal(d.value, `var(${token})`, `${selector} font-size`);
     }
+  });
+
+  it("the starter icon letter is centred in its chip by a line of its own size, not by the 17.4 px it inherits", async () => {
+    const surfaces = await read("surfaces.css");
+    assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*line-height:\s*1;/s);
   });
 
   it("the starter icon letter stays in px (12 px in a fixed 22 px box) and so do the weather tile tokens", async () => {
@@ -547,10 +552,10 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
     assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
   });
 
-  it("prefers-contrast: more switches the page texture off in the tokens file, and it is the only token that block sets", async () => {
+  it("prefers-contrast: more switches the page texture off in the tokens file; the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11)", async () => {
     const more = moreBlock(await read());
     assert.match(more, /--page-texture:\s*0;/);
-    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
   });
 
   it("no token of the page texture is set to a remote address", async () => {
@@ -599,10 +604,10 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
     assert.match(darkBlock(css), /--page-grain-strength:\s*0\.05;/);
   });
 
-  it("prefers-contrast: more still sets one token only, --page-texture 0, which switches the wallpaper off too (it is multiplied into both layers)", async () => {
+  it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture"], "nothing of the wallpaper: the control edges are the only other tokens of the block");
   });
 });
 
@@ -630,14 +635,14 @@ describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   const darkStart = (css) => css.indexOf("@media (prefers-color-scheme: dark)");
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
-  it("--wizard-chip-fill and --wizard-chip-fill-hover: the light values are the soft fills as before, the dark values move off --soft-fill", async () => {
+  it("--wizard-chip-fill and --wizard-chip-fill-hover: one step from the row at rest and on hover, the same two aliases in both themes (docs/visual-style-fill.md decision 9)", async () => {
     const css = strip(await read("design-tokens.css"));
     const dark = css.slice(darkStart(css), css.indexOf("\n}\n", darkStart(css)));
     const light = css.slice(0, darkStart(css));
-    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill)"]);
-    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--soft-fill-strong)"]);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), ["#46413a"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--chip-fill-included-hover)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill"), []);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), []);
   });
 
   it("the starter letter and the pending chip are painted with the two tokens, at rest and on a hovered row; no chip rule keeps --soft-fill", async () => {
@@ -696,18 +701,20 @@ describe("visual language tokens of run 62 (controls)", () => {
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
   // [token, light, dark]; a dark value of `null` means the token is declared once, in :root, and not in the dark block
   const NEW = [
-    ["--segment-track", "var(--color-fill-soft)", "var(--color-fill-quiet)"],
-    ["--segment-thumb", "var(--color-surface)", "var(--color-fill-soft-strong)"],
-    ["--segment-thumb-edge", "var(--color-text)", null],
-    ["--shadow-thumb", "0 1px 3px rgb(60 50 30 / 14%)", "none"],
+    // Run 68 (docs/visual-style-fill.md decisions 1 and 3): one track fill in both themes, a lighter dark thumb, a two-layer light shadow, no edge on the thumb.
+    ["--segment-track", "var(--color-fill-soft)", null],
+    ["--segment-thumb", "var(--color-surface)", "#4b463d"],
+    ["--control-edge", "transparent", null],
+    ["--control-edge-selected", "transparent", null],
+    ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
     ["--color-title-tail", "var(--color-text-muted)", null],
     ["--font-weight-title", "700", null],
     ["--font-weight-title-tail", "500", null],
     ["--tooltip-gap", "8px", null]
   ];
 
-  it("declares the eight new tokens of decision 13 with the light and the dark values of the table", async () => {
-    assert.equal(NEW.length, 8);
+  it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
+    assert.equal(NEW.length, 9);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);
@@ -715,9 +722,10 @@ describe("visual language tokens of run 62 (controls)", () => {
     }
   });
 
-  it("the thumb's shadow token holds one shadow alone, so that `none` is valid in the dark theme", async () => {
+  it("the thumb's shadow token is the whole box-shadow of the thumb, so that `none` is valid in the dark theme", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
-    assert.doesNotMatch(declared(light, "--shadow-thumb")[0], /,/);
+    assert.equal(declared(light, "--shadow-thumb").length, 1);
+    assert.match(strip(await read("controls.css")), /box-shadow:\s*var\(--shadow-thumb\);/, "no other shadow is listed next to the token");
     assert.deepEqual(declared(dark, "--shadow-thumb"), ["none"]);
   });
 
@@ -1040,5 +1048,33 @@ describe("docs/design-system.md: yellow and the five components", () => {
   it("lists the yellow outside the wizard among the accepted exceptions", async () => {
     const text = await doc();
     assert.match(text.slice(text.indexOf("## Accepted exceptions")), /The pressed icon of `\.icon-bar` and the `\.counter` \| yellow outside the wizard/);
+  });
+});
+
+// Run 68 (docs/visual-style-fill.md decision 13): a card on a fraction of a pixel sets its texts and icons apart. The pixels are measured by E2E dg-103 g15.
+describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const sheet = async (name) => strip(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const ROUNDED = /top: round\(down, 50%, 1px\);\s*left: round\(down, 50%, 1px\);\s*transform: translate\(round\(-50%, 1px\), round\(-50%, 1px\)\);/;
+
+  it("the dialog card: the older centring first, then the rounded one", async () => {
+    const rule = (await sheet("surfaces.css")).match(/\.desktop-dialog \{\s*position: fixed;[^}]*\}/)[0];
+    assert.match(rule, ROUNDED);
+    assert.ok(rule.indexOf("transform: translate(-50%, -50%);") >= 0 && rule.indexOf("transform: translate(-50%, -50%);") < rule.search(ROUNDED), "Chrome before 125 keeps the plain translate");
+  });
+
+  it("the city window and the wizard: the flex centre stays outside @supports, the rounded centre is inside", async () => {
+    const css = await sheet("surfaces.css");
+    assert.match(css.match(/\.city-modal \{[^}]*\}/)[0], /align-items: center;\s*justify-content: center;/);
+    const block = css.slice(css.indexOf("@supports (top: round(down, 50%, 1px))"));
+    assert.match(block, /^@supports[^{]*\{\s*\.city-modal \{\s*align-items: flex-start;\s*justify-content: flex-start;\s*\}\s*\.city-modal__dialog \{/);
+    assert.match(block.slice(0, 500), ROUNDED);
+  });
+
+  it("the texts of a card have a whole line, a control keeps its own", async () => {
+    assert.match(await sheet("surfaces.css"), /:is\(\.city-modal, \.desktop-dialog\) :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
+    assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
+    const controls = await sheet("controls.css");
+    for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
   });
 });

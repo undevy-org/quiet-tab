@@ -34,6 +34,18 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Fill instead of lines (`docs/visual-style-fill.md`): in the dialogs, the city window and the first-run wizard a line at rest stays only on the fields you type in.
+  - The secondary and danger buttons, the segmented controls, the `On tile` chips, the city field and the starter links are told by a quiet fill. The selected
+    segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
+    contrast, the lines come back at 3:1.
+  - `Size` shows one solid shape of the tile's proportions beside the numbers.
+  - An included `On tile` chip has a check mark and no box; an excluded one has no mark and quieter text. A chip does not move when it is toggled.
+  - The city field of Edit weather ends in a chevron instead of the word `Change`, which stays in its accessible name.
+  - Only `Delete link?` keeps a second grey tone, for the link's name. Every other title is one text in one colour.
+  - The starter links stand in two columns of 48 px rows, all eight in view without scrolling; a very narrow window or a very large browser font has one column that scrolls.
+  - A focused text field shows the ring only and keeps its fill.
+  - Dialog cards, the city window and the wizard stand on whole pixels, so a text and an icon beside each other are level.
+  - New tokens: `--control-edge`, `--control-edge-selected`; `--segment-thumb-edge` is removed. No stored data and no words change. E2E: `dg-103-visual-style-fill.mjs`.
 - The grid is centered vertically too (`docs/vertical-center.md`): a tile's row is counted from the middle of the window. The first set of
   tiles stands in the middle of a window of any height; tiles you moved keep their distance from the middle. In a window too low for that the
   grid is moved back into view, at the top or at the bottom; a grid taller than the window starts at the top and scrolls down. A new link and

@@ -30,16 +30,20 @@ const decl = (rule, prop) => rule.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s
 const light = tokenCss.slice(tokenCss.indexOf(":root {"), tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
 const dark = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
 
-describe("AS-BB-01: .button draws its border with the control token; variants keep theirs", () => {
+describe("AS-BB-01: .button keeps a 1px border whose colour is --control-edge (docs/visual-style-fill.md decisions 1 and 11); primary keeps its own", () => {
   const controlRules = rules(controlsCss);
   const button = controlRules.find((r) => r.selector === ".button");
-  it(".button border is var(--control-border-width) solid var(--border-control)", () => {
+  it(".button border is var(--control-border-width) solid var(--control-edge)", () => {
     assert.ok(button, ".button rule");
-    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--control-edge)");
   });
-  it(".button--primary and .button--danger keep their own border colors", () => {
+  it(".button--primary keeps its own border color; .button--danger and .button--accent have one only inside @media (prefers-contrast: more)", () => {
     assert.equal(decl(controlRules.find((r) => r.selector === ".button--primary"), "border-color"), "var(--primary)");
-    assert.equal(decl(controlRules.find((r) => r.selector === ".button--danger"), "border-color"), "var(--danger)");
+    const more = stripped(controlsCss).match(/@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    assert.equal(decl(rules(more).find((r) => r.selector === ".button--danger"), "border-color"), "var(--danger)");
+    assert.equal(decl(rules(more).find((r) => r.selector === ".button--accent"), "border-color"), "var(--color-on-accent)");
+    const outside = rules(stripped(controlsCss).replace(more, "")).filter((r) => /\.button--(danger|accent)/.test(r.selector) && /border/.test(r.body));
+    assert.deepEqual(outside.map((r) => r.selector), []);
   });
   it(".button--danger is declared after .button", () => {
     const order = controlRules.map((r) => r.selector);
@@ -68,11 +72,11 @@ describe("AS-BB-01: .button draws its border with the control token; variants ke
 });
 
 describe("AS-BB-04 (replaced by run 62, docs/visual-language-controls.md decision 1): hover and pressed change the fill, never the edge of a secondary or danger button", () => {
-  it("`.button:hover:not(:disabled)` gives the soft fill and no border-color; `.button:active:not(:disabled)` the strong soft fill and no border-color", () => {
+  it("`.button:hover:not(:disabled)` gives the strong soft fill and no border-color; `.button:active:not(:disabled)` the next fill step and no border-color (docs/visual-style-fill.md decision 2)", () => {
     const hover = rules(controlsCss).find((r) => r.selector === ".button:hover:not(:disabled)");
     const active = rules(controlsCss).find((r) => r.selector === ".button:active:not(:disabled)");
-    assert.equal(decl(hover, "background"), "var(--soft-fill)");
-    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(hover, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(active, "background"), "var(--chip-fill-included-hover)");
     assert.equal(decl(hover, "border-color"), undefined);
     assert.equal(decl(active, "border-color"), undefined);
   });
@@ -120,11 +124,13 @@ describe("AS-BB-10: docs and changelog reflect the change", () => {
     assert.match(borderDoc, /\bsix\b/);
     assert.match(borderDoc, /docs\/button-border-contrast\.md/);
   });
-  it("test/borderContrast.test.js lists .button among the control-boundary rules and not .chrome-tile (decision 9: the system tiles have no border)", async () => {
+  it("test/borderContrast.test.js lists .button among the filled controls and not among the control-boundary rules (docs/visual-style-fill.md decision 1), and .chrome-tile in neither", async () => {
     const src = await read("test/borderContrast.test.js");
     const list = src.match(/const controlBoundary = \[([^\]]*)\]/)?.[1] ?? "";
-    assert.match(list, /"\.button"/);
-    assert.doesNotMatch(list, /\.chrome-tile/);
+    const filled = src.match(/const filled = \[([^\]]*)\]/)?.[1] ?? "";
+    assert.match(filled, /"\.button"/);
+    assert.doesNotMatch(list, /"\.button"/);
+    assert.doesNotMatch(list + filled, /\.chrome-tile/);
     assert.doesNotMatch(src, /\.chrome-tile", "\.city-hint-tile"/);
   });
   it("CHANGELOG [Unreleased] has a Changed entry for the secondary-button outline, with the E2E name", () => {
@@ -157,14 +163,14 @@ describe("AS-VLM-11 (run 65, docs/visual-language-moments.md decision 4): .butto
       assert.ok(got >= 8.9, `${name} holds 8.9`);
     }
   });
-  it(".button--accent: the fill is the accent, the edge and the text are --color-on-accent, after .button", () => {
+  it(".button--accent: the fill is the accent, the text is --color-on-accent, no edge of its own at rest (docs/visual-style-fill.md decision 1), after .button", () => {
     const rule = by(".button--accent");
     assert.ok(rule, ".button--accent rule");
     assert.equal(decl(rule, "background"), "var(--color-accent)");
-    assert.equal(decl(rule, "border-color"), "var(--color-on-accent)");
+    assert.equal(decl(rule, "border-color"), undefined);
     assert.equal(decl(rule, "color"), "var(--color-on-accent)");
     const order = controlRules.map((r) => r.selector);
-    assert.ok(order.indexOf(".button--accent") > order.indexOf(".button"), "after .button (the border shorthand would win otherwise)");
+    assert.ok(order.indexOf(".button--accent") > order.indexOf(".button"), "after .button (its fill and colour would win otherwise)");
   });
   it("hover and pressed change the fill only (the edge stays); pressed comes after hover, and hover after the shared pressed rule of .button", () => {
     const hover = by(".button--accent:hover:not(:disabled)");
