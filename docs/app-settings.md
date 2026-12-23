@@ -48,7 +48,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 - R4. The door is the address `newtab.html?settings`, not `#settings`. Measured in Chromium 153: with a hash Chrome takes any open Quiet Tab page for the options page and only switches to it, so no window opens; with a query it opens a tab of its own. Cost: the address bar of that tab shows the address of the extension.
 - R5. In a tab opened through "Options" the first-run wizard does not open; the next ordinary new tab shows it. Two windows would compete, and the person asked for this one. Cost: a first run through "Options" is one tab later.
 - R6. The accessible name of the plus becomes `Add` (it was `Add link`), so that the name, the tooltip and K5 say the same; in edit mode the same tile can also bring back a weather tile, so `Add link` was not always true. Cost: one string.
-- R7. The line about Open-Meteo is a link to `https://open-meteo.com/`, as their licence asks for a link. Cost: one address.
+- R7. The line about Open-Meteo is a link to `https://open-meteo.com/`, not plain text. Cost: one address.
 - R8. The section heading `About` is always shown, though it is the only section now: the second plan puts `Appearance` above it. Cost: one line of text.
 
 ## Terms
@@ -124,7 +124,8 @@ The extension has no place for its own settings. The tile with the gear is calle
    - **Opening.** By the tile, by the address. The focus is on the close button. While another dialog, the city window, the wizard or a write is there, a press on the tile does nothing, as for the other tiles.
    - **Closing.** The ×, Escape, the backdrop. The focus goes back to the tile `Settings`, without scrolling the page. Edit mode stays as it was. If that tile is not on the page, the focus goes to `Reset grid` on the screen of the unreadable grid, and nowhere where there is nothing to focus.
    - **Tab** goes round inside the window: the ×, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The trap of the dialogs must count links; today it counts only buttons and inputs.
-   - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links nor the × answer to a pointer; the backdrop has that guard already. After the window closes, the second click of a double click on the × does nothing to what lies under it (the post-close guard). The keyboard is not held back.
+   - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links nor the × answer to a pointer; the backdrop has that guard already. After a pointer has closed the window, by the × or by the backdrop, the second click of a double click does nothing to what lies under it: no link, no tile, no way out of edit mode (the post-close guard). The keyboard is not held back.
+   - **Messages.** Opening the window does not take away a message of a failed start, which stays until a reload; any other message in the status line goes, as with every dialog.
    - The window writes nothing. While it is open the grid behind it is inert, and a re-read of the grid waits until it is closed, as with every dialog.
 
 8. **About.** The section has four rows, in this order:
@@ -136,7 +137,7 @@ The extension has no place for its own settings. The tile with the gear is calle
    A link is the whole row, with a muted 16 px icon of an outgoing link at its end; it opens a new tab, the window stays open in this one. The links are ordinary `a` elements with `target="_blank"` and `rel="noopener noreferrer"`. Opening the window makes no request.
 
 9. **The second door.** The manifest gets `options_ui` with `page: "src/newtab.html?settings"` and `open_in_tab: true`; no new permission.
-   - A page loaded by the address opens the window right after the first drawing of the grid, and also when there is no grid to draw: a newer version, an unreadable grid, a failed read, no Chrome storage. A message of a failed start is shown as in every load and is still there after the window is closed.
+   - A page loaded by the address opens the window right after the first drawing of the grid, as if the tile `Settings` had opened it, and also when there is no grid to draw: a newer version, an unreadable grid, a failed read, no Chrome storage. A message of a failed start is shown as in every load and is still there after the window is closed; the alert of the unreadable grid is not announced again when the window closes.
    - The first-run wizard does not open in that load, and its flags are not written (R5).
    - Closing the window by any way removes `?settings` from the address in place, with no new step in the history and no reload. So a reload after that does not open the window, and the next "Options" opens it in a new tab. While the window is open, a reload opens it again, and "Options" switches to that tab.
    - Any other query opens nothing. The tile never changes the address.
@@ -160,7 +161,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 | Row, link | `Weather data by Open-Meteo` | always |
 | End of the name of the three links | `(opens in a new tab)` | not visible |
 
-`Grid editing off`, the title `Add link` of the dialog and the item `Add link` of the Add menu do not change.
+`Grid editing off`, the title `Add link` of the dialog and the item `Add link` of the Add menu do not change. `Couldn't add the weather and settings tiles…` does not change either: the three system tiles are meant by "settings tiles" there.
 
 ## Controls
 
@@ -227,14 +228,14 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 
 ### AS-SET-09 Quick and repeated presses
 - Given: a grid whose `Settings` tile lies under the place of `Source code`, one under the place of the ×, and one with a link tile under the ×.
-- When: a double click on `Settings`; a double click on the ×; Enter pressed twice quickly on `Settings`.
-- Then: the first leaves the window open and opens no tab; the second closes the window and opens nothing under it; the third opens the window, and the second Enter closes it, because the focus is on the ×.
+- When: a double click on `Settings`; a double click on the ×; a double click on the backdrop over a link tile and, in edit mode, over the background; Enter pressed twice quickly on `Settings`.
+- Then: the first leaves the window open and opens no tab; the second and the third close the window, open nothing under it and leave edit mode as it was; the last opens the window, and the second Enter closes it, because the focus is on the ×.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-10 The second door
 - Given: the extension with a tab of Quiet Tab already open.
 - When: the options page is opened by `chrome.runtime.openOptionsPage()`; the window is closed; the page is reloaded; the options page is opened again; it is opened once more with the window still open.
-- Then: a new tab opens with the window; after closing, the address has no query and the history has no new step; after the reload there is no window; the second time a tab with the window is there again; the third time Chrome switches to that tab and opens no other.
+- Then: a new tab opens with the window; after closing, the focus is on `Settings`, the address has no query and the history has no new step; after the reload there is no window; the second time a tab with the window is there again; the third time Chrome switches to that tab and opens no other.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-11 The second door on the first run
@@ -244,9 +245,9 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-12 The second door without a grid
-- Given: (a) a stored meta of a newer version; (b) an unreadable meta; (c) a storage whose first read fails; (d) a storage that rejects the writes of the start.
+- Given: (a) a stored meta of a newer version; (b) an unreadable meta; (c) a storage whose reads all fail; (d) a storage that rejects the writes of the start.
 - When: the page is opened by the address and the window is closed.
-- Then: the window opens in all four; nothing is written in (a), (b), (c); after closing the ordinary screen or message of that state is there, in (b) with the focus on `Reset grid`, in (d) with the status line of the failed start.
+- Then: the window opens in all four; nothing is written in (a), (b), (c); after closing the ordinary screen or message of that state is there, in (b) with the focus on `Reset grid` and its alert not announced a second time, in (c) the message of the failed read without a grid, in (d) with the status line of the failed start.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-13 A slow start
@@ -268,9 +269,9 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-16 Drag and tidy
-- Given: edit mode.
-- When: `Settings` and `Edit grid` are dragged to other cells; then the grid is tidied and undone.
-- Then: a drag of `Settings` opens no window and a drag of `Edit grid` does not leave edit mode; both cells are stored; the tidied cells of the default tiles are those of decision 6; after `Undo` outside edit mode the focus is on `Edit grid`.
+- Given: edit mode; the default tiles in their default row, nothing moved.
+- When: the grid is tidied, edit mode is left and `Undo` is pressed; then, in edit mode again, `Settings` is dragged to a free cell one row below and `Edit grid` to a free cell one row above.
+- Then: the tidied cells are those of decision 6, for both windows; after `Undo` the default row is back and the focus is on `Edit grid`; the drag of `Settings` opens no window, the drag of `Edit grid` does not leave edit mode, both new cells are stored.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-17 Narrow, low, large font
@@ -301,10 +302,10 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 
 Every scenario and library that names `chrome:settings` as the switch of edit mode gets `chrome:edit` by one mechanical replacement; the seeds get the third tile in one place, the seed builder of the harness. An expectation is changed by hand only where this spec changes it:
 
-- lists of tiles, their number, their cells, their Tab order: `09`, `10`, `dg-01`, `dg-15`, `dg-22`, `dg-23`, `dg-31`, `dg-32`, `dg-46`, `dg-54`, `dg-56`, `dg-57`, `dg-59`, `dg-68`, `dg-70`, `dg-71`, `dg-81`, `dg-88`, `dg-90`, `dg-91`, `dg-95`, `dg-96`, `dg-100`, `dg-101`;
+- lists of tiles, their number, their cells, their Tab order, the healing of one missing tile (`dg-35`): `09`, `10`, `dg-01`, `dg-15`, `dg-22`, `dg-23`, `dg-31`, `dg-32`, `dg-46`, `dg-54`, `dg-56`, `dg-57`, `dg-59`, `dg-68`, `dg-70`, `dg-71`, `dg-81`, `dg-88`, `dg-90`, `dg-91`, `dg-95`, `dg-96`, `dg-100`, `dg-101`;
 - the starting blocks: `dg-65`, `dg-91`;
 - the words and names: `dg-01`, `dg-03`, `dg-23`, `dg-56`, `dg-92`, `dg-99`;
-- the set of icons: `dg-97b`;
+- the set of icons and the stroke of the gear, which stays the gear of the tile `Settings`: `dg-97b`, `dg-98b`;
 - Tidy Up: `dg-104`.
 
 About 30 scenarios in all. The full list is taken by a search and a run on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
@@ -334,4 +335,4 @@ The pictures of the store, of the README and of the promo show the grid, so they
 - A popup of the extension's icon, a shortcut key for the window.
 - Hiding or deleting system tiles; two tiles instead of three.
 - Any change of what `Add` does.
-- New words about sync or data in About. A link to Open-Meteo next to the weather (idea 14).
+- New words about sync or data in About. A link to Open-Meteo next to the weather itself is a task of its own (idea 14); the line in About does not replace it.
