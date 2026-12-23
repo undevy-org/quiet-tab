@@ -29,8 +29,8 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
-6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a soft fill and a 2px
-   `--focus-overlay-ring` box shadow.
+6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
+   `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
 7. **Text stays readable on the glow.** The glow and the grain are weak by rule (a ceiling on the grain), and every text and edge ratio
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
@@ -791,7 +791,7 @@ except the city-modal-specific rules (clear inset, suggestions).
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge): the only line in a form. A control one does not type in is filled (`--color-fill-soft`) with a `--control-edge` edge.
 3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
-5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the soft fill and the 2px overlay ring; a tile's tooltip is the shared one.
+5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
 ## Accepted exceptions

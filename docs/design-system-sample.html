@@ -2799,7 +2799,7 @@ button.weather-tile {
 .sample-ctx { position: relative !important; inset: auto !important; top: auto !important; left: auto !important; transform: none !important; z-index: auto !important; display: block; width: auto; max-height: none; }
 .sample-ctx.city-modal { padding: 0; }
 .sample-ctx.desktop-dialog { box-sizing: border-box; min-width: min(320px, 100%); max-width: 100%; }
-.sample-ctx.city-modal > .city-modal__dialog { width: min(var(--surface-modal-max-width), 100%); }
+.sample-ctx.city-modal > .city-modal__dialog { top: auto; left: auto; transform: none; width: min(var(--surface-modal-max-width), 100%); }
 .sample-ctx--bare { background: transparent; }
 .sample-ctx--bare .weather-form__suggestions { position: static; width: 280px; }
 .sample-list { padding: 0; }
@@ -2807,7 +2807,8 @@ button.weather-tile {
 .sample-stage--dialog { display: grid; place-items: center; padding: 24px 16px; min-width: min(468px, 100%); }
 .sample-stage--dialog .desktop-backdrop { position: absolute; }
 .sample-stage--dialog .desktop-dialog { position: relative; top: auto; left: auto; transform: none; max-height: none; }
-.sample-stage--modal .city-modal { position: relative; inset: auto; }
+.sample-stage--modal .city-modal { position: relative; inset: auto; align-items: center; justify-content: center; }
+.sample-stage--modal .city-modal__dialog { top: auto; left: auto; transform: none; }
 .sample-stage--list .city-modal { padding-bottom: 96px; }
 .sample-stage--scroll .city-modal__dialog--scroll { max-height: 360px; }
 .sample-stage--stacked { min-height: 420px; }
