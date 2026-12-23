@@ -232,8 +232,8 @@
   outline-offset: 0;
 }
 
+/* A focused text field keeps its fill and its line: the ring alone says it (docs/visual-style-fill.md decision 10). */
 .city-modal .favorite-input:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -728,7 +728,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 /* Size segments with a shape glyph (docs/tile-size-followups.md decision 3): the content box of an option is only 37-49 px between
-   401 and 451 px, so the segments get the narrow padding, no wrapping and glyph unit 4 px (4x4, 4x9, 9x4, 9x9) up to 451 px. This
+   401 and 451 px, so the segments get the narrow padding, no wrapping and a glyph unit of 5 px in a slot of 10 px up to 451 px (docs/visual-style-fill.md decision 4). This
    block stays at 451 px; the row stacking above has its own query (400 px at the default font size, 600 px at 150 %). */
 @media (max-width: 451px) {
   .desktop-dialog .segmented__option {
@@ -736,10 +736,10 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     white-space: nowrap;
   }
 
-  .segmented__glyph--size-1x1 { width: 4px; height: 4px; }
-  .segmented__glyph--size-1x2 { width: 4px; height: 9px; }
-  .segmented__glyph--size-2x1 { width: 9px; height: 4px; }
-  .segmented__glyph--size-2x2 { width: 9px; height: 9px; }
+  .segmented {
+    --glyph-short: 5px;
+    --glyph-long: 10px;
+  }
 
   /* A chip of the On tile row (docs/visual-language-controls.md decision 3): 8 px at the sides, and the label cannot wrap. */
   .desktop-dialog .chip {
@@ -803,7 +803,6 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 .desktop-dialog .favorite-input:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -849,7 +848,8 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   font-size: var(--font-size-md);
 }
 
-/* City-field (Edit weather, City row): a button that looks like .favorite-input and shows the value and a hint. */
+/* City-field (Edit weather, City row): a filled button of a field's size that shows the city and, with one, a chevron in a 36 px slot at its end (docs/visual-style-fill.md
+   decisions 6 and 7: a hint of what the whole field does, so it changes with the field). `Change` is read out only. */
 .city-field {
   display: flex;
   align-items: center;
@@ -857,7 +857,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   min-width: 0;
   box-sizing: border-box;
   min-height: var(--control-height);
-  padding: 0 var(--control-padding-x);
+  padding: 0 2px 0 var(--control-padding-x);
   border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--soft-fill);
@@ -889,14 +889,21 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   color: var(--muted);
 }
 
-.city-field__hint {
-  flex: none;
+.city-field__chevron {
+  width: 36px;
+  height: 36px;
   color: var(--muted);
-  font-size: var(--font-size-xs);
+}
+
+.city-field:hover:not(:disabled) .city-field__chevron {
+  color: var(--text);
+}
+
+.city-field > [data-empty] ~ .city-field__chevron {
+  display: none;
 }
 
 .desktop-dialog .city-field:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 

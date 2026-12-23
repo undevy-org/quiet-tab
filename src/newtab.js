@@ -2721,9 +2721,9 @@ function buildDialogContent(root, dialog) {
       const cityValue = createNode("span", null);
       cityValue.dataset.weatherDialogCity = "";
       cityValue.id = `city-field-value-${formRowIdSeq}`;
-      const cityHint = createNode("span", "city-field__hint", "Change");
+      const cityHint = createNode("span", "city-field__hint sr-only", "Change"); // read out only: on screen the chevron says it
       cityHint.id = `city-field-hint-${formRowIdSeq}`;
-      cityField.append(cityValue, cityHint);
+      cityField.append(cityValue, cityHint, createIconNode("chevronRight", { className: "city-field__chevron" }));
       cityField.addEventListener("click", () => {
         if (!weatherBusy && !favoritesBusy) showCityModal("change", WEATHER_DIALOG_CITY_SELECTOR);
       });

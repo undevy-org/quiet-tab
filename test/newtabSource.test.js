@@ -1162,7 +1162,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // AS-MO-10 (updated by run 44, AS-CMF-11/22): the city-field is one button; with a city the hint is `Change`; with no city the value line
     // is `Set a city` (the "No city set" ban is one global pin in the run-44 block) and the separate hint is hidden and out of the accessible name; the old text-button copy is gone.
     const sync = fn(code, "syncWeatherDialogCity");
-    assert.match(code, /createNode\("span", "city-field__hint", "Change"\)/, "the hint is Change from the start; the sync only shows or hides it");
+    assert.match(code, /createNode\("span", "city-field__hint sr-only", "Change"\)/, "the hint is Change from the start and is read out only; the sync only shows or hides it");
+    assert.match(code, /cityField\.append\(cityValue, cityHint, createIconNode\("chevronRight", \{ className: "city-field__chevron" \}\)\);/, "on screen the chevron stands for it (docs/visual-style-fill.md decision 6)");
     assert.match(sync, /"Set a city"/);
     assert.doesNotMatch(sync, /"Change city"/);
     assert.match(sync, /\.title = /);
@@ -1412,17 +1413,17 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    assert.match(controls, /\.segmented \{\s*--glyph-short: 5px;\s*--glyph-long: 11px;/); // the one place of the glyph sides
-    assert.match(controls, /\.segmented__glyph--size-1x1 \{ width: var\(--glyph-short\); height: var\(--glyph-short\); \}/);
-    assert.match(controls, /\.segmented__glyph\s*\{[^}]*flex: none;[^}]*box-sizing: border-box;[^}]*border: 1\.5px solid currentColor;/s);
-    assert.match(controls, /\.segmented__glyph--size-1x2 \{ width: var\(--glyph-short\); height: var\(--glyph-long\); \}/);
-    assert.match(controls, /\.segmented__glyph--size-2x1 \{ width: var\(--glyph-long\); height: var\(--glyph-short\); \}/);
-    assert.match(controls, /\.segmented__glyph--size-2x2 \{ width: var\(--glyph-long\); height: var\(--glyph-long\); \}/);
+    assert.match(controls, /\.segmented \{\s*--glyph-short: 7px;\s*--glyph-long: 14px;/); // the unit and the slot of docs/visual-style-fill.md decision 4
+    assert.match(controls, /\.segmented__glyph \{\s*--w: var\(--glyph-short\);\s*--h: var\(--glyph-short\);[^}]*width: var\(--w\);\s*height: var\(--h\);/s);
+    assert.match(controls, /\.segmented__glyph \{[^}]*border: 0 solid currentColor;\s*border-top-width: var\(--h\);\s*border-radius: 2\.5px;/s, "solid, painted by a border: forced colors drop a background");
+    assert.doesNotMatch(controls.match(/\.segmented__glyph \{[^}]*\}/)[0], /background/);
+    assert.match(controls, /\.segmented__glyph--size-2x1,\s*\.segmented__glyph--size-2x2 \{ --w: var\(--glyph-long\); \}/);
+    assert.match(controls, /\.segmented__glyph--size-1x2,\s*\.segmented__glyph--size-2x2 \{ --h: var\(--glyph-long\); \}/);
     // The segment rule lives in its own 451px block; the row wrapping stays in the row-stacking block (since run 49 its query is
     // `@media (max-width: 400px), (max-width: 25rem)`: 400 px at the default font size, 600 px at 150 %).
     const narrow = surfaces.slice(surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(narrow, /\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
-    assert.match(narrow, /\.segmented__glyph--size-1x2 \{ width: 4px; height: 9px; \}/);
+    assert.match(narrow, /\.segmented \{\s*--glyph-short: 5px;\s*--glyph-long: 10px;\s*\}/);
     const wrap = surfaces.slice(surfaces.indexOf("@media (max-width: 400px), (max-width: 25rem)"), surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(wrap, /flex-wrap: wrap;/);
     assert.doesNotMatch(wrap, /segmented__option/);
@@ -3187,8 +3188,7 @@ describe("typography and copy source pins (run 49)", () => {
     assert.doesNotMatch(segmented, /innerHTML/);
     assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
     assert.match(controls, /\.segmented__content \{\s*grid-area: 1 \/ 1;\s*font-style: normal;[^}]*display: flex;[^}]*justify-self: center;\s*align-self: center;/);
-    assert.match(controls, /\.segmented__label--size-1x1,\s*\.segmented__label--size-1x2 \{\s*--glyph-room: calc\(var\(--glyph-short\) \+ var\(--control-gap-icon\)\);/);
-    assert.match(controls, /\.segmented__label--size-2x1,\s*\.segmented__label--size-2x2 \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);/);
+    assert.match(controls, /\.segmented__label\[class\*="--size-"\] \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);\s*\}/, "one slot for the four shapes (docs/visual-style-fill.md decision 4)");
     // the reserve: only outside the nowrap block, in the exact complement of its query, bold in every state, hidden, no alternative text
     const reserve = controls.slice(controls.indexOf("@media not all and (max-width: 451px)"));
     assert.match(reserve, /^@media not all and \(max-width: 451px\) \{\s*\.segmented__label::after \{\s*grid-area: 1 \/ 1;\s*content: attr\(data-text\);\s*content: attr\(data-text\) \/ "";\s*padding-inline-start: var\(--glyph-room, 0\);\s*visibility: hidden;\s*font-weight: var\(--font-weight-control\);\s*\}\s*\}/);
@@ -3791,11 +3791,12 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
-  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
+  it("the check glyph is a 12 px slot with no box, its mark is a pseudo-element of 5 by 10 px shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
     const controls = stripCss(await read("controls.css"));
     assert.match(controls, /\.chip \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
-    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
-    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
+    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);\s*\}/s);
+    assert.doesNotMatch(controls.match(/\.chip__glyph \{[^}]*\}/)[0], /border/, "no box in either state (docs/visual-style-fill.md decision 5)");
+    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*width: 5px;\s*height: 10px;\s*border: solid currentColor;\s*border-width: 0 2px 2px 0;[^}]*transform: [^;]*rotate\(45deg\);/s);
     const glyphRules = [...controls.matchAll(/(\.chip[^{,]*\.chip__glyph[^{,]*|\.chip__glyph[^{,]*)\{([^}]*)\}/g)];
     assert.equal(glyphRules.length, 2, "the glyph rule and the mark rule");
     for (const [, selector, body] of glyphRules) assert.doesNotMatch(body, /background|mask|url\(/, `no image, mask or background in ${selector.trim()}`);
@@ -4236,7 +4237,7 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     const chip = cssRules(narrow.inner).filter((r) => r.selector === ".desktop-dialog .chip");
     assert.equal(chip.length, 1, "one chip rule in the 451 px block");
     assert.deepEqual(decls(chip[0]), ["padding-inline: 8px", "white-space: nowrap"], "8px at 451px, a label never wraps in a chip below it");
-    assert.equal(cssRules(narrow.inner).length, 6, "the 451 px block keeps its five rules and gains the chip's");
+    assert.equal(cssRules(narrow.inner).length, 3, "the 451 px block has the segment's rule, the unit of the shapes and the chip's rule");
   });
 
   it("decision 9 (run 62 Task 3): the chips and the segments take their side padding from the same two thresholds, with no .segmented--toggle override; the chip's 14px is the base rule", async () => {

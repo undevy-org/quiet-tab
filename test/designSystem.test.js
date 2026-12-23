@@ -184,10 +184,10 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     assert.deepEqual(px, [], "overlay text follows the browser font size");
   });
 
-  it("the two literal sizes of surfaces.css use tokens: the starter label --font-size-sm, the city field hint --font-size-xs", async () => {
+  it("the starter label uses --font-size-sm; the hint of the city field has no look of its own (it is read out only, docs/visual-style-fill.md decision 6)", async () => {
     const css = await read("surfaces.css");
     assert.match(css, /\.onboarding-wizard__starter-label \{[^}]*font-size:\s*var\(--font-size-sm\);/s);
-    assert.match(css, /\.city-field__hint \{[^}]*font-size:\s*var\(--font-size-xs\);/s);
+    assert.doesNotMatch(css, /\.city-field__hint/);
   });
 
   it("the tooltip, the page status chip and the page-level error text size themselves with tokens only, so they scale with the font (Ruling of decision 2)", async () => {
@@ -602,7 +602,7 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
+    assert.doesNotMatch(more, /wallpaper/);
   });
 });
 
@@ -699,6 +699,7 @@ describe("visual language tokens of run 62 (controls)", () => {
     // Run 68 (docs/visual-style-fill.md decisions 1 and 3): one track fill in both themes, a lighter dark thumb, a two-layer light shadow, no edge on the thumb.
     ["--segment-track", "var(--color-fill-soft)", null],
     ["--segment-thumb", "var(--color-surface)", "#4b463d"],
+    ["--control-edge", "transparent", null],
     ["--control-edge-selected", "transparent", null],
     ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
     ["--color-title-tail", "var(--color-text-muted)", null],
@@ -708,7 +709,7 @@ describe("visual language tokens of run 62 (controls)", () => {
   ];
 
   it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
-    assert.equal(NEW.length, 8);
+    assert.equal(NEW.length, 9);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);

@@ -647,7 +647,7 @@ function editWeatherDialog(c) {
   const titleId = c.id("desktop-dialog-title");
   const valueId = c.id("city-field-value");
   const hintId = c.id("city-field-hint");
-  const cityRow = formRow(c, P("City"), (labelId) => `<button type="button" class="city-field" data-weather-action="open-city-modal" aria-labelledby="${labelId} ${valueId} ${hintId}"><span data-weather-dialog-city id="${valueId}">Tbilisi, Georgia</span><span class="city-field__hint" id="${hintId}">${esc(P("Change"))}</span></button>`);
+  const cityRow = formRow(c, P("City"), (labelId) => `<button type="button" class="city-field" data-weather-action="open-city-modal" aria-labelledby="${labelId} ${valueId} ${hintId}"><span data-weather-dialog-city id="${valueId}">Tbilisi, Georgia</span><span class="city-field__hint sr-only" id="${hintId}">${esc(P("Change"))}</span>${icon("chevronRight", { className: "city-field__chevron" })}</button>`);
   const rows = [
     cityRow,
     formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
@@ -919,7 +919,7 @@ function cityFields(c) {
     const v = c.id("city-field-value");
     const h = c.id("city-field-hint");
     const l = c.id("row-label");
-    return `<span class="favorite-form__row-label sr-only" id="${l}">${esc(P("City"))}</span><button type="button" class="city-field" data-weather-action="open-city-modal"${A({ disabled: opts.disabled })}${S(opts.state)} aria-labelledby="${l} ${v} ${h}"><span data-weather-dialog-city id="${v}"${empty ? " data-empty" : ""}>${esc(value)}</span>${empty ? `<span class="city-field__hint" id="${h}" hidden></span>` : `<span class="city-field__hint" id="${h}">${esc(P("Change"))}</span>`}</button>`;
+    return `<span class="favorite-form__row-label sr-only" id="${l}">${esc(P("City"))}</span><button type="button" class="city-field" data-weather-action="open-city-modal"${A({ disabled: opts.disabled })}${S(opts.state)} aria-labelledby="${l} ${v} ${h}"><span data-weather-dialog-city id="${v}"${empty ? " data-empty" : ""}>${esc(value)}</span>${empty ? `<span class="city-field__hint sr-only" id="${h}" hidden></span>` : `<span class="city-field__hint sr-only" id="${h}">${esc(P("Change"))}</span>`}${icon("chevronRight", { className: "city-field__chevron" })}</button>`;
   };
   return row(c, "City field (the City row of Edit weather)", () => [
     fig(c, "rest", inDialog(field("Tbilisi, Georgia", false))),
