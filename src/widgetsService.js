@@ -16,6 +16,7 @@ import {
   ICON_MODES,
   LINK_LABEL_MAX_LENGTH,
   LINK_URL_MAX_LENGTH,
+  toEmoji,
   trimString
 } from "./favoritesShared.js";
 
@@ -178,6 +179,21 @@ function normalizeIconMode(iconMode) {
   }
 
   return iconMode;
+}
+
+function checkedEmoji(value) {
+  const emoji = toEmoji(value);
+  if (emoji === null) {
+    throw fieldError("Enter an emoji", "emoji");
+  }
+  return emoji;
+}
+
+// New item: the icon mode, and the emoji only when that mode is chosen; with another one the payload's emoji is not looked at
+// (docs/emoji-icon.md decisions 4, 5).
+function newIconFields(payload) {
+  const iconMode = normalizeIconMode(payload.iconMode ?? "favicon");
+  return iconMode === "emoji" ? { iconMode, emoji: checkedEmoji(payload.emoji) } : { iconMode };
 }
 
 function normalizeBackgroundColorSource(backgroundColorSource) {
@@ -400,7 +416,7 @@ export function createWidgetsService({
             label: normalizeLabel(payload.label, normalizedUrl.domain),
             domain: normalizedUrl.domain,
             customIconUrl: normalizeNullableImageUrl(payload.customIconUrl),
-            iconMode: normalizeIconMode(payload.iconMode ?? "favicon"),
+            ...newIconFields(payload),
             backgroundColor: normalizeBackgroundColor(
               payload.backgroundColor,
               normalizedUrl.domain,
@@ -444,7 +460,7 @@ export function createWidgetsService({
           label: normalizeLabel(payload.label, normalizedUrl.domain),
           domain: normalizedUrl.domain,
           customIconUrl: normalizeNullableImageUrl(payload.customIconUrl),
-          iconMode: normalizeIconMode(payload.iconMode ?? "favicon"),
+          ...newIconFields(payload),
           backgroundColor: normalizeBackgroundColor(
             payload.backgroundColor,
             normalizedUrl.domain,
@@ -483,6 +499,12 @@ export function createWidgetsService({
         }
         if (Object.hasOwn(payload, "iconMode")) {
           nextItem.iconMode = normalizeIconMode(payload.iconMode);
+          // Another mode keeps the stored emoji (docs/emoji-icon.md decision 5). The stored value passes unchecked, so that a link
+          // with an emoji newer than this Chrome can still be edited (decision 4).
+          const storedAgain = typeof payload.emoji === "string" && payload.emoji.trim() === nextItem.emoji;
+          if (nextItem.iconMode === "emoji" && !storedAgain) {
+            nextItem.emoji = checkedEmoji(payload.emoji);
+          }
         }
         if (Object.hasOwn(payload, "backgroundColor")) {
           nextItem.backgroundColor = normalizeBackgroundColor(
@@ -513,8 +535,8 @@ export function createWidgetsService({
     },
 
     // A late Auto colour (docs/small-defects.md decision 4): the colour sampled from a favicon is written only if, in the state read under the mutation lock, the link
-    // still exists, its source is still Auto and its address, icon mode and custom icon address are the ones the colour was sampled from (`from`: { url, iconMode,
-    // customIconUrl }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
+    // still exists, its source is still Auto and its address, icon mode, custom icon address and emoji (docs/emoji-icon.md decision 7) are the ones the colour was sampled from (`from`: { url, iconMode,
+    // customIconUrl, emoji }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
     // Returns { outcome, state }: "written" (the colour is stored, `state` is the new state), "equal" (the stored colour is already this one: nothing is written) or
     // "changed" (the link is gone or was changed by someone else: nothing is written, no field and no timestamp, and a deleted link is never created again). `state` is the
     // stored state in the last two. A newer or invalid meta rejects, as every mutation does; a colour that is not a hex colour rejects too, but only while the link is still the one the colour was sampled from (a changed or deleted link answers "changed" before the colour is looked at).
@@ -528,7 +550,8 @@ export function createWidgetsService({
           item.backgroundColorSource === "auto" &&
           item.url === from?.url &&
           item.iconMode === from?.iconMode &&
-          (item.customIconUrl ?? null) === (from?.customIconUrl ?? null);
+          (item.customIconUrl ?? null) === (from?.customIconUrl ?? null) &&
+          (item.emoji ?? null) === (from?.emoji ?? null);
         if (!unchanged) return null;
         const backgroundColor = normalizeBackgroundColor(color, item.domain, defaultBackgroundColor);
         if (backgroundColor === item.backgroundColor) {

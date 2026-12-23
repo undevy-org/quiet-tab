@@ -688,6 +688,17 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
+/* The four options of the Icon row (docs/emoji-icon.md decision 1) do not fit beside the label at a browser font size of 32 px, where the stacking block below
+   is off from 801 px up (the last label left the card by 37.5 px): the group goes under its label whenever its labels do not fit beside it. */
+.desktop-dialog .favorite-form__row:has(> .segmented--icon) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.desktop-dialog .favorite-form__row > .segmented--icon {
+  min-width: min-content;
+}
+
 /* Narrow viewports: the 100 px row label leaves too little for a segmented control, so the label sits above its control. The second
    term is in rem, which in a media query is the browser's default font size: it equals the first term at the default size (the query is
    400 px), is 300 px below it (the first term still decides, the query stays 400 px) and is 600 px at 150 %, where the Icon group beside
@@ -707,8 +718,12 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .desktop-dialog .favorite-form__row > .chip-group,
   .desktop-dialog .favorite-form__row > .favorite-input,
   .desktop-dialog .favorite-form__row > .city-field,
-  .desktop-dialog .favorite-form__color-controls {
+  .desktop-dialog .favorite-form__control-column {
     flex: 1 1 100%;
+  }
+
+  .desktop-dialog .favorite-form__row > .segmented--icon {
+    min-width: 0; /* already under its label: never wider than the card */
   }
 }
 
@@ -733,6 +748,13 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 }
 
+/* The four options of the Icon row have 3 px at the sides (docs/emoji-icon.md decision 1): the inset of the thumb, so at 3 px the selected label does not pass its edge; the 14.4rem and 12.5rem
+   blocks below take less (docs/visual-language-controls.md, accepted exception 14). `:where` keeps the specificity of the blocks around it: after the 451 px block it wins over that one, and the
+   14.4rem block below wins over it with its 1 px. */
+.desktop-dialog :where(.segmented--icon) .segmented__option {
+  padding-inline: 3px;
+}
+
 /* Run 61 (Onest, docs/visual-language-font-glow.md decision 2, measured): the font is wider than the system one, so the threshold is 14.4rem (288 px at 20 px, where 14rem left the 2×2 label cut by 0.6 to 6.6 px in 280 to 287 px) and the side padding is 1 px (2 px left the Custom and 2×2 labels cut by 20.5 px against 18.7 px on the system font at 24 px in a 280 px window, which was already cut). Before the font: 14rem and 4 px.
    What the block is for, an enlarged browser font in a narrow window (docs/backlog-closeout.md decision 9): the Icon group of Add link and Edit link is wider than the dialog's room at 24 px in a
    320 px window with a classic scrollbar, so its last label touched the border; less padding on each side of an option keeps the label whole (with Onest it can stand 1 px from the border).
@@ -745,6 +767,13 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
   .desktop-dialog .chip {
     padding-inline: 4px;
+  }
+}
+
+/* Four options in a window of 300 px and less at 24 px: no side padding, so that no label is cut by more than with three (docs/emoji-icon.md decision 1). */
+@media (max-width: 12.5rem) {
+  .desktop-dialog :where(.segmented--icon) .segmented__option {
+    padding-inline: 0;
   }
 }
 

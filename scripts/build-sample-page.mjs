@@ -439,7 +439,8 @@ function segmented(c, group, options, selected, { hover = null, focus = false, l
   const items = options.map(([value, text, glyph, aria]) =>
     segmentedOption(name, { value, text, glyph, aria, type: "radio", checked: value === selected, hover: value === hover, focus: focus && value === selected })
   );
-  return `<div class="segmented" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
+  const cls = group === "iconMode" || group === "icon" ? "segmented segmented--icon" : "segmented"; // createFavoriteForm adds the class to the Icon row
+  return `<div class="${cls}" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
 }
 
 // items: [name, text, aria, checked, state]; state: "" | "hover" | "focus"
@@ -457,7 +458,7 @@ const sizeOptions = () => [
   ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
   ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
 ];
-const iconOptions = () => [["favicon", P("From site")], ["letter", P("Letter")], ["custom", P("Custom")]];
+const iconOptions = () => [["favicon", P("Site")], ["letter", P("Letter")], ["emoji", P("Emoji")], ["custom", P("Custom")]];
 const colorOptions = () => [["none", P("None")], ["auto", P("Auto")], ["manual", P("Manual")]];
 const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
 
@@ -498,7 +499,7 @@ const cellBox = (cell, inner) => {
 
 let faviconUri = "";
 
-function linkTile({ label, domain, w, h, filled = null, state = "", edit = false, showName = true, showLink = true, favicon = false, busy = false, justAdded = false, dragging = false }) {
+function linkTile({ label, domain, w, h, filled = null, state = "", edit = false, showName = true, showLink = true, favicon = false, emoji = "", busy = false, justAdded = false, dragging = false }) {
   const item = { label, domain, showName, showLink };
   const cell = { w, h };
   const lines = favoriteTileText(item, cell);
@@ -511,7 +512,9 @@ function linkTile({ label, domain, w, h, filled = null, state = "", edit = false
     style = `--chip-hue:${hue};--chip-saturation:${saturation};`;
   }
   if (justAdded) style += "--added-delay:-350ms;";
-  const icon = favicon
+  const icon = emoji
+    ? `<span class="favorite-emoji" aria-hidden="true">${esc(emoji)}</span>`
+    : favicon
     ? `<img class="favorite-icon" alt="" loading="lazy" decoding="async" data-icon-source="favicon" src="${faviconUri}">`
     : `<span class="favorite-letter" data-icon-source="letter" aria-hidden="true">${esc(getFavoriteLetter(item))}</span>`;
   let text = "";
@@ -611,22 +614,32 @@ function confirmDialog(c, { title, body, action, scrolls = false }) {
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${bodyId}"${scrolls ? ' data-scrolls="true"' : ""}>${t}<p class="desktop-dialog__body" id="${bodyId}">${esc(body)}</p>${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
-// iconMode "custom" shows the Custom icon row (the form's :has rule); invalid: that field carries the dialog's error (showDialogError).
-function addLinkDialog(c, { iconMode = "favicon", invalid = false } = {}) {
+// The Emoji row of createFavoriteForm: the field and the hint of macOS under it; invalid: the error is described before the hint (showDialogError).
+function emojiRow(c, { value = "", errorId = "" } = {}) {
+  const hintId = c.id("favorite-form-emoji-hint");
+  const field = (id) => textInput({ value, labelId: id, invalid: Boolean(errorId), describedBy: [errorId, hintId].filter(Boolean).join(" ") });
+  return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
+}
+
+// iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
+function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
   const titleId = c.id("desktop-dialog-title");
   const hintId = c.id("favorite-form-color-hint");
   const errorId = c.id("desktop-dialog-error");
+  const emojiInvalid = invalid && iconMode === "emoji";
+  const customInvalid = invalid && !emojiInvalid;
   const rows = [
     formRow(c, P("Link"), (id) => textInput({ value: P("https://example.com"), labelId: id })),
     formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
     formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
-    formRow(c, P("Custom icon"), (id) => textInput({ value: invalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid, describedBy: invalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
-    formRow(c, P("Color"), (id) => `<div class="favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
+    emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
+    formRow(c, P("Custom icon"), (id) => textInput({ value: customInvalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid: customInvalid, describedBy: customInvalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
+    formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
     formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
     formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id }))
   ];
-  const error = invalid ? errorSlot(errorId, P("Enter a valid image URL")) : errorSlot(errorId);
+  const error = invalid ? errorSlot(errorId, emojiInvalid ? P("Enter an emoji") : P("Enter a valid image URL")) : errorSlot(errorId);
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="add-link"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Add link"))}</h2><form class="favorite-form" data-favorite-form="add" novalidate>${rows.join("")}${error}${footer(cancelButton(), button(P("Add"), { variant: "button--primary", iconName: "check", type: "submit" }))}</form></div>`;
 }
 
@@ -771,7 +784,8 @@ function colorInput(c) {
 function segments(c) {
   const demos = [
     ["Two options (City label)", "cityLabel", labelOptions(), "shown", "hidden"],
-    ["Three options (Icon, Color)", "icon", iconOptions(), "favicon", "letter"],
+    ["Three options (Color)", "color", colorOptions(), "none", "auto"],
+    ["Four options (Icon)", "icon", iconOptions(), "favicon", "letter"],
     ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
   const out = demos.map(([title, group, options, selected, other]) =>
@@ -783,7 +797,7 @@ function segments(c) {
   );
   out.push(
     row(c, "The Color row with its hint (Auto or Manual chosen)", () => [
-      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
+      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
     ])
   );
   return out.join("");
@@ -987,6 +1001,12 @@ function tiles(c) {
     ])
   );
   out.push(
+    row(c, "Link with an emoji: the icon cell at every size", () => [
+      ...[[1, 1], [1, 2], [2, 1], [2, 2]].map(([w, h]) => fig(c, `${w}\u00d7${h}`, one(link({ w, h, emoji: "\u{1F680}" }), { w, h }))),
+      fig(c, "2\u00d71, filled by its colour", one(link({ w: 2, h: 1, emoji: "\u{1F525}", filled: "#e8590c" }), { w: 2, h: 1 }))
+    ])
+  );
+  out.push(
     row(c, "Drag: the tile and the drop highlight", () => [
       fig(c, "dragged tile (edit mode)", one(link({ w: 1, h: 1, edit: true, dragging: true }) + removeBadge("Example"), { w: 1, h: 1, edit: true })),
       fig(c, "highlight, valid cell", one(dropHighlight(1, true) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example"), { w: 2, h: 1, edit: true })),
@@ -1101,6 +1121,11 @@ function dialogs(c) {
     row(c, "Dialog card: Add link with the Custom icon row", () => [
       fig(c, "Custom chosen: the row is in the form", dialogStage(addLinkDialog(c, { iconMode: "custom" }))),
       fig(c, "Custom chosen, the image link is refused", dialogStage(addLinkDialog(c, { iconMode: "custom", invalid: true })))
+    ]),
+    row(c, "Dialog card: Add link with the Emoji row", () => [
+      fig(c, "Emoji chosen, the field is empty", dialogStage(addLinkDialog(c, { iconMode: "emoji" }))),
+      fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
+      fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (two-tone title, body, footer)", () => [

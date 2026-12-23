@@ -9,7 +9,7 @@ import {
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, splitTwoToneTitle } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, viewportRows
@@ -519,7 +519,16 @@ function attachDefaultFaviconCheck(image, url, makeLetter) {
   return null;
 }
 
+// docs/emoji-icon.md decision 6: the emoji is text in the icon cell; the tile's aria-label already names the link.
+function createFavoriteEmojiNode(emoji) {
+  const span = createNode("span", "favorite-emoji", emoji);
+  span.setAttribute("aria-hidden", "true");
+  return span;
+}
+
 function createFavoriteIconNode(model, item) {
+  if (model.type === "emoji") return createFavoriteEmojiNode(model.emoji);
+
   if (model.type === "image") {
     const image = createNode("img", "favorite-icon");
     image.alt = "";
@@ -675,6 +684,14 @@ function createIconButton(className, text, iconName) {
   return button;
 }
 
+// docs/emoji-icon.md decision 2: the hint names the keys of the user's own system.
+function emojiPickerHint() {
+  const platform = navigator.userAgentData?.platform;
+  if (platform === "macOS") return "Press Control + Command + Space to pick one.";
+  if (platform === "Windows") return "Press Windows + period to pick one.";
+  return "Type or paste one emoji.";
+}
+
 function createFavoriteForm(item) {
   const isEdit = item !== null;
   const form = createNode("form", "favorite-form");
@@ -702,12 +719,43 @@ function createFavoriteForm(item) {
   const iconMode = createSegmentedControl(
     "iconMode",
     [
-      ["favicon", "From site"],
+      ["favicon", "Site"],
       ["letter", "Letter"],
+      ["emoji", "Emoji"],
       ["custom", "Custom"]
     ],
     isEdit ? item.iconMode : "favicon"
   );
+  iconMode.classList.add("segmented--icon"); // four options: its own side padding (surfaces.css, docs/emoji-icon.md decision 1)
+
+  // The `Emoji` row, in the layout only while Emoji is chosen: the field and the hint under it (docs/emoji-icon.md decision 2).
+  const emoji = createNode("input", "favorite-input");
+  emoji.name = "emoji";
+  emoji.type = "text";
+  emoji.autocomplete = "off";
+  emoji.spellcheck = false;
+  emoji.value = isEdit ? item.emoji ?? "" : "";
+  const emojiHint = createNode("p", "favorite-form__emoji-hint", emojiPickerHint());
+  emojiHint.id = `favorite-form-emoji-hint-${formRowIdSeq++}`;
+  emoji.dataset.hintId = emojiHint.id; // the description an error of the field comes on top of
+  emoji.setAttribute("aria-describedby", emojiHint.id);
+  emoji.dataset.iconMode = "emoji"; // the Icon option whose row holds the field
+  // One emoji stays in the field after every edit, once a composition is over (docs/emoji-icon.md decision 3); the caret is the end of the
+  // selection, because Chrome leaves a dropped text selected.
+  const keepOne = () => {
+    const kept = keepOneEmoji(emoji.value, emoji.selectionEnd);
+    if (!kept || kept.value === emoji.value) return;
+    emoji.value = kept.value;
+    emoji.setSelectionRange(kept.caret, kept.caret);
+  };
+  emoji.addEventListener("input", (event) => {
+    if (!event.isComposing) keepOne();
+  });
+  emoji.addEventListener("compositionend", keepOne);
+  const emojiColumn = createNode("div", "favorite-form__control-column");
+  emojiColumn.append(emoji, emojiHint);
+  const emojiRow = createFormRow("Emoji", emojiColumn);
+  emojiRow.classList.add("favorite-form__row--emoji");
 
   const customIconUrl = createNode("input", "favorite-input");
   customIconUrl.name = "customIconUrl";
@@ -715,13 +763,17 @@ function createFavoriteForm(item) {
   customIconUrl.inputMode = "url";
   customIconUrl.value = isEdit ? item.customIconUrl ?? "" : "";
   customIconUrl.placeholder = "https://example.com/icon"; // no format named (docs/tile-text-options.md decision 6); the Link field's hint is the model
+  customIconUrl.dataset.iconMode = "custom";
   const customIconRow = createFormRow("Custom icon", customIconUrl);
   customIconRow.classList.add("favorite-form__row--custom-icon");
-  // Another Icon option clears an error of the hidden Custom icon field only (docs/small-defects.md decision 5); the typed text stays.
+  // Another Icon option clears an error of a field it hides (docs/small-defects.md decision 5, docs/emoji-icon.md decision 4); the typed
+  // text stays. Choosing Emoji shows its row, which a scrolling dialog scrolls to, as to the Manual color row.
   iconMode.addEventListener("change", () => {
-    if (form.querySelector('input[name="iconMode"]:checked')?.value === "custom") return;
+    const chosen = form.querySelector('input[name="iconMode"]:checked')?.value;
     const root = desktopDialogRoot; // the open dialog; the form is inside it
-    if (root?.contains(form) && customIconUrl.getAttribute("aria-invalid") === "true") clearDialogError(root);
+    if (!root?.contains(form)) return;
+    if ([customIconUrl, emoji].some((field) => field.dataset.iconMode !== chosen && field.getAttribute("aria-invalid") === "true")) clearDialogError(root);
+    if (chosen === "emoji") scrollDialogRowIntoView(root, emojiRow);
   });
 
   // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
@@ -744,7 +796,7 @@ function createFavoriteForm(item) {
   };
   backgroundColorSource.addEventListener("change", syncColorHint);
 
-  const colorControls = createNode("div", "favorite-form__color-controls");
+  const colorControls = createNode("div", "favorite-form__control-column favorite-form__color-controls");
   colorControls.append(backgroundColorSource, colorHint);
   const colorRow = createFormRow("Color", colorControls);
 
@@ -760,11 +812,11 @@ function createFavoriteForm(item) {
   backgroundColorSource.addEventListener("change", () => {
     if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual") return;
     const root = desktopDialogRoot; // the open dialog; the form is inside it (a form that is not, has nothing to scroll)
-    if (root?.contains(form)) scrollManualColorRowIntoView(root, manualColorRow);
+    if (root?.contains(form)) scrollDialogRowIntoView(root, manualColorRow);
   });
 
   const footer = createNode("div", "favorite-form__footer");
-  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), customIconRow, colorRow, manualColorRow];
+  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), emojiRow, customIconRow, colorRow, manualColorRow];
   rows.push(
     createFormRow("Size", createSizeControl(isEdit ? displayedSize(item) : { w: 1, h: 1 }))
   );
@@ -852,6 +904,10 @@ function readFavoriteFormPayload(data) {
   if (payload.iconMode === "custom") {
     payload.customIconUrl = data.get("customIconUrl");
   }
+  // The hidden Emoji field likewise (docs/emoji-icon.md decision 4).
+  if (payload.iconMode === "emoji") {
+    payload.emoji = data.get("emoji");
+  }
 
   return payload;
 }
@@ -873,9 +929,26 @@ function createBrowserCanvas(width, height) {
   return canvas;
 }
 
+// docs/emoji-icon.md decision 7: the emoji drawn on a canvas with its painted box on the centre; its colour is read as the colour of a site icon is.
+function drawEmojiCanvas(emoji) {
+  const canvas = createBrowserCanvas(32, 32);
+  const context = canvas.getContext("2d");
+  context.font = "32px sans-serif";
+  const box = context.measureText(emoji);
+  const x = (32 + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
+  const y = (32 + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
+  context.fillText(emoji, x, y);
+  return canvas;
+}
+
 async function resolveAutoBackgroundColor(item) {
   const fallback = fallbackColorForDomain(item.domain);
   const iconModel = getFavoriteIconModel(item, { faviconBaseUrl });
+
+  if (iconModel.type === "emoji") {
+    if (toEmoji(iconModel.emoji) === null) return fallback; // a synced emoji this browser does not know is drawn as an empty box, and its black is no colour
+    return (await extractImageBackgroundColor(iconModel.emoji, { loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas })) ?? fallback;
+  }
 
   if (!iconModel.sampleable) {
     return fallback;
@@ -913,7 +986,7 @@ async function refreshAutoAccent(id) {
   }
 
   // What the colour is sampled from, taken now: after the favicon arrives the service compares it with the link as it is stored (docs/small-defects.md decision 4).
-  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null };
+  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null, emoji: item.emoji ?? null };
 
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
@@ -3199,14 +3272,14 @@ function showDialogError(root, message, field) {
   slot.textContent = message;
   slot.hidden = false;
   const named = typeof field === "string" && field !== "" ? (root.querySelector(`input[name="${CSS.escape(field)}"]:checked`) ?? root.querySelector(`input[name="${CSS.escape(field)}"]`)) : null;
-  if (named instanceof HTMLInputElement && field === "customIconUrl") {
-    // the Custom icon row is hidden unless the Custom icon mode is chosen: choose it so the field is visible and focusable
-    const custom = root.querySelector('input[name="iconMode"][value="custom"]');
-    if (custom instanceof HTMLInputElement) custom.checked = true;
+  if (named instanceof HTMLInputElement && named.dataset.iconMode) {
+    // the row of this field is hidden unless its Icon option is chosen: choose it so the field is visible and focusable
+    const option = root.querySelector(`input[name="iconMode"][value="${named.dataset.iconMode}"]`);
+    if (option instanceof HTMLInputElement) option.checked = true;
   }
   if (named) {
     named.setAttribute("aria-invalid", "true");
-    named.setAttribute("aria-describedby", slot.id);
+    named.setAttribute("aria-describedby", [slot.id, named.dataset.hintId].filter(Boolean).join(" ")); // the error, then the field's hint
   }
   const target = named ?? root.querySelector(invalidFieldFor(message)) ?? root.querySelector('button[type="submit"]');
   if (target instanceof HTMLElement && !target.matches(":disabled")) target.focus({ preventScroll: true });
@@ -3268,11 +3341,12 @@ function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySele
   if (delta !== 0) root.scrollTop = root.scrollTop + delta;
 }
 
+// docs/emoji-icon.md decision 2: the same for the `Emoji` row after `Emoji` is chosen.
 // Decision 8 of docs/visual-language-font-glow.md: after `Manual` is chosen the dialog scrolls, instantly and by the least amount, so that the whole `Manual color` row
 // and DIALOG_SCROLL_MARGIN_PX are above the top of the sticky footer. The arithmetic of `scrollDialogErrorIntoView` with the row in place of the alert slot; never up, nothing
 // when the row is already whole or the dialog fits, no focus move (the focus stays on the Manual option) and no layout change (the row appears by CSS, no space is reserved).
 // `scrollIntoView` is not used: it ignores the sticky footer, which would cover the bottom of the row.
-function scrollManualColorRowIntoView(root, row) {
+function scrollDialogRowIntoView(root, row) {
   syncDialogScrolls(root); // the row may have made the dialog scroll: the footer is sticky only through the next frame's observer, so read it in the layout now
   if (root.dataset.scrolls !== "true") return;
   const rowRect = row.getBoundingClientRect();
@@ -3435,7 +3509,7 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
-// Clears the alert slot of an open dialog and aria-invalid and aria-describedby off the fields it marked: the next submit does it, so does the Icon control (docs/small-defects.md decision 5).
+// Clears the alert slot of an open dialog and aria-invalid off the fields it marked, whose description goes back to their own hint, if any: the next submit does it, so does the Icon control (docs/small-defects.md decision 5).
 function clearDialogError(dialogRoot) {
   const slot = dialogRoot?.querySelector("[data-dialog-error]");
   if (!slot) return;
@@ -3443,7 +3517,8 @@ function clearDialogError(dialogRoot) {
   slot.hidden = true;
   for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
     input.removeAttribute("aria-invalid");
-    input.removeAttribute("aria-describedby");
+    if (input.dataset.hintId) input.setAttribute("aria-describedby", input.dataset.hintId);
+    else input.removeAttribute("aria-describedby");
   }
 }
 

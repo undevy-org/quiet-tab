@@ -1,11 +1,72 @@
-export const ICON_MODES = new Set(["favicon", "letter", "custom"]);
+export const ICON_MODES = new Set(["favicon", "letter", "emoji", "custom"]);
 export const BACKGROUND_COLOR_SOURCES = new Set(["none", "auto", "manual"]);
 export const LINK_URL_MAX_LENGTH = 2000;
 export const LINK_LABEL_MAX_LENGTH = 100;
+// The most UTF-16 units a stored emoji may have (docs/emoji-icon.md decision 5); the longest emoji today has 15.
+export const EMOJI_MAX_UNITS = 32;
 export const HEX_COLOR_VALIDATION_PATTERN = /^#[0-9a-f]{6}$/i;
 
 export function trimString(value) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+const graphemes = new Intl.Segmenter();
+
+// The first grapheme of a text, "" for an empty one (docs/emoji-icon.md decision 8).
+export function firstGrapheme(text) {
+  return graphemes.segment(text)[Symbol.iterator]().next().value?.segment ?? "";
+}
+
+// The Unicode set of docs/emoji-icon.md decision 4, built when first needed: the `v` flag as a literal would stop this module from
+// parsing in Chrome older than 112. `null` where the constructor throws: there nothing is an emoji.
+let emojiPattern;
+function emojiSet() {
+  if (emojiPattern === undefined) {
+    try {
+      emojiPattern = new RegExp("^\\p{RGI_Emoji}$", "v");
+    } catch {
+      emojiPattern = null;
+    }
+  }
+  return emojiPattern;
+}
+
+// The full form of one grapheme, or null when it is not an emoji (docs/emoji-icon.md decision 4): a part between joiners that is in the
+// set only with U+FE0F gets that selector, at its end or before the closing U+20E3 of a keycap.
+function completeEmoji(grapheme) {
+  const set = emojiSet();
+  if (!set) return null;
+  if (set.test(grapheme)) return grapheme;
+  const completed = grapheme
+    .split("\u200D")
+    .map((part) => {
+      if (set.test(part)) return part;
+      const full = part.endsWith("\u20E3") ? `${part.slice(0, -1)}\uFE0F\u20E3` : `${part}\uFE0F`;
+      return set.test(full) ? full : part;
+    })
+    .join("\u200D");
+  return set.test(completed) ? completed : null;
+}
+
+// The value of the Emoji field as it is stored, or null when it is not exactly one emoji (docs/emoji-icon.md decision 4).
+export function toEmoji(text) {
+  if (typeof text !== "string") return null;
+  const value = text.trim();
+  return value !== "" && firstGrapheme(value) === value ? completeEmoji(value) : null;
+}
+
+// The one emoji the field keeps (docs/emoji-icon.md decision 3): the last that ends at or before the caret, else the first one after it.
+// Returns { value, caret } with the caret at its end, or null when the text holds no emoji.
+export function keepOneEmoji(text, caret) {
+  let kept = null;
+  for (const { segment, index } of graphemes.segment(text)) {
+    const value = completeEmoji(segment);
+    if (value === null) continue;
+    const before = index + segment.length <= caret;
+    if (before || kept === null) kept = value;
+    if (!before) break;
+  }
+  return kept === null ? null : { value: kept, caret: kept.length };
 }
 
 // What a link tile draws as text (docs/tile-text-options.md decision 2). `showName` and `showLink` are stored only when false, so

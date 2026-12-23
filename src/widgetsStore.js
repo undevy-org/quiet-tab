@@ -9,6 +9,7 @@ import {
 } from "./storeUtils.js";
 import {
   BACKGROUND_COLOR_SOURCES,
+  EMOJI_MAX_UNITS,
   HEX_COLOR_VALIDATION_PATTERN,
   ICON_MODES
 } from "./favoritesShared.js";
@@ -79,6 +80,15 @@ function isOptionalManualColor(value) {
   );
 }
 
+// `emoji` (docs/emoji-icon.md decision 5) is absent or a short string. It is not checked against the Unicode set, so that a newer emoji
+// synced from a newer Chrome never makes a grid unreadable.
+function isOptionalEmoji(value) {
+  return (
+    !Object.hasOwn(value, "emoji") ||
+    (typeof value.emoji === "string" && value.emoji.length >= 1 && value.emoji.length <= EMOJI_MAX_UNITS)
+  );
+}
+
 function isFavoriteWidgetItem(value) {
   const requiredFields = [
     "id",
@@ -108,6 +118,7 @@ function isFavoriteWidgetItem(value) {
     HEX_COLOR_VALIDATION_PATTERN.test(value.backgroundColor) &&
     BACKGROUND_COLOR_SOURCES.has(value.backgroundColorSource) &&
     isOptionalManualColor(value) &&
+    isOptionalEmoji(value) &&
     isParseableTimestamp(value.createdAt) &&
     isParseableTimestamp(value.updatedAt) &&
     isOptionalBoolean(value, "showName") &&
