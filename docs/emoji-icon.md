@@ -231,6 +231,7 @@ Outside the scenarios "From site" is also in `scripts/build-sample-page.mjs` (it
 ## Accepted exceptions
 
 - **Each system draws its own emoji.** The same link looks different on a Mac and on Windows. The colour of the tile does not differ: it is stored.
+- **Some emoji are drawn off centre by the font itself.** The text is moved by one distance for all of them, and the 1 px of decision 6 is measured on the emoji of AS-EMI-11. In a sample of 93 emoji on a 2×2 tile, 16 stand further than 1 px from the centre (👩‍❤️‍💋‍👨 1.5 px too high, 🍕 3.3 px to the left, 🕳️ 8.8 px too low), because the font paints them so; there is no correction for a single emoji.
 - **Windows is not measured.** The E2E stand runs on macOS. Windows draws emoji wider than macOS for the same font size, so there the emoji may stand slightly outside its cell; the cell itself does not grow and the text of the tile does not move.
 - **A dark emoji on a dark tile is hard to see** (🖤 in the dark theme, 🤍 in the light one). There is no backing by K4; the person can choose another emoji or a colour.
 - **A larger browser font.** At 20 and 24 px the four options are not equally wide in the windows named in decision 1; every label stays whole.

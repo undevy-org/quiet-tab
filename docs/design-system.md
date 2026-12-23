@@ -795,7 +795,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 | `Add weather tile…` | no `aria-haspopup`, no `aria-expanded` | A replacement of the menu, not a submenu (see The Add menu) |
 | `.icon-button` clear control | **14px** radius, not a capsule | A circle inside a 14px field would not be concentric |
 | A browser font above 150 % | a segmented label can still be cut in the 420px dialog, and at 32px in windows under 366px | As `docs/typography-copy.md` Accepted exception 5; no worse than before run 62 |
-| In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |
+| In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side; in the Icon group in windows of 12.5rem and less, by up to 3px | The option's side padding is 1px there (0 in the Icon group at 12.5rem and less, so that no label is cut) and the thumb is inset 3px; the label stays inside the track |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
 | The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
