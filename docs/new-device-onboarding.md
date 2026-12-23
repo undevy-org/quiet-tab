@@ -102,7 +102,7 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
 9. **Finish and the arrival.**
    - `Finish` first makes the check of decision 5. If the grid has arrived, nothing is written and decision 7 follows. If it is arriving, `Finish` stays busy until decision 6 ends; if that ends with the wizard staying, `Finish` goes on as if it had just been pressed.
-   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it.
+   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it, with one exception: if a read fails in this repeated check, nothing is written, the wizard stays, `Finish` is free again and the error of today for the links is shown (`Couldn't add links. Try again.`).
    - When `Finish` has succeeded, the wizard closes, and the page shows the grid and the city that are stored at that moment, not the ones it remembers. If that grid has links that are not own ones, the message of decision 8 is shown and the focus follows decision 10.
    - When `Finish` has failed (the links or the local mark), its error is shown as today and the check of decision 5 is made once. Own links do not close the wizard, do not remove the error and do not stop a retry.
    - Escape and a press outside the card on step 2 are `Finish`, so all of this holds for them.
