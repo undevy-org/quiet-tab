@@ -269,9 +269,9 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-16 Drag and tidy
-- Given: edit mode; the default tiles in their default row, nothing moved.
-- When: the grid is tidied in 1280×800 and in 320×568, edit mode is left and `Undo` is pressed; then, in 1280×800 and in edit mode again, `Settings` is dragged to a free cell one row below and `Edit grid` to a free cell one row above.
-- Then: the tidied cells are those of decision 6, for both windows; after `Undo` the default row is back and the focus is on `Edit grid`; the drag of `Settings` opens no window, the drag of `Edit grid` does not leave edit mode, both new cells are stored.
+- Given: 1280×800, edit mode; the default tiles in their default row, nothing moved. Apart from it, a second new profile in 320×568 in the same state.
+- When: in each the grid is tidied; in 1280×800 edit mode is then left and `Undo` is pressed; then, there and in edit mode again, `Settings` is dragged to a free cell one row below and `Edit grid` to a free cell one row above.
+- Then: the tidied cells are those of decision 6, for both windows; in 1280×800 after `Undo` the default row is back and the focus is on `Edit grid`; the drag of `Settings` opens no window, the drag of `Edit grid` does not leave edit mode, both new cells are stored.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-17 Narrow, low, large font
