@@ -2603,7 +2603,7 @@ function revealAddedTile(id) {
 
 const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css); the wizard's layout keeps 6px of room above its row so that the whole-pixel rounding of scrollTop never leaves less than these 5
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
-const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid dialog (guardResetDialogPresses)
+const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
 let desktopDialogRoot = null;
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
@@ -2948,7 +2948,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     throw error;
   }
   if (dialog.kind === "confirm-reset-grid") {
-    guardResetDialogPresses(root);
+    guardDialogPresses(root);
     quietUnreadableAlert();
   }
   const backdrop = createNode("div", "desktop-backdrop");
@@ -2958,7 +2958,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   });
   if (dialog.kind === "confirm-tidy") {
     // docs/tidy-up.md decision 9: the second click of a slow double click on the panel's button lands on a button here or on the backdrop
-    guardResetDialogPresses(root);
+    guardDialogPresses(root);
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
   }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
@@ -3028,8 +3028,8 @@ function quietUnreadableAlert() {
 // A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
-function guardResetDialogPresses(root) {
+// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
@@ -3105,10 +3105,10 @@ async function confirmTidy() {
   if (favoritesBusy) return;
   desktopDialogRoot.setAttribute("aria-busy", "true");
   let result = null;
-  let held = null;
+  const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
   const ok = await runDesktopMutation(async (columns) => {
     result = await widgetsService.tidy({ columns, viewportRows: windowRows() });
-    held = { undo: result.undo, row: pageRowOffset, at: offsetWindow };
+    held.undo = result.undo;
     rowOffsetStale = true;
     return result.state;
   });

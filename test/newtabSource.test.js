@@ -3508,12 +3508,12 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing on the two buttons, the mousedown is cancelled, every close arms the post-close guard", async () => {
     const src = await code();
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
-    const guard = topLevelFunction(src, "guardResetDialogPresses");
+    const guard = topLevelFunction(src, "guardDialogPresses");
     assert.match(guard, /event\.detail > 0 && Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS/);
     assert.match(guard, /event\.detail > 1/);
     assert.match(guard, /addEventListener\("click", \(event\) => \{\s*if \(guarded\(event\)\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
     assert.match(guard, /addEventListener\("mousedown", \(event\) => \{\s*if \(guarded\(event\)\) event\.preventDefault\(\);/);
-    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     const close = topLevelFunction(src, "closeDesktopDialog");
     assert.match(close, /const wasResetConfirm = desktopUi\.dialog\?\.kind === "confirm-reset-grid";/);
     assert.match(close, /if \(wasResetConfirm\) \{\s*armPostCloseClickGuard\(\);\s*favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
@@ -4155,7 +4155,7 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     const quiet = topLevelFunction(all, "quietUnreadableAlert");
     assert.match(quiet, /favoritesRoot\?\.querySelector\(":scope > \.grid-unreadable > p"\);\s*message\?\.removeAttribute\("role"\);\s*message\?\.removeAttribute\("aria-live"\);/);
     assert.equal((all.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
-    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     assert.doesNotMatch(all, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
     assert.match(all, /block\.append\(createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\), reset\);/);
     assert.match(all, /favoritesRoot\.replaceChildren\(createStatus\(NEWER_WIDGETS_MESSAGE, \{ error: true, live: "assertive", full: true \}\)\);/, "the newer screen keeps its alert");
@@ -5564,5 +5564,17 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
     for (const name of ["openDesktopDialog", "showCityModal"]) assert.match(await fnOf(name), /gridBar\.inert = true;/, name);
     assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
     assert.match(await fnOf("hideCityModal"), /gridBar\.inert = Boolean\(desktopDialogRoot\);/, "a dialog under the city window keeps it inert");
+  });
+
+  it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
+    assert.match(await fnOf("runDesktopMutation"), /endTidyStrip\(\);/);
+    assert.match(await fnOf("showDesktopStatus"), /if \(text !== ""\) endTidyStrip\(\);/);
+    assert.match(await fnOf("onDragPointerMove"), /holdActionRoom\(\);\s*desktopUi = startDrag\(/);
+  });
+
+  it("Undo goes back to the offset and the window of the moment before the write of the tidy (decision 8)", async () => {
+    const confirm = await fnOf("confirmTidy");
+    const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
+    assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
   });
 });
