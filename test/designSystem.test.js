@@ -1067,6 +1067,7 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
 
   it("the texts of a card have a whole line, a control keeps its own", async () => {
     assert.match(await sheet("surfaces.css"), /:is\(\.city-modal, \.desktop-dialog\) :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
+    assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
     const controls = await sheet("controls.css");
     for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
   });

@@ -191,9 +191,9 @@ are not.
 | `--font-weight-title` | `700` | Dialog titles; the first tone of the `Delete link?` title |
 | `--font-weight-title-tail` | `500` | The second tone of the `Delete link?` title |
 | `--line-height-control` | `1.2` | Buttons |
-| `--line-height-body` | `1.4` | Status and error text (`.status`, `.desktop-status`) |
+| `--line-height-body` | `1.4` | Status text outside a dialog card (`.status`, `.desktop-status`) |
 | `--line-height-page` | `1.45` | `body`; not the same as `--line-height-body` |
-| `--line-height-whole` | `round(calc(var(--line-height-page) * 1em), 1px)` | Titles, paragraphs, row labels and segment labels of the dialog cards: the page line on a whole pixel, so what stands under them is on one too |
+| `--line-height-whole` | `round(calc(var(--line-height-page) * 1em), 1px)` | Titles, paragraphs (a `.status` there too), the error message, row labels and segment labels of the dialog cards: the page line on a whole pixel, so what stands under them is on one too |
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
@@ -366,7 +366,7 @@ is then cut again in the narrow cells (`docs/visual-language-font-glow.md`, Chan
 | Where | Rule |
 |-------|------|
 | `body` | `font-family: var(--font-family)`; `font-variant-numeric: var(--font-numeric)`; `font-size: var(--font-size-md)` (**14px** at the default browser font; Chrome's own default for an extension page is 75 % of the default, which inputs and buttons inherited before); `line-height: var(--line-height-page)` |
-| `.status`, `.desktop-status` | `font-size: var(--font-size-md)`; `line-height: var(--line-height-body)` |
+| `.status`, `.desktop-status` | `font-size: var(--font-size-md)`; `line-height: var(--line-height-body)`, in a dialog card `var(--line-height-whole)` |
 | `.tooltip` | `font-size: var(--font-size-sm)`; `line-height: 1.35` (accepted exception) |
 | `.favorite-form__hint` (the `Color` hint) | `--font-size-xs`, `--color-text-muted`, `text-wrap: pretty` so the last line is never one lone word |
 | messages and the tooltip | `text-wrap: pretty` |
@@ -734,8 +734,8 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 | `.weather-form__suggestions` | Popover list; docked variant in-flow, no shadow; rows keep `scroll-margin: 5px` so the focus ring is not clipped when focus scrolls the list |
 
 **Whole pixels.** Every card (`.desktop-dialog`, the city window, the wizard) is centred by `top` and `left` of `round(down, 50%, 1px)` and a `translate` rounded the same way, and its titles,
-paragraphs, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
-an `h2` or a `p`, takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
+paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
+an `h2` or a `p` and not inside a control of a fixed height (a button, a starter row), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
 
@@ -834,7 +834,7 @@ sections above. The plans are `docs/plans/2026-10-03-design-system-v1.md` and `d
 **Phase 1** (controls and surfaces): one token file, one control stylesheet and one surface stylesheet; heights and radii unified; the
 overlay look moved onto tokens. **Phase 2** (grid, tiles, page chrome): the radii, shadows, typography and spacing of `newtab.css` moved
 onto tokens without changing the grid engine, drag, repack or the tile focus rules. `body` uses `--line-height-page` (1.45) for the page
-rhythm and `--line-height-body` (1.4) applies to `.status` and `.desktop-status` only.
+rhythm and `--line-height-body` (1.4) applies to `.status` and `.desktop-status` only; a `.status` in a dialog card has the whole line instead.
 
 | Scenario | Subject | Verified by | What holds now |
 |----------|---------|-------------|----------------|

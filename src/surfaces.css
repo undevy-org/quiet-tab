@@ -821,6 +821,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   margin: 8px 0 0;
   color: var(--danger);
   font-size: var(--font-size-md);
+  line-height: var(--line-height-whole);
   overflow-wrap: anywhere;
 }
 
