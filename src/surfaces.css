@@ -754,8 +754,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 
   .segmented {
-    --glyph-short: 5px;
-    --glyph-long: 10px;
+    --glyph-long: clamp(6px, 34px - 1rem, 10px);
   }
 
   /* A chip of the On tile row (docs/visual-language-controls.md decision 3): 8 px at the sides, and the label cannot wrap. */

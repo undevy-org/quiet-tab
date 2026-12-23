@@ -371,8 +371,8 @@
   gap: var(--form-footer-gap);
 }
 .segmented {
-  --glyph-short: 7px;
-  --glyph-long: 14px;
+  --glyph-long: clamp(8px, 50px - 1.5rem, 14px);
+  --glyph-short: calc(var(--glyph-long) / 2);
   --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
@@ -1432,8 +1432,7 @@ input) {
     white-space: nowrap;
   }
   .segmented {
-    --glyph-short: 5px;
-    --glyph-long: 10px;
+    --glyph-long: clamp(6px, 34px - 1rem, 10px);
   }
   .desktop-dialog .chip {
     padding-inline: 8px;

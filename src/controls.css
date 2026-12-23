@@ -149,11 +149,11 @@
   gap: var(--form-footer-gap);
 }
 
-/* The unit of the Size shape and the side of its slot, two units (docs/visual-style-fill.md decision 4): read by .segmented__glyph and by the reserve (--glyph-room); the 451 px block of surfaces.css has smaller ones. --segment-thumb-inset is the
+/* The side of the slot of the Size shape and its unit, half of the slot (docs/visual-style-fill.md decision 4): read by .segmented__glyph and by the reserve (--glyph-room); the 451 px block of surfaces.css has smaller ones. --segment-thumb-inset is the
    gap between the thumb and the track: the thumb rule reads it as its `inset`. */
 .segmented {
-  --glyph-short: 7px;
-  --glyph-long: 14px;
+  --glyph-long: clamp(8px, 50px - 1.5rem, 14px); /* 14px up to a 24px browser font; smaller above it, where the text of the four sizes needs the room */
+  --glyph-short: calc(var(--glyph-long) / 2);
   --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
