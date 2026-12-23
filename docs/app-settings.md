@@ -125,7 +125,7 @@ The extension has no place for its own settings. The tile with the gear is calle
    - **Closing.** The ×, Escape, the backdrop. The focus goes back to the tile `Settings`, without scrolling the page. Edit mode stays as it was. If that tile is not on the page, the focus goes to `Reset grid` on the screen of the unreadable grid, and nowhere where there is nothing to focus.
    - **Tab** goes round inside the window: the ×, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The trap of the dialogs must count links; today it counts only buttons and inputs.
    - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links nor the × answer to a pointer; the backdrop has that guard already. After a pointer has closed the window, by the × or by the backdrop, the second click of a double click does nothing to what lies under it: no link, no tile, no way out of edit mode (the post-close guard). The keyboard is not held back.
-   - **Messages.** Opening the window does not take away a message of a failed start, which stays until a reload; any other message in the status line goes, as with every dialog.
+   - **Messages.** Opening and closing the window leave a message of a failed start in place; it ends as it does today. Any other message in the status line goes, as with every dialog.
    - The window writes nothing. While it is open the grid behind it is inert, and a re-read of the grid waits until it is closed, as with every dialog.
 
 8. **About.** The section has four rows, in this order:
@@ -137,7 +137,7 @@ The extension has no place for its own settings. The tile with the gear is calle
    A link is the whole row, with a muted 16 px icon of an outgoing link at its end; it opens a new tab, the window stays open in this one. The links are ordinary `a` elements with `target="_blank"` and `rel="noopener noreferrer"`. Opening the window makes no request.
 
 9. **The second door.** The manifest gets `options_ui` with `page: "src/newtab.html?settings"` and `open_in_tab: true`; no new permission.
-   - A page loaded by the address opens the window right after the first drawing of the grid, as if the tile `Settings` had opened it, and also when there is no grid to draw: a newer version, an unreadable grid, a failed read, no Chrome storage. A message of a failed start is shown as in every load and is still there after the window is closed; the alert of the unreadable grid is not announced again when the window closes.
+   - A page loaded by the address opens the window right after the first drawing of the grid, as if the tile `Settings` had opened it, and also when there is no grid to draw: a newer version, an unreadable grid, a failed read, no Chrome storage. A message of a failed start is shown as in every load and is still there after the window is closed.
    - The first-run wizard does not open in that load, and its flags are not written (R5).
    - Closing the window by any way removes `?settings` from the address in place, with no new step in the history and no reload. So a reload after that does not open the window, and the next "Options" opens it in a new tab. While the window is open, a reload opens it again, and "Options" switches to that tab.
    - Any other query opens nothing. The tile never changes the address.
@@ -228,7 +228,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 
 ### AS-SET-09 Quick and repeated presses
 - Given: a grid whose `Settings` tile lies under the place of `Source code`, one under the place of the ×, and one with a link tile under the ×.
-- When: a double click on `Settings`; a double click on the ×; a double click on the backdrop over a link tile and, in edit mode, over the background; Enter pressed twice quickly on `Settings`.
+- When: a double click on `Settings`; with the window open more than 300 ms, a double click on the ×, and a double click on the backdrop over a link tile and, in edit mode, over the background; Enter pressed twice quickly on `Settings`.
 - Then: the first leaves the window open and opens no tab; the second and the third close the window, open nothing under it and leave edit mode as it was; the last opens the window, and the second Enter closes it, because the focus is on the ×.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
@@ -247,7 +247,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 ### AS-SET-12 The second door without a grid
 - Given: (a) a stored meta of a newer version; (b) an unreadable meta; (c) a storage whose reads all fail; (d) a storage that rejects the writes of the start.
 - When: the page is opened by the address and the window is closed.
-- Then: the window opens in all four; nothing is written in (a), (b), (c); after closing the ordinary screen or message of that state is there, in (b) with the focus on `Reset grid` and its alert not announced a second time, in (c) the message of the failed read without a grid, in (d) with the status line of the failed start.
+- Then: the window opens in all four; nothing is written in (a), (b), (c); after closing the ordinary screen or message of that state is there, in (b) with the focus on `Reset grid`, in (c) the message of the failed read without a grid, in (d) with the status line of the failed start.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-13 A slow start
@@ -270,7 +270,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 
 ### AS-SET-16 Drag and tidy
 - Given: edit mode; the default tiles in their default row, nothing moved.
-- When: the grid is tidied, edit mode is left and `Undo` is pressed; then, in edit mode again, `Settings` is dragged to a free cell one row below and `Edit grid` to a free cell one row above.
+- When: the grid is tidied in 1280×800 and in 320×568, edit mode is left and `Undo` is pressed; then, in 1280×800 and in edit mode again, `Settings` is dragged to a free cell one row below and `Edit grid` to a free cell one row above.
 - Then: the tidied cells are those of decision 6, for both windows; after `Undo` the default row is back and the focus is on `Edit grid`; the drag of `Settings` opens no window, the drag of `Edit grid` does not leave edit mode, both new cells are stored.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
