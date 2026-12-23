@@ -1044,3 +1044,30 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.match(text.slice(text.indexOf("## Accepted exceptions")), /The pressed icon of `\.icon-bar` and the `\.counter` \| yellow outside the wizard/);
   });
 });
+
+// Run 68 (docs/visual-style-fill.md decision 13): a card on a fraction of a pixel sets its texts and icons apart. The pixels are measured by E2E dg-103 g15.
+describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
+  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const sheet = async (name) => strip(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+  const ROUNDED = /top: round\(down, 50%, 1px\);\s*left: round\(down, 50%, 1px\);\s*transform: translate\(round\(-50%, 1px\), round\(-50%, 1px\)\);/;
+
+  it("the dialog card: the older centring first, then the rounded one", async () => {
+    const rule = (await sheet("surfaces.css")).match(/\.desktop-dialog \{\s*position: fixed;[^}]*\}/)[0];
+    assert.match(rule, ROUNDED);
+    assert.ok(rule.indexOf("transform: translate(-50%, -50%);") >= 0 && rule.indexOf("transform: translate(-50%, -50%);") < rule.search(ROUNDED), "Chrome before 125 keeps the plain translate");
+  });
+
+  it("the city window and the wizard: the flex centre stays outside @supports, the rounded centre is inside", async () => {
+    const css = await sheet("surfaces.css");
+    assert.match(css.match(/\.city-modal \{[^}]*\}/)[0], /align-items: center;\s*justify-content: center;/);
+    const block = css.slice(css.indexOf("@supports (top: round(down, 50%, 1px))"));
+    assert.match(block, /^@supports[^{]*\{\s*\.city-modal \{\s*align-items: flex-start;\s*justify-content: flex-start;\s*\}\s*\.city-modal__dialog \{/);
+    assert.match(block.slice(0, 500), ROUNDED);
+  });
+
+  it("the texts of a card have a whole line, a control keeps its own", async () => {
+    assert.match(await sheet("surfaces.css"), /:is\(\.city-modal, \.desktop-dialog\) :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
+    const controls = await sheet("controls.css");
+    for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
+  });
+});

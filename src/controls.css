@@ -39,6 +39,7 @@
 }
 
 .favorite-form__row-label {
+  line-height: var(--line-height-whole);
   flex: 0 0 auto;
   width: var(--form-label-width);
   /* Room above and below a label that wraps at a larger browser font (docs/layers-weather-polish.md decision 12). It is invisible for one line at the tested
@@ -190,6 +191,7 @@
   z-index: 1; /* above the thumb, so no text is painted under it */
   display: grid;
   font-weight: inherit; /* a <b>, see createSegmentedControl */
+  line-height: var(--line-height-whole); /* a wrapped label grows the group by whole pixels */
 }
 
 .segmented__content {

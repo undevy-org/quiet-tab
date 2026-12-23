@@ -193,6 +193,7 @@ are not.
 | `--line-height-control` | `1.2` | Buttons |
 | `--line-height-body` | `1.4` | Status and error text (`.status`, `.desktop-status`) |
 | `--line-height-page` | `1.45` | `body`; not the same as `--line-height-body` |
+| `--line-height-whole` | `round(calc(var(--line-height-page) * 1em), 1px)` | Titles, paragraphs, row labels and segment labels of the dialog cards: the page line on a whole pixel, so what stands under them is on one too |
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
@@ -727,10 +728,14 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 |---------|-----------|
 | `.desktop-backdrop` | Fixed full screen, z-index 100, `--surface-backdrop` |
 | `.desktop-dialog` | Centred dialog card, z-index 101, modal padding, radius and shadow, max-height `100vh - 32px`, scroll |
-| `.city-modal` | Flex centre, padding **16px**, z-index 100 (102 when `.city-modal--stacked`) |
+| `.city-modal` | Centres its card, padding **16px**, z-index 100 (102 when `.city-modal--stacked`) |
 | `.city-modal__dialog` | Same width, padding, radius and shadow as the dialog card |
 | `.add-menu` | Popover; `--radius-popover`, `--surface-popover-padding`, `--shadow-popover` |
 | `.weather-form__suggestions` | Popover list; docked variant in-flow, no shadow; rows keep `scroll-margin: 5px` so the focus ring is not clipped when focus scrolls the list |
+
+**Whole pixels.** Every card (`.desktop-dialog`, the city window, the wizard) is centred by `top` and `left` of `round(down, 50%, 1px)` and a `translate` rounded the same way, and its titles,
+paragraphs, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
+an `h2` or a `p`, takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
 

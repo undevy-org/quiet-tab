@@ -56,6 +56,26 @@
   box-shadow: var(--shadow-modal);
 }
 
+/* Every card stands on whole pixels at any window size, or its texts and icons drift apart by up to a pixel (docs/visual-style-fill.md decision 13): the free
+   space of the flex box is halved, so the card takes its place by an offset and a shift, both rounded. The lines of its texts are whole too, or what stands
+   under a title is on a fraction again; a control keeps its own line height. */
+@supports (top: round(down, 50%, 1px)) {
+  .city-modal {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .city-modal__dialog {
+    top: round(down, 50%, 1px);
+    left: round(down, 50%, 1px);
+    transform: translate(round(-50%, 1px), round(-50%, 1px));
+  }
+}
+
+:is(.city-modal, .desktop-dialog) :is(h2, p) {
+  line-height: var(--line-height-whole);
+}
+
 /* Set by placePopover when the list is docked or the dialog alone does not fit the viewport (never in plain overlay mode, where the
    popover has to extend past the dialog's bottom edge). */
 .city-modal__dialog--scroll {
@@ -638,6 +658,10 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  /* The same centre on whole pixels, see the rule of .city-modal__dialog; Chrome before 125 has no round() and keeps the three lines above. */
+  top: round(down, 50%, 1px);
+  left: round(down, 50%, 1px);
+  transform: translate(round(-50%, 1px), round(-50%, 1px));
   box-sizing: border-box;
   width: min(var(--surface-modal-max-width), calc(100vw - 2 * var(--viewport-margin)));
   max-height: calc(100vh - 2 * var(--viewport-margin));

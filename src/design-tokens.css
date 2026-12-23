@@ -176,6 +176,7 @@
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
+  --line-height-whole: round(calc(var(--line-height-page) * 1em), 1px); /* the page line on a whole pixel, for the text of the dialog cards; without round() (Chrome before 125) the line stays the inherited one */
 
   /* Layout and spacing */
   --control-height: 40px;
