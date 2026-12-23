@@ -8,7 +8,7 @@ Run №70 (`app-settings`), idea 6, the first of two plans. The second plan (the
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new item id, `chrome:edit`; no field and no meta version changes.
 
-This spec is written as if runs №68 (`docs/visual-style-fill.md`) and №69 (`docs/tidy-up.md`) are merged.
+Its base is `main` at `65bb154`, where runs №68 (`docs/visual-style-fill.md`) and №69 (`docs/tidy-up.md`) are merged. What this spec takes from the two was checked there on 2026-12-24.
 
 Amends:
 - `docs/post-onboarding-grid.md`: the island table, rule R2, decision 3 (a fresh desk has seven system items), decision 7 (members); decision 4 here.
@@ -19,7 +19,7 @@ Amends:
 
 Visual reference: private repo `superpowers/mockups/2026-12-23-app-settings/` (tiles, starting blocks, window). The window there has three rows, the fourth (K11) came later. This spec wins on conflict.
 
-Related: `docs/layers-low-window.md`, `docs/tab-return-refresh.md`, `docs/stale-tab-empty-state.md`, `docs/backlog-closeout.md`, `docs/onboarding-wizard.md`, `docs/design-system.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsStore.js`, `src/widgetsShared.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/icons.js`, `src/surfaces.css`, `src/newtab.css`, `manifest.json`.
+Related: `docs/layers-low-window.md`, `docs/tab-return-refresh.md`, `docs/stale-tab-empty-state.md`, `docs/backlog-closeout.md`, `docs/onboarding-wizard.md`, `docs/design-system.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsStore.js`, `src/widgetsService.js`, `src/widgetsShared.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/icons.js`, `src/surfaces.css`, `src/newtab.css`, `manifest.json`.
 
 ## Problem
 
@@ -73,7 +73,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 2. **What moves from Settings to `Edit grid`.** Everything that today is tied to the tile `chrome:settings` as the switch of edit mode:
    - the yellow fill, the dark edge and the missing hover edge while edit mode is on;
    - the place where the focus goes when its own place is gone: after the first-run wizard, after the city window whose opener is gone, after a delete or a hide with no neighbour, after a badge that vanished, after a link that another tab deleted, after the status line, after the healing of a cleared storage;
-   - the sign that the storage was cleared: a stored state without `chrome:edit`. The same sign decides whether the message about a reset is shown (`healNotice`);
+   - the sign that the storage was cleared: a stored state without `chrome:edit`. The same sign decides whether the message about a reset is shown (`healNotice`) and whether `Tidy up` and `Undo` find the storage cleared (`isCleared` in `src/widgetsService.js`);
    - the words of the announcement, see Texts.
 
    A stored state that has `chrome:edit` but lacks `chrome:add` or `chrome:settings` is not a cleared storage: the missing tile is put back at the next load, in the nearest free cell, by the rule that exists.
@@ -119,12 +119,12 @@ The extension has no place for its own settings. The tile with the gear is calle
    The rules of the packing do not change. The window is a dialog that changes no tile: the line with `Undo` comes back after it is closed.
 
 7. **The window.** A new kind of our dialog, built from `.desktop-dialog`: the same width, card, backdrop, layer and centring.
-   - **Head.** The title `Settings` in one tone and, at its right end, the close button: a × 36×36 with the look of the clear button of the city search after run №68 (no fill at rest, muted icon; on hover a fill and the full icon colour; the ring of the dialogs on focus). When the window is lower than its content the content scrolls and the head stays at the top of the card, on the fill of the card, with a 1 px line under it; a focused row is never hidden behind it.
+   - **Head.** The title `Settings` in one tone and, at its right end, the close button: a × 36×36 with the look of the clear button of the city search after run №68 (no fill at rest, muted icon; on hover and on focus a fill and the full icon colour; on focus also the ring of the dialogs). When the window is lower than its content the content scrolls and the head stays at the top of the card, on the fill of the card, with a 1 px line under it; a focused row is never hidden behind it.
    - **Sections.** One column of sections. A section is an `h3` heading (13 px, 600, muted) and a list in one soft fill with 1 px lines between its rows; a row is at least 44 px high, its text wraps, nothing is cut. Sections stand 20 px apart. There are no tabs and no side menu.
    - **Opening.** By the tile, by the address. The focus is on the close button. While another dialog, the city window, the wizard or a write is there, a press on the tile does nothing, as for the other tiles.
    - **Closing.** The ×, Escape, the backdrop. The focus goes back to the tile `Settings`, without scrolling the page. Edit mode stays as it was. If that tile is not on the page, the focus goes to `Reset grid` on the screen of the unreadable grid, and nowhere where there is nothing to focus.
    - **Tab** goes round inside the window: the ×, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The trap of the dialogs must count links; today it counts only buttons and inputs.
-   - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links nor the × answer to a pointer; the backdrop has that guard already. After a pointer has closed the window, by the × or by the backdrop, the second click of a double click does nothing to what lies under it: no link, no tile, no way out of edit mode (the post-close guard). The keyboard is not held back.
+   - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links, nor the ×, nor the backdrop answer to a pointer. The backdrop of every dialog has the 300 ms today; the rule about a series only the dialog of `Tidy up` has, and this window gets it too. After a pointer has closed the window, by the × or by the backdrop, the second click of a double click does nothing to what lies under it: no link, no tile, no way out of edit mode (the post-close guard). The keyboard is not held back.
    - **Messages.** Opening and closing the window leave a message of a failed start in place; it ends as it does today. Any other message in the status line goes, as with every dialog.
    - The window writes nothing. While it is open the grid behind it is inert, and a re-read of the grid waits until it is closed, as with every dialog.
 
@@ -306,9 +306,10 @@ Every scenario and library that names `chrome:settings` as the switch of edit mo
 - the starting blocks: `dg-65`, `dg-91`;
 - the words and names: `dg-01`, `dg-03`, `dg-23`, `dg-56`, `dg-92`, `dg-99`;
 - the set of icons and the stroke of the gear, which stays the gear of the tile `Settings`: `dg-97b`, `dg-98b`;
-- Tidy Up: `dg-104`.
+- Tidy Up: `dg-104`;
+- the first free cell of the seeded row, which `Settings` now takes: `dg-08`, `dg-17`, `dg-28`, `dg-29`; the number of tiles: `dg-24`, `dg-55`; the words of the announcement: `dg-84`.
 
-About 30 scenarios in all. The full list is taken by a search and a run on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
+About 40 scenarios in all. The list is taken by a search for the ids, classes, words and sizes that this spec changes, and by a run of what the search finds, on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
 
 The pictures of the store, of the README and of the promo show the grid, so they are taken again with three system tiles.
 
