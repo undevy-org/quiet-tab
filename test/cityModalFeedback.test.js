@@ -92,11 +92,11 @@ describe("city modal placePopover without reserve machinery", () => {
     }
     const code = await read("newtab.js");
     assert.doesNotMatch(code, /import \{[^}]*feedbackReserve[^}]*\} from "\.\/cityPrompt\.js";/);
-    // Run 46 (docs/layers-low-window.md decisions 12 and 13) and run 64 (docs/small-defects.md decision 1): exactly three ResizeObservers exist, the status chip's, the one that keeps
+    // Run 46 (docs/layers-low-window.md decisions 12 and 13) and run 64 (docs/small-defects.md decision 1): exactly four ResizeObservers exist, the status chip's, the bottom bar's (run 69, docs/tidy-up.md decision 3), the one that keeps
     // data-scrolls on a desktop dialog (watchDialogScrolls: the dialog and its form) and the one that keeps it on the first-run wizard's card (watchWizardScrolls: the card and its
     // two steps); the change-city window has none.
-    assert.equal((code.match(/new ResizeObserver\(/g) ?? []).length, 3, "the chip observer, the dialog-scroll observer and the wizard-scroll observer");
-    assert.equal((code.match(/\.observe\(/g) ?? []).length, 5, "observe: the chip, the dialog and its form, the wizard's card and its steps");
+    assert.equal((code.match(/new ResizeObserver\(/g) ?? []).length, 4, "the chip observer, the bottom bar's, the dialog-scroll observer and the wizard-scroll observer");
+    assert.equal((code.match(/\.observe\(/g) ?? []).length, 6, "observe: the chip, the bottom bar, the dialog and its form, the wizard's card and its steps");
     const start = code.indexOf("function watchDialogScrolls(");
     assert.notEqual(start, -1, "watchDialogScrolls exists");
     const watcher = code.slice(start, code.indexOf("\n}\n", start));

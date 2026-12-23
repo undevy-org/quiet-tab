@@ -1,12 +1,16 @@
 import { withWidgetsMutationLock } from "./widgetsStore.js";
 import {
+  CHROME_IDS,
   canPlace,
   displayLayout,
+  isTidy,
   isValidGrid,
   placeNew,
   placeResized,
+  sameGrid,
   shiftRows,
   sizeOf,
+  tidyLayout,
   toStored
 } from "./desktopLayout.js";
 import { MAX_FAVORITE_WIDGETS } from "./widgetsShared.js";
@@ -347,6 +351,14 @@ function missingFavoriteError(items, id) {
   return items.some((item) => item.id === id) ? new Error("Link not found") : new LinkGoneError(id);
 }
 
+// A cleared storage reads as a state without the Settings tile (docs/tidy-up.md decision 8).
+const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.settings);
+
+// The stored tiles are still the ones the tidy wrote: the same set, cells, sizes and hidden state. Nothing else is compared.
+const sameTiles = (items, after) =>
+  items.length === after.size &&
+  items.every(({ id, grid, enabled }) => after.has(id) && sameGrid(grid, after.get(id).grid) && enabled === after.get(id).enabled);
+
 function withGrid(items, id, grid) {
   return items.map((item) => (item.id === id ? { ...item, grid } : item));
 }
@@ -361,9 +373,10 @@ export function createWidgetsService({
     return withWidgetsMutationLock(async () => {
       await store.assertWritable();
       const columns = requireColumns(options);
-      const base = rebase(await store.getState(), columns);
+      const stored = await store.getState();
+      const base = rebase(stored, columns);
       const updatedAt = now();
-      const items = build({ base, columns, updatedAt });
+      const items = build({ base, stored: stored.items, columns, updatedAt });
       // A builder that returns null decided there is nothing to write (docs/post-onboarding-grid.md decision 2, no-op rule).
       if (items === null) return store.getState();
       return store.setState({ ...base, items, updatedAt });
@@ -635,6 +648,41 @@ export function createWidgetsService({
         }
         return withGrid(base.items, id, toStored({ ...next, y: next.y - offset }, columns));
       });
+    },
+
+    // docs/tidy-up.md decision 8: packs the grid that is STORED, for `options.columns` and `options.viewportRows`. Returns { outcome, state,
+    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Settings tile): nothing is written.
+    async tidy(options) {
+      let outcome = "cleared";
+      let undo = null;
+      const state = await mutate(options, ({ base, stored, columns }) => {
+        if (isCleared(stored)) return null;
+        outcome = "tidy";
+        if (isTidy(stored, columns, options.viewportRows)) return null;
+        outcome = "written";
+        const cells = tidyLayout(stored, columns, options.viewportRows);
+        const items = base.items.map((item) => ({ ...item, grid: cells.get(item.id) ?? item.grid }));
+        undo = {
+          // `base` has the cells converted to these columns, so it only serves a tile without a valid stored cell
+          before: new Map(stored.map(({ id, grid }, i) => [id, isValidGrid(grid) ? grid : base.items[i].grid])),
+          after: new Map(items.map(({ id, grid, enabled }) => [id, { grid, enabled }]))
+        };
+        return items;
+      });
+      return { outcome, state, undo };
+    },
+
+    // Decision 10: puts the grids of `undo` back if the stored tiles are still those the tidy wrote. "written", or "changed" / "cleared": nothing is.
+    async undoTidy(undo, options) {
+      let outcome = "cleared";
+      const state = await mutate(options, ({ base, stored }) => {
+        if (isCleared(stored)) return null;
+        outcome = "changed";
+        if (!sameTiles(stored, undo.after)) return null;
+        outcome = "written";
+        return base.items.map((item) => ({ ...item, grid: undo.before.get(item.id) }));
+      });
+      return { outcome, state };
     }
   };
 }

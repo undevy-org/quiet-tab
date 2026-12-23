@@ -430,7 +430,7 @@ describe("newtab favorites source", () => {
   it("the bootstrap has no migration step: early newer check, then ensureWidgetsLayout, then getState (AS-RM-05)", async () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
-    assert.match(code, /import \{\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -1102,8 +1102,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     for (const v of ["--cell-size", "--grid-gap", "--grid-pad"]) assert.ok(metrics.includes(`style.setProperty("${v}"`), v);
     assert.match(code, /return document\.documentElement\.clientWidth;/);
     const styles = await css();
-    // Run 46 (decision 12) added the chip reserve to the same rule.
-    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: var\(--status-reserve, 0px\);\s*\}/);
+    // Run 46 (decision 12) added the chip reserve to the same rule, run 69 the room of the action panel.
+    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: calc\(var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\)\);\s*\}/);
     assert.doesNotMatch(styles, /--cell-size:\s*\d/, "no CSS sets a cell size");
     assert.doesNotMatch(styles, /--grid-gap:\s*\d/);
   });
@@ -3508,12 +3508,12 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing on the two buttons, the mousedown is cancelled, every close arms the post-close guard", async () => {
     const src = await code();
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
-    const guard = topLevelFunction(src, "guardResetDialogPresses");
+    const guard = topLevelFunction(src, "guardDialogPresses");
     assert.match(guard, /event\.detail > 0 && Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS/);
     assert.match(guard, /event\.detail > 1/);
     assert.match(guard, /addEventListener\("click", \(event\) => \{\s*if \(guarded\(event\)\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
     assert.match(guard, /addEventListener\("mousedown", \(event\) => \{\s*if \(guarded\(event\)\) event\.preventDefault\(\);/);
-    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     const close = topLevelFunction(src, "closeDesktopDialog");
     assert.match(close, /const wasResetConfirm = desktopUi\.dialog\?\.kind === "confirm-reset-grid";/);
     assert.match(close, /if \(wasResetConfirm\) \{\s*armPostCloseClickGuard\(\);\s*favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
@@ -4155,7 +4155,7 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     const quiet = topLevelFunction(all, "quietUnreadableAlert");
     assert.match(quiet, /favoritesRoot\?\.querySelector\(":scope > \.grid-unreadable > p"\);\s*message\?\.removeAttribute\("role"\);\s*message\?\.removeAttribute\("aria-live"\);/);
     assert.equal((all.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
-    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     assert.doesNotMatch(all, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
     assert.match(all, /block\.append\(createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\), reset\);/);
     assert.match(all, /favoritesRoot\.replaceChildren\(createStatus\(NEWER_WIDGETS_MESSAGE, \{ error: true, live: "assertive", full: true \}\)\);/, "the newer screen keeps its alert");
@@ -4667,7 +4667,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
   it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
     const code = await source();
     assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
-    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place sets aria-busy on a desktop dialog");
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 2, "two places set aria-busy on a desktop dialog: the reset and, since run 69, the tidy");
     assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
   });
 
@@ -5317,17 +5317,20 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 });
 
-// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets and no screen builds them yet.
-describe("run 65 Task 4: no screen uses the five components yet (AS-VLM-15)", () => {
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the other four have none.
+describe("run 65 Task 4: no screen uses four of the five components yet (AS-VLM-15)", () => {
   const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
   const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the five classes (nor their parts)", async () => {
+  it("newtab.js and newtab.html name none of the four classes (nor their parts); only showTidyStrip builds the strip", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
-    for (const name of ["choice-row", "icon-bar", "action-strip"]) {
+    assert.equal((code.match(/action-strip/g) ?? []).length, 2);
+    assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
+    assert.doesNotMatch(html, word("action-strip"));
+    for (const name of ["choice-row", "icon-bar"]) {
       assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
       assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
     }
@@ -5364,7 +5367,8 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.equal(count(all, "let pageRowOffset = 0;"), 1);
     assert.equal(count(all, "rowOffset(layout"), 1, "the one computation");
     assert.equal(count(shown, "rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()))"), 1);
-    assert.equal(count(all, "pageRowOffset = "), 3, "the declaration and the two writes of shownRows");
+    assert.equal(count(all, "pageRowOffset = "), 4, "the declaration, the two writes of shownRows and, since run 69, the Undo that puts it back");
+    assert.match(await fnOf("undoTidy"), /else if \(held\.at === windowKey\(\)\) pageRowOffset = held\.row;\s*else rowOffsetStale = true;/);
     assert.equal(count(shown, "pageRowOffset = "), 2);
     assert.match(shown, /if \(rowOffsetStale\) \{[\s\S]*offsetWindow = windowKey\(\);\s*rowOffsetStale = false;/);
     // the one exception to holding it: a tile would stand above the top
@@ -5375,10 +5379,11 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
 
   it("asks for a new offset only at the moments of decision 4", async () => {
     const all = await code();
-    // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed
+    // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed;
+    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 6);
-    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 9);
+    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
@@ -5394,7 +5399,7 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
     assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
     assert.match(note, /if \(widgetsState && cells\(widgetsState\) !== cells\(next\)\) rowOffsetStale = true;/);
-    assert.equal(count(all, "noteReReadState("), 3, "the definition and the two re-reads");
+    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and an Undo that finds another grid (run 69)");
     assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.doesNotMatch(await fnOf("runDesktopMutation"), /noteReReadState|rowOffsetStale/, "an own write keeps the offset");
@@ -5533,5 +5538,43 @@ describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
     assert.match(big, /width:\s*40px/);
     assert.match(big, /font-size:\s*34px/);
     assert.match(big, /align-self:\s*center/);
+  });
+});
+
+describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
+  const code = async () => stripComments(await source());
+  const fnOf = async (name) => topLevelFunction(await code(), name);
+
+  it("the bar stands after the grid and outside it, the panel hidden and named, the strip's live region always there", async () => {
+    const html = await readFile(new URL("../src/newtab.html", import.meta.url), "utf8");
+    assert.match(html, /<\/main>\s*<div class="grid-bar" id="grid-bar">\s*<div class="grid-actions" id="grid-actions" role="group" aria-label="Grid actions" hidden><\/div>\s*<div class="grid-strip" id="grid-strip" role="status"><\/div>\s*<\/div>/);
+  });
+
+  it("a render outside edit mode reads no style for the panel: it returns before the measurement", async () => {
+    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActions\.hidden !== desktopUi\.editMode\) return;\s*gridActions\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    const render = await fnOf("renderDesktop");
+    assert.ok(render.indexOf("syncGridActions();") < render.indexOf("const holding ="), "the room is right before the hold of a drag is measured");
+  });
+
+  it("the room never enters the layout inputs", async () => {
+    for (const name of ["currentColumns", "shownRows", "applyGridMetrics", "beginPointerDrag"]) assert.doesNotMatch(await fnOf(name), /action-room|gridBar/, name);
+  });
+
+  it("the bar is inert under a dialog and under the city window", async () => {
+    for (const name of ["openDesktopDialog", "showCityModal"]) assert.match(await fnOf(name), /gridBar\.inert = true;/, name);
+    assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
+    assert.match(await fnOf("hideCityModal"), /gridBar\.inert = Boolean\(desktopDialogRoot\);/, "a dialog under the city window keeps it inert");
+  });
+
+  it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
+    assert.match(await fnOf("runDesktopMutation"), /endTidyStrip\(\);/);
+    assert.match(await fnOf("showDesktopStatus"), /if \(text !== ""\) endTidyStrip\(\);/);
+    assert.match(await fnOf("onDragPointerMove"), /holdActionRoom\(\);\s*desktopUi = startDrag\(/);
+  });
+
+  it("Undo goes back to the offset and the window of the moment before the write of the tidy (decision 8)", async () => {
+    const confirm = await fnOf("confirmTidy");
+    const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
+    assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
   });
 });
