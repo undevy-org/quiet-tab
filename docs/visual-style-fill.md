@@ -34,7 +34,7 @@ Almost every element of a dialog has its own outline: buttons, segmented control
 
 Technical choices of the author are marked (A). They may change in review without asking Kier.
 
-1. **Fill instead of lines.** At rest, in the default contrast mode, these have a transparent 1 px edge (geometry does not change) and are told apart by fill: the default (secondary) button, `.button--accent`, `.button--danger`, the segmented track, the selected segment, the `On tile` chips, the city field, the starter rows, and `Reload` in the page status line (it stands on the status panel). These do not change: text fields, the colour field, the checkbox of a starter row, dialog cards (the wizard card has no edge already), popovers, the Add menu, tiles, the city suggestions, the `use your location` link, and `Reset grid` on the unreadable-grid screen, which stands alone on the page background and keeps today's line.
+1. **Fill instead of lines.** At rest, in the default contrast mode, these have a transparent 1 px edge (geometry does not change) and are told apart by fill: the default (secondary) button, `.button--accent`, `.button--danger`, the segmented track, the selected segment, the `On tile` chips, the city field, the starter rows, and `Reload` in the page status line (it stands on the status panel). These do not change: text fields, the colour field, the checkbox of a starter row, dialog cards (the wizard card has no edge already), popovers, the Add menu, tiles, the city suggestions, the `use your location` link, and `Reset grid` on the unreadable-grid screen, which stands alone on the page background and keeps today's line and today's fills (rest, hover and pressed).
 2. **Fills and states.** (A, the values are those of the mockups.)
 
 | Element | Rest | Hover | Pressed |
@@ -75,7 +75,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, default
 ### AS-VSF-01 Lines only where one types
 - Given: Add link, Edit link, Edit weather, Delete link, Reset grid, the city window, both wizard steps, the unreadable-grid screen and the page status line with `Reload`.
 - When: each is opened and nothing is hovered or focused.
-- Then: every element of decision 1's first list has a transparent edge and the fill of decisions 2 and 3; every element of the second list looks as before, `Reset grid` on the unreadable-grid screen with its line; the height of every control is what it was before the change, the starter rows excepted.
+- Then: every element of decision 1's first list has a transparent edge and the fill of decisions 2 and 3; every element of the second list looks as before, `Reset grid` on the unreadable-grid screen with its line and its fill; the height of every control is what it was before the change, the starter rows excepted.
 - Verified by: E2E `dg-103-visual-style-fill.mjs`
 
 ### AS-VSF-02 States of the filled controls
@@ -170,7 +170,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, default
 
 ## Affected earlier scenarios
 
-Scenarios and source tests that pin a superseded value are updated in the same branch, and only that value: edges at rest (`dg-46`, `dg-51`, `dg-98`, `dg-98b`, `borderContrast`, `buttonBorderContrast`), the focused field fill (`focusTokens`, `dg-52`, `dg-58`), the size glyph (`dg-66`, `newtabSource`), the `Change` hint (`dg-29`, `dg-84`), the starter rows (`dg-73`, `dg-75`, `dg-76`, `dg-78`, `dg-79`, `dg-82`, `dg-95`), two-tone titles. The list is a starting point: the implementer runs every scenario that opens a dialog or the wizard.
+Scenarios and source tests that pin a superseded value are updated in the same branch, and only that value: edges at rest (`dg-46`, `dg-51`, `dg-96`, `dg-98`, `dg-98b`, `dg-99`, `dg-100`, `borderContrast`, `buttonBorderContrast`), the box of a chip (`dg-94`), the focused field fill (`focusTokens`, `dg-50`, `dg-52`, `dg-58`), the one-layer shadow of the thumb (`designSystem`), the size glyph (`dg-66`, `newtabSource`), the `Change` hint (`dg-29`, `dg-84`), the starter rows (`dg-73`, `dg-75`, `dg-76`, `dg-78`, `dg-79`, `dg-82`, `dg-86`, `dg-93`, `dg-95`, `dg-97b`, `dg-99`, `dg-100`), two-tone titles and heights of dialogs (`twoToneTitle`, `dg-86`, `dg-89`, `dg-92`, `dg-94`, `dg-95b`). The list is a starting point: the implementer runs every scenario that opens a dialog or the wizard.
 
 ## Review focus
 
