@@ -1662,11 +1662,13 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.deepEqual(soft.map((m) => m[1].trim()), [".chip:has(input:checked)"], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
   });
 
-  it("city-field: a 40px bordered control with 8px value-hint gap and a disabled look", async () => {
+  it("city-field: a 40px filled control with a 1px --control-edge border, 8px value-hint gap, a hover fill and a disabled look", async () => {
     const css = (await read("surfaces.css")) + (await read("controls.css"));
     const field = ruleBody(css, ".city-field");
     assert.match(field, /min-height: var\(--control-height\);/);
-    assert.match(field, /border: 1px solid var\(--border-control\);/);
+    assert.match(field, /border: 1px solid var\(--control-edge\);/);
+    assert.match(field, /background: var\(--soft-fill\);/);
+    assert.match(ruleBody(css, ".city-field:hover:not(:disabled)"), /background: var\(--soft-fill-strong\);/);
     assert.match(field, /gap: 8px;/);
     assert.match(stripCss(css), /\.city-field:disabled/);
   });
@@ -1859,7 +1861,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const inBlock = cssRules(block);
     const hover = inBlock.find((r) => r.selector === HOVER);
     assert.ok(hover, "hover rule inside the (hover: hover) block");
-    assert.match(hover.body, /(?:^|[;\s])background:\s*var\(--soft-fill\);/);
+    assert.match(hover.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
     const outside = cssRules(stripCss(css).replace(block, ""));
     assert.deepEqual(outside.filter((r) => /:hover/.test(r.selector) && /onboarding-wizard__starter/.test(r.selector)).map((r) => r.selector), [], "no starter hover rule outside the media block");
     const starter = starterRules(css);
@@ -4591,7 +4593,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.equal(decl(button, "padding"), "0 var(--control-padding-x-button)");
     assert.equal(decl(button, "font-weight"), "var(--font-weight-control)");
     assert.equal(decl(button, "gap"), "var(--control-gap-icon)");
-    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--control-edge)");
   });
 
   it("the fields, the icon button and the rows keep the 14px radius: only .button became a capsule (decision 4)", async () => {
@@ -4603,15 +4605,15 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     }
   });
 
-  it("hover and pressed: a secondary and a danger button change the fill and keep their own edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
+  it("hover and pressed: a secondary and a danger button change the fill and never the edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
     const all = await rulesOf("controls.css");
     const by = (selector) => all.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
     const hover = by(".button:hover:not(:disabled)");
     const active = by(".button:active:not(:disabled)");
     assert.ok(hover, "hover rule");
     assert.ok(active, "pressed rule");
-    assert.equal(decl(hover, "background"), "var(--soft-fill)");
-    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(hover, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(active, "background"), "var(--chip-fill-included-hover)");
     for (const rule of [hover, active]) assert.equal(decl(rule, "border-color"), undefined, `${rule.selector} sets no edge: the variant's own edge stays`);
     for (const state of ["hover", "active"]) {
       const primary = by(`.button--primary:${state}:not(:disabled)`);
@@ -4690,13 +4692,13 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
   const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
   const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
 
-  it("the track: a pill, the --segment-track fill, a 1px --border-control edge, overflow hidden, 40px high", async () => {
+  it("the track: a pill, the --segment-track fill, a 1px --control-edge border, overflow hidden, 40px high", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [track] = ruleWith(controls, ".segmented");
     assert.ok(track, ".segmented rule");
     assert.equal(declOf(track, "border-radius"), "var(--radius-pill)");
     assert.equal(declOf(track, "background"), "var(--segment-track)");
-    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--control-edge)");
     assert.equal(declOf(track, "overflow"), "hidden");
     assert.equal(declOf(track, "min-height"), "var(--control-height)");
     assert.equal(declOf(track, "--segment-thumb-inset"), "3px", "the inset is a length written once, here");
@@ -4728,7 +4730,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
     assert.doesNotMatch(await srcCss("surfaces.css"), /soft-fill-strong\)?;\s*color: var\(--text\);\s*font-weight/, "no direction B rule");
   });
 
-  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --segment-thumb-edge ring, --shadow-thumb, no transition", async () => {
+  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --control-edge-selected border, --shadow-thumb, no transition", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [thumb] = ruleWith(controls, ".segmented__option:has(input:checked)::before");
     assert.ok(thumb, "the thumb rule");
@@ -4737,7 +4739,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
     assert.equal(declOf(thumb, "inset"), "var(--segment-thumb-inset)");
     assert.equal(declOf(thumb, "border-radius"), "var(--radius-pill)");
     assert.equal(declOf(thumb, "background"), "var(--segment-thumb)");
-    assert.equal(declOf(thumb, "border"), "1px solid var(--segment-thumb-edge)");
+    assert.equal(declOf(thumb, "border"), "1px solid var(--control-edge-selected)");
     assert.equal(declOf(thumb, "box-shadow"), "var(--shadow-thumb)");
     assert.equal(declOf(thumb, "pointer-events"), "none", "the whole option stays the hit target");
     const everything = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented")));
@@ -4795,29 +4797,29 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
     assert.equal(declOf(stacked, "flex"), "1 1 100%");
   });
 
-  it(".chip: a capsule of --control-height with a 1px --border-control edge on the panel colour, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
+  it(".chip: a capsule of --control-height with a 1px --control-edge border on the soft fill, muted text, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
     const [chip] = ruleWith(rulesIn(await srcCss("controls.css")), ".chip");
     assert.ok(chip, ".chip rule");
     assert.equal(declOf(chip, "border-radius"), "var(--radius-pill)");
-    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--control-edge)");
     assert.equal(declOf(chip, "min-height"), "var(--control-height)");
     assert.equal(declOf(chip, "box-sizing"), "border-box");
     assert.equal(declOf(chip, "flex"), "1");
     assert.equal(declOf(chip, "min-width"), "0");
     assert.equal(declOf(chip, "padding"), "4px var(--control-padding-x-button)");
-    assert.equal(declOf(chip, "background"), "var(--panel)");
-    assert.equal(declOf(chip, "color"), "var(--text)");
+    assert.equal(declOf(chip, "background"), "var(--soft-fill)");
+    assert.equal(declOf(chip, "color"), "var(--muted)");
     assert.equal(declOf(chip, "cursor"), "pointer");
     assert.equal(declOf(chip, "font-weight"), undefined, "an excluded chip is the regular weight");
     const both = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes(".chip")));
     assert.deepEqual(both.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on a chip");
   });
 
-  it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --text edge and text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover stays --soft-fill (docs/small-defects.md decision 2)", async () => {
+  it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --control-edge-selected border, --text text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover is --soft-fill-strong with --text (docs/visual-style-fill.md decision 2)", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [on] = ruleWith(controls, ".chip:has(input:checked)");
     assert.ok(on, "the included rule");
-    assert.equal(declOf(on, "border-color"), "var(--text)");
+    assert.equal(declOf(on, "border-color"), "var(--control-edge-selected)");
     assert.equal(declOf(on, "background"), "var(--soft-fill-strong)");
     assert.equal(declOf(on, "color"), "var(--text)");
     assert.equal(declOf(on, "font-weight"), "var(--font-weight-control)");
@@ -4825,9 +4827,10 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
       assert.doesNotMatch(decls(rule).join(";"), /--primary/, `${rule.selectors.join(",")}: an included chip no longer takes the main button's colours`);
     }
     const [hover] = ruleWith(controls, ".chip:hover");
-    assert.equal(declOf(hover, "background"), "var(--soft-fill)");
+    assert.equal(declOf(hover, "background"), "var(--soft-fill-strong)");
+    assert.equal(declOf(hover, "color"), "var(--text)");
     const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
-    assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would take --soft-fill on hover)");
+    assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would keep its rest fill on hover)");
     assert.equal(declOf(onHover, "background"), "var(--chip-fill-included-hover)");
     assert.deepEqual(decls(onHover), ["background: var(--chip-fill-included-hover)"], "edge and text stay as at rest: the hover rule changes the fill only");
   });

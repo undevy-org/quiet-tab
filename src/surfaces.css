@@ -421,9 +421,9 @@
   gap: 8px;
   height: 100%;
   padding: 0 10px;
-  border: var(--control-border-width) solid var(--border);
+  border: var(--control-border-width) solid var(--control-edge);
   border-radius: var(--radius-wizard-row);
-  background: var(--panel);
+  background: var(--soft-fill);
   pointer-events: none;
 }
 
@@ -503,7 +503,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     center / 14px 14px no-repeat;
 }
 
-/* An unchecked row reads "off" without a grey block: the surface keeps the dialog colour, only the icon is greyed and
+/* An unchecked row reads "off" with the same fill as a checked one (docs/visual-style-fill.md decision 9): only the icon is greyed and
    faded; the muted label and the empty check carry the rest. The favicon fades to 0.4, the letter to 0.6 (the letter is
    the row's identity glyph and must stay >= 3:1 against its chip, docs/starter-rows-polish.md decision 2). The favicon's
    --icon-outline ring is dropped too (box-shadow: none below). */
@@ -536,7 +536,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
    already at opacity 0.6 here, so the stronger chip fill shows through that fade. */
 @media (hover: hover) {
   .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface {
-    background: var(--soft-fill);
+    background: var(--soft-fill-strong);
   }
 
   .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter {
@@ -858,14 +858,18 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   box-sizing: border-box;
   min-height: var(--control-height);
   padding: 0 var(--control-padding-x);
-  border: 1px solid var(--border-control);
+  border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: var(--soft-fill);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
   gap: 8px;
+}
+
+.city-field:hover:not(:disabled) {
+  background: var(--soft-fill-strong);
 }
 
 .city-field:disabled {

@@ -157,7 +157,7 @@
   --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
-  border: var(--control-border-width) solid var(--border-control);
+  border: var(--control-border-width) solid var(--control-edge);
   border-radius: var(--radius-pill);
   background: var(--segment-track);
   overflow: hidden;
@@ -399,21 +399,22 @@
   box-sizing: border-box;
   min-height: var(--control-height);
   padding: 4px var(--control-padding-x-button);
-  border: var(--control-border-width) solid var(--border-control);
+  border: var(--control-border-width) solid var(--control-edge);
   border-radius: var(--radius-pill);
-  background: var(--panel);
-  color: var(--text);
+  background: var(--soft-fill);
+  color: var(--muted);
   font-size: var(--font-size-sm);
   cursor: pointer;
   text-align: center;
 }
 
 .chip:hover {
-  background: var(--soft-fill);
+  background: var(--soft-fill-strong);
+  color: var(--text);
 }
 
 .chip:has(input:checked) {
-  border-color: var(--text);
+  border-color: var(--control-edge-selected);
   background: var(--soft-fill-strong);
   color: var(--text);
   font-weight: var(--font-weight-control);
@@ -517,7 +518,7 @@
   position: absolute;
   inset: var(--segment-thumb-inset);
   box-sizing: border-box;
-  border: 1px solid var(--segment-thumb-edge);
+  border: 1px solid var(--control-edge-selected);
   border-radius: var(--radius-pill);
   background: var(--segment-thumb);
   box-shadow: var(--shadow-thumb);
@@ -566,9 +567,9 @@
   gap: var(--control-gap-icon);
   min-height: var(--control-height);
   padding: 0 var(--control-padding-x-button);
-  border: var(--control-border-width) solid var(--border-control);
+  border: var(--control-border-width) solid var(--control-edge); /* no line at rest: the fill says where the button is (docs/visual-style-fill.md decision 1) */
   border-radius: var(--radius-pill); /* a capsule (docs/visual-language-controls.md decision 1); the fields keep --radius-control */
-  background: var(--panel);
+  background: var(--soft-fill);
   color: var(--text);
   font: inherit;
   font-weight: var(--font-weight-control);
@@ -578,11 +579,11 @@
 
 /* Hover and pressed change the fill only: the edge stays the variant's own (primary changes its fill and edge together below). */
 .button:hover:not(:disabled) {
-  background: var(--soft-fill);
+  background: var(--soft-fill-strong);
 }
 
 .button:active:not(:disabled) {
-  background: var(--soft-fill-strong);
+  background: var(--chip-fill-included-hover);
 }
 
 .button:focus-visible {
@@ -607,10 +608,9 @@
   background: var(--primary-hover);
 }
 
-/* The yellow button of the first-run wizard, Continue and Finish and nothing else (docs/visual-language-moments.md decision 4). The edge and the text are --color-on-accent (12.08:1 on the
-   fill); hover and pressed change the fill only; focus keeps the fill and takes the ring of the dialogs (surfaces.css); disabled is the shared opacity of .button:disabled. Forced colors: the system draws it, as it draws .button--primary. After the shared rules. */
+/* The yellow button of the first-run wizard, Continue and Finish and nothing else (docs/visual-language-moments.md decision 4). The text is --color-on-accent (12.08:1 on the
+   fill), the edge is transparent as on every .button; hover and pressed change the fill only; focus keeps the fill and takes the ring of the dialogs (surfaces.css); disabled is the shared opacity of .button:disabled. Forced colors: the system draws it, as it draws .button--primary. After the shared rules. */
 .button--accent {
-  border-color: var(--color-on-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
@@ -623,10 +623,25 @@
   background: var(--color-accent-pressed);
 }
 
-/* After .button: same specificity, so the .button border and color shorthands would otherwise win. */
+/* After .button: same specificity, so the .button color would otherwise win. */
 .button--danger {
-  border-color: var(--danger);
   color: var(--danger);
+}
+
+/* One step lighter than the shared pressed fill, where the red text would fall under 4.5:1. */
+.button--danger:active:not(:disabled) {
+  background: var(--soft-fill-strong);
+}
+
+/* More contrast: these two have an edge of their own; the others take --control-edge (docs/visual-style-fill.md decision 11). */
+@media (prefers-contrast: more) {
+  .button--accent {
+    border-color: var(--color-on-accent);
+  }
+
+  .button--danger {
+    border-color: var(--danger);
+  }
 }
 
 .weather-form {

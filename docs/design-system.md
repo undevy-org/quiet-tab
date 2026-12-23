@@ -67,13 +67,15 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
-| `--color-border-control` | Boundary of a control (text field, segmented, colour field, secondary button) and the standing dashed edge of the first-run hint tile; alias `--border-control` |
+| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the checkbox of a starter row, of the `Reset grid` button on the unreadable-grid screen, and the standing dashed edge of the first-run hint tile; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
+| `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
+| `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
 | `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the outline and tint of a valid drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
-| `--color-fill-soft` | Hover list rows, focused input background; alias `--soft-fill` |
-| `--color-fill-soft-strong` | Pressed and focused button background, a pressed suggestion row, a focused Add menu item, the dark theme's selected segment (`--segment-thumb`); alias `--soft-fill-strong` |
+| `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
+| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
 | `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
 | `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
@@ -86,7 +88,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
 | `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
 | `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`, no consumer yet): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
-| `--chip-fill-included-hover` | Fill of an included `On tile` chip under the pointer: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
+| `--chip-fill-included-hover` | The third step: fill of an included `On tile` chip under the pointer and of a pressed secondary button: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
 | `--icon-backdrop` | Backdrop under a favicon in the starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
 | `--icon-outline` | A quiet 1 px ring around the favicon in the starter rows, checked rows only: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
@@ -94,9 +96,8 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |
 | `--focus` | 3px focus outline on buttons, inputs and, by a rule in `controls.css`, segmented options (legacy name, no semantic token). A segmented control lives only in dialogs. There its own outline is off and the ring of the group is drawn, so the option outline is never reached |
-| `--segment-track` | The track of a segmented control: `--color-fill-soft` in light, `--color-fill-quiet` in dark (`docs/visual-language-controls.md` decision 13) |
-| `--segment-thumb` | Its selected segment: `--color-surface` in light, `--color-fill-soft-strong` in dark |
-| `--segment-thumb-edge` | The 1px edge of the selected segment: `--color-text` |
+| `--segment-track` | The track of a segmented control: `--color-fill-soft` in both themes (`docs/visual-style-fill.md` decision 3) |
+| `--segment-thumb` | Its selected segment: `--color-surface` in light, `#4b463d` in dark |
 | `--color-title-tail` | The second tone of a two-tone dialog title: `--color-text-muted` |
 
 ### Colour values, both themes
@@ -264,7 +265,7 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first-run wizard card on the wallpaper |
 | `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus, suggestions |
 | `--shadow-tooltip` | `0 18px 50px rgb(0 0 0 / 10%)` | Hover tooltip |
-| `--shadow-thumb` | `0 1px 3px rgb(60 50 30 / 14%)` in light, `none` in dark | The thumb of a segmented control (one shadow alone in its property, so `none` is valid) |
+| `--shadow-thumb` | `0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)` in light, `none` in dark | The thumb of a segmented control (the token is the whole `box-shadow`, so `none` is valid) |
 | `--shadow-status` | `var(--shadow-popover)` | Page status chip (same elevation as popovers) |
 
 The tile shadow was 5 % and 7 % before run 62 and is 8 % and 10 % now (row 201 of the backlog: the neutral tile is told from the glow

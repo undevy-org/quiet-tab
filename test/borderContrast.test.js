@@ -64,8 +64,10 @@ function rules(css) {
   return out;
 }
 
-describe("AS-CT-05: only the six control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
-  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input", ".segmented", ".button", ".chip"];
+describe("AS-CT-05: only the control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
+  // Run 68 (docs/visual-style-fill.md decision 1): the line at rest stays on the fields one types in and on the hint tile; .segmented, .button, .chip and the city field are told by fill.
+  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input"];
+  const filled = [".segmented", ".button", ".chip", ".city-field", ".onboarding-wizard__starter-surface"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
   for (const selector of controlBoundary) {
@@ -75,18 +77,23 @@ describe("AS-CT-05: only the six control-boundary rules use --border-control (do
       assert.match(borderDecl(rule), /var\(--border-control\)/);
     });
   }
+  for (const selector of filled) {
+    it(`${selector} keeps a 1px border drawn with var(--control-edge), so its geometry holds and prefers-contrast: more gives it a line`, () => {
+      const rule = all.find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
+      assert.ok(rule, selector);
+      assert.match(borderDecl(rule), /(1px|var\(--control-border-width\)) solid var\(--control-edge\)$/);
+      assert.match(rule.body, /background:\s*var\(--(soft-fill|segment-track)\);/);
+    });
+  }
   it("no other rule in controls.css, surfaces.css or newtab.css uses it", () => {
     const users = all.filter((r) => /var\(--border-control\)/.test(r.body)).map((r) => r.selector);
     // Decision 3 of docs/visual-language-foundation.md removed the border colour change of the weather retry tile on hover: no hover state uses it now.
     const hoverStates = [];
-    // docs/modal-overlay-design.md: the city-field is a bordered control (Direction D). Run 62 (docs/visual-language-controls.md decision 2): the selected segment no longer draws
-    // an inset --border-control ring, its ring is the thumb's --segment-thumb-edge.
-    // run 62 Task 3 (docs/visual-language-controls.md decision 3): the seam rule of two checked toggle options is gone with the chips; an excluded chip draws its own
-    // 1px --border-control edge, so `.chip` is a control boundary of its own (below).
+    // Reset grid on the unreadable-grid screen stands alone on the page background and keeps the line: it points --control-edge at --border-control (docs/visual-style-fill.md decision 1).
     // run 65 Task 4 (docs/visual-language-moments.md decision 5): the choice row is a bordered control drawn ahead (its 1px edge is the table's). The ring of its mark is the
     // implementation's choice: the boundary of a radio, which --border-control holds at 4.14:1 (light) and 4.39:1 (dark) on the panel. No screen builds it yet.
     const modalOverlay = [
-      ".city-field",
+      ".grid-unreadable .button",
       ".onboarding-wizard__starter-check",
       ".choice-row",
       ".choice-row::before"
@@ -139,6 +146,30 @@ describe("AS-SD-07, 08: the soft included chip holds its contrast in both themes
       assert.ok(ratio(rgb("--color-text"), rgb("--chip-fill-included-hover")) >= wantHoverMin, `hover ${ratio(rgb("--color-text"), rgb("--chip-fill-included-hover")).toFixed(2)}`);
     });
   }
+});
+
+describe("AS-VSF-01, 02, 13: the filled controls hold their contrast in both themes (docs/visual-style-fill.md decisions 2, 3, 11)", () => {
+  const PAIRS = [
+    ["--color-text", "--color-fill-soft"], ["--color-text", "--color-fill-soft-strong"], ["--color-text", "--chip-fill-included-hover"], ["--color-text", "--segment-thumb"],
+    ["--color-text-muted", "--color-fill-soft"], ["--color-danger", "--color-fill-soft"], ["--color-danger", "--color-fill-soft-strong"]
+  ];
+  const resolve = (scope, name) => {
+    const own = scope.includes(`${name}:`) ? token(scope, name) : token(light, name);
+    const alias = own.match(/^var\((--[\w-]+)\)$/);
+    return alias ? resolve(scope, alias[1]) : rgba(own).slice(0, 3);
+  };
+  for (const [label, scope] of [["light", light], ["dark", dark]]) {
+    it(`${label}: the text of every filled control is at least 4.5:1 on its rest, hover and pressed fill`, () => {
+      const bad = PAIRS.map(([fg, bg]) => [fg, bg, ratio(resolve(scope, fg), resolve(scope, bg))]).filter(([, , r]) => r < 4.5);
+      assert.deepEqual(bad, []);
+    });
+    it(`${label}: the red text would fall under 4.5:1 on the shared pressed fill, so a pressed danger button stays one step lighter`, () => {
+      assert.ok(ratio(resolve(scope, "--color-danger"), resolve(scope, "--chip-fill-included-hover")) < 4.5);
+      const pressed = all68.find((r) => r.selector === ".button--danger:active:not(:disabled)");
+      assert.match(pressed.body, /background:\s*var\(--soft-fill-strong\);/);
+    });
+  }
+  const all68 = Object.values(sources).flatMap((css) => rules(css));
 });
 
 describe("AS-OSR-04: the starter row stays readable when it is off", () => {

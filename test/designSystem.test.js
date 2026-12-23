@@ -106,7 +106,7 @@ describe("overlay control CSS (AS-DS-10)", () => {
     const base = css.search(/^\.button \{/m);
     const danger = css.search(/^\.button--danger \{/m);
     assert.ok(base > -1 && danger > base, `.button at ${base}, .button--danger at ${danger}`);
-    assert.match(css.slice(danger, css.indexOf("}", danger)), /border-color: var\(--danger\);\s*color: var\(--danger\);/);
+    assert.match(css.slice(danger, css.indexOf("}", danger)), /\{\s*color: var\(--danger\);/);
   });
 
   it("keeps vertical padding on suggestion rows so a wrapped city name does not touch the row edges", async () => {
@@ -547,10 +547,10 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
     assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
   });
 
-  it("prefers-contrast: more switches the page texture off in the tokens file, and it is the only token that block sets", async () => {
+  it("prefers-contrast: more switches the page texture off in the tokens file; the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11)", async () => {
     const more = moreBlock(await read());
     assert.match(more, /--page-texture:\s*0;/);
-    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
   });
 
   it("no token of the page texture is set to a remote address", async () => {
@@ -599,10 +599,10 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
     assert.match(darkBlock(css), /--page-grain-strength:\s*0\.05;/);
   });
 
-  it("prefers-contrast: more still sets one token only, --page-texture 0, which switches the wallpaper off too (it is multiplied into both layers)", async () => {
+  it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.equal((more.match(/--[\w-]+:/g) ?? []).length, 1, more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
   });
 });
 
@@ -696,17 +696,18 @@ describe("visual language tokens of run 62 (controls)", () => {
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
   // [token, light, dark]; a dark value of `null` means the token is declared once, in :root, and not in the dark block
   const NEW = [
-    ["--segment-track", "var(--color-fill-soft)", "var(--color-fill-quiet)"],
-    ["--segment-thumb", "var(--color-surface)", "var(--color-fill-soft-strong)"],
-    ["--segment-thumb-edge", "var(--color-text)", null],
-    ["--shadow-thumb", "0 1px 3px rgb(60 50 30 / 14%)", "none"],
+    // Run 68 (docs/visual-style-fill.md decisions 1 and 3): one track fill in both themes, a lighter dark thumb, a two-layer light shadow, no edge on the thumb.
+    ["--segment-track", "var(--color-fill-soft)", null],
+    ["--segment-thumb", "var(--color-surface)", "#4b463d"],
+    ["--control-edge-selected", "transparent", null],
+    ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
     ["--color-title-tail", "var(--color-text-muted)", null],
     ["--font-weight-title", "700", null],
     ["--font-weight-title-tail", "500", null],
     ["--tooltip-gap", "8px", null]
   ];
 
-  it("declares the eight new tokens of decision 13 with the light and the dark values of the table", async () => {
+  it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
     assert.equal(NEW.length, 8);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
@@ -715,9 +716,10 @@ describe("visual language tokens of run 62 (controls)", () => {
     }
   });
 
-  it("the thumb's shadow token holds one shadow alone, so that `none` is valid in the dark theme", async () => {
+  it("the thumb's shadow token is the whole box-shadow of the thumb, so that `none` is valid in the dark theme", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
-    assert.doesNotMatch(declared(light, "--shadow-thumb")[0], /,/);
+    assert.equal(declared(light, "--shadow-thumb").length, 1);
+    assert.match(strip(await read("controls.css")), /box-shadow:\s*var\(--shadow-thumb\);/, "no other shadow is listed next to the token");
     assert.deepEqual(declared(dark, "--shadow-thumb"), ["none"]);
   });
 
