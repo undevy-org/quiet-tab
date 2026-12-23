@@ -143,9 +143,9 @@
   --soft-fill: var(--color-fill-soft);
   --soft-fill-strong: var(--color-fill-soft-strong);
   /* The fill of the starter letter and of the pending chip in the wizard rows, at rest and on a hovered row (docs/visual-language-font-glow.md decision 10).
-     In the dark theme --soft-fill is too near the row surface, so the chip takes the stronger fill. */
-  --wizard-chip-fill: var(--soft-fill);
-  --wizard-chip-fill-hover: var(--soft-fill-strong);
+     One step from the row in both states and both themes (docs/visual-style-fill.md decision 9). */
+  --wizard-chip-fill: var(--soft-fill-strong);
+  --wizard-chip-fill-hover: var(--chip-fill-included-hover);
   /* The fill of an included `On tile` chip under the pointer (docs/small-defects.md decision 2): one step from --soft-fill-strong towards the text colour, text on it at 11:1 or more. */
   --chip-fill-included-hover: #d0ccc4;
   /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
@@ -285,8 +285,6 @@
     --color-fill-quiet: #1e1b17;
     --segment-thumb: #4b463d; /* two fill steps above the track: with no edge and no shadow the fill alone says where the choice is */
     --shadow-thumb: none;
-    --wizard-chip-fill: var(--soft-fill-strong);
-    --wizard-chip-fill-hover: #46413a;
     --chip-fill-included-hover: #49453e; /* text on it at 8:1 or more */
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */

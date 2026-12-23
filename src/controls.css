@@ -181,8 +181,6 @@
   text-align: center;
 }
 
-/* Size shape glyph (docs/tile-size-followups.md decision 1): an outline rectangle in the footprint's proportion, unit 5 px
-   (width x height: 1x1 5x5, 1x2 5x11, 2x1 11x5, 2x2 11x11); the narrow block of surfaces.css switches to unit 4. */
 /* The label of an option: its visible content (the shape glyph and the text, one unit) and, above the nowrap block (451 px), the bold-face reserve. The
    reserve is the same text, bold in every state and hidden, in the same grid cell as the visible content: the width the label wraps at and the height of
    the option come from the bold face, so neither depends on which option is selected (docs/layers-weather-polish.md decision 12). The visible content

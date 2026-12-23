@@ -83,8 +83,8 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
 | `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: `--color-text` at 60 % over transparent (`color-mix`), 3:1 or more against every tile fill and the page |
-| `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest. Light: `var(--soft-fill)`; dark: `var(--soft-fill-strong)` (in the dark theme `--soft-fill` is too near the row surface) |
-| `--wizard-chip-fill-hover` | The same on a hovered row. Light: `var(--soft-fill-strong)`; dark: `#46413a` |
+| `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest: `var(--soft-fill-strong)` in both themes, one step from the `--soft-fill` of the row |
+| `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
 | `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
 | `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`, no consumer yet): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
@@ -119,7 +119,7 @@ Dark values are listed only where they differ from light; the dark theme is a wa
 | `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
 | `--tile-edge` | `color-mix(in srgb, var(--color-text) 60%, transparent)` | the same formula |
-| `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill)` / `var(--soft-fill-strong)` | `var(--soft-fill-strong)` / `#46413a` |
+| `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill-strong)` / `var(--chip-fill-included-hover)` | the same aliases |
 | `--wait-ring-image` | `conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a)` | the same |
 | `--wait-ring-mask` | `radial-gradient(circle closest-side, transparent 58%, #000 72%, #000 88%, transparent 100%)` | the same |
 | `--chip-fill-included-hover` | `#d0ccc4` | `#49453e` |

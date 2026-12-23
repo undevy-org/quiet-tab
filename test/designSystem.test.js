@@ -602,7 +602,7 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.doesNotMatch(more, /wallpaper/);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture"], "nothing of the wallpaper: the control edges are the only other tokens of the block");
   });
 });
 
@@ -630,14 +630,14 @@ describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   const darkStart = (css) => css.indexOf("@media (prefers-color-scheme: dark)");
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
-  it("--wizard-chip-fill and --wizard-chip-fill-hover: the light values are the soft fills as before, the dark values move off --soft-fill", async () => {
+  it("--wizard-chip-fill and --wizard-chip-fill-hover: one step from the row at rest and on hover, the same two aliases in both themes (docs/visual-style-fill.md decision 9)", async () => {
     const css = strip(await read("design-tokens.css"));
     const dark = css.slice(darkStart(css), css.indexOf("\n}\n", darkStart(css)));
     const light = css.slice(0, darkStart(css));
-    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill)"]);
-    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--soft-fill-strong)"]);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), ["#46413a"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
+    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--chip-fill-included-hover)"]);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill"), []);
+    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), []);
   });
 
   it("the starter letter and the pending chip are painted with the two tokens, at rest and on a hovered row; no chip rule keeps --soft-fill", async () => {

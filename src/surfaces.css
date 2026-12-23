@@ -83,7 +83,7 @@
   font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
-/* The two tones of a confirm dialog's or a wizard step's title (docs/visual-language-controls.md decision 5), both at the size of the heading.
+/* The two tones of the title of the Delete dialog (docs/visual-style-fill.md decision 8), both at the size of the heading.
    Lead: the dark first part, in the title weight; the heading's own colour is kept. */
 .two-tone-title__lead {
   font-weight: var(--font-weight-title);
@@ -311,15 +311,32 @@
   border-radius: var(--radius-control);
 }
 
+/* The starter links (docs/visual-style-fill.md decision 9): rows of 48 px with 8 px between them. One column shows 4.5 rows and scrolls, so the row cut in half
+   says that there are more; two columns show all eight and have no scroll of their own. */
 .onboarding-wizard__starters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--grid-gap);
-  max-height: calc(var(--cell-size) * 3.5 + var(--grid-gap) * 3);
+  --starter-row: 48px;
+  --starter-gap: 8px;
+  display: grid;
+  gap: var(--starter-gap);
+  max-height: calc(var(--starter-row) * 4.5 + var(--starter-gap) * 4);
   overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The step is the container whose width decides the columns. `em` is the step's own font, so a large browser font keeps one column; the px term keeps the longest
+   label whole at a small one (half of 280 px holds the icon, the check, the paddings and `ChatGPT`). */
+.onboarding-wizard__step[data-onboarding-step="2"] {
+  container-type: inline-size;
+}
+
+@container (min-width: 20em) and (min-width: 280px) {
+  .onboarding-wizard__starters {
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 .onboarding-wizard__step > .status--error {
@@ -392,7 +409,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: var(--cell-size);
+  height: var(--starter-row);
   cursor: pointer;
 }
 
@@ -532,7 +549,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
 /* Hover response only on a pointer that can hover; keyed on the enabled input (the real hit target, the surface has
    pointer-events: none, and label:hover is also true over a disabled input). Only the fill changes, so the inset focus
-   ring stays visible; the letter chip would vanish on the same fill and takes the stronger one. An unchecked letter is
+   ring stays visible; the letter chip is one step from the row at rest and stays one step from it here. An unchecked letter is
    already at opacity 0.6 here, so the stronger chip fill shows through that fade. */
 @media (hover: hover) {
   .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface {

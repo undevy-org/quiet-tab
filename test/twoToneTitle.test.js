@@ -94,10 +94,10 @@ describe("splitTwoToneTitle: the table of decision 5", () => {
 });
 
 describe("createTwoToneTitle: where it is called and what it builds (newtab.js)", () => {
-  it("is defined once and called in exactly three dialogs and the two wizard steps, nowhere else", async () => {
+  it("is defined once and called in the Delete dialog only; every other title is one text (docs/visual-style-fill.md decision 8)", async () => {
     const code = stripJsComments(await read("newtab.js"));
     const calls = [...code.matchAll(/createTwoToneTitle\(/g)].length;
-    assert.equal(calls, 6, "one definition and five calls");
+    assert.equal(calls, 2, "one definition and one call");
     assert.equal([...code.matchAll(/function createTwoToneTitle\(/g)].length, 1);
     const dialogs = functionText(code, "buildDialogContent");
     const caseText = (kind) => {
@@ -106,10 +106,12 @@ describe("createTwoToneTitle: where it is called and what it builds (newtab.js)"
       const next = dialogs.indexOf("\n    case \"", start + 1);
       return dialogs.slice(start, next === -1 ? dialogs.length : next);
     };
-    for (const kind of ["confirm-delete", "confirm-reset-grid", "confirm-hide-weather"]) assert.match(caseText(kind), /createTwoToneTitle\(/, `${kind} has the two-tone title`);
-    for (const kind of ["add-link", "edit-link", "edit-weather"]) assert.doesNotMatch(caseText(kind), /createTwoToneTitle\(/, `${kind} keeps its one-line title`);
-    assert.equal([...functionText(code, "buildOnboardingStep2").matchAll(/createTwoToneTitle\(/g)].length, 1, "wizard step 2");
-    assert.equal([...functionText(code, "buildOnboardingWizard").matchAll(/createTwoToneTitle\(/g)].length, 1, "wizard step 1");
+    assert.match(caseText("confirm-delete"), /createTwoToneTitle\(/, "confirm-delete has the two-tone title");
+    assert.match(caseText("confirm-reset-grid"), /title\.textContent = "Reset grid\?";/);
+    assert.match(caseText("confirm-hide-weather"), /title\.textContent = HIDE_COPY\[weatherMetricKey\(item\.id\)\]\.title;/);
+    for (const kind of ["add-link", "edit-link", "edit-weather", "confirm-reset-grid", "confirm-hide-weather"]) assert.doesNotMatch(caseText(kind), /createTwoToneTitle\(/, `${kind} keeps its one-line title`);
+    assert.match(functionText(code, "buildOnboardingStep2"), /createNode\("h2", "onboarding-wizard__step-title", "Add starter links"\)/, "wizard step 2");
+    assert.match(functionText(code, "buildOnboardingWizard"), /createNode\("h2", "onboarding-wizard__step-title", "Where should we show weather\?"\)/, "wizard step 1");
   });
 
   it("the city window's titles stay one text node (Set a city, Change city)", async () => {
@@ -129,7 +131,7 @@ describe("createTwoToneTitle: where it is called and what it builds (newtab.js)"
     assert.doesNotMatch(body, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser/);
   });
 
-  it("HIDE_COPY keeps the whole titles (the split is the function's job) and the announcements", async () => {
+  it("HIDE_COPY keeps the whole titles and the announcements", async () => {
     const code = stripJsComments(await read("newtab.js"));
     const start = code.indexOf("const HIDE_COPY = {");
     const table = code.slice(start, code.indexOf("};", start));

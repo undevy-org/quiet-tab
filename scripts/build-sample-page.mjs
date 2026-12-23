@@ -199,7 +199,7 @@ function translate(statements, { dark = false } = {}, dropped = []) {
       continue;
     }
     const { prelude, body } = node;
-    if (prelude.startsWith("@media") || prelude.startsWith("@supports")) {
+    if (/^@(?:media|supports|container)\b/.test(prelude)) {
       if (prelude.includes("prefers-color-scheme")) {
         if (!/^@media \(prefers-color-scheme: dark\)$/.test(prelude)) throw new Error(`an unhandled query ${prelude}`);
         out.push(...translate(body, { dark: true }, dropped));
@@ -589,6 +589,9 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Dialogs and surfaces
 
+const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
+  `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
+
 function twoToneTitle(className, text, leadWords, { id = "", tabindex = false, state = "" } = {}) {
   const { lead, tail } = splitTwoToneTitle(text, leadWords);
   return `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}><span class="two-tone-title__lead">${esc(lead)}</span> <span class="two-tone-title__tail">${esc(tail)}</span></h2>`;
@@ -705,10 +708,10 @@ function wizard(c, step, { titleState = "", value = "" } = {}) {
   const t2 = c.id("onboarding-step2-title");
   let body;
   if (step === 1) {
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
   } else {
     const rows = starterRows().map((s) => starterRow(s)).join("");
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${twoToneTitle("onboarding-wizard__step-title", P("Add starter links"), 2, { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${plainTitle("onboarding-wizard__step-title", P("Add starter links"), { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
   }
   return `<div class="onboarding-wizard city-modal" id="${c.id("onboarding-wizard")}"><div class="city-modal__backdrop"></div><div class="city-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="${step === 1 ? t1 : t2}">${wizardProgress(step)}${body}</div></div>`;
 }
@@ -880,13 +883,13 @@ function fiveComponents(c) {
 }
 
 function titles(c) {
-  return row(c, "Two-tone title", () => [
-    fig(c, "confirm: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
-    fig(c, "confirm: one lead word", inDialog(twoToneTitle("desktop-dialog__title", P("Reset grid?"), 1))),
+  return row(c, "Titles", () => [
+    fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
+    fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
     fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2))),
-    fig(c, "wizard step", inCityCard(twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4))),
+    fig(c, "wizard step", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?")))),
     fig(c, "city window title: focus", inCityCard(`<h2 class="city-modal__title" tabindex="-1" data-sample-state="focus">${esc(P("Change city"))}</h2>`)),
-    fig(c, "wizard step title: focus", inCityCard(twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { tabindex: true, state: "focus" })))
+    fig(c, "wizard step title: focus", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { tabindex: true, state: "focus" })))
   ]);
 }
 
@@ -1112,9 +1115,9 @@ function tiles(c) {
 
 function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
-  const hide = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Hide temperature?"), 1), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Reset grid?"), 1), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
-  const scrolling = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Hide temperature?"), 1), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
+  const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
+  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
     row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
@@ -1128,7 +1131,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
-    row(c, "Confirm dialogs (two-tone title, body, footer)", () => [
+    row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
       fig(c, "Reset grid (danger)", dialogStage(reset))
@@ -1406,7 +1409,7 @@ function themeContainer(theme, registry, tokens) {
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components with no consumer yet", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: no screen of the product builds them yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Two-tone title", "<code>.two-tone-title__lead</code>, <code>.two-tone-title__tail</code>.", () => titles(c)],
+    ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
     ["location", "Location link", "<code>.city-location-group</code>, <code>.city-location-link</code>.", () => locationLink(c)],

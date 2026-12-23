@@ -1808,7 +1808,8 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.match(surface.body, /pointer-events:\s*none;/);
     const row = all.find((r) => r.selector === ".onboarding-wizard__starter");
     assert.ok(row, "row rule");
-    assert.match(row.body, /height:\s*var\(--cell-size\);/);
+    assert.match(row.body, /height:\s*var\(--starter-row\);/);
+    assert.match(all.find((r) => r.selector === ".onboarding-wizard__starters").body, /--starter-row:\s*48px;/, "a row is 48 px whatever the cell is (docs/visual-style-fill.md decision 9)");
     const input = all.find((r) => r.selector === '.onboarding-wizard__starter input[type="checkbox"]');
     assert.ok(input, "input rule");
     assert.match(input.body, /opacity:\s*0;/);
@@ -1871,7 +1872,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     for (const rule of starter) assert.doesNotMatch(rule.body, /transition/, `${rule.selector} must not carry a transition`);
   });
 
-  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, run 61: light --soft-fill-strong as before) on hover, in the same (hover: hover) block", async () => {
+  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, one step from the hovered row) on hover, in the same (hover: hover) block", async () => {
     const chip = cssRules(mediaBlock(await surfaces(), "@media (hover: hover)")).find((r) => r.selector === `${HOVER} ${LETTER}`);
     assert.ok(chip, "chip hover rule inside the (hover: hover) block");
     assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
@@ -2094,7 +2095,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const by = (selector) => pending.find((r) => r.selector === selector).body;
     const letterFill = cssRules(css).find((r) => r.selector === LETTER && /(?:^|[;\s])background:/.test(r.body)).body.match(/(?:^|[;\s])background:\s*([^;]+);/)[1].trim();
     assert.equal(by(CHIP_BASE).match(/(?:^|[;\s])background:\s*([^;]+);/)?.[1]?.trim(), letterFill, "the chip fill is the letter's fill");
-    assert.equal(letterFill, "var(--wizard-chip-fill)"); // run 61 decision 10: the token whose light value is --soft-fill, as before
+    assert.equal(letterFill, "var(--wizard-chip-fill)"); // one step from the row (docs/visual-style-fill.md decision 9)
     assert.match(by(CHIP_BASE), /(?:^|[;\s])box-shadow:\s*none;/);
     assert.match(by(CHIP_OFF), /(?:^|[;\s])opacity:\s*0\.6;/);
     assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
@@ -2187,7 +2188,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(offenders, [], "the grid letter fill lives only in --letter-fill");
   });
 
-  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, whose light value is --soft-fill (run 61 decision 10 moved the dark theme off --soft-fill)", async () => {
+  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, not the letter fill of the tiles", async () => {
     const rules = cssRules(await surfaces());
     const letter = rules.find((r) => r.selector === LETTER && BG.test(r.body));
     assert.ok(letter, "the wizard letter rule");
@@ -3498,7 +3499,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the dialog case builds the title, the body, the error slot and the footer with Cancel and a danger Reset grid; the click calls resetGrid", async () => {
     const build = topLevelFunction(await code(), "buildDialogContent");
     const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
-    assert.match(body, /createTwoToneTitle\(title, "Reset grid\?", 1\);/); // run 62 (decision 5): the lead "Reset" and the tail "grid?"
+    assert.match(body, /title\.textContent = "Reset grid\?";/); // one tone (docs/visual-style-fill.md decision 8)
     assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links will be removed\."\)/);
     assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
     assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);

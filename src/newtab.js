@@ -1027,7 +1027,7 @@ function cityDisplayLabel(location) {
   return [location.name, location.country].filter((part) => part).join(", ");
 }
 
-// The two-tone title of a confirm dialog or a wizard step (docs/visual-language-controls.md decision 5): `heading` keeps its id, classes and tabindex and holds the dark lead,
+// The two-tone title of the Delete dialog, the only one (docs/visual-style-fill.md decision 8): `heading` keeps its id, classes and tabindex and holds the dark lead,
 // one space and the grey tail on its own line, so its textContent is `text`. Strings go through text nodes only.
 function createTwoToneTitle(heading, text, leadWords) {
   const { lead, tail } = splitTwoToneTitle(text, leadWords);
@@ -2041,7 +2041,7 @@ function createOnboardingStarterIcon(row) {
 function buildOnboardingStep2() {
   const panel = createNode("div", "onboarding-wizard__step");
   panel.dataset.onboardingStep = "2";
-  const title = createTwoToneTitle(createNode("h2", "onboarding-wizard__step-title"), "Add starter links", 2);
+  const title = createNode("h2", "onboarding-wizard__step-title", "Add starter links");
   title.id = "onboarding-step2-title";
   title.dataset.onboardingStepTitle = "";
   const description = createNode("p", "onboarding-wizard__step-description", "Keep the ones you want on your grid.");
@@ -2094,7 +2094,7 @@ function buildOnboardingWizard() {
   progress.append(createNode("span", "onboarding-wizard__pill onboarding-wizard__pill--active"), createNode("span", "onboarding-wizard__pill"));
   const step1 = createNode("div", "onboarding-wizard__step");
   step1.dataset.onboardingStep = "1";
-  const title1 = createTwoToneTitle(createNode("h2", "onboarding-wizard__step-title"), "Where should we show weather?", 4);
+  const title1 = createNode("h2", "onboarding-wizard__step-title", "Where should we show weather?");
   title1.id = "onboarding-step1-title";
   title1.dataset.onboardingStepTitle = "";
   title1.tabIndex = -1;
@@ -2685,7 +2685,7 @@ function buildDialogContent(root, dialog) {
       break;
     }
     case "confirm-reset-grid": {
-      createTwoToneTitle(title, "Reset grid?", 1);
+      title.textContent = "Reset grid?";
       const body = createNode("p", "desktop-dialog__body", "Your links will be removed.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
@@ -2699,7 +2699,7 @@ function buildDialogContent(root, dialog) {
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      createTwoToneTitle(title, HIDE_COPY[weatherMetricKey(item.id)].title, 1);
+      title.textContent = HIDE_COPY[weatherMetricKey(item.id)].title;
       const body = createNode("p", "desktop-dialog__body", "This hides the tile from your grid. You can add it again from Add.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
