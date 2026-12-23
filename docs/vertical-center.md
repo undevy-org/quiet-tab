@@ -6,6 +6,8 @@
 
 Run №66 (`vertical-center`), part A of the idea "a visible grid in edit mode and a vertically centered grid". Part B (the visible lattice and its switch) is a later run.
 
+> **Amended by `docs/tidy-up.md`** (run 69): decision 4: the row offset is also computed again after a tidy, and Undo puts back the offset held before it.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3 (decision 9).
 
 Amends: `docs/unreadable-grid-reset.md` decision 2 (the ceiling is removed), `docs/vertically-centered-defaults.md` decisions 4 and 6 (the row is relative, not absolute), 5 (the search may go above row 0), 7 and 9 (a restored system tile, a new link and a restored weather tile no longer go to row 0), `docs/centered-grid.md` (the signed coordinate now covers `y`; decisions 4 and 6: the search for a place starts at the top row of the grid, not at row 0), `docs/post-onboarding-grid.md` decision 6 (`dy`).

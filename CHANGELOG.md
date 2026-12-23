@@ -200,6 +200,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
+  one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
+  `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the
+  grid was changed meanwhile, in another tab too. While the panel is shown the page has room for it below the grid.
 - A unit test that forbids raw values in every stylesheet except the tokens file (`test/tokenOnly.test.js`): no hex or named colour, no
   literal radius, no written-out shadow blur, no font family of its own, no `stroke-width`, no remote address; six reviewed exceptions in an
   allowlist whose size is pinned. `test/designSystem.test.js` fails when a token of `design-tokens.css` is missing from
