@@ -2271,3 +2271,156 @@ describe("widgetsService: the emoji of a link (docs/emoji-icon.md decisions 4, 5
     assert.equal((await service.writeAutoAccent("fav-1", { ...from, emoji: null }, "#16a34a", COLS)).outcome, "written", "null and no key are the same");
   });
 });
+
+// Run 69 (docs/tidy-up.md decisions 8, 10). Stored frames only: 1280x800 is 14 columns by 9 rows, the cells below are signed.
+describe("widgetsService.tidy and undoTidy", () => {
+  const LATER = "2026-12-23T12:00:00.000Z";
+  const WINDOW = { columns: 14, viewportRows: 9 };
+  const link = (id, grid, extra = {}) => favorite({ id, url: `https://${id}.example.com/`, domain: `${id}.example.com`, grid, ...extra });
+  const chrome = (role, grid) => ({ id: `chrome:${role}`, type: "chrome", role, grid });
+  // reading order: a (2x1), Settings, Add, b; 5 cells, so W = 4 (C:R = 14:9), two rows from stored row -1
+  const messy = () => [link("b", g(6, 3)), chrome("settings", g(2, -1)), link("a", g(-7, -2, 2, 1)), chrome("add", g(-3, 1)), metric("weather:uv", { enabled: false, grid: g(5, 5) })];
+  const TIDY = { b: g(-2, 0), "chrome:settings": g(0, -1), a: g(-2, -1, 2, 1), "chrome:add": g(1, -1), "weather:uv": g(5, 5) };
+
+  async function harness(items) {
+    const area = createMemoryStorageArea();
+    const store = createWidgetsStore(area, { now: () => NOW });
+    if (items) await store.setState({ version: 3, items, createdAt: NOW, updatedAt: NOW });
+    const sets = [];
+    const setState = store.setState.bind(store);
+    store.setState = (...args) => { sets.push(args[0]); return setState(...args); };
+    const service = createWidgetsService({ store, now: () => LATER, createId: () => "new", defaultBackgroundColor: () => "#24292f" });
+    return { area, store, sets, service };
+  }
+  const withoutGrid = (state) => state.items.map(({ grid: _grid, ...rest }) => rest);
+
+  it("tidy writes once, and only the grids: a hidden tile, the other fields and the order stay", async () => {
+    const { service, store, sets } = await harness(messy());
+    const before = await store.getState();
+    const { outcome, state } = await service.tidy(WINDOW);
+    assert.equal(outcome, "written");
+    assert.deepEqual(storedGridsOf(state), TIDY);
+    assert.deepEqual(withoutGrid(state), withoutGrid(before));
+    assert.equal(sets.length, 1);
+    assert.deepEqual(await store.getState(), state);
+  });
+
+  it("a tidy grid is not written again: outcome tidy, no snapshot", async () => {
+    const { service, store, sets } = await harness(messy());
+    await service.tidy(WINDOW);
+    const before = JSON.stringify(await store.getState());
+    const again = await service.tidy(WINDOW);
+    assert.deepEqual([again.outcome, again.undo, sets.length], ["tidy", null, 1]);
+    assert.equal(JSON.stringify(again.state), before);
+  });
+
+  it("a grid that only a narrow window shows compact is not tidy: the stored cells count (decision 8)", async () => {
+    // two columns: Add is stored far to the right and wraps next to Settings, so the window shows a tidy pair
+    const { service } = await harness([chrome("settings", g(-1, 0)), chrome("add", g(9, 0))]);
+    assert.equal((await service.tidy({ columns: 2, viewportRows: 1 })).outcome, "written");
+  });
+
+  it("tidy packs the stored state: a link another tab added is in the block (AS-TDY-13 a)", async () => {
+    const { service, store } = await harness(messy());
+    const other = createWidgetsService({ store, now: () => LATER, createId: () => "new", defaultBackgroundColor: () => "#24292f" });
+    await other.addFavorite({ url: "new.example.com" }, WINDOW);
+    const { state } = await service.tidy(WINDOW);
+    const cell = storedGridsOf(state).new;
+    assert.ok(cell.x >= -2 && cell.x < 2 && cell.y >= -1 && cell.y <= 0, JSON.stringify(cell));
+  });
+
+  it("undo brings back the stored cells of before, not the ones a narrow window wrapped (AS-TDY-22)", async () => {
+    const { service, store, sets } = await harness(messy());
+    const before = storedGridsOf(await store.getState());
+    const { undo } = await service.tidy({ columns: 6, viewportRows: 10 });
+    const back = await service.undoTidy(undo, WINDOW);
+    assert.equal(back.outcome, "written");
+    assert.deepEqual(storedGridsOf(back.state), before);
+    assert.equal(sets.length, 2);
+    assert.deepEqual(await store.getState(), back.state);
+  });
+
+  it("undo keeps what is not the grid: a new name and a late colour (AS-TDY-08)", async () => {
+    const { service, store } = await harness(messy());
+    const before = storedGridsOf(await store.getState());
+    const { undo } = await service.tidy(WINDOW);
+    await service.updateFavorite("a", { label: "Renamed", backgroundColor: "#ff3b30" }, WINDOW);
+    const { outcome, state } = await service.undoTidy(undo, WINDOW);
+    assert.equal(outcome, "written");
+    assert.deepEqual(storedGridsOf(state), before);
+    const a = state.items.find((item) => item.id === "a");
+    assert.deepEqual([a.label, a.backgroundColor], ["Renamed", "#ff3b30"]);
+  });
+
+  for (const [what, change] of [
+    ["moved", (service) => service.moveWidget("b", { x: 0, y: 0 }, { ...WINDOW, rowOffset: 4 })],
+    ["added", (service) => service.addFavorite({ url: "new.example.com" }, WINDOW)],
+    ["deleted", (service) => service.deleteFavorite("b", WINDOW)],
+    ["resized", (service) => service.updateFavorite("b", { h: 2 }, WINDOW)],
+    ["hidden", (service) => service.updateWeatherMetric("weather:temperature", { enabled: false }, WINDOW)],
+    ["restored", (service) => service.updateWeatherMetric("weather:uv", { enabled: true }, WINDOW)]
+  ]) {
+    it(`undo is refused after a tile was ${what}: outcome changed, nothing is written (AS-TDY-09)`, async () => {
+      const { service, store, sets } = await harness([...messy(), metric("weather:temperature", { grid: g(0, 4) })]);
+      const { undo } = await service.tidy(WINDOW);
+      await change(service);
+      const before = JSON.stringify(await store.getState());
+      const { outcome, state } = await service.undoTidy(undo, WINDOW);
+      assert.equal(outcome, "changed");
+      assert.equal(JSON.stringify(state), before);
+      assert.equal(JSON.stringify(await store.getState()), before);
+      assert.equal(sets.length, 2);
+    });
+  }
+
+  it("a tile that had no valid stored cell comes back to the cell it was shown in", async () => {
+    const { area, service } = await harness([chrome("settings", g(-3, 0)), chrome("add", g(2, 0)), link("a", g(5, 5))]);
+    const { grid: _grid, ...bare } = link("a");
+    await area.set({ "quietTabWidget:a": bare });
+    const { undo } = await service.tidy(WINDOW);
+    const { state } = await service.undoTidy(undo, WINDOW);
+    // the new-tile rule: the first row of the grid, nearest to the center line, a tie to the right
+    assert.deepEqual(storedGridsOf(state), { "chrome:settings": g(-3, 0), "chrome:add": g(2, 0), a: g(0, 0) });
+  });
+
+  it("a cleared storage is neither packed nor compared (decision 8)", async () => {
+    const { area, service, sets } = await harness(messy());
+    const { undo } = await service.tidy(WINDOW);
+    await area.remove(Object.keys(await area.get(null)));
+    for (const answer of [await service.tidy(WINDOW), await service.undoTidy(undo, WINDOW)]) {
+      assert.equal(answer.outcome, "cleared");
+      assert.deepEqual(answer.state.items, []);
+    }
+    assert.equal(sets.length, 1);
+    assert.deepEqual(await area.get(null), {});
+  });
+
+  it("a failed write rejects and leaves the grid; a second try works; the snapshot survives a failed undo (AS-TDY-12)", async () => {
+    const { area, service, store } = await harness(messy());
+    const set = area.set.bind(area);
+    const failOnce = () => { area.set = () => { area.set = set; return Promise.reject(new Error("QUOTA_BYTES")); }; };
+    const before = storedGridsOf(await store.getState());
+    failOnce();
+    await assert.rejects(() => service.tidy(WINDOW));
+    assert.deepEqual(storedGridsOf(await store.getState()), before);
+    const { undo } = await service.tidy(WINDOW);
+    failOnce();
+    await assert.rejects(() => service.undoTidy(undo, WINDOW));
+    assert.deepEqual(storedGridsOf(await store.getState()), TIDY);
+    assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
+    assert.deepEqual(storedGridsOf(await store.getState()), before);
+  });
+
+  it("a newer or an unreadable grid is written by neither", async () => {
+    for (const meta of [{ version: 99 }, { version: 3, order: "broken" }]) {
+      const { area, service, sets } = await harness(messy());
+      const { undo } = await service.tidy(WINDOW);
+      await area.set({ quietTabWidgetsMeta: meta });
+      const before = JSON.stringify(await area.get(null));
+      await assert.rejects(() => service.tidy(WINDOW));
+      await assert.rejects(() => service.undoTidy(undo, WINDOW));
+      assert.equal(JSON.stringify(await area.get(null)), before);
+      assert.equal(sets.length, 1);
+    }
+  });
+});
