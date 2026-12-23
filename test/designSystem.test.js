@@ -200,6 +200,11 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     }
   });
 
+  it("the starter icon letter is centred in its chip by a line of its own size, not by the 17.4 px it inherits", async () => {
+    const surfaces = await read("surfaces.css");
+    assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*line-height:\s*1;/s);
+  });
+
   it("the starter icon letter stays in px (12 px in a fixed 22 px box) and so do the weather tile tokens", async () => {
     const surfaces = await read("surfaces.css");
     assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*font-size:\s*12px;/s);

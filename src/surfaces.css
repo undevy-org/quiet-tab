@@ -487,6 +487,7 @@ img.onboarding-wizard__starter-icon {
   justify-content: center;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1; /* the inherited 17.4px put the letter 1.5px above the middle */
   background: var(--wizard-chip-fill);
 }
 
