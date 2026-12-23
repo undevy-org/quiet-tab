@@ -14,7 +14,7 @@ import { createIconNode } from "./icons.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
-import { holdReleasable, pageHoldHeight } from "./desktopLayout.js";
+import { holdReleasable, isTidy, pageHoldHeight } from "./desktopLayout.js";
 import {
   closeDialog,
   createDesktopUiState,
@@ -36,6 +36,7 @@ import {
 import { isSameValue } from "./storeUtils.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
+  INVALID_WIDGETS_MESSAGE,
   WIDGETS_META_KEY,
   createWidgetsStore,
   ensureWidgetsLayout,
@@ -123,6 +124,7 @@ function writeStatusReserve(height) {
 function showDesktopStatus(text, { persist = false, tone = "error" } = {}) {
   if (!desktopStatus) return;
   if (text === "" && !desktopStatus.hidden) keepHoldAcrossChipRelease();
+  if (text !== "") endTidyStrip(); // the chip and the strip are never shown together (docs/tidy-up.md decision 10)
   clearTimeout(desktopStatusTimer);
   layoutFailureChipShown = false;
   desktopStatus.classList.toggle("desktop-status--info", tone === "info");
@@ -2707,6 +2709,22 @@ function buildDialogContent(root, dialog) {
       root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), reset));
       break;
     }
+    case "confirm-tidy": {
+      title.textContent = "Tidy up the grid?"; // one text in one tone (docs/tidy-up.md decision 9)
+      const bodies = TIDY_COPY.map((text, i) => {
+        const body = createNode("p", "desktop-dialog__body", text);
+        body.id = `tidy-text-${i}`;
+        return body;
+      });
+      root.setAttribute("aria-describedby", bodies.map((body) => body.id).join(" "));
+      const tidy = createIconButton("button button--primary", "Tidy up", "layoutDashboard");
+      tidy.type = "button";
+      tidy.dataset.dialogAction = "tidy";
+      tidy.addEventListener("click", () => void confirmTidy());
+      root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
+      syncTidyDialog(root);
+      break;
+    }
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
@@ -2938,6 +2956,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
+  if (dialog.kind === "confirm-tidy") {
+    // docs/tidy-up.md decision 9: the second click of a slow double click on the panel's button lands on a button here or on the backdrop
+    guardResetDialogPresses(root);
+    backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
+  }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
   // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
@@ -2970,6 +2993,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
+  const wasTidyConfirm = desktopUi.dialog?.kind === "confirm-tidy";
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -2983,6 +3007,10 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     // button under it, so the post-close guard swallows it (decision 5 (d)); the focus goes to that button, looked up now (a render may have replaced the node).
     armPostCloseClickGuard();
     favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
+  }
+  if (wasTidyConfirm) {
+    armPostCloseClickGuard();
+    tidyButton.focus({ preventScroll: true });
   }
   if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
   scheduleDeferredDeskRefresh();
@@ -3032,6 +3060,123 @@ async function resetGrid() {
     closeDesktopDialog({ restoreFocusTo: null }); // the close of this kind focuses the screen's button itself
     showDesktopStatus(RESET_FAILED_MESSAGE);
   }
+}
+
+// ---- Tidy up (docs/tidy-up.md decisions 8 to 10) ------------------------------------------------------------------------------------
+const TIDY_COPY = [
+  "All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.",
+  "The grid changes on all your devices. You will have about 10 seconds to undo it.",
+  "This window is narrow, so the block will be narrow on a wide screen too."
+];
+const ALREADY_TIDY_MESSAGE = "The grid is already tidy.";
+const TIDY_STRIP_MS = 10000;
+const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
+tidyButton.type = "button";
+tidyButton.addEventListener("click", pressTidy);
+gridActions.append(tidyButton);
+const gridStrip = document.querySelector("#grid-strip");
+// The shown strip: { undo, row, at, until, timer }: the service's snapshot, the row offset held before the tidy and the window it was held for, the end.
+let tidyStrip = null;
+const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
+
+// The line about a narrow window follows a resize; an empty one adds nothing to the description.
+function syncTidyDialog(root = desktopDialogRoot) {
+  const line = root?.querySelector("#tidy-text-2");
+  if (!line) return;
+  line.hidden = currentColumns() >= 12;
+  line.textContent = line.hidden ? "" : TIDY_COPY[2];
+}
+
+function pressTidy() {
+  if (favoritesBusy || desktopDialogRoot || !widgetsState) return;
+  if (!isTidy(widgetsState.items, currentColumns(), windowRows())) {
+    openDesktopDialog({ kind: "confirm-tidy" }, { opener: null });
+    return;
+  }
+  rowOffsetStale = true;
+  renderFavorites();
+  if (tidyStrip) {
+    tidyStrip.until = performance.now() + TIDY_STRIP_MS;
+    announce(ALREADY_TIDY_MESSAGE);
+  } else showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
+}
+
+async function confirmTidy() {
+  if (favoritesBusy) return;
+  desktopDialogRoot.setAttribute("aria-busy", "true");
+  let result = null;
+  let held = null;
+  const ok = await runDesktopMutation(async (columns) => {
+    result = await widgetsService.tidy({ columns, viewportRows: windowRows() });
+    held = { undo: result.undo, row: pageRowOffset, at: offsetWindow };
+    rowOffsetStale = true;
+    return result.state;
+  });
+  if (desktopDialogRoot) closeDesktopDialog(); // a failed heal has closed it
+  if (!ok) return;
+  if (result.outcome === "tidy") showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
+  if (result.outcome !== "written") return;
+  window.scrollTo(0, 0);
+  showTidyStrip(held, "Grid tidied.");
+}
+
+async function undoTidy() {
+  if (favoritesBusy || !tidyStrip) return;
+  const held = tidyStrip;
+  armPostCloseClickGuard();
+  let outcome = "";
+  const ok = await runDesktopMutation(async (columns) => {
+    const result = await widgetsService.undoTidy(held.undo, { columns });
+    outcome = result.outcome;
+    if (outcome === "changed") noteReReadState(result.state);
+    else if (held.at === windowKey()) pageRowOffset = held.row;
+    else rowOffsetStale = true;
+    return result.state;
+  }, {
+    onFailure: (message) => {
+      renderFavorites();
+      if (message === NEWER_WIDGETS_MESSAGE || message === INVALID_WIDGETS_MESSAGE) showDesktopStatus(message); // a second try would not help
+      else showTidyStrip(held, "Couldn't undo — Chrome Sync may be full, offline or unavailable.");
+    }
+  });
+  if (!ok) return;
+  if (outcome === "written") announce("Previous grid restored.");
+  if (outcome === "changed") {
+    showDesktopStatus("The grid has changed since it was tidied, maybe in another tab or on another device, so this can't be undone.", { tone: "info" });
+  }
+}
+
+// The time stands still while the pointer or the focus is on the strip, or it is not painted; 10 full seconds start again after that.
+function tickTidyStrip() {
+  const rests = desktopUi.drag || desktopDialogRoot || cityModalRoot || gridStrip.matches(":hover, :focus-within");
+  if (rests) tidyStrip.until = performance.now() + TIDY_STRIP_MS;
+  if (performance.now() >= tidyStrip.until) endTidyStrip();
+  else tidyStrip.timer = setTimeout(tickTidyStrip, 200);
+}
+
+function showTidyStrip(held, text) {
+  showDesktopStatus("");
+  const strip = createNode("div", "action-strip");
+  const undo = createNode("button", "button button--primary", "Undo");
+  undo.type = "button";
+  undo.addEventListener("click", () => void undoTidy());
+  strip.append(createNode("p", "action-strip__text", text), undo);
+  gridStrip.replaceChildren(strip);
+  tidyStrip = { ...held, until: performance.now() + TIDY_STRIP_MS, timer: setTimeout(tickTidyStrip, 200) };
+  writeActionRoom();
+}
+
+// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to the panel's button, outside edit mode to Settings.
+function endTidyStrip() {
+  if (!tidyStrip) return;
+  clearTimeout(tidyStrip.timer);
+  tidyStrip = null;
+  const hadFocus = gridStrip.contains(document.activeElement);
+  gridStrip.replaceChildren();
+  writeActionRoom();
+  if (!hadFocus) return;
+  if (desktopUi.editMode) tidyButton.focus({ preventScroll: true });
+  else focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
 }
 
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
@@ -3547,6 +3692,7 @@ function clearDialogError(dialogRoot) {
 async function runDesktopMutation(action, { dialogRoot = null, renderPending = true, onFailure = null } = {}) {
   if (favoritesBusy) return false;
   showDesktopStatus("");
+  endTidyStrip();
   clearDialogError(dialogRoot);
   const generation = startFavoritesAction({ render: renderPending });
   const notice = healNoticeFor(widgetsState);
@@ -4004,6 +4150,7 @@ function restoreKeyboardTooltip(id) {
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
+  syncTidyDialog();
   followDialogErrorOnResize();
   followWizardOnResize();
   cancelAnimationFrame(resizeFrame);
@@ -4578,11 +4725,7 @@ if (favoritesRoot) {
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
 
-  // The action panel (docs/tidy-up.md decision 1): outside #favorites, so a press on it is never a press on the background or on a tile.
-  const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
-  tidyButton.type = "button";
-  gridActions.append(tidyButton);
-  new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps
+  new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps (docs/tidy-up.md decision 3)
 
   // Background = the grid element or the root itself (gaps between tiles are background). A click needs pointerdown
   // AND pointerup on the background, so releasing a drag over it never exits.

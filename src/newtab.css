@@ -416,6 +416,25 @@ body:has(.desktop-grid[data-dragging="true"]) .grid-bar > * {
   pointer-events: none;
 }
 
+/* The strip is not painted under a dialog or the city window either (docs/tidy-up.md decision 10); the bar is inert then. */
+body:has(.desktop-dialog, .city-modal) .grid-strip {
+  opacity: 0;
+}
+
+/* Wide enough for its text (12rem before it gives the line up) and Undo in one row. */
+.grid-strip {
+  min-width: min(20rem, 100%);
+}
+
+.grid-actions:not([hidden]) + .grid-strip:not(:empty) {
+  margin-bottom: 16px;
+}
+
+/* The paragraphs of the dialog Tidy up the grid? */
+[data-dialog="confirm-tidy"] .desktop-dialog__body + .desktop-dialog__body {
+  margin-top: 8px;
+}
+
 .grid-actions {
   display: flex;
   flex-wrap: wrap;

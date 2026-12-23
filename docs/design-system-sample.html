@@ -1991,6 +1991,15 @@ button.weather-tile {
   max-width: min(560px, 100%);
   pointer-events: auto;
 }
+.grid-strip {
+  min-width: min(20rem, 100%);
+}
+.grid-actions:not([hidden]) + .grid-strip:not(:empty) {
+  margin-bottom: 16px;
+}
+[data-dialog="confirm-tidy"] .desktop-dialog__body + .desktop-dialog__body {
+  margin-top: 8px;
+}
 .grid-actions {
   display: flex;
   flex-wrap: wrap;
