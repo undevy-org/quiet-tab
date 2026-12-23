@@ -72,7 +72,7 @@ describe("newtab.css grid chrome tokens (AS-DS-17)", () => {
     assert.match(css, /\.desktop-status \{[^}]*border-radius:\s*var\(--radius-status-chip\)/s);
     assert.match(css, /\.desktop-status \{[^}]*box-shadow:\s*var\(--shadow-status\)/s);
     assert.match(css, /\.desktop-status \{[^}]*padding:\s*var\(--status-chip-padding-y\) var\(--status-chip-padding-x\)/s);
-    assert.match(css, /\.desktop-status \{[^}]*bottom:\s*var\(--status-chip-offset-bottom\)/s);
+    assert.match(css, /\.desktop-status \{[^}]*bottom:\s*calc\(var\(--status-chip-offset-bottom\) \+ var\(--action-room, 0px\)\)/s);
     assert.match(css, /\.tooltip \{[^}]*border-radius:\s*var\(--radius-control\)/s);
     assert.match(css, /\.tooltip \{[^}]*box-shadow:\s*var\(--shadow-tooltip\)/s);
     assert.match(css, /\.desktop-grid > \.tile-remove \{[^}]*width:\s*var\(--tile-remove-size\)/s);
@@ -1026,13 +1026,14 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.match(principle, /never a status/);
   });
 
-  it("marks the five components as having no consumer yet and gives their sizes, tokens and the markup contract", async () => {
+  it("marks four of the five components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
-    const from = text.indexOf("### Five components, drawn ahead (no consumer yet)");
+    const from = text.indexOf("### Five components, drawn ahead (four with no consumer yet)");
     const section = text.slice(from, text.indexOf("### Form chrome"));
     assert.ok(from > 0 && section.length > 0, "the section");
     for (const name of ["`.choice-row`", "`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
-    assert.match(section, /No code in `src\/` creates them/);
+    assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
+    assert.match(section, /The other four wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
     for (const literal of ["**48px**", "**20px**", "**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`data-text`", "`.choice-row__label`", "`fieldset`", "`aria-pressed`"]) {
       assert.ok(section.includes(literal), literal);
     }

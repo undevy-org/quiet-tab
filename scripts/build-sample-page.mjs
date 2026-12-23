@@ -156,7 +156,8 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
-  { match: /^body:has\(/, reason: "hides the status chip while any dialog is in the document; here a dialog and a chip are shown side by side" }
+  { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
+  { match: /^body:has\(/, reason: "hides the status chip and the strip while any dialog is in the document; here a dialog and a chip are shown side by side" }
 ];
 
 function twinOf(selector) {
@@ -823,7 +824,7 @@ function chips(c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Five components drawn ahead, no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// Five components drawn ahead, four with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
 // The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
 // the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
 
@@ -963,6 +964,12 @@ function statusChips(c) {
     fig(c, "failure with Reload", chip("", P("Couldn't restore your grid. Reload this tab."), reload(""))),
     fig(c, "Reload focus", chip("", P("Couldn't restore your grid. Reload this tab."), reload("focus")))
   ]);
+}
+
+// The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
+function actionPanel(c) {
+  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}</div></div>`;
+  return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
 }
 
 // The screen for a grid that cannot be read (renderDesktop): one line and one button in the place of the grid.
@@ -1357,6 +1364,7 @@ const SAMPLE_CSS = `
 .sample-anchor .sample-tilebox { padding: 0; }
 .sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
+.sample-fig .grid-bar { position: static; }
 .sample-starters { width: 340px; }
 .sample-pills { width: 200px; margin: 0; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
@@ -1409,7 +1417,7 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components with no consumer yet", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: no screen of the product builds them yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other four yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
@@ -1417,6 +1425,7 @@ function themeContainer(theme, registry, tokens) {
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
+    ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
     ["tile", "Tiles", "Link, weather, Settings, Add and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],

@@ -88,7 +88,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
 | `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
-| `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`, no consumer yet): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
+| `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`: "Grid tidied." with Undo, `docs/tidy-up.md`): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
 | `--chip-fill-included-hover` | The third step: fill of an included `On tile` chip under the pointer and of a pressed secondary button: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
 | `--icon-backdrop` | Backdrop under a favicon in the starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
@@ -287,6 +287,13 @@ ring alone and never mentions the layer tokens.
 The page status chip `.desktop-status` has two looks: the danger look (text and border `--danger`) for every error, and
 `.desktop-status--info` (text `--text`, border `--border`) for a neutral notice such as the grid reset message. The failure chip holds a
 `.button.desktop-status__reload` below its text. Docked suggestion lists use no shadow (in-flow scroll).
+
+The action panel of edit mode (`#grid-actions`, `docs/tidy-up.md` decision 1) stands in the middle, 16px above the bottom edge of the window: `--panel` with
+`--shadow-popover`, `--radius-modal`, a 1px transparent edge that forced colors draw, 5px padding and 8px between buttons. Its buttons are the ordinary
+`.button` with an icon and a visible label, never stretched. The strip "Grid tidied." with Undo (`.action-strip`) stands 16px above it, at least 20rem wide or
+as wide as the window allows, and 16px above the bottom edge outside edit mode; the status chip takes the same place, never together with the strip. The page
+has room for whichever of them is shown below the grid (`--action-room`, next to `--status-reserve`), so no tile stays covered. Under an open dialog both are dimmed
+with the page: the panel stays under the backdrop, the strip is not painted.
 
 ### Icon stroke
 
@@ -549,7 +556,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
 (`pointer-events: none` on them), so the cursor under the pointer is `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
@@ -603,7 +610,7 @@ Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decisi
 
 Classes `.two-tone-title__lead` and `.two-tone-title__tail`.
 
-The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, both steps of the first-run wizard, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
+The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, Tidy up the grid?, both steps of the first-run wizard, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
 
 - Markup: the `h2` keeps its id and its classes and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
 - Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and its 12px bottom margin
@@ -697,13 +704,13 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
-### Five components, drawn ahead (no consumer yet)
+### Five components, drawn ahead (four with no consumer yet)
 
-`.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components with no
-consumer yet") before any screen builds them (`docs/visual-language-moments.md` decision 5). No code in `src/` creates them: the rules wait in `controls.css` and
-`surfaces.css`, and a screen that needs one writes the markup below. The ideas that will use them are named here in words: a choice of what to do with a link that is
-already on the grid (the choice row), a bar that switches the weather metric a tile shows (the icon bar), a line that says a change was made and offers Undo (the strip),
-the result of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
+`.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
+ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`).
+The other four wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
+here in words: a choice of what to do with a link that is already on the grid (the choice row), a bar that switches the weather metric a tile shows (the icon bar), the result
+of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
 
 | Component | Size and shape | Tokens | Markup contract |
 |-----------|----------------|--------|-----------------|
@@ -759,6 +766,8 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
 | Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
+| Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
+| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`) |
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); Cancel, Save (enabled when the size or the city label changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |

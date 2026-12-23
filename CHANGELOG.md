@@ -125,7 +125,7 @@ weather are tiles in four sizes that you place yourself.
     page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
     forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
     place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
-  - Five components are made ahead of any screen that uses them, with no consumer in the code yet: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+  - Five components are made ahead of any screen that uses them, with no consumer in the code yet, except the strip, which `Tidy up` uses: a choice row (`.choice-row`, a native radio in a labelled row), an icon
     bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
     page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
     yellow, the sizes and the markup contract.
@@ -212,6 +212,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
+  one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
+  `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the
+  grid was changed meanwhile, in another tab too. While the panel is shown the page has room for it below the grid.
 - A unit test that forbids raw values in every stylesheet except the tokens file (`test/tokenOnly.test.js`): no hex or named colour, no
   literal radius, no written-out shadow blur, no font family of its own, no `stroke-width`, no remote address; six reviewed exceptions in an
   allowlist whose size is pinned. `test/designSystem.test.js` fails when a token of `design-tokens.css` is missing from

@@ -14,7 +14,7 @@ import { createIconNode } from "./icons.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
-import { holdReleasable, pageHoldHeight } from "./desktopLayout.js";
+import { holdReleasable, isTidy, pageHoldHeight } from "./desktopLayout.js";
 import {
   closeDialog,
   createDesktopUiState,
@@ -36,6 +36,7 @@ import {
 import { isSameValue } from "./storeUtils.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
+  INVALID_WIDGETS_MESSAGE,
   WIDGETS_META_KEY,
   createWidgetsStore,
   ensureWidgetsLayout,
@@ -100,6 +101,15 @@ let desktopStatusPersistent = false; // the shown message is a `persist` one (th
 // top while the chip exists (border box height + --status-chip-offset-bottom), 0 when it is hidden. The chip is
 // position: fixed, so it takes no room by itself; the CSS uses the property for .desktop padding-bottom and the root
 // scroll-padding-bottom only, never for any layout input (columns, viewportRows) and nothing is written to storage.
+// docs/tidy-up.md decision 3: --action-room (px) is the same distance for the action panel and the strip above it, 0 while neither is shown.
+const gridBar = document.querySelector("#grid-bar");
+const gridActions = document.querySelector("#grid-actions");
+const rootPx = (name) => Number.parseFloat(document.documentElement.style.getPropertyValue(name)) || 0;
+function writeActionRoom() {
+  const { height } = gridBar.getBoundingClientRect();
+  document.documentElement.style.setProperty("--action-room", height > 0 ? `${height + Number.parseFloat(getComputedStyle(gridBar).bottom)}px` : "0px");
+}
+
 function writeStatusReserve(height) {
   const offset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--status-chip-offset-bottom")) || 0;
   document.documentElement.style.setProperty("--status-reserve", desktopStatus.hidden || height <= 0 ? "0px" : `${height + offset}px`);
@@ -114,6 +124,7 @@ function writeStatusReserve(height) {
 function showDesktopStatus(text, { persist = false, tone = "error" } = {}) {
   if (!desktopStatus) return;
   if (text === "" && !desktopStatus.hidden) keepHoldAcrossChipRelease();
+  if (text !== "") endTidyStrip(); // the chip and the strip are never shown together (docs/tidy-up.md decision 10)
   clearTimeout(desktopStatusTimer);
   layoutFailureChipShown = false;
   desktopStatus.classList.toggle("desktop-status--info", tone === "info");
@@ -1798,6 +1809,7 @@ function showCityModal(mode, openerSelector) {
   hideTooltip();
   closeAddMenu();
   if (favoritesRoot) favoritesRoot.inert = true;
+  gridBar.inert = true;
   if (overWeatherDialog) {
     desktopDialogRoot.inert = true; // the dialog under the city modal is not interactive until the city modal closes
     cityModalRoot.classList.add("city-modal--stacked");
@@ -1836,6 +1848,7 @@ function hideCityModal() {
     desktopDialogRoot.inert = false;
     syncWeatherDialogCity();
   } else if (favoritesRoot) favoritesRoot.inert = false;
+  gridBar.inert = Boolean(desktopDialogRoot);
   if (runningAttempt) renderFavorites(); // the tiles leave their loading state
   if (mode === "change") {
     pendingFocus = [cityModalOpener, SETTINGS_TILE_SELECTOR].filter(Boolean);
@@ -2569,11 +2582,11 @@ function applyJustAdded(tile, id) {
 }
 
 // Safely inside: ADDED_EDGE_MARGIN_PX from the top and from the bottom edge, which is the window height minus the chip reserve while a
-// chip is shown (docs/layers-low-window.md decision 7).
+// chip is shown (docs/layers-low-window.md decision 7) and the room of the action panel and the strip (docs/tidy-up.md decision 3).
 function isSafelyInsideWindow(node) {
   const rect = node.getBoundingClientRect();
-  const statusReserve = Number.parseFloat(document.documentElement.style.getPropertyValue("--status-reserve")) || 0;
-  return rect.top >= ADDED_EDGE_MARGIN_PX && rect.bottom <= document.documentElement.clientHeight - statusReserve - ADDED_EDGE_MARGIN_PX;
+  const reserve = rootPx("--status-reserve") + rootPx("--action-room");
+  return rect.top >= ADDED_EDGE_MARGIN_PX && rect.bottom <= document.documentElement.clientHeight - reserve - ADDED_EDGE_MARGIN_PX;
 }
 
 // After the dialog is closed and the desk rendered: nothing when the tile is safely inside the window.
@@ -2590,7 +2603,7 @@ function revealAddedTile(id) {
 
 const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css); the wizard's layout keeps 6px of room above its row so that the whole-pixel rounding of scrollTop never leaves less than these 5
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
-const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid dialog (guardResetDialogPresses)
+const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
 let desktopDialogRoot = null;
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
@@ -2694,6 +2707,22 @@ function buildDialogContent(root, dialog) {
       reset.dataset.dialogAction = "reset-grid";
       reset.addEventListener("click", () => void resetGrid());
       root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), reset));
+      break;
+    }
+    case "confirm-tidy": {
+      title.textContent = "Tidy up the grid?"; // one text in one tone (docs/tidy-up.md decision 9)
+      const bodies = TIDY_COPY.map((text, i) => {
+        const body = createNode("p", "desktop-dialog__body", text);
+        body.id = `tidy-text-${i}`;
+        return body;
+      });
+      root.setAttribute("aria-describedby", bodies.map((body) => body.id).join(" "));
+      const tidy = createIconButton("button button--primary", "Tidy up", "layoutDashboard");
+      tidy.type = "button";
+      tidy.dataset.dialogAction = "tidy";
+      tidy.addEventListener("click", () => void confirmTidy());
+      root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
+      syncTidyDialog(root);
       break;
     }
     case "confirm-hide-weather": {
@@ -2919,7 +2948,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     throw error;
   }
   if (dialog.kind === "confirm-reset-grid") {
-    guardResetDialogPresses(root);
+    guardDialogPresses(root);
     quietUnreadableAlert();
   }
   const backdrop = createNode("div", "desktop-backdrop");
@@ -2927,6 +2956,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
+  if (dialog.kind === "confirm-tidy") {
+    // docs/tidy-up.md decision 9: the second click of a slow double click on the panel's button lands on a button here or on the backdrop
+    guardDialogPresses(root);
+    backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
+  }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
   // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
@@ -2944,9 +2978,12 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   desktopDialogOpenedAt = Date.now();
   hideTooltip();
   favoritesRoot.inert = true;
+  gridBar.inert = true;
   document.body.append(backdrop, root);
   watchDialogScrolls(root);
-  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus(); // the first enabled control (a disabled city-field is skipped)
+  // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
+  // taller than the window opens at its title.
+  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
   return true;
 }
 
@@ -2958,11 +2995,13 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
+  const wasTidyConfirm = desktopUi.dialog?.kind === "confirm-tidy";
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
   desktopDialogRoot = null;
   if (favoritesRoot) favoritesRoot.inert = false;
+  gridBar.inert = false;
   desktopUi = closeDialog(desktopUi);
   desktopDialogOpener = null;
   if (wasResetConfirm) {
@@ -2970,6 +3009,10 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     // button under it, so the post-close guard swallows it (decision 5 (d)); the focus goes to that button, looked up now (a render may have replaced the node).
     armPostCloseClickGuard();
     favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
+  }
+  if (wasTidyConfirm) {
+    armPostCloseClickGuard();
+    tidyButton.focus({ preventScroll: true });
   }
   if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
   scheduleDeferredDeskRefresh();
@@ -2987,8 +3030,8 @@ function quietUnreadableAlert() {
 // A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
-function guardResetDialogPresses(root) {
+// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
@@ -3019,6 +3062,123 @@ async function resetGrid() {
     closeDesktopDialog({ restoreFocusTo: null }); // the close of this kind focuses the screen's button itself
     showDesktopStatus(RESET_FAILED_MESSAGE);
   }
+}
+
+// ---- Tidy up (docs/tidy-up.md decisions 8 to 10) ------------------------------------------------------------------------------------
+const TIDY_COPY = [
+  "All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.",
+  "The grid changes on all your devices. You will have about 10 seconds to undo it.",
+  "This window is narrow, so the block will be narrow on a wide screen too."
+];
+const ALREADY_TIDY_MESSAGE = "The grid is already tidy.";
+const TIDY_STRIP_MS = 10000;
+const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
+tidyButton.type = "button";
+tidyButton.addEventListener("click", pressTidy);
+gridActions.append(tidyButton);
+const gridStrip = document.querySelector("#grid-strip");
+// The shown strip: { undo, row, at, until, timer }: the service's snapshot, the row offset held before the tidy and the window it was held for, the end.
+let tidyStrip = null;
+const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
+
+// The line about a narrow window follows a resize; an empty one adds nothing to the description.
+function syncTidyDialog(root = desktopDialogRoot) {
+  const line = root?.querySelector("#tidy-text-2");
+  if (!line) return;
+  line.hidden = currentColumns() >= 12;
+  line.textContent = line.hidden ? "" : TIDY_COPY[2];
+}
+
+function pressTidy() {
+  if (favoritesBusy || desktopDialogRoot || !widgetsState) return;
+  if (!isTidy(widgetsState.items, currentColumns(), windowRows())) {
+    openDesktopDialog({ kind: "confirm-tidy" }, { opener: null });
+    return;
+  }
+  rowOffsetStale = true;
+  renderFavorites();
+  if (tidyStrip) {
+    tidyStrip.until = performance.now() + TIDY_STRIP_MS;
+    announce(ALREADY_TIDY_MESSAGE);
+  } else showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
+}
+
+async function confirmTidy() {
+  if (favoritesBusy) return;
+  desktopDialogRoot.setAttribute("aria-busy", "true");
+  let result = null;
+  const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
+  const ok = await runDesktopMutation(async (columns) => {
+    result = await widgetsService.tidy({ columns, viewportRows: windowRows() });
+    held.undo = result.undo;
+    rowOffsetStale = true;
+    return result.state;
+  });
+  if (desktopDialogRoot) closeDesktopDialog(); // a failed heal has closed it
+  if (!ok) return;
+  if (result.outcome === "tidy") showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
+  if (result.outcome !== "written") return;
+  window.scrollTo(0, 0);
+  showTidyStrip(held, "Grid tidied.");
+}
+
+async function undoTidy() {
+  if (favoritesBusy || !tidyStrip) return;
+  const held = tidyStrip;
+  armPostCloseClickGuard();
+  let outcome = "";
+  const ok = await runDesktopMutation(async (columns) => {
+    const result = await widgetsService.undoTidy(held.undo, { columns });
+    outcome = result.outcome;
+    if (outcome === "changed") noteReReadState(result.state);
+    else if (held.at === windowKey()) pageRowOffset = held.row;
+    else rowOffsetStale = true;
+    return result.state;
+  }, {
+    onFailure: (message) => {
+      renderFavorites();
+      if (message === NEWER_WIDGETS_MESSAGE || message === INVALID_WIDGETS_MESSAGE) showDesktopStatus(message); // a second try would not help
+      else showTidyStrip(held, "Couldn't undo — Chrome Sync may be full, offline or unavailable.");
+    }
+  });
+  if (!ok) return;
+  if (outcome === "written") announce("Previous grid restored.");
+  if (outcome === "changed") {
+    showDesktopStatus("The grid has changed since it was tidied, maybe in another tab or on another device, so this can't be undone.", { tone: "info" });
+  }
+}
+
+// The time stands still while the pointer or the focus is on the strip, or it is not painted; 10 full seconds start again after that.
+function tickTidyStrip() {
+  const rests = desktopUi.drag || desktopDialogRoot || cityModalRoot || gridStrip.matches(":hover, :focus-within");
+  if (rests) tidyStrip.until = performance.now() + TIDY_STRIP_MS;
+  if (performance.now() >= tidyStrip.until) endTidyStrip();
+  else tidyStrip.timer = setTimeout(tickTidyStrip, 200);
+}
+
+function showTidyStrip(held, text) {
+  showDesktopStatus("");
+  const strip = createNode("div", "action-strip");
+  const undo = createNode("button", "button button--primary", "Undo");
+  undo.type = "button";
+  undo.addEventListener("click", () => void undoTidy());
+  strip.append(createNode("p", "action-strip__text", text), undo);
+  gridStrip.replaceChildren(strip);
+  tidyStrip = { ...held, until: performance.now() + TIDY_STRIP_MS, timer: setTimeout(tickTidyStrip, 200) };
+  writeActionRoom();
+}
+
+// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to the panel's button, outside edit mode to Settings.
+function endTidyStrip() {
+  if (!tidyStrip) return;
+  clearTimeout(tidyStrip.timer);
+  tidyStrip = null;
+  const hadFocus = gridStrip.contains(document.activeElement);
+  gridStrip.replaceChildren();
+  writeActionRoom();
+  if (!hadFocus) return;
+  if (desktopUi.editMode) tidyButton.focus({ preventScroll: true });
+  else focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
 }
 
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
@@ -3534,6 +3694,7 @@ function clearDialogError(dialogRoot) {
 async function runDesktopMutation(action, { dialogRoot = null, renderPending = true, onFailure = null } = {}) {
   if (favoritesBusy) return false;
   showDesktopStatus("");
+  endTidyStrip();
   clearDialogError(dialogRoot);
   const generation = startFavoritesAction({ render: renderPending });
   const notice = healNoticeFor(widgetsState);
@@ -3904,6 +4065,7 @@ function renderDesktop() {
     grid.style.setProperty("--rows", String(Math.max(ownRows, dragSession.rows)));
   }
   favoritesRoot.dataset.edit = String(desktopUi.editMode);
+  syncGridActions();
   favoritesRoot.replaceChildren(grid);
   syncPageMoment();
   // The page keeps the height its scroll position needs after a drag ended (the grid shrank): a bottom-padding term on .desktop,
@@ -3932,6 +4094,25 @@ function renderDesktop() {
   }
   alignJiggle(grid);
   restoreKeyboardTooltip(keyboardTooltipId); // last: the tile's rectangle is read after the page is put back
+}
+
+// The action panel is shown in edit mode only (docs/tidy-up.md decision 1); outside it a render reads no style here.
+function syncGridActions() {
+  if (gridActions.hidden !== desktopUi.editMode) return;
+  gridActions.hidden = !desktopUi.editMode;
+  writeActionRoom();
+}
+
+// Edit mode has just started: a Settings tile that the panel or the strip covers is freed by the least scroll (decision 3).
+// Its bottom comes from the layout, not from its rectangle, which the jiggle turns.
+function freeSettingsTile() {
+  const tile = favoritesRoot.querySelector(SETTINGS_TILE_SELECTOR);
+  if (!tile) return;
+  const { left, right } = tile.getBoundingClientRect();
+  const top = tile.parentElement.getBoundingClientRect().top + tile.offsetTop;
+  const over = [...gridBar.children].map((node) => node.getBoundingClientRect()).filter((r) => r.height > 0 && r.left < right && left < r.right);
+  const edge = Math.min(...over.map((r) => r.top));
+  if (top + tile.offsetHeight > edge && top < over[0].bottom) window.scrollBy(0, Math.ceil(top + tile.offsetHeight - edge));
 }
 
 // The jiggle keeps its phase across renders (docs/backlog-closeout.md decision 5): the new nodes' animations start on the document timeline's
@@ -3971,6 +4152,7 @@ function restoreKeyboardTooltip(id) {
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
+  syncTidyDialog();
   followDialogErrorOnResize();
   followWizardOnResize();
   cancelAnimationFrame(resizeFrame);
@@ -4007,11 +4189,19 @@ let dragSettling = false;
 function keepHoldAcrossChipRelease() {
   if (!dragSettling) return;
   const root = document.documentElement;
-  const reserve = Number.parseFloat(root.style.getPropertyValue("--status-reserve")) || 0;
+  const reserve = rootPx("--status-reserve");
   if (reserve <= 0) return;
   dragHoldPx += reserve;
   favoritesRoot?.style.setProperty("--drag-hold", `${dragHoldPx}px`);
   root.style.setProperty("--status-reserve", "0px");
+}
+
+// The start of a drag takes the room of the panel and the strip out of the page (newtab.css): what the page is scrolled into it is held until the end.
+function holdActionRoom() {
+  if (window.scrollY === 0) return;
+  const { scrollHeight, clientHeight } = document.documentElement;
+  dragHoldPx += pageHoldHeight({ scrollY: window.scrollY, clientHeight, naturalHeight: scrollHeight - rootPx("--action-room") });
+  favoritesRoot.style.setProperty("--drag-hold", `${dragHoldPx}px`);
 }
 // One-shot: the click that trails a started drag (same press) is swallowed, so Settings never toggles after a drag.
 let suppressDragClick = false;
@@ -4069,6 +4259,7 @@ function onDragPointerMove(event) {
     suppressDragClick = true;
     closeAddMenu();
     hideTooltip();
+    holdActionRoom();
     desktopUi = startDrag(desktopUi, { id: s.id, grab: s.grab, size: { w: s.cell.w, h: s.cell.h }, pointerId: s.pointerId });
   }
   applyDragVisuals(s);
@@ -4367,7 +4558,10 @@ function setEditMode(on) {
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
   announce(desktopUi.editMode ? "Editing grid. Activate Settings to finish." : "Grid editing off");
+  const leavesPanel = gridActions.contains(document.activeElement); // Escape on its button (docs/tidy-up.md decision 12)
   renderFavorites();
+  if (on) freeSettingsTile();
+  else if (leavesPanel) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
 }
 
 function renderFavorites() {
@@ -4532,6 +4726,8 @@ if (favoritesRoot) {
   }
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
+
+  new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps (docs/tidy-up.md decision 3)
 
   // Background = the grid element or the root itself (gaps between tiles are background). A click needs pointerdown
   // AND pointerup on the background, so releasing a drag over it never exits.
