@@ -156,6 +156,7 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
+  { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
   { match: /^body:has\(/, reason: "hides the status chip while any dialog is in the document; here a dialog and a chip are shown side by side" }
 ];
 

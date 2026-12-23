@@ -152,8 +152,8 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
   it("decision 12: .desktop padding-bottom and html scroll-padding-bottom come from --status-reserve (no layout input is touched)", async () => {
     const css = await allCss();
     const desktop = rulesFor(css, ".desktop");
-    assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold) to the grid pad");
-    assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: var(--status-reserve, 0px)"), "the root's scroll-padding-bottom is the reserve");
+    assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold; since run 69, the room of the action panel and the strip) to the grid pad");
+    assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px))"), "the root's scroll-padding-bottom is the reserve and the room");
     assert.doesNotMatch(await js(), /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
   });
 
@@ -162,7 +162,8 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.match(fn(code, "revealAddedTile"), /isSafelyInsideWindow\(/, "the reveal asks the shared window test");
     const inside = fn(code, "isSafelyInsideWindow");
     assert.match(inside, /--status-reserve/, "it reads the property by name");
-    assert.match(inside, /getPropertyValue|getComputedStyle/, "it reads its value");
+    assert.match(inside, /rootPx\("--status-reserve"\) \+ rootPx\("--action-room"\)/, "it reads both values, the chip's and the panel's (run 69)");
+    assert.match(code, /const rootPx = \(name\) => Number\.parseFloat\(document\.documentElement\.style\.getPropertyValue\(name\)\) \|\| 0;/);
     assert.match(inside, /clientHeight\s*-/, "the safe bottom edge is the window height minus the reserve while a chip is shown");
   });
 

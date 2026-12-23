@@ -26,8 +26,9 @@ body {
 html {
   scrollbar-gutter: stable;
   /* docs/layers-low-window.md decision 12: room under the status chip while it exists (written by newtab.js from the chip's
-     border box); a tile scrolled or focused into view stops above it. 0 when there is no chip. */
-  scroll-padding-bottom: var(--status-reserve, 0px);
+     border box); a tile scrolled or focused into view stops above it. 0 when there is no chip. --action-room is the same for the
+     action panel and the Undo strip (docs/tidy-up.md decision 3). */
+  scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px));
 }
 
 /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4, Ruling 7): the glow and the grain are two fixed, inert layers drawn by the root element's
@@ -107,7 +108,12 @@ html[data-page-moment] body::after {
   padding: var(--grid-pad, 16px);
   /* document height only: nothing the layout reads changes. --drag-hold (docs/drag-scroll-target.md) is the page-height hold
      newtab.js sets after a drag ended on a scrolled page; additive with the chip reserve by construction. */
-  padding-bottom: calc(var(--grid-pad, 16px) + var(--status-reserve, 0px) + var(--drag-hold, 0px));
+  padding-bottom: calc(var(--grid-pad, 16px) + var(--status-reserve, 0px) + var(--action-room, 0px) + var(--drag-hold, 0px));
+}
+
+/* A drag does not use the room of the panel and the strip (docs/tidy-up.md decision 3); holdActionRoom keeps what the page is scrolled into. */
+.desktop:has(> .desktop-grid[data-dragging="true"]) {
+  --action-room: 0px;
 }
 
 /* First run (docs/first-run-empty-desk.md): while the first-run city modal is open the desk is veiled. Nothing is painted,
@@ -337,7 +343,7 @@ button.weather-tile {
   position: fixed;
   z-index: 50;
   left: 50%;
-  bottom: var(--status-chip-offset-bottom);
+  bottom: calc(var(--status-chip-offset-bottom) + var(--action-room, 0px)); /* above the action panel (docs/tidy-up.md decision 3) */
   transform: translateX(-50%);
   width: max-content; /* a centred fixed box without a width would shrink to the half viewport right of left:50% */
   max-width: min(560px, calc(100vw - 32px));
@@ -383,6 +389,58 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   background: var(--soft-fill-strong);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
   outline-color: transparent; /* one ring, as in the dialogs (transparent still shows as a system outline in forced colors) */
+}
+
+/* The bottom of the window (docs/tidy-up.md decisions 1-3 and 10): the action panel of edit mode and, above it, the strip with Undo. Below the chip and the Add menu (50).
+   Its height plus its own offset is --action-room, written by newtab.js. */
+.grid-bar {
+  position: fixed;
+  z-index: 40;
+  right: 16px;
+  bottom: var(--status-chip-offset-bottom);
+  left: 16px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  pointer-events: none;
+}
+
+.grid-bar > * {
+  max-width: min(560px, 100%);
+  pointer-events: auto;
+}
+
+/* Not painted, and no press, while a tile is dragged; opacity keeps the box, the live region and the focus. */
+body:has(.desktop-grid[data-dragging="true"]) .grid-bar > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.grid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 5px; /* plus the 1px edge: 6px inside */
+  border: 1px solid transparent;
+  border-radius: var(--radius-modal);
+  background: var(--panel);
+  box-shadow: var(--shadow-popover);
+}
+
+.grid-actions[hidden] {
+  display: none;
+}
+
+.grid-actions .button {
+  width: auto; /* never stretched by the narrow-window rule of .button */
+}
+
+/* The soft ring of the overlays, as on .desktop-status__reload. */
+.grid-bar .button:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+  outline-color: transparent;
 }
 
 /* The screen for an unreadable grid (docs/unreadable-grid-reset.md decision 4): one line and one button, centered in the window. It stands on the wallpaper

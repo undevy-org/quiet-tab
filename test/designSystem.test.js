@@ -72,7 +72,7 @@ describe("newtab.css grid chrome tokens (AS-DS-17)", () => {
     assert.match(css, /\.desktop-status \{[^}]*border-radius:\s*var\(--radius-status-chip\)/s);
     assert.match(css, /\.desktop-status \{[^}]*box-shadow:\s*var\(--shadow-status\)/s);
     assert.match(css, /\.desktop-status \{[^}]*padding:\s*var\(--status-chip-padding-y\) var\(--status-chip-padding-x\)/s);
-    assert.match(css, /\.desktop-status \{[^}]*bottom:\s*var\(--status-chip-offset-bottom\)/s);
+    assert.match(css, /\.desktop-status \{[^}]*bottom:\s*calc\(var\(--status-chip-offset-bottom\) \+ var\(--action-room, 0px\)\)/s);
     assert.match(css, /\.tooltip \{[^}]*border-radius:\s*var\(--radius-control\)/s);
     assert.match(css, /\.tooltip \{[^}]*box-shadow:\s*var\(--shadow-tooltip\)/s);
     assert.match(css, /\.desktop-grid > \.tile-remove \{[^}]*width:\s*var\(--tile-remove-size\)/s);

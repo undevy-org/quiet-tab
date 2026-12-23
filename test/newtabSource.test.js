@@ -1102,8 +1102,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     for (const v of ["--cell-size", "--grid-gap", "--grid-pad"]) assert.ok(metrics.includes(`style.setProperty("${v}"`), v);
     assert.match(code, /return document\.documentElement\.clientWidth;/);
     const styles = await css();
-    // Run 46 (decision 12) added the chip reserve to the same rule.
-    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: var\(--status-reserve, 0px\);\s*\}/);
+    // Run 46 (decision 12) added the chip reserve to the same rule, run 69 the room of the action panel.
+    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: calc\(var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\)\);\s*\}/);
     assert.doesNotMatch(styles, /--cell-size:\s*\d/, "no CSS sets a cell size");
     assert.doesNotMatch(styles, /--grid-gap:\s*\d/);
   });
@@ -5533,5 +5533,31 @@ describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
     assert.match(big, /width:\s*40px/);
     assert.match(big, /font-size:\s*34px/);
     assert.match(big, /align-self:\s*center/);
+  });
+});
+
+describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
+  const code = async () => stripComments(await source());
+  const fnOf = async (name) => topLevelFunction(await code(), name);
+
+  it("the bar stands after the grid and outside it, the panel hidden and named, the strip's live region always there", async () => {
+    const html = await readFile(new URL("../src/newtab.html", import.meta.url), "utf8");
+    assert.match(html, /<\/main>\s*<div class="grid-bar" id="grid-bar">\s*<div class="grid-actions" id="grid-actions" role="group" aria-label="Grid actions" hidden><\/div>\s*<div class="grid-strip" id="grid-strip" role="status"><\/div>\s*<\/div>/);
+  });
+
+  it("a render outside edit mode reads no style for the panel: it returns before the measurement", async () => {
+    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActions\.hidden !== desktopUi\.editMode\) return;\s*gridActions\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    const render = await fnOf("renderDesktop");
+    assert.ok(render.indexOf("syncGridActions();") < render.indexOf("const holding ="), "the room is right before the hold of a drag is measured");
+  });
+
+  it("the room never enters the layout inputs", async () => {
+    for (const name of ["currentColumns", "shownRows", "applyGridMetrics", "beginPointerDrag"]) assert.doesNotMatch(await fnOf(name), /action-room|gridBar/, name);
+  });
+
+  it("the bar is inert under a dialog and under the city window", async () => {
+    for (const name of ["openDesktopDialog", "showCityModal"]) assert.match(await fnOf(name), /gridBar\.inert = true;/, name);
+    assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
+    assert.match(await fnOf("hideCityModal"), /gridBar\.inert = Boolean\(desktopDialogRoot\);/, "a dialog under the city window keeps it inert");
   });
 });

@@ -100,6 +100,15 @@ let desktopStatusPersistent = false; // the shown message is a `persist` one (th
 // top while the chip exists (border box height + --status-chip-offset-bottom), 0 when it is hidden. The chip is
 // position: fixed, so it takes no room by itself; the CSS uses the property for .desktop padding-bottom and the root
 // scroll-padding-bottom only, never for any layout input (columns, viewportRows) and nothing is written to storage.
+// docs/tidy-up.md decision 3: --action-room (px) is the same distance for the action panel and the strip above it, 0 while neither is shown.
+const gridBar = document.querySelector("#grid-bar");
+const gridActions = document.querySelector("#grid-actions");
+const rootPx = (name) => Number.parseFloat(document.documentElement.style.getPropertyValue(name)) || 0;
+function writeActionRoom() {
+  const { height } = gridBar.getBoundingClientRect();
+  document.documentElement.style.setProperty("--action-room", height > 0 ? `${height + Number.parseFloat(getComputedStyle(gridBar).bottom)}px` : "0px");
+}
+
 function writeStatusReserve(height) {
   const offset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--status-chip-offset-bottom")) || 0;
   document.documentElement.style.setProperty("--status-reserve", desktopStatus.hidden || height <= 0 ? "0px" : `${height + offset}px`);
@@ -1798,6 +1807,7 @@ function showCityModal(mode, openerSelector) {
   hideTooltip();
   closeAddMenu();
   if (favoritesRoot) favoritesRoot.inert = true;
+  gridBar.inert = true;
   if (overWeatherDialog) {
     desktopDialogRoot.inert = true; // the dialog under the city modal is not interactive until the city modal closes
     cityModalRoot.classList.add("city-modal--stacked");
@@ -1836,6 +1846,7 @@ function hideCityModal() {
     desktopDialogRoot.inert = false;
     syncWeatherDialogCity();
   } else if (favoritesRoot) favoritesRoot.inert = false;
+  gridBar.inert = Boolean(desktopDialogRoot);
   if (runningAttempt) renderFavorites(); // the tiles leave their loading state
   if (mode === "change") {
     pendingFocus = [cityModalOpener, SETTINGS_TILE_SELECTOR].filter(Boolean);
@@ -2569,11 +2580,11 @@ function applyJustAdded(tile, id) {
 }
 
 // Safely inside: ADDED_EDGE_MARGIN_PX from the top and from the bottom edge, which is the window height minus the chip reserve while a
-// chip is shown (docs/layers-low-window.md decision 7).
+// chip is shown (docs/layers-low-window.md decision 7) and the room of the action panel and the strip (docs/tidy-up.md decision 3).
 function isSafelyInsideWindow(node) {
   const rect = node.getBoundingClientRect();
-  const statusReserve = Number.parseFloat(document.documentElement.style.getPropertyValue("--status-reserve")) || 0;
-  return rect.top >= ADDED_EDGE_MARGIN_PX && rect.bottom <= document.documentElement.clientHeight - statusReserve - ADDED_EDGE_MARGIN_PX;
+  const reserve = rootPx("--status-reserve") + rootPx("--action-room");
+  return rect.top >= ADDED_EDGE_MARGIN_PX && rect.bottom <= document.documentElement.clientHeight - reserve - ADDED_EDGE_MARGIN_PX;
 }
 
 // After the dialog is closed and the desk rendered: nothing when the tile is safely inside the window.
@@ -2944,6 +2955,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   desktopDialogOpenedAt = Date.now();
   hideTooltip();
   favoritesRoot.inert = true;
+  gridBar.inert = true;
   document.body.append(backdrop, root);
   watchDialogScrolls(root);
   root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus(); // the first enabled control (a disabled city-field is skipped)
@@ -2963,6 +2975,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
   desktopDialogRoot = null;
   if (favoritesRoot) favoritesRoot.inert = false;
+  gridBar.inert = false;
   desktopUi = closeDialog(desktopUi);
   desktopDialogOpener = null;
   if (wasResetConfirm) {
@@ -3904,6 +3917,7 @@ function renderDesktop() {
     grid.style.setProperty("--rows", String(Math.max(ownRows, dragSession.rows)));
   }
   favoritesRoot.dataset.edit = String(desktopUi.editMode);
+  syncGridActions();
   favoritesRoot.replaceChildren(grid);
   syncPageMoment();
   // The page keeps the height its scroll position needs after a drag ended (the grid shrank): a bottom-padding term on .desktop,
@@ -3932,6 +3946,25 @@ function renderDesktop() {
   }
   alignJiggle(grid);
   restoreKeyboardTooltip(keyboardTooltipId); // last: the tile's rectangle is read after the page is put back
+}
+
+// The action panel is shown in edit mode only (docs/tidy-up.md decision 1); outside it a render reads no style here.
+function syncGridActions() {
+  if (gridActions.hidden !== desktopUi.editMode) return;
+  gridActions.hidden = !desktopUi.editMode;
+  writeActionRoom();
+}
+
+// Edit mode has just started: a Settings tile that the panel or the strip covers is freed by the least scroll (decision 3).
+// Its bottom comes from the layout, not from its rectangle, which the jiggle turns.
+function freeSettingsTile() {
+  const tile = favoritesRoot.querySelector(SETTINGS_TILE_SELECTOR);
+  if (!tile) return;
+  const { left, right } = tile.getBoundingClientRect();
+  const top = tile.parentElement.getBoundingClientRect().top + tile.offsetTop;
+  const over = [...gridBar.children].map((node) => node.getBoundingClientRect()).filter((r) => r.height > 0 && r.left < right && left < r.right);
+  const edge = Math.min(...over.map((r) => r.top));
+  if (top + tile.offsetHeight > edge && top < over[0].bottom) window.scrollBy(0, Math.ceil(top + tile.offsetHeight - edge));
 }
 
 // The jiggle keeps its phase across renders (docs/backlog-closeout.md decision 5): the new nodes' animations start on the document timeline's
@@ -4007,11 +4040,19 @@ let dragSettling = false;
 function keepHoldAcrossChipRelease() {
   if (!dragSettling) return;
   const root = document.documentElement;
-  const reserve = Number.parseFloat(root.style.getPropertyValue("--status-reserve")) || 0;
+  const reserve = rootPx("--status-reserve");
   if (reserve <= 0) return;
   dragHoldPx += reserve;
   favoritesRoot?.style.setProperty("--drag-hold", `${dragHoldPx}px`);
   root.style.setProperty("--status-reserve", "0px");
+}
+
+// The start of a drag takes the room of the panel and the strip out of the page (newtab.css): what the page is scrolled into it is held until the end.
+function holdActionRoom() {
+  if (window.scrollY === 0) return;
+  const { scrollHeight, clientHeight } = document.documentElement;
+  dragHoldPx += pageHoldHeight({ scrollY: window.scrollY, clientHeight, naturalHeight: scrollHeight - rootPx("--action-room") });
+  favoritesRoot.style.setProperty("--drag-hold", `${dragHoldPx}px`);
 }
 // One-shot: the click that trails a started drag (same press) is swallowed, so Settings never toggles after a drag.
 let suppressDragClick = false;
@@ -4069,6 +4110,7 @@ function onDragPointerMove(event) {
     suppressDragClick = true;
     closeAddMenu();
     hideTooltip();
+    holdActionRoom();
     desktopUi = startDrag(desktopUi, { id: s.id, grab: s.grab, size: { w: s.cell.w, h: s.cell.h }, pointerId: s.pointerId });
   }
   applyDragVisuals(s);
@@ -4367,7 +4409,10 @@ function setEditMode(on) {
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
   announce(desktopUi.editMode ? "Editing grid. Activate Settings to finish." : "Grid editing off");
+  const leavesPanel = gridActions.contains(document.activeElement); // Escape on its button (docs/tidy-up.md decision 12)
   renderFavorites();
+  if (on) freeSettingsTile();
+  else if (leavesPanel) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
 }
 
 function renderFavorites() {
@@ -4532,6 +4577,12 @@ if (favoritesRoot) {
   }
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
+
+  // The action panel (docs/tidy-up.md decision 1): outside #favorites, so a press on it is never a press on the background or on a tile.
+  const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
+  tidyButton.type = "button";
+  gridActions.append(tidyButton);
+  new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps
 
   // Background = the grid element or the root itself (gaps between tiles are background). A click needs pointerdown
   // AND pointerup on the background, so releasing a drag over it never exits.
