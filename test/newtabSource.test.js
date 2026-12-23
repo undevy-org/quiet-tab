@@ -1425,6 +1425,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const narrow = surfaces.slice(surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(narrow, /\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
     assert.match(narrow, /\.segmented \{\s*--glyph-long: clamp\(6px, 34px - 1rem, 10px\);\s*\}/); // the unit follows: it is half of the slot
+    assert.match(surfaces, /@media \(max-width: 300px\) \{\s*\.segmented \{\s*--glyph-long: 6px;\s*\}\s*\}/, "no room for the slots beside the text at a large browser font");
     const wrap = surfaces.slice(surfaces.indexOf("@media (max-width: 400px), (max-width: 25rem)"), surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(wrap, /flex-wrap: wrap;/);
     assert.doesNotMatch(wrap, /segmented__option/);
