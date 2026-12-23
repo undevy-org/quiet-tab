@@ -17,6 +17,8 @@ Amends:
 - `docs/visual-language-foundation.md` decision 9 and `docs/visual-language-moments.md`: the pressed yellow tile is `Edit grid`; the empty grid is a grid with the three system tiles only.
 - `docs/small-defects.md` decision 7 and `docs/city-modal-focus-copy.md`: the words of the announcement, see Texts.
 
+Visual reference: private repo `superpowers/mockups/2026-12-23-app-settings/` (tiles, starting blocks, window). The window there has three rows, the fourth (K11) came later. This spec wins on conflict.
+
 Related: `docs/layers-low-window.md`, `docs/tab-return-refresh.md`, `docs/stale-tab-empty-state.md`, `docs/backlog-closeout.md`, `docs/onboarding-wizard.md`, `docs/design-system.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsStore.js`, `src/widgetsShared.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/icons.js`, `src/surfaces.css`, `src/newtab.css`, `manifest.json`.
 
 ## Problem
@@ -34,6 +36,10 @@ The extension has no place for its own settings. The tile with the gear is calle
 | K5 | 2026-12-23 | The tiles are called `Settings`, `Edit grid` and `Add`. | decision 1, Texts |
 | K6 | 2026-12-23 | The order is `Edit grid`, `Add`, `Settings`. | decisions 3, 4 |
 | K7 | 2026-12-23 | The theme will apply at once, without `Save` and `Cancel`; so the window has only a way to close it. | decision 7 |
+| K8 | 2026-12-23 | It is closed by a × in the top right corner, not by a `Close` button at the bottom. | decision 7 |
+| K9 | 2026-12-23 | The three system tiles show their names in tooltips. | decision 5 |
+| K10 | 2026-12-23 | The starting blocks are those of the mockup; with no links the block is 3×3 with a 1×1 temperature, with eight links 5×4 with a 2×2 first link. | decision 4 |
+| K11 | 2026-12-23 | About has the line `Weather data by Open-Meteo`. A link next to the weather itself is a separate idea (14). | decision 8 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. The new id is `chrome:edit`; it takes over everything the old Settings tile did, and `chrome:settings` becomes the new tile. The other way (keep `chrome:settings` for edit mode) would save the change of old tests, but the id would say the opposite of the name for ever. Cost: a mechanical replacement in tests.
@@ -42,10 +48,8 @@ The extension has no place for its own settings. The tile with the gear is calle
 - R4. The door is the address `newtab.html?settings`, not `#settings`. Measured in Chromium 153: with a hash Chrome takes any open Quiet Tab page for the options page and only switches to it, so no window opens; with a query it opens a tab of its own. Cost: the address bar of that tab shows the address of the extension.
 - R5. In a tab opened through "Options" the first-run wizard does not open; the next ordinary new tab shows it. Two windows would compete, and the person asked for this one. Cost: a first run through "Options" is one tab later.
 - R6. The accessible name of the plus becomes `Add` (it was `Add link`), so that the name, the tooltip and K5 say the same; in edit mode the same tile can also bring back a weather tile, so `Add link` was not always true. Cost: one string.
-- R7. The close button is a × in the top right corner of the window, not a `Close` button at its bottom: nothing is confirmed here. Cost: one row of the window.
-- R8. The three system tiles get tooltips with their names. Three icons without words are harder to tell apart than two. Cost: two attributes to remove.
-- R9. The starting blocks are the closest to today's that keep the rules of `docs/post-onboarding-grid.md`; for three links the tall temperature stays, as Kier confirmed it for that count. Cost: a table of nine lines.
-- R10. The section heading `About` is always shown, though it is the only section now: the second plan puts `Appearance` above it. Cost: one line of text.
+- R7. The line about Open-Meteo is a link to `https://open-meteo.com/`, as their licence asks for a link. Cost: one address.
+- R8. The section heading `About` is always shown, though it is the only section now: the second plan puts `Appearance` above it. Cost: one line of text.
 
 ## Terms
 
@@ -119,14 +123,15 @@ The extension has no place for its own settings. The tile with the gear is calle
    - **Sections.** One column of sections. A section is an `h3` heading (13 px, 600, muted) and a list in one soft fill with 1 px lines between its rows; a row is at least 44 px high, its text wraps, nothing is cut. Sections stand 20 px apart. There are no tabs and no side menu.
    - **Opening.** By the tile, by the address. The focus is on the close button. While another dialog, the city window, the wizard or a write is there, a press on the tile does nothing, as for the other tiles.
    - **Closing.** The ×, Escape, the backdrop. The focus goes back to the tile `Settings`, without scrolling the page. Edit mode stays as it was. If that tile is not on the page, the focus goes to `Reset grid` on the screen of the unreadable grid, and nowhere where there is nothing to focus.
-   - **Tab** goes round inside the window: the ×, `Privacy policy`, `Source code`. The trap of the dialogs must count links; today it counts only buttons and inputs.
+   - **Tab** goes round inside the window: the ×, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The trap of the dialogs must count links; today it counts only buttons and inputs.
    - **A double click** on the tile opens the window and nothing else: for 300 ms after it opens, and for any click of a series that is not the first, neither the links nor the × answer to a pointer; the backdrop has that guard already. After the window closes, the second click of a double click on the × does nothing to what lies under it (the post-close guard). The keyboard is not held back.
    - The window writes nothing. While it is open the grid behind it is inert, and a re-read of the grid waits until it is closed, as with every dialog.
 
-8. **About.** The section has three rows:
+8. **About.** The section has four rows, in this order:
    - `Version` and the value of `version` from the manifest of the running extension, never a copy of the number in the code;
    - `Privacy policy`, a link to `https://github.com/undevy-org/quiet-tab/blob/main/docs/privacy.md`;
-   - `Source code`, a link to `https://github.com/undevy-org/quiet-tab`.
+   - `Source code`, a link to `https://github.com/undevy-org/quiet-tab`;
+   - `Weather data by Open-Meteo`, a link to `https://open-meteo.com/`.
 
    A link is the whole row, with a muted 16 px icon of an outgoing link at its end; it opens a new tab, the window stays open in this one. The links are ordinary `a` elements with `target="_blank"` and `rel="noopener noreferrer"`. Opening the window makes no request.
 
@@ -136,7 +141,7 @@ The extension has no place for its own settings. The tile with the gear is calle
    - Closing the window by any way removes `?settings` from the address in place, with no new step in the history and no reload. So a reload after that does not open the window, and the next "Options" opens it in a new tab. While the window is open, a reload opens it again, and "Options" switches to that tab.
    - Any other query opens nothing. The tile never changes the address.
 
-10. **Package.** This run adds at most 5000 bytes and no file, under the limit of 280 000 bytes.
+10. **Package.** This run adds at most 7000 bytes and no file, under the limit of 280 000 bytes.
 
 ## Texts
 
@@ -152,7 +157,8 @@ The extension has no place for its own settings. The tile with the gear is calle
 | Row | `Version` and the number, for example `0.2.0` | always |
 | Row, link | `Privacy policy` | always |
 | Row, link | `Source code` | always |
-| End of the name of both links | `(opens in a new tab)` | not visible |
+| Row, link | `Weather data by Open-Meteo` | always |
+| End of the name of the three links | `(opens in a new tab)` | not visible |
 
 `Grid editing off`, the title `Add link` of the dialog and the item `Add link` of the Add menu do not change.
 
@@ -163,7 +169,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 | Tile `Edit grid` | `Edit grid`, pressed or not | one cell, 56 px or more | as Settings had: the icon 4.5:1 or more on both fills, the ring of the tiles |
 | Tile `Settings` | `Settings` | the same | the same, never pressed |
 | × of the window | `Close` | 36×36 px | the icon 3:1 or more; the ring of the dialogs, 3:1 or more on the card |
-| Links of About | `Privacy policy (opens in a new tab)`, `Source code (opens in a new tab)` | the whole row, at least 44 px high | text 4.5:1 or more at rest and on hover; the ring of the dialogs is whole, not cut by the list |
+| Links of About | `Privacy policy (opens in a new tab)`, `Source code (opens in a new tab)`, `Weather data by Open-Meteo (opens in a new tab)` | the whole row, at least 44 px high | text 4.5:1 or more at rest and on hover; the ring of the dialogs is whole, not cut by the list |
 
 With `prefers-contrast: more` the list and the × get the line `--color-border-control`. In forced colors the list, the × and each link have a visible edge.
 
@@ -198,7 +204,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 ### AS-SET-05 The window
 - Given: a grid with links and weather.
 - When: `Settings` is pressed.
-- Then: the window is as in decision 7: the title, the ×, the heading `About`, three rows with the texts of Texts; the version equals the one in the manifest of the build; the focus is on the ×; the grid behind is inert; nothing is written and no request is sent.
+- Then: the window is as in decision 7: the title, the ×, the heading `About`, four rows with the texts of Texts; the version equals the one in the manifest of the build; the focus is on the ×; the grid behind is inert; nothing is written and no request is sent.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-06 Every way to close it
@@ -210,7 +216,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 ### AS-SET-07 Keyboard inside
 - Given: the window is open.
 - When: Tab and Shift+Tab are pressed more times than there are controls.
-- Then: the focus goes round the ×, `Privacy policy`, `Source code` and never leaves the window; each shows its ring whole.
+- Then: the focus goes round the × and the three links in the order of decision 8 and never leaves the window; each shows its ring whole.
 - Verified by: E2E `dg-105-app-settings.mjs`
 
 ### AS-SET-08 The links
@@ -288,7 +294,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 ### AS-SET-20 The package
 - Given: the built package.
 - When: it is measured.
-- Then: 44 files, at most 280 000 bytes, at most 5000 more than the base of this run; the manifest has `options_ui` of decision 9 and the same permissions as before.
+- Then: 44 files, at most 280 000 bytes, at most 7000 more than the base of this run; the manifest has `options_ui` of decision 9 and the same permissions as before.
 - Verified by: unit tests `test/buildZip.test.js` and the manifest test; the difference by `node scripts/build-zip.mjs` on both heads
 
 ## Affected earlier scenarios
@@ -319,7 +325,7 @@ The pictures of the store, of the README and of the promo show the grid, so they
 - **The tall temperature and a 2×2 first link do not fit together** with three system tiles in the block for three links; the first link is 1×2 there.
 - **The address bar of a tab opened through "Options"** shows the address of the extension, before and after closing. Chrome shows it for every page that is not the new tab.
 - **"Options" can leave several tabs** if it is opened again after each closing. They are ordinary tabs of Quiet Tab.
-- **Two links lead to pages in English on GitHub**; they need the network.
+- **The links lead to pages in English on other sites** (GitHub, Open-Meteo); they need the network.
 
 ## Non-goals
 
@@ -328,4 +334,4 @@ The pictures of the store, of the README and of the promo show the grid, so they
 - A popup of the extension's icon, a shortcut key for the window.
 - Hiding or deleting system tiles; two tiles instead of three.
 - Any change of what `Add` does.
-- New words about sync or data in About.
+- New words about sync or data in About. A link to Open-Meteo next to the weather (idea 14).
