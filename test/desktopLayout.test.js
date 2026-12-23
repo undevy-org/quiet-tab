@@ -1056,6 +1056,15 @@ describe("tidy up: the width of the block (decision 6, AS-TDY-04)", () => {
       assert.deepEqual(N.map((cells) => engine.tidyWidth(cells, columns, rows)), widths);
     });
   }
+  it("never wider than one row of all the cells: two tiles stay centered in a low window", () => {
+    assert.deepEqual([engine.tidyWidth(2, 14, 4), engine.tidyWidth(3, 22, 2), engine.tidyWidth(5, 14, 1)], [2, 4, 6]);
+  });
+
+  it("a window without a height counts as one row", () => {
+    // 30 cells, 14 columns: 12 by 3 rows is the flattest block there is
+    assert.equal(engine.tidyWidth(30, 14, undefined), 12);
+  });
+
   it("a tie goes to the wider block: 8 cells at 4:4 are 2x4 and 4x2, both 2 away from the square", () => {
     assert.equal(engine.tidyWidth(8, 4, 4), 4);
   });
@@ -1147,7 +1156,7 @@ describe("tidy up: the packing (decisions 4, 5, 7)", () => {
       }
       const top = Math.min(...[...out.values()].map((cell) => cell.y));
       const lastRow = Math.max(...[...out.values()].map((cell) => cell.y));
-      for (let y = top; y < lastRow; y += 1) for (let x = -width / 2; x < width / 2; x += 1) {
+      for (let y = top; y <= lastRow; y += 1) for (let x = -width / 2; x < width / 2; x += 1) {
         if (taken.has(`${x},${y}`)) continue;
         assert.ok(![...out.values()].some((cell) => cell.w === 1 && (cell.y > y || (cell.y === y && cell.x > x))), `round ${round}: a narrow tile was left for ${x},${y}`);
       }

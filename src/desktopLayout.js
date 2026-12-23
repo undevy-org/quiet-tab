@@ -313,11 +313,12 @@ export function placeMissing(missingIds, existing, screen) {
 
 // ---- Tidy up (docs/tidy-up.md decisions 4-7) ----------------------------------------------------------------------------------
 // The even width whose block W : H (H rows for `cells` cells) is nearest to the proportion of the window; a tie goes to the wider one.
+// Never wider than one row of all the cells: a few tiles in a low window would stand off the center.
 // The ratios are compared by multiplication, so nothing is rounded.
 export function tidyWidth(cells, columns, rows) {
   const screen = validRows(rows) ? rows : 1;
   let best = null;
-  for (let w = MIN_COLUMNS; w <= Math.min(REFERENCE_COLUMNS, columns); w += 2) {
+  for (let w = MIN_COLUMNS; w <= Math.min(REFERENCE_COLUMNS, columns, cells + 1); w += 2) {
     const across = w * screen;
     const down = Math.ceil(cells / w) * columns;
     const next = { w, max: Math.max(across, down), min: Math.min(across, down) };
@@ -349,7 +350,7 @@ export function tidyLayout(items, columns, rows) {
   const width = tidyWidth(tiles.reduce((sum, [, { w, h }]) => sum + w * h, 0), columns, rows);
   const cells = packSizes(tiles.map(([, size]) => size), width);
   const top = firstPlacementRow(rows, Math.max(...cells.map((cell) => cell.y + cell.h)));
-  return new Map(tiles.map(([id], i) => [id, { ...cells[i], x: cells[i].x - width / 2, y: cells[i].y + top }]));
+  return new Map(tiles.map(([id], i) => [id, toStored({ ...cells[i], y: cells[i].y + top }, width)]));
 }
 
 export const sameGrid = (a, b) => ["x", "y", "w", "h"].every((key) => a?.[key] === b?.[key]);
