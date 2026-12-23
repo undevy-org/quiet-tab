@@ -8,7 +8,7 @@ Run №69 (`tidy-up`), idea 8. It also brings the home of actions over the whole
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.
 
-Amends: `docs/vertical-center.md` decision 4 (two more cases in which the row offset is computed again, decision 8 here), `docs/layers-low-window.md` decision 12 (the room at the bottom of the page has a second part, decision 3), `docs/visual-language-moments.md` decision 5 and Ruling 3 (`.action-strip` gets its first consumer) and its package limit, `docs/visual-language-font-glow.md` AS-VLG-01 (the package limit, decision 11).
+Amends: `docs/vertical-center.md` decision 4 (the row offset is computed again after a tidy and put back by Undo, decision 8 here), `docs/layers-low-window.md` decision 12 (the room at the bottom of the page has a second part, decision 3), `docs/visual-language-moments.md` decision 5 and Ruling 3 (`.action-strip` gets its first consumer) and its package limit, `docs/visual-language-font-glow.md` AS-VLG-01 (the package limit, decision 11).
 
 Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/widget-drag-limits.md`, `docs/tab-return-refresh.md`, `docs/unreadable-grid-reset.md`, `docs/design-system.md`; code: `src/desktopLayout.js`, `src/widgetsService.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/newtab.html`, `src/newtab.css`, `src/icons.js`.
 
@@ -29,6 +29,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 | K5 | 2026-12-06 | A confirm dialog first; then the line "Grid tidied. Undo" for about 10 seconds. Undo brings the previous grid back from a snapshot in the memory of the page; if the grid has changed in another tab or on another device meanwhile, Undo says honestly that it cannot. | decisions 9, 10 |
 | K6 | 2026-12-06 | The confirm names both facts: the grid changes on all devices, and, only with fewer than 12 columns, that the result will look different on a wide screen. | decision 9 |
 | K7 | 2026-12-06 | The person is told beforehand about everything that will happen, limits included. | decision 9, Texts |
+| K8 | 2026-12-23 | The limit of the extension package rises from 260 000 to 280 000 bytes. Tidy Up goes without the visible lattice. | decision 11, Non-goals |
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The panel stands at the bottom of the window, in the middle. The record of K1 can also be read as "above the grid"; the bottom is the author's choice. A grid that is taller than the window starts at the very top, so a panel at the top would always cover its first row, and no scroll could free it.
@@ -38,6 +39,8 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 - R5. The tiles do not fly to their new places; the grid is redrawn at once, as after every other change.
 - R6. The width of the block is always an even number of columns.
 - R7. The Undo line follows the grid's own data: a renamed or recoloured link does not block Undo and is not reverted by it.
+- R8. "No inner gaps" (K3) cannot always be kept together with "the order stays" (K2) and unchanged sizes: when no narrow tile is left, a gap of one column stays (see Accepted exceptions). The order and the sizes win.
+- R9. The panel is not the `.icon-bar` that was drawn ahead for it: that one holds icons with a pressed state, and an icon alone would not tell what this action does.
 
 ## Terms
 
@@ -48,7 +51,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 
 ## Decisions
 
-1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now, `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. The panel is not built from `.icon-bar`: that component is for icon buttons with a pressed state, and an icon alone would not tell what this action does.
+1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now, `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. It is not built from `.icon-bar` (R9).
 
    The panel is a wrapping row, not wider than `min(560px, window width - 32px)`, so that a switch and a second action can be added later without a new design. Nothing is reserved or drawn for them now.
 
@@ -59,11 +62,11 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    - It never changes C, R, the cell size, O or a stored value.
    - While a write is in flight a press on `Tidy up` does nothing, as a press on a tile does.
 
-3. **Room for the panel.** The panel is fixed 16 px above the bottom edge of the window. While it is shown the page has room for it below the grid: its height plus 16 px, measured, so it follows the browser font and a wrapped panel. The chip and the strip stand above the panel in edit mode and at their usual place, 16 px from the bottom, outside it. Everything that counts the room of the chip now counts both parts: the bottom padding of the page, `scroll-padding-bottom` and the check that a tile is safely inside the window.
-   - A tile under the panel can always be scrolled out from under it.
+3. **Room for the panel.** The panel is fixed 16 px above the bottom edge of the window. While it is shown the page has room for it below the grid: its height plus 16 px, measured, so it follows the browser font and a wrapped panel. The chip and the strip stand above the panel in edit mode and at the place of the chip, 16 px from the bottom, outside it. While the strip is shown it has room below the grid exactly as the chip has today, in and outside edit mode. Everything that counts the room of the chip now counts the panel and whichever of the two is shown: the bottom padding of the page, `scroll-padding-bottom` and the check that a tile is safely inside the window.
+   - A tile under the panel or the strip can always be scrolled out from under it.
    - When edit mode starts and the panel would cover a part of the Settings tile, the page scrolls by the least amount that frees it, at once. In every other case entering edit mode moves nothing.
    - A drag does not use this room: it neither lets a grid that fits the window scroll, nor moves the page when the drag starts or ends. If the page is already scrolled into the room when a drag starts, exactly that much is held until the end of the drag (the hold of `docs/drag-scroll-target.md`).
-   - Leaving edit mode takes the room away; a page scrolled to its very end moves by at most that room.
+   - Leaving edit mode, or the end of the strip, takes its room away; a page scrolled to its very end moves by at most that room. If the strip ends while a tile is dragged, the hold of the chip covers it: the page does not move until the drag ends.
 
 4. **Order.** The tiles are taken as the grid shows them at the current columns: by displayed row, then by displayed column. Tiles that a narrow window has wrapped are taken where they are seen. Hidden weather tiles do not take part and keep their stored placeholder.
 
@@ -95,26 +98,28 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 
    A block taller than the first screen starts at the top and scrolls down. After a tidy the page is scrolled to its top, at once, so that the block is seen from its first row.
 
-8. **The write.** Tidy up is one mutation under the mutation lock, like every other: it checks that the grid may be written, reads the stored state, packs that state (not the one the tab shows) for the C and R of the window and writes only the `grid` of the tiles. If the stored grid is already the result, nothing is written.
-   - The row offset O is computed again after a successful tidy and after a successful Undo. These two join the list of `docs/vertical-center.md` decision 4. After an Undo in a window of the same C, R and cell size O takes the value it had before the tidy, so the grid stands exactly where it stood.
-   - A cleared storage, a newer version, an unreadable grid and a failed write behave as for every other mutation, with the messages that exist.
+8. **The write.** Tidy up is one mutation under the mutation lock, like every other: it checks that the grid may be written, reads the stored state, packs that state (not the one the tab shows) for the C and R of the window and writes only the `grid` of the tiles. **Tidy** means one thing everywhere in this document: the stored `grid` of every tile on the grid equals the result of the packing, cell for cell. Then nothing is written.
+   - The row offset O is computed again after every confirmed tidy, also when nothing had to be written, and after `The grid is already tidy.` on the button. The tidy joins the list of `docs/vertical-center.md` decision 4.
+   - Undo does not compute O: it puts back the O that was held before the tidy, because O may have been held at a value the rule would not give (after a drop, for example). If the window has other C, R or cell size than at the tidy, O is computed again.
+   - A newer version, an unreadable grid and a failed write behave as for every other mutation, with the messages that exist.
+   - A cleared storage (a state without the Settings tile) is never packed and never compared, by the tidy or by Undo: nothing is written by either, the default grid comes back by the healing that exists, with its notice, and there is no strip.
 
-9. **Confirm.** A press on `Tidy up` compares the grid this tab shows with the result of the packing.
+9. **Confirm.** A press on `Tidy up` looks whether the grid is tidy (decision 8), by the state this tab holds. What a narrow window shows wrapped is not what is stored, so there the dialog may open although the grid looks compact.
    - **Already tidy:** no dialog. The chip says, in its neutral look, `The grid is already tidy.` for its usual 8 seconds. The focus stays on the button.
    - **Otherwise** the dialog `Tidy up the grid?` opens: a title in one tone, the text (see Texts), `Cancel` and the primary `Tidy up`. The focus is on `Cancel`. The line about a narrow window is there only while C is less than 12, and follows a resize while the dialog is open.
    - The second click of a double click on the panel's button neither confirms nor closes the dialog: the guard of Reset grid (300 ms, and any click that is not the first of a series). After the dialog closes, the second click on its button does nothing to what lies under it (the post-close guard).
    - While the write is in flight the dialog stays open and is `aria-busy`; its buttons, Escape and the backdrop do nothing.
    - A failed write closes the dialog; the chip shows the message of the failure; the grid stays as it was; `Tidy up` can be pressed again.
-   - If the stored grid turned out to be tidy already (another tab did it), the dialog closes, the tab shows that grid and the chip says `The grid is already tidy.` There is no strip.
+   - If the stored grid turned out to be tidy by the time of the write (another tab did it), the dialog closes, the tab shows that grid and the chip says `The grid is already tidy.` There is no strip.
    - However the dialog closes, the focus goes to `Tidy up` in the panel.
 
 10. **The strip and Undo.** After a successful tidy the strip `Grid tidied.` with the button `Undo` appears where the chip stands. It is `.action-strip` in a container with `role="status"` that is always in the document, so it is announced politely; it does not take the focus. In edit mode it follows the panel in the Tab order: Tab from `Tidy up` leads to `Undo`.
-    - **How long.** 10 seconds. While the pointer is over the strip or the focus is inside it, it stays; 10 full seconds start again when both have left.
+    - **How long.** 10 seconds from the moment it appears, however long the write took. While the pointer is over the strip, the focus is inside it, or the strip is not painted (below), the time stands still; 10 full seconds start again when that is over.
     - **What ends it earlier:** the start of any other change of the grid, the opening of a dialog of the grid, a message in the chip. The strip and the chip are never shown together. It is **not** ended by leaving or entering edit mode, a render, a resize, a scroll, weather data, a return to the tab, or a late automatic colour of a link. It is not painted while a tile is dragged or a dialog or the city window is open. A reload ends it: the snapshot lives in the page.
-    - **What Undo does.** Under the mutation lock it reads the stored state and compares it with the one the tidy wrote: the same set of tiles, each with the same cell, size and shown or hidden state. If they are equal, it writes back the `grid` every tile had in the storage before the tidy and nothing else: names, addresses, colours and icons stay as they are now. The columns are not converted, so an arrangement made in a wide window and tidied in a narrow one comes back whole. A tile that had no valid stored cell gets the cell it was shown in.
-    - **Cannot be undone.** If they are not equal, nothing is written, the tab shows the stored grid and the chip says, in its neutral look, `The grid was changed in another tab or on another device, so this can't be undone.`
+    - **What Undo does.** Under the mutation lock it reads the stored state and compares it with the one the tidy wrote: the same set of tiles, each with the same cell, size and shown or hidden state. If they are equal, it writes back the `grid` every tile had in the storage before the tidy and nothing else: names, addresses, colours and icons stay as they are now. The columns are not converted, so an arrangement made in a wide window and tidied in a narrow one comes back whole. The row offset O comes back too (decision 8). A tile that had no valid stored cell gets the cell it was shown in.
+    - **Cannot be undone.** If they are not equal, nothing is written, the tab shows the stored grid and the chip says, in its neutral look, `The grid has changed since, maybe in another tab or on another device, so this can't be undone.`
     - **A failed write.** Nothing changes; the strip comes back for 10 seconds with `Couldn't undo — Chrome Sync may be full, offline or unavailable.` and `Undo`.
-    - **After a press** the strip goes at once, so a second press has nothing to hit, and the focus goes to `Tidy up` in edit mode and to Settings outside it. After a success a screen reader is told `Previous grid restored.` There is no redo.
+    - **After a press** the time stops, the strip goes at once and the snapshot lives until the answer, however late. The second click of a double click on `Undo` does nothing to what lies under it: neither a link, nor a tile, nor the background (the post-close guard). The focus goes to `Tidy up` in edit mode and to Settings outside it. After a success a screen reader is told `Previous grid restored.` There is no redo.
     - The same snapshot, comparison and strip will serve a later action that changes sizes as well: the snapshot holds the whole `grid` of each tile, size included. Only the text of the strip differs.
 
 11. **Package limit.** The limit of the extension package rises from 260 000 to 280 000 bytes (Kier, 2026-12-23). It replaces the number in `docs/visual-language-font-glow.md` (AS-VLG-01, AS-VLG-23 and the accepted exception) and in `docs/visual-language-moments.md`. This run adds at most 6000 bytes and no file.
@@ -135,7 +140,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 | Strip | `Grid tidied.` and `Undo` | after a tidy |
 | Strip | `Couldn't undo — Chrome Sync may be full, offline or unavailable.` and `Undo` | Undo could not be written |
 | Chip, neutral | `The grid is already tidy.` | nothing to change |
-| Chip, neutral | `The grid was changed in another tab or on another device, so this can't be undone.` | Undo refused |
+| Chip, neutral | `The grid has changed since, maybe in another tab or on another device, so this can't be undone.` | Undo refused |
 | Announced only | `Previous grid restored.` | after Undo |
 
 All paragraphs of the dialog are its description (`aria-describedby`). A failed tidy uses the existing message of a failed write.
@@ -148,7 +153,7 @@ All paragraphs of the dialog are its description (`aria-describedby`). A failed 
 | Confirm | `Cancel`, `Tidy up` | as in every dialog | as in every dialog |
 | Strip button | `Undo` | 36 px high (`.action-strip`) | the contract of `.action-strip`; the soft ring |
 
-The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; no colour, edge or fill is repeated in this feature's own rules. The new icon is `layout-dashboard` of the vendored Lucide set.
+The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; this feature's own rules set only the surface of the panel (tokens of the popover) and the soft ring of the overlays on its button and on `Undo`, never the look of a button. The new icon is `layout-dashboard` of the vendored Lucide set.
 
 ## Acceptance scenarios
 
@@ -192,8 +197,8 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 
 ### AS-TDY-07 Undo
 - Given: a messy grid after a drop that left O held at a value other than the computed one; it was tidied.
-- When: `Undo` is pressed.
-- Then: every stored `grid` is the one from before the tidy; every tile stands on the same pixel as before it; the strip is gone; the focus is on `Tidy up`; `Previous grid restored.` is announced once.
+- When: `Undo` is pressed; in another profile the window is made 600 px high first.
+- Then: every stored `grid` is the one from before the tidy; in the first case O has the held value and every tile stands on the same pixel as before it; the strip is gone; the focus is on `Tidy up`; `Previous grid restored.` is announced once.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-08 Undo keeps what is not the grid
@@ -210,14 +215,14 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 
 ### AS-TDY-10 The life of the strip
 - Given: the strip is shown.
-- When: (a) nothing happens; (b) the pointer rests on it, or the focus is on `Undo`, for more than 10 seconds and then leaves; (c) edit mode is left and entered; (d) a tile is dropped on another cell; (e) Add link is opened.
-- Then: (a) it goes after 10 seconds; (b) it stays, and goes 10 seconds after both have left; (c) it stays and `Undo` works outside edit mode, the focus then goes to Settings; (d), (e) it goes at once.
+- When: (a) nothing happens; (b) the pointer rests on it, or the focus is on `Undo`, for more than 10 seconds and then leaves; (c) edit mode is left and entered; (d) a tile is dropped on another cell; (e) Add link is opened; (f) a tile is held in a drag for more than 10 seconds and let go with Escape. The time is driven by the page's clock.
+- Then: (a) it goes after 10 seconds; (b) it stays, and goes 10 seconds after both have left; (c) it stays and `Undo` works outside edit mode, the focus then goes to Settings; (d), (e) it goes at once; (f) it is back after the drag for 10 seconds.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-11 A slow write
-- Given: a storage that answers a write after 3 seconds.
+- Given: a storage that answers a write after 12 seconds, longer than the time of the strip (10) and of the chip (8).
 - When: the tidy is confirmed, and during the wait `Tidy up`, `Cancel`, Escape and the backdrop are pressed; later `Undo` is pressed and during the wait a tile and `Tidy up` are pressed.
-- Then: during the first wait the dialog stays, is `aria-busy` and nothing else is sent; then the strip appears. During the second wait the strip is gone, the tidied grid stays, no dialog opens; then the previous grid is back. Each action wrote once.
+- Then: during the first wait the dialog stays, is `aria-busy` and nothing else is sent; then the strip appears. During the second wait the strip is gone, the tidied grid stays, no dialog opens; then the previous grid is back. Each action wrote once. The strip of the tidy has its full 10 seconds after the answer. The same wait before a refused Undo ends with the strip of decision 10 and a second `Undo` that works.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-12 A failed write
@@ -229,23 +234,23 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-13 Another tab changed or cleared the grid
 - Given: a tab in edit mode; in a second tab (a) a link was added, (b) the grid was tidied, (c) the storage was cleared.
 - When: the first tab confirms a tidy.
-- Then: (a) the new link is in the block; (b) nothing is written, the chip says `The grid is already tidy.`; (c) the default grid is restored with the existing notice, no strip.
+- Then: (a) the new link is in the block; (b) nothing is written, the chip says `The grid is already tidy.`; (c) the default grid is restored with the existing notice, no strip. The same as (c) when the storage is cleared between the tidy and `Undo`.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-14 Narrow and low windows
 - Given: 500×800, 320×568 and 1280×600, browser font 16 and 24 px, a grid taller than the window.
 - When: edit mode is on, the dialog is open, the strip is shown.
-- Then: the panel, the strip and the dialog are whole inside the window, no text is cut and the page does not scroll sideways; the strip stands above the panel and they do not overlap; the last row of tiles can be scrolled clear of both.
+- Then: the panel, the strip and the dialog are whole inside the window, no text is cut and the page does not scroll sideways; the strip stands above the panel and they do not overlap; the last row of tiles can be scrolled clear of both, and outside edit mode clear of the strip.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-15 Settings is never hidden by the panel
-- Given: a grid whose Settings tile stands in the bottom row of the window, in the middle, where the panel comes; and one whose Settings tile stands elsewhere.
+- Given: 1280×600 (R = 7: the last row ends at 568 px, the panel starts at 532). A grid of 8 rows or more whose Settings tile stands in displayed row 6, in the middle, where the panel comes; and one whose Settings tile stands elsewhere.
 - When: edit mode is entered.
 - Then: in the first the page scrolls by the least amount and Settings is whole above the panel; in the second the scroll position does not change.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-16 Dragging where the panel stands
-- Given: edit mode, a grid that fills the first screen, the page at the top; and the same page scrolled to its end.
+- Given: 1280×600, edit mode, a grid that fills the first screen, the page at the top; and the same page scrolled to its end.
 - When: a tile is dragged over the place of the panel, held near the bottom edge of the window, dropped there or let go with Escape.
 - Then: the panel is not painted during the drag; the outline is seen and the drop lands there; the page does not move when the drag starts or ends; a grid that fits the window does not start to scroll; the panel is back after the drag.
 - Verified by: E2E `dg-104-tidy-up.mjs`
@@ -258,8 +263,8 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 
 ### AS-TDY-18 Quick and repeated presses
 - Given: a messy grid in 1280×800 and in 320×300, where the dialog lies over the panel.
-- When: a double click on `Tidy up` in the panel; a double click on `Tidy up` in the dialog; a double click on `Undo`.
-- Then: the first only opens the dialog; the second tidies once and opens nothing; the third undoes once and presses nothing under it.
+- When: a double click on `Tidy up` in the panel; a double click on `Tidy up` in the dialog; a double click on `Undo` that stands over a link, outside edit mode, and over the background, in edit mode.
+- Then: the first only opens the dialog; the second tidies once and opens nothing; the third undoes once, opens no link and does not leave edit mode.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-19 Without a city, and a hidden weather tile
@@ -313,6 +318,7 @@ For random sets of tiles and windows: every tile is placed once, none overlap, n
 - The Tab order of edit mode has one more stop at the end: `dg-03`, `23`, `32`.
 - The tests and the sample page that say `.action-strip` has no consumer: `test/newtabSource.test.js`, `test/designSystem.test.js`, `test/designSampleSource.test.js`, `docs/design-system.md`, `scripts/build-sample-page.mjs`.
 - The package limit: `test/buildZip.test.js` and the E2E stand's own constant.
+- `docs/design-system.md` and the sample page get the panel. The store picture of Edit link is taken in edit mode, where the panel now stands, so it is taken again.
 
 The full list is taken by a search on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
 
@@ -324,7 +330,8 @@ The full list is taken by a search on the head of the branch. No expectation is 
 
 ## Accepted exceptions
 
-- **A gap that nothing can fill.** When no tile one column wide is left, a gap of one column stays empty inside the block. Filling it would mean breaking the order (K2) or changing a size. In a trial on random grids gaps like this appeared in none of the grids where all links had one size of 1×1 or 2×1, in about 5 % of mixed grids, and in about a quarter of the grids made mostly of 2×2 links.
+- **A gap that nothing can fill (R8).** When only tiles two columns wide are left, a gap of one column stays empty inside the block. Example, W = 2: five tiles of 1×1 and then one of 2×1; the cell beside the fifth stays empty. Such a gap is rare when most links are 1×1 and more frequent among 2×2 links. Filling it would mean breaking the order (K2) or changing a size.
+- **Undo can be refused after a change that moved nothing by hand.** Every write stores the grid as the writing window shows it. If another tab in a narrower window, or this one after it was narrowed, saves a link or its automatic colour, the block is wrapped in the storage, and Undo sees another grid. The message says "has changed since", which is true.
 - **The last row is ragged,** so a block may look a little heavier on the left (K3).
 - **A different window, a different block.** W and the top row depend on the window. A grid tidied on one screen may be offered another tidy on a screen of another size.
 - **Without a city** the cells reserved for the weather tiles look like a gap in the block until a city is chosen.
