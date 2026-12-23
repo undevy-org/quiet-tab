@@ -14,6 +14,7 @@ Amends:
 - `docs/onboarding-wizard.md` decision 1 (when the wizard opens), decision 8 (the completion flag has a second copy), decision 9 (a reload does not always bring the wizard back) and the non-goal "New sync fields".
 - `docs/tab-return-refresh.md`, non-goal about a storage listener: one exception, only while the wizard is open (decision 4).
 - `docs/post-onboarding-grid.md`: Finish does not add links to a grid that already has somebody's links (decision 9).
+- `docs/unreadable-grid-reset.md`, Accepted exception 16: when the grid meta turns unreadable under the open wizard, the wizard no longer stays on `Finish` with an error; the page reloads and shows the `Reset grid` screen (decision 5).
 
 Related: `docs/first-run-empty-desk.md`, `docs/onboarding-wizard-polish.md`, `docs/stale-tab-closeout.md`, `docs/use-my-location.md`; code: `src/cityPrompt.js`, `src/onboardingStore.js`, `src/widgetsService.js`, `src/weatherService.js`, `src/newtab.js`, `src/surfaces.css`.
 
@@ -102,7 +103,9 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
 9. **Finish and the arrival.**
    - `Finish` first makes the check of decision 5. If the grid has arrived, nothing is written and decision 7 follows. If it is arriving, `Finish` stays busy until decision 6 ends; if that ends with the wizard staying, `Finish` goes on as if it had just been pressed.
-   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it, with one exception: if a read fails in this repeated check, nothing is written, the wizard stays, `Finish` is free again and the error of today for the links is shown (`Couldn't add links. Try again.`).
+   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it. If a read fails in this repeated check, nothing is written to the grid, and the rest is as for a failed write today (`docs/post-onboarding-grid.md` decision 9):
+     - at least one link is chosen: the wizard stays, `Finish` is free again and `Couldn't add links. Try again.` is shown;
+     - no link is chosen: there is no error, `Finish` goes on, sets the marks and closes the wizard. A grid that could not be read appears at the next return to the tab.
    - When `Finish` has succeeded, the wizard closes, and the page shows the grid and the city that are stored at that moment, not the ones it remembers. If that grid has links that are not own ones, the message of decision 8 is shown and the focus follows decision 10.
    - When `Finish` has failed (the links or the local mark), its error is shown as today and the check of decision 5 is made once. Own links do not close the wizard, do not remove the error and do not stop a retry.
    - Escape and a press outside the card on step 2 are `Finish`, so all of this holds for them.
@@ -286,14 +289,16 @@ Every line of the table of decision 5 as a pure function, in the order of the ta
 
 ## Affected earlier scenarios
 
-- **Wizard over a grid with links.** Many scenarios seed one or more links and expect the wizard: `13`, `14`, `dg-56`, `60`, `62`, `63`, `65`, `79`, `82`, `89`, `90`, `97`, `97b`, `98`, `98b` and the helpers `controlsPage.mjs`, `fontGlowPage.mjs`. They get a seed without links. Those that need links under the wizard on purpose (`dg-56` with 140 links, `dg-65` g4 and g15, `dg-89` with 200 links) test a state that no longer exists and are replaced by AS-NDO-01, 14 and 23.
+- **Wizard over a grid with links.** Many scenarios seed one or more links and expect the wizard: `13`, `14`, `dg-15` (`dg-15-city-first-run.mjs`), `56`, `60`, `62`, `63`, `65`, `79`, `82`, `89`, `90`, `97`, `97b`, `98`, `98b`, `103`. Some of them do it through `openWizard` of `controlsPage.mjs` (`dg-98`, `98b`, `103`) or of `fontGlowPage.mjs` (`dg-97`, `97b`). They get a seed without links; in the helpers the seed changes inside `openWizard`, not in `HINT_DESK`, which also seeds grids without the wizard. Those that need links under the wizard on purpose (`dg-56` with 140 links, `dg-65` g4 and g15, `dg-89` with 200 links) test a state that no longer exists and are replaced by AS-NDO-01, 14 and 23.
 - **Changes under an open wizard.** `dg-65` g14b, `dg-90` g9 run 6 and `13` AS-23 expected the wizard to stay or to add its links; they are replaced by AS-NDO-14, 08 and 17. `dg-71` (the storage is cleared under the wizard) stays as it is.
 - **The wizard comes back after a reload.** `14` AS-8c and `dg-65` g19: not when the synced mark or links are there.
 - **No wizard for another reason.** `13` AS-20 and M-1, `14` 8a, 8b, 9b, `dg-56` AS-FE-07: with a link in the seed they would pass for the wrong reason, so they get a seed without links.
-- **The height of step 1.** Every pinned height, rectangle and scroll threshold of step 1 grows by the line: `15`, `dg-48`, `52`, `53`, `58`, `62`, `84`, `85`, `89`, `95b`, `96`, `98`, `98b`, `99`, `100`, and `lib/controls.mjs`, `lib/geometry24.mjs`, `lib/smallDefects.mjs`.
+- **The text of step 1.** `dg-85` AS-CSL-08 compares the visible text and the accessible names of the wizard with the base build. It allows exactly the new line and nothing else.
+- **A grid that no version can use, seeded under an open wizard.** `14` AS-9a, `dg-14`, `dg-81`, `dg-91` g6 (a) and g10 (w) write a newer or an unreadable meta from a tab where the first wizard may still be open. That tab now reloads by itself (decision 5), next to the reload of the scenario. They seed from a page without the wizard; what they expect stays.
+- **The height of step 1.** Every pinned height, rectangle and scroll threshold of step 1 grows by the line: `15` (`15-city-modal-layout.mjs`), `dg-48`, `52`, `53`, `58`, `62`, `84`, `89`, `95b`, `96`, `98`, `98b`, `99`, `100`, and `lib/controls.mjs`, `lib/geometry24.mjs`, `lib/smallDefects.mjs`.
 - **Tests:** the three that say there is no `onChanged` in `src/` (`test/newtabSource.test.js`) become "one place, only while the wizard is open"; `test/cityPrompt.test.js`, `test/onboardingStore.test.js`, `test/buildZip.test.js`.
 
-The full list is taken by a search on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
+This list comes from a search on `main` after run №68; the search is repeated on the head of the branch. No expectation is weakened: a changed one is replaced by the number of this spec.
 
 ## Review focus
 
