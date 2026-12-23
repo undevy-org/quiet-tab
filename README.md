@@ -27,7 +27,7 @@ tiles — nothing else.
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
 - Opens saved links in the current tab.
-- Uses site favicons with letter and custom-image fallbacks.
+- Uses site favicons, or a letter, one emoji or a custom image in their place.
 - Shows current weather for a city you choose as tiles in the same grid:
   temperature, UV index (with a WHO-scale level label), today's rain
   probability, and air quality. Each weather tile can be resized, hidden, and

@@ -2170,3 +2170,104 @@ describe("widgetsService.writeAutoAccent: a late Auto colour never overwrites a 
     await untouched(store, before);
   });
 });
+
+describe("widgetsService: the emoji of a link (docs/emoji-icon.md decisions 4, 5, 7)", () => {
+  const ROCKET = "\u{1F680}";
+  const PHONES = "\u{1F3A7}";
+  // a ZWJ sequence this Unicode version does not know (a newer emoji synced from a newer Chrome)
+  const UNKNOWN = "\u{1F680}\u{200D}\u{1F3A7}";
+  const OTHER_UNKNOWN = "\u{1F3A7}\u{200D}\u{1F680}";
+  const ERROR = { message: "Enter an emoji", field: "emoji" };
+  const URL_A = "https://example.com/";
+  const only = (state) => state.items.find((item) => item.type === "favorite");
+
+  function createService() {
+    let id = 0;
+    const store = createWidgetsStore(createMemoryStorageArea(), { now: () => NOW });
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `fav-${++id}` });
+    return { service, store };
+  }
+
+  async function withLink(overrides = {}) {
+    const { service, store } = createService();
+    await seed(store, [favorite({ grid: g(0, 0), ...overrides })]);
+    return { service, store };
+  }
+
+  it("addFavorite stores the completed emoji, and no key in another mode", async () => {
+    const { service } = createService();
+    let state = await service.addFavorite({ url: URL_A, iconMode: "emoji", emoji: " \u{2764} " }, COLS);
+    assert.equal(only(state).emoji, "\u{2764}\u{FE0F}");
+    state = await service.addFavorite({ url: "https://b.com/", iconMode: "letter", emoji: "not one" }, COLS);
+    assert.equal(Object.hasOwn(state.items.at(-1), "emoji"), false);
+  });
+
+  it("addFavorite refuses emoji mode without an emoji and writes nothing", async () => {
+    const { service } = createService();
+    for (const emoji of [undefined, "", "   ", "A", "\u{2605}", `${ROCKET}${PHONES}`, 5, UNKNOWN]) {
+      await assert.rejects(service.addFavorite({ url: URL_A, iconMode: "emoji", emoji }, COLS), ERROR, JSON.stringify(emoji));
+    }
+    assert.equal((await service.getState()).items.length, 0);
+  });
+
+  it("checks the address, the name, the icon address and the mode before the emoji", async () => {
+    const { service } = createService();
+    const bad = { url: "", label: "x".repeat(101), customIconUrl: "a b", iconMode: "emoji", emoji: "A" };
+    await assert.rejects(service.addFavorite(bad, COLS), { field: "url" });
+    await assert.rejects(service.addFavorite({ ...bad, url: URL_A }, COLS), { field: "label" });
+    await assert.rejects(service.addFavorite({ ...bad, url: URL_A, label: "" }, COLS), { field: "customIconUrl" });
+    await assert.rejects(service.addFavorite({ url: URL_A, iconMode: "nope", emoji: "A" }, COLS), { field: "iconMode" });
+    await assert.rejects(service.updateFavorite("nobody", bad, COLS), { code: "link-gone" });
+    const linked = await withLink();
+    await assert.rejects(linked.service.updateFavorite("fav-1", bad, COLS), { field: "url" });
+    await assert.rejects(linked.service.updateFavorite("fav-1", { ...bad, url: URL_A }, COLS), { field: "label" });
+    await assert.rejects(linked.service.updateFavorite("fav-1", { ...bad, url: URL_A, label: "" }, COLS), { field: "customIconUrl" });
+  });
+
+  it("updateFavorite requires the emoji with emoji mode and stores it completed", async () => {
+    const { service } = await withLink();
+    await assert.rejects(service.updateFavorite("fav-1", { iconMode: "emoji" }, COLS), ERROR);
+    await assert.rejects(service.updateFavorite("fav-1", { iconMode: "emoji", emoji: "" }, COLS), ERROR);
+    const state = await service.updateFavorite("fav-1", { iconMode: "emoji", emoji: "\u{2764}" }, COLS);
+    assert.equal(only(state).emoji, "\u{2764}\u{FE0F}");
+    await assert.rejects(service.updateFavorite("fav-1", { iconMode: "emoji" }, COLS), ERROR, "the stored one is not a payload one");
+    assert.equal(only(await service.getState()).emoji, "\u{2764}\u{FE0F}");
+  });
+
+  it("updateFavorite keeps the stored emoji in another mode and without iconMode", async () => {
+    const { service } = await withLink({ iconMode: "emoji", emoji: ROCKET });
+    let state = await service.updateFavorite("fav-1", { iconMode: "letter", emoji: PHONES }, COLS);
+    assert.equal(only(state).iconMode, "letter");
+    assert.equal(only(state).emoji, ROCKET);
+    state = await service.updateFavorite("fav-1", { label: "Renamed", emoji: "A" }, COLS);
+    assert.equal(only(state).emoji, ROCKET);
+  });
+
+  it("updateFavorite accepts the stored unknown emoji unchanged, and no other unknown one", async () => {
+    const { service } = await withLink({ iconMode: "emoji", emoji: UNKNOWN });
+    const state = await service.updateFavorite("fav-1", { label: "Renamed", iconMode: "emoji", emoji: UNKNOWN }, COLS);
+    assert.equal(only(state).emoji, UNKNOWN);
+    assert.equal(only(state).label, "Renamed");
+    assert.equal(only(await service.updateFavorite("fav-1", { iconMode: "emoji", emoji: ` ${UNKNOWN} ` }, COLS)).emoji, UNKNOWN, "spaces around it");
+    await assert.rejects(service.updateFavorite("fav-1", { iconMode: "emoji", emoji: OTHER_UNKNOWN }, COLS), ERROR);
+    assert.equal(only(await service.getState()).emoji, UNKNOWN);
+  });
+
+  it("writeAutoAccent compares the emoji too", async () => {
+    const from = { url: URL_A, iconMode: "emoji", customIconUrl: null, emoji: ROCKET };
+    const { service } = await withLink({ iconMode: "emoji", emoji: PHONES });
+    const before = JSON.stringify(await service.getState());
+    for (const stale of [from, { ...from, emoji: undefined }]) {
+      assert.equal((await service.writeAutoAccent("fav-1", stale, "#e11d48", COLS)).outcome, "changed");
+      assert.equal(JSON.stringify(await service.getState()), before);
+    }
+    assert.equal((await service.writeAutoAccent("fav-1", { ...from, emoji: PHONES }, "#e11d48", COLS)).outcome, "written");
+  });
+
+  it("writeAutoAccent writes when neither the link nor `from` has an emoji", async () => {
+    const { service } = await withLink();
+    const from = { url: URL_A, iconMode: "favicon", customIconUrl: null };
+    assert.equal((await service.writeAutoAccent("fav-1", from, "#e11d48", COLS)).outcome, "written");
+    assert.equal((await service.writeAutoAccent("fav-1", { ...from, emoji: null }, "#16a34a", COLS)).outcome, "written", "null and no key are the same");
+  });
+});

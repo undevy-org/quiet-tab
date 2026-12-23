@@ -595,7 +595,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 .favorite-icon,
-.favorite-letter {
+.favorite-letter,
+.favorite-emoji {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
@@ -615,6 +616,19 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
   object-position: 100px 0;
 }
 
+/* An emoji (docs/emoji-icon.md decision 6): no backing, the system colour emoji font comes in as the fallback of the interface font. The padding moves it
+   down as it does the letter: plain centring paints it up to 2 px too high. It never wraps, and what is painted more than 4 px outside the cell is cut. */
+.favorite-emoji {
+  display: grid;
+  place-items: center;
+  padding-top: 2px;
+  font-size: 24px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
 /* The letter is a circle (docs/visual-language-foundation.md decision 5): the pending chip above follows this rule (same shape, size and colour), so the
    step chip to letter changes only the glyph. */
 .favorite-letter {
@@ -629,7 +643,8 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 .favorite-tile[data-h="2"][data-w="2"] .favorite-icon,
-.favorite-tile[data-h="2"][data-w="2"] .favorite-letter {
+.favorite-tile[data-h="2"][data-w="2"] .favorite-letter,
+.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
   width: 40px;
   height: 40px;
   align-self: center;
@@ -645,9 +660,20 @@ body:has(.desktop-dialog, .city-modal) #desktop-status {
 }
 
 .favorite-tile[data-w="1"][data-h="2"] .favorite-icon,
-.favorite-tile[data-w="1"][data-h="2"] .favorite-letter {
+.favorite-tile[data-w="1"][data-h="2"] .favorite-letter,
+.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji {
   width: 32px;
   height: 32px;
+}
+
+/* The font size of an emoji follows its cell (docs/emoji-icon.md decision 6); the 1 px more of padding in the 40 px cell keeps its centre. */
+.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji {
+  font-size: 28px;
+}
+
+.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
+  padding-top: 3px;
+  font-size: 34px;
 }
 
 .favorite-tile[data-w="1"][data-h="2"] .favorite-tile__text {

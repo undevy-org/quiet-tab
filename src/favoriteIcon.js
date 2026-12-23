@@ -1,4 +1,4 @@
-import { trimString } from "./favoritesShared.js";
+import { firstGrapheme, trimString } from "./favoritesShared.js";
 
 export const FAVICON_SIZE = 32;
 
@@ -29,6 +29,11 @@ export function getFavoriteIconModel(item, { faviconBaseUrl } = {}) {
     };
   }
 
+  // Without a stored emoji the link draws its letter (docs/emoji-icon.md decision 5).
+  if (item.iconMode === "emoji" && item.emoji) {
+    return { type: "emoji", emoji: item.emoji, alt };
+  }
+
   if (item.iconMode === "favicon" && faviconBaseUrl) {
     return {
       type: "image",
@@ -52,5 +57,6 @@ export function getFavoriteIconModel(item, { faviconBaseUrl } = {}) {
 
 export function getFavoriteLetter(item) {
   const source = trimString(item.label) || trimString(item.domain) || "?";
-  return Array.from(source)[0].toLocaleUpperCase("en-US");
+  // A grapheme, not a code point (docs/emoji-icon.md decision 8).
+  return firstGrapheme(source).toLocaleUpperCase("en-US");
 }

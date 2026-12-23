@@ -2323,6 +2323,21 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
     assert.match(body, /loadImage:\s*(?:async\s*)?\(\)\s*=>\s*image\b/);
     assert.doesNotMatch(body, /loadImage:\s*loadBrowserImage/);
   });
+
+  // docs/emoji-icon.md decision 7
+  it("an emoji link samples its emoji drawn on a canvas, centred by its painted box, with the domain colour as the fallback", async () => {
+    const code = await source();
+    const resolve = functionText(code, "resolveAutoBackgroundColor");
+    assert.match(resolve, /if \(iconModel\.type === "emoji"\) \{\s*if \(toEmoji\(iconModel\.emoji\) === null\) return fallback;[^\n]*\s*return \(await extractImageBackgroundColor\(iconModel\.emoji, \{ loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas \}\)\) \?\? fallback;\s*\}/);
+    assert.ok(resolve.indexOf('iconModel.type === "emoji"') < resolve.indexOf("!iconModel.sampleable"), "an emoji is not sampleable as an image: it is handled first");
+    const draw = functionText(code, "drawEmojiCanvas");
+    assert.match(draw, /createBrowserCanvas\(32, 32\)/);
+    assert.match(draw, /context\.font = "32px sans-serif";/);
+    assert.match(draw, /context\.measureText\(emoji\)/);
+    assert.match(draw, /const x = \(32 \+ box\.actualBoundingBoxLeft - box\.actualBoundingBoxRight\) \/ 2;/);
+    assert.match(draw, /const y = \(32 \+ box\.actualBoundingBoxAscent - box\.actualBoundingBoxDescent\) \/ 2;/);
+    assert.match(draw, /context\.fillText\(emoji, x, y\);/);
+  });
 });
 
 describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-polish.md)", () => {
@@ -2499,7 +2514,8 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const form = stripComments(functionText(code, "createFavoriteForm"));
     const listener = form.match(/iconMode\.addEventListener\("change", \(\) => \{([\s\S]*?)\n  \}\);/);
     assert.ok(listener, "a change listener on the Icon control");
-    assert.match(listener[1], /customIconUrl\.getAttribute\("aria-invalid"\) === "true"/, "only an error marked on the Custom icon field");
+    assert.match(listener[1], /\[customIconUrl, emoji\]/, "the two fields of an Icon option");
+    assert.match(listener[1], /field\.dataset\.iconMode !== chosen && field\.getAttribute\("aria-invalid"\) === "true"/, "only an error marked on the field of another option");
     assert.match(listener[1], /clearDialogError\(root\)/, "cleared by the shared function");
     assert.equal(/customIconUrl\.value\s*=/.test(listener[1]), false, "the typed text stays in the hidden field");
   });
@@ -4228,9 +4244,16 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(padRules.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [
       [".desktop-dialog .segmented__option", "padding: 0 5px"],
       [".desktop-dialog .chip", "padding-inline: 8px"],
+      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 3px"],
       [".desktop-dialog .segmented__option", "padding-inline: 1px"],
-      [".desktop-dialog .chip", "padding-inline: 4px"]
-    ], "the four padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, 1 and 4 px at 14.4rem");
+      [".desktop-dialog .chip", "padding-inline: 4px"],
+      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 0"]
+    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 3 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem, the Icon group's 0 at 12.5rem");
+    // At 32 px the four options do not fit beside the label from 801 px up, where the stacking block is off: the group wraps under it.
+    const wrap = cssRules(css).find((r) => r.selector === ".desktop-dialog .favorite-form__row:has(> .segmented--icon)");
+    assert.ok(wrap && decls(wrap).includes("flex-wrap: wrap"), "the Icon row wraps");
+    const minWidths = cssRules(css).filter((r) => r.selector === ".desktop-dialog .favorite-form__row > .segmented--icon").flatMap(decls);
+    assert.deepEqual(minWidths, ["min-width: min-content", "min-width: 0"], "never narrower than its labels beside the label; free to shrink once stacked");
     const controls = stripCss(await readCss("controls.css"));
     const chipRule = [...controls.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => norm(m[1]) === ".chip");
     assert.ok(chipRule, ".chip rule in controls.css");
@@ -4241,6 +4264,8 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
 function applyReadDeskText(code) {
   return topLevelFunction(code, "applyReadDesk");
 }
+
+const HINT_STYLE = ".favorite-form__hint, .favorite-form__emoji-hint";
 
 // docs/visual-language-foundation.md decisions 6 and 7 (run 60, Task 5): the `Color` row offers None, Auto and Manual, the colour input has its own row, the hint
 // and the payload follow the checked option, and a link whose source is not Auto makes no favicon read for colour.
@@ -4256,7 +4281,7 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
 
   it("the rows go Color then Manual color; the colour input lives in the Manual color row with the aria-label Manual color and the remembered colour", async () => {
     const f = await form();
-    assert.match(f, /createFormRow\("Icon", iconMode\), customIconRow, colorRow, manualColorRow\]/);
+    assert.match(f, /createFormRow\("Icon", iconMode\), emojiRow, customIconRow, colorRow, manualColorRow\]/);
     assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
     assert.match(f, /const manualColorRow = createFormRow\("Manual color", color\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
     assert.match(f, /color\.setAttribute\("aria-label", "Manual color"\);/);
@@ -4280,13 +4305,13 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     assert.match(rule(".favorite-form__row--manual-color")?.body ?? "", /^display: none;$/);
     assert.match(rule('.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color')?.body ?? "", /^display: flex;$/);
     assert.match(rule(".favorite-form__hint")?.body ?? "", /display: none;/);
-    assert.match(rule(".favorite-form__hint")?.body ?? "", /font-size: var\(--font-size-xs\);/);
-    assert.match(rule(".favorite-form__hint")?.body ?? "", /color: var\(--color-text-muted\);/);
+    assert.match(rule(HINT_STYLE)?.body ?? "", /font-size: var\(--font-size-xs\);/);
+    assert.match(rule(HINT_STYLE)?.body ?? "", /color: var\(--color-text-muted\);/);
     const shown = rules.find((r) => r.body === "display: block;" && /value="auto"\]:checked\) \.favorite-form__hint/.test(r.selector) && /value="manual"\]:checked\) \.favorite-form__hint/.test(r.selector));
     assert.ok(shown, "the hint is shown while Auto or Manual is checked");
-    assert.match(rule(".favorite-form__color-controls")?.body ?? "", /flex-direction: column;/);
+    assert.match(rule(".favorite-form__control-column")?.body ?? "", /flex-direction: column;/);
     assert.doesNotMatch(stripCssComments(css), /\.favorite-form__color-controls \.favorite-color-input/, "the rule that dimmed the colour input in Auto is gone");
-    const colourRules = rules.filter((r) => /\.favorite-color-input|\.favorite-form__color-controls/.test(r.selector));
+    const colourRules = rules.filter((r) => /\.favorite-color-input|\.favorite-form__control-column|\.favorite-form__color-controls/.test(r.selector));
     assert.ok(colourRules.length >= 2, "the rules of the colour input and of its column are found");
     assert.deepEqual(colourRules.filter((r) => /pointer-events: none/.test(r.body)).map((r) => r.selector), [], "no rule of the colour input or of its column makes the colour input unusable any more");
   });
@@ -4295,10 +4320,10 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     const css = await controlsCss();
     const rules = cssRulesOf(css);
     const rule = (sel) => rules.filter((r) => r.selector === sel);
-    const row = rule(".favorite-form__row:has(> .favorite-form__color-controls)");
+    const row = rule(".favorite-form__row:has(> .favorite-form__control-column)");
     assert.equal(row.length, 1);
     assert.match(row[0].body, /align-items: flex-start;/);
-    const label = rule(".favorite-form__row:has(> .favorite-form__color-controls) > .favorite-form__row-label");
+    const label = rule(".favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label");
     assert.equal(label.length, 2, "the base rule and the stacked one");
     assert.match(label[0].body, /display: flex;/);
     assert.match(label[0].body, /align-items: center;/);
@@ -4317,7 +4342,7 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
   it("refreshAutoAccent returns before any favicon read unless the item is Auto, then hands the decision to the service on the snapshot taken before the await (decision 4 of run 64)", async () => {
     const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
     const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
-    const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null \};/);
+    const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null, emoji: item\.emoji \?\? null \};/);
     const read = f.indexOf("resolveAutoBackgroundColor(item)");
     const write = f.indexOf("widgetsService.writeAutoAccent(id, from, autoColor,");
     assert.ok(firstCheck > -1 && snapshot > -1 && read > -1 && write > -1, "the check, the snapshot, the read and the service call exist");
@@ -4506,23 +4531,23 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
 
 describe("the Manual color row is scrolled into view and the Color hint wraps without a lone word (run 61 task 5, decisions 8 and 9, AS-VLG-17, 18)", () => {
   const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-  const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollManualColorRowIntoView"));
+  const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollDialogRowIntoView"));
   const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
 
   it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
     const f = await form();
     const row = f.indexOf('const manualColorRow = createFormRow("Manual color", color);');
-    const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollManualColorRowIntoView\(root, manualColorRow\)/);
-    assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollManualColorRowIntoView(root, manualColorRow)");
+    const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollDialogRowIntoView\(root, manualColorRow\)/);
+    assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollDialogRowIntoView(root, manualColorRow)");
     const body = f.slice(handler, f.indexOf("});", handler));
     assert.match(body, /\.value !== "manual"\) return;|\.value === "manual"/, "only Manual scrolls; Auto and None do not");
-    assert.match(body, /const root = desktopDialogRoot;[^\n]*\n\s*if \(root\?\.contains\(form\)\) scrollManualColorRowIntoView\(root, manualColorRow\);/, "the scrolling box is the open dialog, and only when it holds the form");
+    assert.match(body, /const root = desktopDialogRoot;[^\n]*\n\s*if \(root\?\.contains\(form\)\) scrollDialogRowIntoView\(root, manualColorRow\);/, "the scrolling box is the open dialog, and only when it holds the form");
     assert.doesNotMatch(body, /\.focus\(/, "the focus stays on the Manual option");
   });
 
-  it("scrollManualColorRowIntoView: the error scroll's arithmetic with the row in place of the slot, synchronised first, instant, never up, no scrollIntoView", async () => {
+  it("scrollDialogRowIntoView: the error scroll's arithmetic with the row in place of the slot, synchronised first, instant, never up, no scrollIntoView", async () => {
     const code = await scrollFn();
-    assert.match(code, /function scrollManualColorRowIntoView\(root, row\) \{\s*syncDialogScrolls\(root\);/, "the first statement synchronises the footer (decision 8)");
+    assert.match(code, /function scrollDialogRowIntoView\(root, row\) \{\s*syncDialogScrolls\(root\);/, "the first statement synchronises the footer (decision 8)");
     assert.match(code, /DIALOG_SCROLL_MARGIN_PX/, "the margin is the shared constant");
     assert.match(code, /dialogEdges\(root\)/, "the edges come from the shared helper");
     assert.match(code, /dialogRowScrollDelta\(\{ rowTop: rowRect\.top, rowBottom: rowRect\.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX \}\)/, "the arithmetic is the pure dialogRowScrollDelta");
@@ -4537,14 +4562,15 @@ describe("the Manual color row is scrolled into view and the Color hint wraps wi
     const code = stripComments(await source());
     assert.equal((code.match(/const DIALOG_SCROLL_MARGIN_PX = 5;/g) ?? []).length, 1);
     assert.match(topLevelFunction(code, "scrollDialogErrorIntoView"), /DIALOG_SCROLL_MARGIN_PX/);
-    assert.equal((code.match(/function scrollManualColorRowIntoView\(/g) ?? []).length, 1);
+    assert.equal((code.match(/function scrollDialogRowIntoView\(/g) ?? []).length, 1);
   });
 
   it("the Color hint has text-wrap: pretty (no lone last word), and only the wrap changed", async () => {
-    const rule = cssRulesOf(await controlsCss()).find((r) => r.selector === ".favorite-form__hint");
-    assert.ok(rule, ".favorite-form__hint rule");
+    const rules = cssRulesOf(await controlsCss());
+    assert.match(rules.find((r) => r.selector === ".favorite-form__hint")?.body ?? "", /display: none;/);
+    const rule = rules.find((r) => r.selector === HINT_STYLE);
+    assert.ok(rule, "the hint style rule");
     assert.match(rule.body, /text-wrap: pretty;/);
-    assert.match(rule.body, /display: none;/);
     assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
     assert.match(rule.body, /color: var\(--color-text-muted\);/);
   });
@@ -5395,5 +5421,117 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     for (const text of [await fnOf("shownRows"), await fnOf("noteReReadState"), key]) {
       assert.doesNotMatch(text, /getComputedStyle|getAnimations|getBoundingClientRect|offsetWidth|offsetHeight|scrollHeight/);
     }
+  });
+});
+
+// docs/emoji-icon.md decisions 1 to 4 (run 67, Task 2): the fourth Icon option, the Emoji row and the one-emoji rule of its field.
+describe("the Emoji option of the link dialog (run 67, emoji-icon decisions 1 to 4)", () => {
+  const code = async () => stripComments(await source());
+  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
+  const sheet = async (name) => cssRulesOf(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
+
+  it("the Icon options are Site, Letter, Emoji, Custom and the group has its own class", async () => {
+    const f = await form();
+    assert.match(f, /\[\s*\["favicon", "Site"\],\s*\["letter", "Letter"\],\s*\["emoji", "Emoji"\],\s*\["custom", "Custom"\]\s*\]/);
+    assert.match(f, /iconMode\.classList\.add\("segmented--icon"\);/);
+  });
+
+  it("the Emoji field: a text field without a placeholder, described by its hint, in the column shared with Color", async () => {
+    const f = await form();
+    assert.match(f, /emoji\.name = "emoji";\s*emoji\.type = "text";\s*emoji\.autocomplete = "off";\s*emoji\.spellcheck = false;/);
+    assert.match(f, /emoji\.value = isEdit \? item\.emoji \?\? "" : "";/);
+    assert.doesNotMatch(f, /emoji\.placeholder/);
+    assert.match(f, /createNode\("p", "favorite-form__emoji-hint", emojiPickerHint\(\)\)/);
+    assert.match(f, /emoji\.dataset\.hintId = emojiHint\.id;/);
+    assert.match(f, /emoji\.setAttribute\("aria-describedby", emojiHint\.id\);/);
+    assert.match(f, /createNode\("div", "favorite-form__control-column"\)/);
+    assert.match(f, /createNode\("div", "favorite-form__control-column favorite-form__color-controls"\)/);
+    assert.match(f, /createFormRow\("Emoji", emojiColumn\)/);
+  });
+
+  it("the hint names the keys of the user's own system, from userAgentData only", async () => {
+    const hint = topLevelFunction(await code(), "emojiPickerHint");
+    assert.match(hint, /const platform = navigator\.userAgentData\?\.platform;/);
+    assert.match(hint, /if \(platform === "macOS"\) return "Press Control \+ Command \+ Space to pick one\.";/);
+    assert.match(hint, /if \(platform === "Windows"\) return "Press Windows \+ period to pick one\.";/);
+    assert.match(hint, /return "Type or paste one emoji\.";/);
+    assert.doesNotMatch(hint, /userAgent\b|navigator\.platform/);
+  });
+
+  it("one emoji stays after every edit, not during a composition, with the end of the selection as the caret", async () => {
+    const f = await form();
+    assert.match(f, /keepOneEmoji\(emoji\.value, emoji\.selectionEnd\)/);
+    assert.match(f, /if \(!kept \|\| kept\.value === emoji\.value\) return;\s*emoji\.value = kept\.value;\s*emoji\.setSelectionRange\(kept\.caret, kept\.caret\);/);
+    assert.match(f, /emoji\.addEventListener\("input", \(event\) => \{\s*if \(!event\.isComposing\) keepOne\(\);\s*\}\);/);
+    assert.match(f, /emoji\.addEventListener\("compositionend", keepOne\);/);
+  });
+
+  it("choosing Emoji scrolls a scrolling dialog to the row and moves no focus", async () => {
+    const f = await form();
+    assert.match(f, /if \(chosen === "emoji"\) scrollDialogRowIntoView\(root, emojiRow\);/);
+    assert.doesNotMatch(f.slice(f.indexOf('iconMode.addEventListener("change"'), f.indexOf("const backgroundColorSource")), /\.focus\(/);
+  });
+
+  it("the payload has the emoji only with Emoji chosen, set in one place", async () => {
+    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
+    assert.match(payload, /if \(payload\.iconMode === "emoji"\) \{\s*payload\.emoji = data\.get\("emoji"\);\s*\}/);
+    assert.equal((payload.match(/payload\.emoji/g) ?? []).length, 1);
+    assert.doesNotMatch(payload, /emoji: /);
+  });
+
+  it("an error of a field of an Icon option chooses that option, and the hint stays in its description", async () => {
+    const f = await form();
+    assert.match(f, /emoji\.dataset\.iconMode = "emoji";/);
+    assert.match(f, /customIconUrl\.dataset\.iconMode = "custom";/);
+    const show = topLevelFunction(await code(), "showDialogError");
+    assert.match(show, /input\[name="iconMode"\]\[value="\$\{named\.dataset\.iconMode\}"\]/);
+    assert.match(show, /named\.setAttribute\("aria-describedby", \[slot\.id, named\.dataset\.hintId\]\.filter\(Boolean\)\.join\(" "\)\);/);
+    const clear = topLevelFunction(await code(), "clearDialogError");
+    assert.match(clear, /if \(input\.dataset\.hintId\) input\.setAttribute\("aria-describedby", input\.dataset\.hintId\);\s*else input\.removeAttribute\("aria-describedby"\);/);
+  });
+
+  it("the row is in the layout only while Emoji is chosen, and its hint does not depend on Color", async () => {
+    const rules = await sheet("controls.css");
+    const rule = (sel) => rules.find((r) => r.selector === sel);
+    assert.match(rule(".favorite-form__row--emoji")?.body ?? "", /^display: none;$/);
+    assert.match(rule('.favorite-form:has(input[name="iconMode"][value="emoji"]:checked) .favorite-form__row--emoji')?.body ?? "", /^display: flex;$/);
+    assert.deepEqual(rules.filter((r) => /favorite-form__emoji-hint/.test(r.selector)).map((r) => r.selector), [HINT_STYLE]);
+    assert.doesNotMatch(rule(HINT_STYLE)?.body ?? "", /display:/);
+  });
+
+  it("the options of the Icon group have 3px at the sides and the 1px of the 14.4rem block wins", async () => {
+    const css = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
+    const own = css.search(/\.desktop-dialog :where\(\.segmented--icon\) \.segmented__option \{\s*padding-inline: 3px;\s*\}/);
+    const narrow = css.indexOf("@media (max-width: 451px)");
+    const enlarged = css.indexOf("@media (max-width: 14.4rem)");
+    assert.ok(own > -1 && narrow > -1 && enlarged > -1, "the rule and the two blocks exist");
+    assert.ok(narrow < own && own < enlarged, "same specificity (:where), so the order decides: after the 451px block, before the 14.4rem one");
+  });
+});
+
+describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
+  it("is a node of its own class, hidden from assistive technology, holding the emoji as a text node", async () => {
+    const js = await readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+    const body = js.match(/function createFavoriteEmojiNode\(emoji\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+    assert.match(body, /createNode\("span", "favorite-emoji", emoji\)/);
+    assert.match(body, /setAttribute\("aria-hidden", "true"\)/);
+    assert.doesNotMatch(body, /innerHTML|favorite-letter/);
+    assert.match(js, /if \(model\.type === "emoji"\) return createFavoriteEmojiNode\(model\.emoji\);/);
+  });
+
+  it("takes the three cell sizes of the icon and the font sizes 24, 28 and 34px, never wraps and is cut 4px outside the cell", async () => {
+    const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").some((s) => s.trim() === selector)).map((m) => m[2]).join(";");
+    const base = rule(".favorite-emoji");
+    for (const declaration of [/width:\s*28px/, /height:\s*28px/, /font-size:\s*24px/, /white-space:\s*nowrap/, /overflow:\s*clip;/, /overflow-clip-margin:\s*4px/]) assert.match(base, declaration);
+    assert.doesNotMatch(base, /background|box-shadow|border/);
+    const tall = rule('.favorite-tile[data-w="1"][data-h="2"] .favorite-emoji');
+    assert.match(tall, /width:\s*32px/);
+    assert.match(tall, /font-size:\s*28px/);
+    const big = rule('.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji');
+    assert.match(big, /width:\s*40px/);
+    assert.match(big, /font-size:\s*34px/);
+    assert.match(big, /align-self:\s*center/);
   });
 });

@@ -42,6 +42,14 @@ weather are tiles in four sizes that you place yourself.
   columns, or when a returning tab finds the tiles moved in another one). The stored row `grid.y` is now a signed number counted from the middle
   row; the layout version stays 3 and nothing is migrated, so a grid written by an earlier development build keeps its arrangement and shows
   lower than before. Where the grid is shown is not written. E2E: `dg-101-vertical-center.mjs`.
+- Emoji icon (`docs/emoji-icon.md`): the `Icon` row of Add link and Edit link has four options, `Site`, `Letter`, `Emoji` and `Custom`.
+  - `Emoji` shows one emoji of your own in the icon cell of the tile, with no backing. It is typed, pasted, dropped or taken from the system's emoji
+    picker into one field; a new emoji replaces the old one, and the line under the field names the keys of the picker on macOS and Windows.
+    An empty field or a character that is not an emoji gives `Enter an emoji`. With `Color: Auto` the tile takes its colour from the emoji, or from
+    the domain when the emoji gives none.
+  - The option `From site` is now `Site`, so that the four options fit on one line. The labels stay inside the thumb of the selected option; in very
+    narrow windows at a larger browser font they can pass it, as in the other rows.
+  - `Letter` takes the first whole character of a name, so a name that begins with a family or a flag emoji shows it whole.
 - Small defects (`docs/small-defects.md`): wording, weather digits, chips and the first-run wizard's buttons.
   - In a window too low for the first-run wizard the buttons (`Skip` and `Continue`, `Back` and `Finish`) stay at the bottom edge of the card while it
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into

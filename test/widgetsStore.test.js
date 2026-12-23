@@ -98,6 +98,19 @@ describe("widgetsStore", () => {
     }
   });
 
+  // docs/emoji-icon.md decision 5: `emoji` is optional, a string of 1 to 32 UTF-16 units.
+  it("emoji is optional: absent or a string of 1 to 32 units is valid, anything else is not a widget item", () => {
+    assert.equal(isWidgetItem(placed({ iconMode: "emoji" })), true, "emoji mode without the field is valid");
+    for (const value of ["a", "a".repeat(32), "\u{1F680}"]) {
+      assert.equal(isWidgetItem(placed({ iconMode: "emoji", emoji: value })), true, value);
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ emoji: value })] }), true, value);
+    }
+    for (const value of ["a".repeat(33), "", 7, null, undefined, ["a"]]) {
+      assert.equal(isWidgetItem(placed({ emoji: value })), false, `isWidgetItem ${JSON.stringify(value)}`);
+      assert.equal(isWidgetsState({ ...currentState(), items: [placed({ emoji: value })] }), false, `state ${JSON.stringify(value)}`);
+    }
+  });
+
   it("setState and getState keep the manualColor field of a link", async () => {
     const store = createWidgetsStore(createMemoryStorageArea(), { now: () => NOW });
     await store.setState(currentState([

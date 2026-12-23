@@ -51,7 +51,7 @@ The extension stores the following in `chrome.storage.sync`:
 - your links' saved URLs;
 - labels;
 - domains;
-- icon mode and optional custom image URLs;
+- icon mode, the emoji you chose for a link's icon (kept if you later choose another icon) and optional custom image URLs;
 - tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
