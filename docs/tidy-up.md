@@ -41,7 +41,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 - R7. The Undo line follows the grid's own data: a renamed or recoloured link does not block Undo and is not reverted by it.
 - R8. "No inner gaps" (K3) cannot always be kept together with "the order stays" (K2) and unchanged sizes: when no narrow tile is left, a gap of one column stays (see Accepted exceptions). The order and the sizes win.
 - R9. The panel is not the `.icon-bar` that was drawn ahead for it: that one holds icons with a pressed state, and an icon alone would not tell what this action does.
-- R10. An action that changes nothing never takes Undo away: a second `Tidy up` on the tidy grid and a dialog closed without saving leave the strip.
+- R10. A second `Tidy up` on the tidy grid and a dialog closed without saving do not take Undo away: the strip stays. A try to change the tiles that failed, and any message in the chip, do end it (decision 10).
 
 ## Terms
 
@@ -111,7 +111,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    - The second click of a double click on the panel's button neither confirms nor closes the dialog: the guard of Reset grid (300 ms, and any click that is not the first of a series). After the dialog closes, the second click on its button does nothing to what lies under it (the post-close guard).
    - While the write is in flight the dialog stays open and is `aria-busy`; its buttons, Escape and the backdrop do nothing.
    - A failed write closes the dialog; the chip shows the message of the failure; the grid stays as it was; `Tidy up` can be pressed again.
-   - If the stored grid turned out to be tidy by the time of the write (another tab did it), the dialog closes, the tab shows that grid and the chip says `The grid is already tidy.` There is no strip.
+   - If the stored grid turned out to be tidy by the time of the write (another tab did it), the dialog closes, the tab shows that grid and the chip says `The grid is already tidy.` There is no strip, and an earlier one is over.
    - However the dialog closes, the focus goes to `Tidy up` in the panel.
 
 10. **The strip and Undo.** After a successful tidy the strip `Grid tidied.` with the button `Undo` appears where the chip stands. It is `.action-strip` in a container with `role="status"` that is always in the document, so it is announced politely; it does not take the focus. In edit mode it follows the panel in the Tab order: Tab from `Tidy up` leads to `Undo`.
@@ -143,8 +143,9 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 | Chip, neutral | `The grid is already tidy.` | nothing to change |
 | Chip, neutral | `The grid has changed since it was tidied, maybe in another tab or on another device, so this can't be undone.` | Undo refused |
 | Announced only | `Previous grid restored.` | after Undo |
+| Announced only | `The grid is already tidy.` | nothing to change, while the strip is shown |
 
-All paragraphs of the dialog are its description (`aria-describedby`). A failed tidy uses the existing message of a failed write.
+All paragraphs of the dialog are its description (`aria-describedby`). They are `.desktop-dialog__body`, as in the other dialogs; the line height of that class belongs to run №68 and is not set here. A failed tidy uses the existing message of a failed write.
 
 ## Controls
 
