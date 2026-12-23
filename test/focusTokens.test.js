@@ -105,10 +105,12 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
       });
     }
   }
-  it("the city-field focus ring is a soft fill plus the 2px --focus-overlay-ring, like .favorite-input in dialogs", () => {
-    const body = ruleFor(".desktop-dialog .city-field:focus-visible").body;
-    assert.match(body, /background: var\(--soft-fill\);/);
-    assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
+  it("a focused text field and the city-field draw the 2px --focus-overlay-ring and keep their fill (docs/visual-style-fill.md decision 10)", () => {
+    for (const selector of [".desktop-dialog .city-field:focus-visible", ".desktop-dialog .favorite-input:focus-visible", ".city-modal .favorite-input:focus-visible"]) {
+      const { body } = ruleFor(selector);
+      assert.doesNotMatch(body, /background|border/, selector);
+      assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/, selector);
+    }
   });
   it("the color input keeps the soft ring while focused (it is never dimmed since run 60: the Manual color row appears only with Manual) and the segmented option has no inner --focus outline in dialogs", () => {
     const body = ruleFor(".desktop-dialog .favorite-color-input:focus-visible").body;

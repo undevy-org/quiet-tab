@@ -430,7 +430,7 @@ describe("newtab favorites source", () => {
   it("the bootstrap has no migration step: early newer check, then ensureWidgetsLayout, then getState (AS-RM-05)", async () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
-    assert.match(code, /import \{\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -1102,8 +1102,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     for (const v of ["--cell-size", "--grid-gap", "--grid-pad"]) assert.ok(metrics.includes(`style.setProperty("${v}"`), v);
     assert.match(code, /return document\.documentElement\.clientWidth;/);
     const styles = await css();
-    // Run 46 (decision 12) added the chip reserve to the same rule.
-    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: var\(--status-reserve, 0px\);\s*\}/);
+    // Run 46 (decision 12) added the chip reserve to the same rule, run 69 the room of the action panel.
+    assert.match(styles, /html \{\s*scrollbar-gutter: stable;\s*(?:\/\*[\s\S]*?\*\/\s*)?scroll-padding-bottom: calc\(var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\)\);\s*\}/);
     assert.doesNotMatch(styles, /--cell-size:\s*\d/, "no CSS sets a cell size");
     assert.doesNotMatch(styles, /--grid-gap:\s*\d/);
   });
@@ -1162,7 +1162,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // AS-MO-10 (updated by run 44, AS-CMF-11/22): the city-field is one button; with a city the hint is `Change`; with no city the value line
     // is `Set a city` (the "No city set" ban is one global pin in the run-44 block) and the separate hint is hidden and out of the accessible name; the old text-button copy is gone.
     const sync = fn(code, "syncWeatherDialogCity");
-    assert.match(code, /createNode\("span", "city-field__hint", "Change"\)/, "the hint is Change from the start; the sync only shows or hides it");
+    assert.match(code, /createNode\("span", "city-field__hint sr-only", "Change"\)/, "the hint is Change from the start and is read out only; the sync only shows or hides it");
+    assert.match(code, /cityField\.append\(cityValue, cityHint, createIconNode\("chevronRight", \{ className: "city-field__chevron" \}\)\);/, "on screen the chevron stands for it (docs/visual-style-fill.md decision 6)");
     assert.match(sync, /"Set a city"/);
     assert.doesNotMatch(sync, /"Change city"/);
     assert.match(sync, /\.title = /);
@@ -1412,17 +1413,19 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    assert.match(controls, /\.segmented \{\s*--glyph-short: 5px;\s*--glyph-long: 11px;/); // the one place of the glyph sides
-    assert.match(controls, /\.segmented__glyph--size-1x1 \{ width: var\(--glyph-short\); height: var\(--glyph-short\); \}/);
-    assert.match(controls, /\.segmented__glyph\s*\{[^}]*flex: none;[^}]*box-sizing: border-box;[^}]*border: 1\.5px solid currentColor;/s);
-    assert.match(controls, /\.segmented__glyph--size-1x2 \{ width: var\(--glyph-short\); height: var\(--glyph-long\); \}/);
-    assert.match(controls, /\.segmented__glyph--size-2x1 \{ width: var\(--glyph-long\); height: var\(--glyph-short\); \}/);
-    assert.match(controls, /\.segmented__glyph--size-2x2 \{ width: var\(--glyph-long\); height: var\(--glyph-long\); \}/);
+    // the slot and the unit of docs/visual-style-fill.md decision 4: 14px and 7px (10px and 5px in the 451px block) at the usual browser fonts, smaller above 24px so that the text of the four sizes is not cut
+    assert.match(controls, /\.segmented \{\s*--glyph-long: clamp\(8px, 50px - 1\.5rem, 14px\);[^\n]*\n\s*--glyph-short: calc\(var\(--glyph-long\) \/ 2\);/);
+    assert.match(controls, /\.segmented__glyph \{\s*--w: var\(--glyph-short\);\s*--h: var\(--glyph-short\);[^}]*width: var\(--w\);\s*height: var\(--h\);/s);
+    assert.match(controls, /\.segmented__glyph \{[^}]*border: 0 solid currentColor;\s*border-top-width: var\(--h\);\s*border-radius: 2\.5px;/s, "solid, painted by a border: forced colors drop a background");
+    assert.doesNotMatch(controls.match(/\.segmented__glyph \{[^}]*\}/)[0], /background/);
+    assert.match(controls, /\.segmented__glyph--size-2x1,\s*\.segmented__glyph--size-2x2 \{ --w: var\(--glyph-long\); \}/);
+    assert.match(controls, /\.segmented__glyph--size-1x2,\s*\.segmented__glyph--size-2x2 \{ --h: var\(--glyph-long\); \}/);
     // The segment rule lives in its own 451px block; the row wrapping stays in the row-stacking block (since run 49 its query is
     // `@media (max-width: 400px), (max-width: 25rem)`: 400 px at the default font size, 600 px at 150 %).
     const narrow = surfaces.slice(surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(narrow, /\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
-    assert.match(narrow, /\.segmented__glyph--size-1x2 \{ width: 4px; height: 9px; \}/);
+    assert.match(narrow, /\.segmented \{\s*--glyph-long: clamp\(6px, 34px - 1rem, 10px\);\s*\}/); // the unit follows: it is half of the slot
+    assert.match(surfaces, /@media \(max-width: 300px\) \{\s*\.segmented \{\s*--glyph-long: 6px;\s*\}\s*\}/, "no room for the slots beside the text at a large browser font");
     const wrap = surfaces.slice(surfaces.indexOf("@media (max-width: 400px), (max-width: 25rem)"), surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(wrap, /flex-wrap: wrap;/);
     assert.doesNotMatch(wrap, /segmented__option/);
@@ -1662,11 +1665,13 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.deepEqual(soft.map((m) => m[1].trim()), [".chip:has(input:checked)"], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
   });
 
-  it("city-field: a 40px bordered control with 8px value-hint gap and a disabled look", async () => {
+  it("city-field: a 40px filled control with a 1px --control-edge border, 8px value-hint gap, a hover fill and a disabled look", async () => {
     const css = (await read("surfaces.css")) + (await read("controls.css"));
     const field = ruleBody(css, ".city-field");
     assert.match(field, /min-height: var\(--control-height\);/);
-    assert.match(field, /border: 1px solid var\(--border-control\);/);
+    assert.match(field, /border: 1px solid var\(--control-edge\);/);
+    assert.match(field, /background: var\(--soft-fill\);/);
+    assert.match(ruleBody(css, ".city-field:hover:not(:disabled)"), /background: var\(--soft-fill-strong\);/);
     assert.match(field, /gap: 8px;/);
     assert.match(stripCss(css), /\.city-field:disabled/);
   });
@@ -1805,7 +1810,8 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.match(surface.body, /pointer-events:\s*none;/);
     const row = all.find((r) => r.selector === ".onboarding-wizard__starter");
     assert.ok(row, "row rule");
-    assert.match(row.body, /height:\s*var\(--cell-size\);/);
+    assert.match(row.body, /height:\s*var\(--starter-row\);/);
+    assert.match(all.find((r) => r.selector === ".onboarding-wizard__starters").body, /--starter-row:\s*48px;/, "a row is 48 px whatever the cell is (docs/visual-style-fill.md decision 9)");
     const input = all.find((r) => r.selector === '.onboarding-wizard__starter input[type="checkbox"]');
     assert.ok(input, "input rule");
     assert.match(input.body, /opacity:\s*0;/);
@@ -1859,7 +1865,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const inBlock = cssRules(block);
     const hover = inBlock.find((r) => r.selector === HOVER);
     assert.ok(hover, "hover rule inside the (hover: hover) block");
-    assert.match(hover.body, /(?:^|[;\s])background:\s*var\(--soft-fill\);/);
+    assert.match(hover.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
     const outside = cssRules(stripCss(css).replace(block, ""));
     assert.deepEqual(outside.filter((r) => /:hover/.test(r.selector) && /onboarding-wizard__starter/.test(r.selector)).map((r) => r.selector), [], "no starter hover rule outside the media block");
     const starter = starterRules(css);
@@ -1868,7 +1874,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     for (const rule of starter) assert.doesNotMatch(rule.body, /transition/, `${rule.selector} must not carry a transition`);
   });
 
-  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, run 61: light --soft-fill-strong as before) on hover, in the same (hover: hover) block", async () => {
+  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, one step from the hovered row) on hover, in the same (hover: hover) block", async () => {
     const chip = cssRules(mediaBlock(await surfaces(), "@media (hover: hover)")).find((r) => r.selector === `${HOVER} ${LETTER}`);
     assert.ok(chip, "chip hover rule inside the (hover: hover) block");
     assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
@@ -2091,7 +2097,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const by = (selector) => pending.find((r) => r.selector === selector).body;
     const letterFill = cssRules(css).find((r) => r.selector === LETTER && /(?:^|[;\s])background:/.test(r.body)).body.match(/(?:^|[;\s])background:\s*([^;]+);/)[1].trim();
     assert.equal(by(CHIP_BASE).match(/(?:^|[;\s])background:\s*([^;]+);/)?.[1]?.trim(), letterFill, "the chip fill is the letter's fill");
-    assert.equal(letterFill, "var(--wizard-chip-fill)"); // run 61 decision 10: the token whose light value is --soft-fill, as before
+    assert.equal(letterFill, "var(--wizard-chip-fill)"); // one step from the row (docs/visual-style-fill.md decision 9)
     assert.match(by(CHIP_BASE), /(?:^|[;\s])box-shadow:\s*none;/);
     assert.match(by(CHIP_OFF), /(?:^|[;\s])opacity:\s*0\.6;/);
     assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
@@ -2184,7 +2190,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(offenders, [], "the grid letter fill lives only in --letter-fill");
   });
 
-  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, whose light value is --soft-fill (run 61 decision 10 moved the dark theme off --soft-fill)", async () => {
+  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, not the letter fill of the tiles", async () => {
     const rules = cssRules(await surfaces());
     const letter = rules.find((r) => r.selector === LETTER && BG.test(r.body));
     assert.ok(letter, "the wizard letter rule");
@@ -3185,8 +3191,7 @@ describe("typography and copy source pins (run 49)", () => {
     assert.doesNotMatch(segmented, /innerHTML/);
     assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
     assert.match(controls, /\.segmented__content \{\s*grid-area: 1 \/ 1;\s*font-style: normal;[^}]*display: flex;[^}]*justify-self: center;\s*align-self: center;/);
-    assert.match(controls, /\.segmented__label--size-1x1,\s*\.segmented__label--size-1x2 \{\s*--glyph-room: calc\(var\(--glyph-short\) \+ var\(--control-gap-icon\)\);/);
-    assert.match(controls, /\.segmented__label--size-2x1,\s*\.segmented__label--size-2x2 \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);/);
+    assert.match(controls, /\.segmented__label\[class\*="--size-"\] \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);\s*\}/, "one slot for the four shapes (docs/visual-style-fill.md decision 4)");
     // the reserve: only outside the nowrap block, in the exact complement of its query, bold in every state, hidden, no alternative text
     const reserve = controls.slice(controls.indexOf("@media not all and (max-width: 451px)"));
     assert.match(reserve, /^@media not all and \(max-width: 451px\) \{\s*\.segmented__label::after \{\s*grid-area: 1 \/ 1;\s*content: attr\(data-text\);\s*content: attr\(data-text\) \/ "";\s*padding-inline-start: var\(--glyph-room, 0\);\s*visibility: hidden;\s*font-weight: var\(--font-weight-control\);\s*\}\s*\}/);
@@ -3496,7 +3501,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the dialog case builds the title, the body, the error slot and the footer with Cancel and a danger Reset grid; the click calls resetGrid", async () => {
     const build = topLevelFunction(await code(), "buildDialogContent");
     const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
-    assert.match(body, /createTwoToneTitle\(title, "Reset grid\?", 1\);/); // run 62 (decision 5): the lead "Reset" and the tail "grid?"
+    assert.match(body, /title\.textContent = "Reset grid\?";/); // one tone (docs/visual-style-fill.md decision 8)
     assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links will be removed\."\)/);
     assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
     assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);
@@ -3508,12 +3513,12 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing on the two buttons, the mousedown is cancelled, every close arms the post-close guard", async () => {
     const src = await code();
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
-    const guard = topLevelFunction(src, "guardResetDialogPresses");
+    const guard = topLevelFunction(src, "guardDialogPresses");
     assert.match(guard, /event\.detail > 0 && Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS/);
     assert.match(guard, /event\.detail > 1/);
     assert.match(guard, /addEventListener\("click", \(event\) => \{\s*if \(guarded\(event\)\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
     assert.match(guard, /addEventListener\("mousedown", \(event\) => \{\s*if \(guarded\(event\)\) event\.preventDefault\(\);/);
-    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     const close = topLevelFunction(src, "closeDesktopDialog");
     assert.match(close, /const wasResetConfirm = desktopUi\.dialog\?\.kind === "confirm-reset-grid";/);
     assert.match(close, /if \(wasResetConfirm\) \{\s*armPostCloseClickGuard\(\);\s*favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
@@ -3789,11 +3794,12 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
-  it("the check glyph is a 12 px box with a 3 px radius, its mark is a pseudo-element shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
+  it("the check glyph is a 12 px slot with no box, its mark is a pseudo-element of 5 by 10 px shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
     const controls = stripCss(await read("controls.css"));
     assert.match(controls, /\.chip \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
-    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);[^}]*border-radius: 3px;/s);
-    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*border: solid currentColor;[^}]*transform: [^;]*rotate\(45deg\);/s);
+    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);\s*\}/s);
+    assert.doesNotMatch(controls.match(/\.chip__glyph \{[^}]*\}/)[0], /border/, "no box in either state (docs/visual-style-fill.md decision 5)");
+    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*width: 5px;\s*height: 10px;\s*border: solid currentColor;\s*border-width: 0 2px 2px 0;[^}]*transform: [^;]*rotate\(45deg\);/s);
     const glyphRules = [...controls.matchAll(/(\.chip[^{,]*\.chip__glyph[^{,]*|\.chip__glyph[^{,]*)\{([^}]*)\}/g)];
     assert.equal(glyphRules.length, 2, "the glyph rule and the mark rule");
     for (const [, selector, body] of glyphRules) assert.doesNotMatch(body, /background|mask|url\(/, `no image, mask or background in ${selector.trim()}`);
@@ -4155,7 +4161,7 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     const quiet = topLevelFunction(all, "quietUnreadableAlert");
     assert.match(quiet, /favoritesRoot\?\.querySelector\(":scope > \.grid-unreadable > p"\);\s*message\?\.removeAttribute\("role"\);\s*message\?\.removeAttribute\("aria-live"\);/);
     assert.equal((all.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
-    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardResetDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
     assert.doesNotMatch(all, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
     assert.match(all, /block\.append\(createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\), reset\);/);
     assert.match(all, /favoritesRoot\.replaceChildren\(createStatus\(NEWER_WIDGETS_MESSAGE, \{ error: true, live: "assertive", full: true \}\)\);/, "the newer screen keeps its alert");
@@ -4234,7 +4240,7 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     const chip = cssRules(narrow.inner).filter((r) => r.selector === ".desktop-dialog .chip");
     assert.equal(chip.length, 1, "one chip rule in the 451 px block");
     assert.deepEqual(decls(chip[0]), ["padding-inline: 8px", "white-space: nowrap"], "8px at 451px, a label never wraps in a chip below it");
-    assert.equal(cssRules(narrow.inner).length, 6, "the 451 px block keeps its five rules and gains the chip's");
+    assert.equal(cssRules(narrow.inner).length, 3, "the 451 px block has the segment's rule, the unit of the shapes and the chip's rule");
   });
 
   it("decision 9 (run 62 Task 3): the chips and the segments take their side padding from the same two thresholds, with no .segmented--toggle override; the chip's 14px is the base rule", async () => {
@@ -4591,7 +4597,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.equal(decl(button, "padding"), "0 var(--control-padding-x-button)");
     assert.equal(decl(button, "font-weight"), "var(--font-weight-control)");
     assert.equal(decl(button, "gap"), "var(--control-gap-icon)");
-    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--control-edge)");
   });
 
   it("the fields, the icon button and the rows keep the 14px radius: only .button became a capsule (decision 4)", async () => {
@@ -4603,15 +4609,15 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     }
   });
 
-  it("hover and pressed: a secondary and a danger button change the fill and keep their own edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
+  it("hover and pressed: a secondary and a danger button change the fill and never the edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
     const all = await rulesOf("controls.css");
     const by = (selector) => all.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
     const hover = by(".button:hover:not(:disabled)");
     const active = by(".button:active:not(:disabled)");
     assert.ok(hover, "hover rule");
     assert.ok(active, "pressed rule");
-    assert.equal(decl(hover, "background"), "var(--soft-fill)");
-    assert.equal(decl(active, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(hover, "background"), "var(--soft-fill-strong)");
+    assert.equal(decl(active, "background"), "var(--chip-fill-included-hover)");
     for (const rule of [hover, active]) assert.equal(decl(rule, "border-color"), undefined, `${rule.selector} sets no edge: the variant's own edge stays`);
     for (const state of ["hover", "active"]) {
       const primary = by(`.button--primary:${state}:not(:disabled)`);
@@ -4667,7 +4673,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
   it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
     const code = await source();
     assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
-    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place sets aria-busy on a desktop dialog");
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 2, "two places set aria-busy on a desktop dialog: the reset and, since run 69, the tidy");
     assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
   });
 
@@ -4690,13 +4696,13 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
   const decls = (rule) => rule.body.split(";").map((d) => d.trim()).filter(Boolean);
   const declOf = (rule, prop) => decls(rule).find((d) => d.startsWith(`${prop}:`))?.slice(prop.length + 1).trim();
 
-  it("the track: a pill, the --segment-track fill, a 1px --border-control edge, overflow hidden, 40px high", async () => {
+  it("the track: a pill, the --segment-track fill, a 1px --control-edge border, overflow hidden, 40px high", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [track] = ruleWith(controls, ".segmented");
     assert.ok(track, ".segmented rule");
     assert.equal(declOf(track, "border-radius"), "var(--radius-pill)");
     assert.equal(declOf(track, "background"), "var(--segment-track)");
-    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(track, "border"), "var(--control-border-width) solid var(--control-edge)");
     assert.equal(declOf(track, "overflow"), "hidden");
     assert.equal(declOf(track, "min-height"), "var(--control-height)");
     assert.equal(declOf(track, "--segment-thumb-inset"), "3px", "the inset is a length written once, here");
@@ -4728,7 +4734,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
     assert.doesNotMatch(await srcCss("surfaces.css"), /soft-fill-strong\)?;\s*color: var\(--text\);\s*font-weight/, "no direction B rule");
   });
 
-  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --segment-thumb-edge ring, --shadow-thumb, no transition", async () => {
+  it("the thumb: ::before of the selected option, inset by the one length, pill, --segment-thumb fill, 1px --control-edge-selected border, --shadow-thumb, no transition", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [thumb] = ruleWith(controls, ".segmented__option:has(input:checked)::before");
     assert.ok(thumb, "the thumb rule");
@@ -4737,7 +4743,7 @@ describe("run 62 Task 2: the capsule track and its thumb (AS-VLC-04, AS-VLC-05)"
     assert.equal(declOf(thumb, "inset"), "var(--segment-thumb-inset)");
     assert.equal(declOf(thumb, "border-radius"), "var(--radius-pill)");
     assert.equal(declOf(thumb, "background"), "var(--segment-thumb)");
-    assert.equal(declOf(thumb, "border"), "1px solid var(--segment-thumb-edge)");
+    assert.equal(declOf(thumb, "border"), "1px solid var(--control-edge-selected)");
     assert.equal(declOf(thumb, "box-shadow"), "var(--shadow-thumb)");
     assert.equal(declOf(thumb, "pointer-events"), "none", "the whole option stays the hit target");
     const everything = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes("segmented")));
@@ -4795,29 +4801,29 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
     assert.equal(declOf(stacked, "flex"), "1 1 100%");
   });
 
-  it(".chip: a capsule of --control-height with a 1px --border-control edge on the panel colour, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
+  it(".chip: a capsule of --control-height with a 1px --control-edge border on the soft fill, muted text, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
     const [chip] = ruleWith(rulesIn(await srcCss("controls.css")), ".chip");
     assert.ok(chip, ".chip rule");
     assert.equal(declOf(chip, "border-radius"), "var(--radius-pill)");
-    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--border-control)");
+    assert.equal(declOf(chip, "border"), "var(--control-border-width) solid var(--control-edge)");
     assert.equal(declOf(chip, "min-height"), "var(--control-height)");
     assert.equal(declOf(chip, "box-sizing"), "border-box");
     assert.equal(declOf(chip, "flex"), "1");
     assert.equal(declOf(chip, "min-width"), "0");
     assert.equal(declOf(chip, "padding"), "4px var(--control-padding-x-button)");
-    assert.equal(declOf(chip, "background"), "var(--panel)");
-    assert.equal(declOf(chip, "color"), "var(--text)");
+    assert.equal(declOf(chip, "background"), "var(--soft-fill)");
+    assert.equal(declOf(chip, "color"), "var(--muted)");
     assert.equal(declOf(chip, "cursor"), "pointer");
     assert.equal(declOf(chip, "font-weight"), undefined, "an excluded chip is the regular weight");
     const both = [...rulesIn(await srcCss("controls.css")), ...rulesIn(await srcCss("surfaces.css"))].filter((r) => r.selectors.some((s) => s.includes(".chip")));
     assert.deepEqual(both.filter((r) => decls(r).some((d) => /^(transition|animation)/.test(d))).map((r) => r.selectors.join(",")), [], "no transition or animation on a chip");
   });
 
-  it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --text edge and text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover stays --soft-fill (docs/small-defects.md decision 2)", async () => {
+  it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --control-edge-selected border, --text text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover is --soft-fill-strong with --text (docs/visual-style-fill.md decision 2)", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [on] = ruleWith(controls, ".chip:has(input:checked)");
     assert.ok(on, "the included rule");
-    assert.equal(declOf(on, "border-color"), "var(--text)");
+    assert.equal(declOf(on, "border-color"), "var(--control-edge-selected)");
     assert.equal(declOf(on, "background"), "var(--soft-fill-strong)");
     assert.equal(declOf(on, "color"), "var(--text)");
     assert.equal(declOf(on, "font-weight"), "var(--font-weight-control)");
@@ -4825,9 +4831,10 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
       assert.doesNotMatch(decls(rule).join(";"), /--primary/, `${rule.selectors.join(",")}: an included chip no longer takes the main button's colours`);
     }
     const [hover] = ruleWith(controls, ".chip:hover");
-    assert.equal(declOf(hover, "background"), "var(--soft-fill)");
+    assert.equal(declOf(hover, "background"), "var(--soft-fill-strong)");
+    assert.equal(declOf(hover, "color"), "var(--text)");
     const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
-    assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would take --soft-fill on hover)");
+    assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would keep its rest fill on hover)");
     assert.equal(declOf(onHover, "background"), "var(--chip-fill-included-hover)");
     assert.deepEqual(decls(onHover), ["background: var(--chip-fill-included-hover)"], "edge and text stay as at rest: the hover rule changes the fill only");
   });
@@ -5034,7 +5041,7 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
 // E2E dg-99 (g1..g6); here the structural facts of src/ that keep the change inside the wizard and tidy.
 describe("wizard button row pinned to the card (run 64, decision 1)", () => {
   const surfacesCss = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-  const PIN = '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions';
+  const PIN = '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions';
   const declared = (rule, decl) => rule.body.split(";").map((d) => d.trim()).includes(decl);
 
   it("every rule that pins, lines or paints a row of `.city-modal__actions` is scoped under .onboarding-wizard: the change-city window keeps its own row (Ruling 1)", async () => {
@@ -5050,7 +5057,7 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const plain = rules.find((r) => r.selector === ".city-modal__actions");
     assert.ok(plain, "the window's own row rule is still there");
     assert.doesNotMatch(plain.body, /sticky|border-top|background|padding|margin-bottom/, "the window's row has no sticky layer, line, background or moved padding");
-    assert.equal(rules.filter((r) => /\.city-modal__dialog\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
+    assert.equal(rules.filter((r) => /\.city-modal__dialog(?:--scroll)?\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
   });
 
   it("the wizard's row has the recipe of the link dialog's footer: the padding moves inside (negative margin), the sticky layer, the opaque panel and the 1px --border line belong to a scrolling card only", async () => {
@@ -5066,9 +5073,17 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     assert.ok(padding && declared(padding, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding))"), "scroll-padding-bottom is the row's full box");
   });
 
+  // The list over a card that does not scroll reaches past its bottom edge, which counts in its scrollHeight, so data-scrolls says "true" there after a resize. A row pinned then
+  // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
+  it("the row, its line and the room of an error need the card's scroll class too: data-scrolls alone does not pin a card whose overflow is visible", async () => {
+    const rules = cssRulesOf(await surfacesCss()).filter((r) => /\.city-modal__dialog[^ ]*\[data-scrolls/.test(r.selector));
+    assert.equal(rules.length, 3, "the pinned row, the error above it and the row under an error");
+    for (const rule of rules) for (const s of rule.selector.split(/,\s*(?=\.onboarding-wizard )/)) assert.match(s, /^\.onboarding-wizard \.city-modal__dialog--scroll\[data-scrolls="true"\] /, `${s} needs the scroll class`);
+  });
+
   it("a shown error keeps 6px above the line in the layout (the spec wants 5 and scrollTop is whole pixels): 6px of margin-bottom, taken from the row's padding-top (16px - 7px), on both steps", async () => {
     const rules = cssRulesOf(await surfacesCss());
-    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden])');
+    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden])');
     assert.ok(err && declared(err, "margin-bottom: 6px"), "the error's 6px");
     const row = rules.find((r) => r.selector.includes('.onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions') && r.selector.includes(":has(> .status--error:not([hidden])) + .city-modal__actions"));
     assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 7px)"), "the row gives the 6px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
@@ -5317,17 +5332,20 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 });
 
-// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets and no screen builds them yet.
-describe("run 65 Task 4: no screen uses the five components yet (AS-VLM-15)", () => {
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the other four have none.
+describe("run 65 Task 4: no screen uses four of the five components yet (AS-VLM-15)", () => {
   const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
   const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the five classes (nor their parts)", async () => {
+  it("newtab.js and newtab.html name none of the four classes (nor their parts); only showTidyStrip builds the strip", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
-    for (const name of ["choice-row", "icon-bar", "action-strip"]) {
+    assert.equal((code.match(/action-strip/g) ?? []).length, 2);
+    assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
+    assert.doesNotMatch(html, word("action-strip"));
+    for (const name of ["choice-row", "icon-bar"]) {
       assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
       assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
     }
@@ -5364,7 +5382,8 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.equal(count(all, "let pageRowOffset = 0;"), 1);
     assert.equal(count(all, "rowOffset(layout"), 1, "the one computation");
     assert.equal(count(shown, "rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()))"), 1);
-    assert.equal(count(all, "pageRowOffset = "), 3, "the declaration and the two writes of shownRows");
+    assert.equal(count(all, "pageRowOffset = "), 4, "the declaration, the two writes of shownRows and, since run 69, the Undo that puts it back");
+    assert.match(await fnOf("undoTidy"), /else if \(held\.at === windowKey\(\)\) pageRowOffset = held\.row;\s*else rowOffsetStale = true;/);
     assert.equal(count(shown, "pageRowOffset = "), 2);
     assert.match(shown, /if \(rowOffsetStale\) \{[\s\S]*offsetWindow = windowKey\(\);\s*rowOffsetStale = false;/);
     // the one exception to holding it: a tile would stand above the top
@@ -5375,10 +5394,11 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
 
   it("asks for a new offset only at the moments of decision 4", async () => {
     const all = await code();
-    // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed
+    // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed;
+    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 6);
-    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 9);
+    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
@@ -5394,7 +5414,7 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
     assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
     assert.match(note, /if \(widgetsState && cells\(widgetsState\) !== cells\(next\)\) rowOffsetStale = true;/);
-    assert.equal(count(all, "noteReReadState("), 3, "the definition and the two re-reads");
+    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and an Undo that finds another grid (run 69)");
     assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.doesNotMatch(await fnOf("runDesktopMutation"), /noteReReadState|rowOffsetStale/, "an own write keeps the offset");
@@ -5533,5 +5553,43 @@ describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
     assert.match(big, /width:\s*40px/);
     assert.match(big, /font-size:\s*34px/);
     assert.match(big, /align-self:\s*center/);
+  });
+});
+
+describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
+  const code = async () => stripComments(await source());
+  const fnOf = async (name) => topLevelFunction(await code(), name);
+
+  it("the bar stands after the grid and outside it, the panel hidden and named, the strip's live region always there", async () => {
+    const html = await readFile(new URL("../src/newtab.html", import.meta.url), "utf8");
+    assert.match(html, /<\/main>\s*<div class="grid-bar" id="grid-bar">\s*<div class="grid-actions" id="grid-actions" role="group" aria-label="Grid actions" hidden><\/div>\s*<div class="grid-strip" id="grid-strip" role="status"><\/div>\s*<\/div>/);
+  });
+
+  it("a render outside edit mode reads no style for the panel: it returns before the measurement", async () => {
+    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActions\.hidden !== desktopUi\.editMode\) return;\s*gridActions\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    const render = await fnOf("renderDesktop");
+    assert.ok(render.indexOf("syncGridActions();") < render.indexOf("const holding ="), "the room is right before the hold of a drag is measured");
+  });
+
+  it("the room never enters the layout inputs", async () => {
+    for (const name of ["currentColumns", "shownRows", "applyGridMetrics", "beginPointerDrag"]) assert.doesNotMatch(await fnOf(name), /action-room|gridBar/, name);
+  });
+
+  it("the bar is inert under a dialog and under the city window", async () => {
+    for (const name of ["openDesktopDialog", "showCityModal"]) assert.match(await fnOf(name), /gridBar\.inert = true;/, name);
+    assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
+    assert.match(await fnOf("hideCityModal"), /gridBar\.inert = Boolean\(desktopDialogRoot\);/, "a dialog under the city window keeps it inert");
+  });
+
+  it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
+    assert.match(await fnOf("runDesktopMutation"), /endTidyStrip\(\);/);
+    assert.match(await fnOf("showDesktopStatus"), /if \(text !== ""\) endTidyStrip\(\);/);
+    assert.match(await fnOf("onDragPointerMove"), /holdActionRoom\(\);\s*desktopUi = startDrag\(/);
+  });
+
+  it("Undo goes back to the offset and the window of the moment before the write of the tidy (decision 8)", async () => {
+    const confirm = await fnOf("confirmTidy");
+    const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
+    assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
   });
 });

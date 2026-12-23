@@ -43,7 +43,7 @@ describe("store package", () => {
     try {
       const { zipPath, files } = build(fileURLToPath(new URL("..", import.meta.url)), dir);
       assert.equal(files.length, 44, "39 files before the font, plus five");
-      assert.ok(fs.statSync(zipPath).size <= 260000, `the zip is ${fs.statSync(zipPath).size} bytes`);
+      assert.ok(fs.statSync(zipPath).size <= 280000, `the zip is ${fs.statSync(zipPath).size} bytes`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

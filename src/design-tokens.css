@@ -70,11 +70,14 @@
   --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 10%);
   --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
 
-  /* Controls (docs/visual-language-controls.md decision 13): the segmented control, its thumb and the second tone of a dialog title. The dark theme overrides the track, the thumb and the shadow below. */
+  /* The edge of a filled control (docs/visual-style-fill.md decisions 1 and 11): the 1px border stays in the geometry and is transparent, the fill tells the control from the card.
+     prefers-contrast: more gives both edges a colour at the end of this file. The fields a person types in keep --border-control. */
+  --control-edge: transparent; /* a secondary button, the segmented track, an excluded chip, the city field, a starter row */
+  --control-edge-selected: transparent; /* the selected segment and an included chip */
+  /* Controls (docs/visual-language-controls.md decision 13): the segmented control, its thumb and the second tone of a dialog title. The dark theme overrides the thumb and the shadow below. */
   --segment-track: var(--color-fill-soft); /* the track of a segmented control */
   --segment-thumb: var(--color-surface); /* its selected segment */
-  --segment-thumb-edge: var(--color-text); /* the 1px edge of the selected segment */
-  --shadow-thumb: 0 1px 3px rgb(60 50 30 / 14%);
+  --shadow-thumb: 0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%);
   --color-title-tail: var(--color-text-muted); /* the second tone of a two-tone dialog title */
 
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
@@ -140,9 +143,9 @@
   --soft-fill: var(--color-fill-soft);
   --soft-fill-strong: var(--color-fill-soft-strong);
   /* The fill of the starter letter and of the pending chip in the wizard rows, at rest and on a hovered row (docs/visual-language-font-glow.md decision 10).
-     In the dark theme --soft-fill is too near the row surface, so the chip takes the stronger fill. */
-  --wizard-chip-fill: var(--soft-fill);
-  --wizard-chip-fill-hover: var(--soft-fill-strong);
+     One step from the row in both states and both themes (docs/visual-style-fill.md decision 9). */
+  --wizard-chip-fill: var(--soft-fill-strong);
+  --wizard-chip-fill-hover: var(--chip-fill-included-hover);
   /* The fill of an included `On tile` chip under the pointer (docs/small-defects.md decision 2): one step from --soft-fill-strong towards the text colour, text on it at 11:1 or more. */
   --chip-fill-included-hover: #d0ccc4;
   /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
@@ -173,6 +176,7 @@
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
+  --line-height-whole: round(calc(var(--line-height-page) * 1em), 1px); /* the page line on a whole pixel, for the text of the dialog cards; without round() (Chrome before 125) the line stays the inherited one */
 
   /* Layout and spacing */
   --control-height: 40px;
@@ -280,11 +284,8 @@
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
     --color-fill-quiet: #1e1b17;
-    --segment-track: var(--color-fill-quiet);
-    --segment-thumb: var(--color-fill-soft-strong);
+    --segment-thumb: #4b463d; /* two fill steps above the track: with no edge and no shadow the fill alone says where the choice is */
     --shadow-thumb: none;
-    --wizard-chip-fill: var(--soft-fill-strong);
-    --wizard-chip-fill-hover: #46413a;
     --chip-fill-included-hover: #49453e; /* text on it at 8:1 or more */
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
@@ -324,10 +325,13 @@
   }
 }
 
-/* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9). */
+/* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
+   (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;
+    --control-edge: var(--color-border-control);
+    --control-edge-selected: var(--color-text);
   }
 }
 

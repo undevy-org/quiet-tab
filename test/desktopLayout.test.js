@@ -1036,3 +1036,140 @@ describe("a tile wider than the grid says tile (run 49)", () => {
     assert.doesNotMatch(src, /Widget is wider/);
   });
 });
+
+// Run 69 (docs/tidy-up.md decisions 4-7). The expectations are literals of the spec, not calls of the functions under test.
+describe("tidy up: the width of the block (decision 6, AS-TDY-04)", () => {
+  const N = [2, 8, 12, 20, 30, 60, 100, 408];
+  const TABLE = [ // window, C, R, W per N
+    ["1280x800", 14, 9, [2, 4, 4, 6, 8, 10, 12, 12]],
+    ["1920x1080", 22, 13, [2, 4, 4, 6, 8, 10, 12, 12]],
+    ["2560x1440", 30, 17, [2, 4, 4, 6, 8, 10, 12, 12]],
+    ["1024x600", 12, 7, [2, 4, 4, 6, 8, 10, 12, 12]],
+    ["768x1024", 8, 12, [2, 2, 4, 4, 4, 6, 8, 8]],
+    ["500x800", 6, 10, [2, 2, 2, 4, 4, 6, 6, 6]],
+    ["320x568", 4, 9, [2, 2, 2, 4, 4, 4, 4, 4]]
+  ];
+  for (const [name, columns, rows, widths] of TABLE) {
+    it(`${name}: C = ${columns}, R = ${rows}`, () => {
+      const [w, h] = name.split("x").map(Number);
+      assert.deepEqual([effectiveColumns(w), viewportRows(h, w)], [columns, rows]);
+      assert.deepEqual(N.map((cells) => engine.tidyWidth(cells, columns, rows)), widths);
+    });
+  }
+  it("never wider than one row of all the cells: two tiles stay centered in a low window", () => {
+    assert.deepEqual([engine.tidyWidth(2, 14, 4), engine.tidyWidth(3, 22, 2), engine.tidyWidth(5, 14, 1)], [2, 4, 6]);
+  });
+
+  it("a window without a height counts as one row", () => {
+    // 30 cells, 14 columns: 12 by 3 rows is the flattest block there is
+    assert.equal(engine.tidyWidth(30, 14, undefined), 12);
+  });
+
+  it("a tie goes to the wider block: 8 cells at 4:4 are 2x4 and 4x2, both 2 away from the square", () => {
+    assert.equal(engine.tidyWidth(8, 4, 4), 4);
+  });
+});
+
+describe("tidy up: the packing (decisions 4, 5, 7)", () => {
+  const cells = (map) => Object.fromEntries([...map].map(([id, { x, y, w, h }]) => [id, [x, y, w, h]]));
+
+  it("the example of decision 5 in 1280x800: F moves up beside C, the block is 6 wide and centered (AS-TDY-02)", () => {
+    const items = [
+      fav("E", g(-7, 4, 2, 1)), chromeItem("add", g(5, 6)), fav("A", g(-5, -4, 2, 1)), fav("D", g(3, 0, 2, 1)),
+      fav("B", g(2, -4, 2, 2)), fav("F", g(0, 5, 1, 2)), fav("C", g(6, -4)), chromeItem("settings", g(-7, 6))
+    ];
+    assert.deepEqual(cells(engine.tidyLayout(items, 14, 9)), {
+      A: [-3, -1, 2, 1], B: [-1, -1, 2, 2], C: [1, -1, 1, 1], F: [2, -1, 1, 2],
+      D: [-3, 0, 2, 1], settings: [1, 0, 1, 1], E: [-3, 1, 2, 1], add: [-1, 1, 1, 1]
+    });
+  });
+
+  it("the six default tiles (AS-TDY-03)", () => {
+    assert.deepEqual(cells(engine.tidyLayout(defaultRow(), 14, 9)), {
+      "weather:temperature": [-2, -1, 1, 1], "weather:precipitation": [-1, -1, 2, 1], "weather:uv": [1, -1, 1, 1],
+      "weather:airQuality": [-2, 0, 2, 1], "chrome:settings": [0, 0, 1, 1], "chrome:add": [1, 0, 1, 1]
+    });
+    assert.deepEqual(cells(engine.tidyLayout(defaultRow(), 4, 9)), {
+      "weather:temperature": [-1, -2, 1, 1], "weather:uv": [0, -2, 1, 1], "weather:precipitation": [-1, -1, 2, 1],
+      "weather:airQuality": [-1, 0, 2, 1], "chrome:settings": [-1, 1, 1, 1], "chrome:add": [0, 1, 1, 1]
+    });
+  });
+
+  it("a hidden weather tile takes no part (AS-TDY-19 b)", () => {
+    const items = [metricItem("weather:uv", g(0, 0), false), chromeItem("a", g(3, 3)), chromeItem("b", g(5, 0))];
+    assert.deepEqual(cells(engine.tidyLayout(items, 14, 9)), { b: [-1, 0, 1, 1], a: [0, 0, 1, 1] });
+  });
+
+  it("the order is the one a narrow window shows: a wrapped tile is taken where it is seen (decision 4)", () => {
+    // 14 columns wide, shown in 4: `far` does not fit its column and wraps to the first free cell of its row
+    const items = [fav("near", g(0, 0)), fav("far", g(6, -1)), fav("left", g(-2, -1))];
+    assert.deepEqual([...displayLayout(items, 4)].map(([id, { x, y }]) => [id, x, y]), [["left", 0, -1], ["far", 3, -1], ["near", 2, 0]]);
+    assert.deepEqual(cells(engine.tidyLayout(items, 4, 9)), { left: [-1, -1, 1, 1], far: [0, -1, 1, 1], near: [-1, 0, 1, 1] });
+  });
+
+  it("a tile that wraps below another one is taken after it, although its stored row is higher (decision 4)", () => {
+    // shown in 4 columns: row 0 is a, tall, b; `wide` wraps to row 1, right of `tall`; `low` stands before it in row 1
+    const items = [fav("a", g(-2, 0)), fav("tall", g(-1, 0, 1, 2)), fav("b", g(0, 0)), fav("wide", g(5, 0, 2, 1)), fav("low", g(-2, 1))];
+    assert.deepEqual(cells(displayLayout(items, 4)), { a: [0, 0, 1, 1], tall: [1, 0, 1, 2], b: [2, 0, 1, 1], wide: [2, 1, 2, 1], low: [0, 1, 1, 1] });
+    assert.deepEqual(cells(engine.tidyLayout(items, 4, 9)), { a: [-1, -2, 1, 1], tall: [0, -2, 1, 2], b: [-1, -1, 1, 1], low: [-1, 0, 1, 1], wide: [-1, 1, 2, 1] });
+  });
+
+  it("a gap that nothing can fill stays (R8): five 1x1 and a 2x1, two columns", () => {
+    const sizes = [...Array(5).fill({ w: 1, h: 1 }), { w: 2, h: 1 }];
+    assert.deepEqual(engine.packSizes(sizes, 2).at(-1), g(0, 3, 2, 1));
+  });
+
+  it("a gap takes the nearest next tile that fits, not a later one", () => {
+    assert.deepEqual(
+      engine.packSizes([{ w: 1, h: 1 }, { w: 2, h: 1 }, { w: 1, h: 2 }, { w: 1, h: 1 }], 2),
+      [g(0, 0), g(0, 2, 2, 1), g(1, 0, 1, 2), g(0, 1)]
+    );
+  });
+
+  it("a block taller than the screen: the row of the first placement for its height", () => {
+    const items = Array.from({ length: 200 }, (_, i) => fav(`f${i}`, g(-6 + 2 * (i % 6), Math.floor(i / 6), 2, 1)));
+    const ys = [...engine.tidyLayout(items, 14, 9).values()].map((cell) => cell.y);
+    assert.deepEqual([Math.min(...ys), Math.max(...ys)], [-17, 16]); // 34 rows: floor((9 - 34) / 2) - 4
+  });
+
+  // A fixed seed, so a failure repeats.
+  it("random sets: every tile once, no overlap, inside W, stable, an empty cell only without a narrow tile left", () => {
+    let seed = 69;
+    const next = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    for (let round = 0; round < 300; round += 1) {
+      const [columns, rows] = [[14, 9], [22, 13], [12, 7], [8, 12], [6, 10], [4, 9], [4, 3], [2, 5]][next(8)];
+      const items = Array.from({ length: 2 + next(40) }, (_, i) => fav(`t${i}`, g(next(30) - 15, next(20) - 10, 1 + next(2), 1 + next(2))));
+      const out = engine.tidyLayout(items, columns, rows);
+      const width = 2 * Math.max(...[...out.values()].map((cell) => -cell.x));
+      assert.ok(width <= Math.min(12, columns));
+      assert.deepEqual([...out.keys()].sort(), items.map((item) => item.id).sort());
+      const taken = new Map();
+      for (const [id, cell] of out) {
+        const { w, h } = items.find((item) => item.id === id).grid;
+        assert.deepEqual([cell.w, cell.h], [w, h]);
+        assert.ok(cell.x >= -width / 2 && cell.x + w <= width / 2);
+        for (let dx = 0; dx < w; dx += 1) for (let dy = 0; dy < h; dy += 1) {
+          const key = `${cell.x + dx},${cell.y + dy}`;
+          assert.ok(!taken.has(key), `round ${round}: ${key} twice`);
+          taken.set(key, id);
+        }
+      }
+      const top = Math.min(...[...out.values()].map((cell) => cell.y));
+      const lastRow = Math.max(...[...out.values()].map((cell) => cell.y));
+      for (let y = top; y <= lastRow; y += 1) for (let x = -width / 2; x < width / 2; x += 1) {
+        if (taken.has(`${x},${y}`)) continue;
+        assert.ok(![...out.values()].some((cell) => cell.w === 1 && (cell.y > y || (cell.y === y && cell.x > x))), `round ${round}: a narrow tile was left for ${x},${y}`);
+      }
+      const tidied = items.map((item) => ({ ...item, grid: out.get(item.id) }));
+      assert.deepEqual(plain(engine.tidyLayout(tidied, columns, rows)), plain(out), `round ${round}: stable`);
+      assert.equal(engine.isTidy(tidied, columns, rows), true);
+    }
+  });
+
+  it("isTidy compares every stored cell, and only of tiles on the grid", () => {
+    const tidy = [chromeItem("s", g(-1, 0)), chromeItem("a", g(0, 0)), metricItem("weather:uv", g(9, 9), false)];
+    assert.equal(engine.isTidy(tidy, 14, 9), true);
+    assert.equal(engine.isTidy([{ ...tidy[0], grid: g(-1, 1) }, tidy[1]], 14, 9), false);
+    assert.equal(engine.isTidy([{ ...tidy[0], grid: null }, tidy[1]], 14, 9), false);
+  });
+});

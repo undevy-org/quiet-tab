@@ -6,6 +6,8 @@
 
 Run №64 (`small-defects`), backlog rows 185, 194, 200, 205, 206, 207, 208, 209, 210. Row 203 was checked together with them, does not reproduce and is dropped (Kier, 2026-12-18; Live measurement 6). The run goes before run №63 (the sample page of all components), so that the page shows the components as they look after these changes.
 
+> **Superseded in part (run 68, `docs/visual-style-fill.md` decisions 1, 2 and 5):** an included `On tile` chip has no edge at rest and an excluded one is filled, with muted text.
+
 > **Amended by `docs/emoji-icon.md` (run 67, decisions 4 and 7):** the rule of the hidden field (decision 5) covers two fields, `Custom icon` and `Emoji`, each checked, stored and marked only while its own `Icon` option is chosen; the check of the late Auto colour (decision 4) also compares the emoji. The option `From site` is now `Site`.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No key, field or schema changes. Two writes become narrower: the late Auto colour write (decision 4) and the icon address of a link whose icon mode is not Custom (decision 5).
