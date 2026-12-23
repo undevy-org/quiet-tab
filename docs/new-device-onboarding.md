@@ -82,7 +82,7 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
    |---|---|
    | a read failed, or there is no grid meta | nothing; the next event checks again |
    | the meta is of a newer version or cannot be read | the page reloads and shows the screen it has for that case |
-   | the local mark is set, and not by this wizard | another tab of this browser finished: everything of decision 7, but without the message and without writing a mark (R4) |
+   | the local mark is set, not by this wizard, and the storage does not hold another grid (another creation time) with links or the synced mark | another tab of this browser finished: everything of decision 7, but without the message and without writing a mark (R4) |
    | no links and no synced mark | nothing, the wizard stays (R3), also if the city or the system tiles have changed |
    | links or the synced mark, and the grid is not whole | wait (decision 6) |
    | the synced mark, and it is the same grid without links | wait (decision 6): the links may be on their way |
@@ -101,8 +101,8 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 8. **The message.** `Your grid is here, synced by Chrome.` in the chip, neutral look, 8 seconds, at the place of every other message. It is announced once. In a hidden tab the time starts when the tab is shown. A later message replaces it as usual.
 
 9. **Finish and the arrival.**
-   - `Finish` first makes the check of decision 5. If the grid has arrived, nothing is written and decision 7 follows. If it is arriving, `Finish` stays busy until decision 6 ends.
-   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and decision 7 follows. There is no error text for it.
+   - `Finish` first makes the check of decision 5. If the grid has arrived, nothing is written and decision 7 follows. If it is arriving, `Finish` stays busy until decision 6 ends; if that ends with the wizard staying, `Finish` goes on as if it had just been pressed.
+   - The same is asked once more under the write lock: if the fresh grid has a link that is not an own one, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it.
    - When `Finish` has succeeded, the wizard closes, and the page shows the grid and the city that are stored at that moment, not the ones it remembers. If that grid has links that are not own ones, the message of decision 8 is shown and the focus follows decision 10.
    - When `Finish` has failed (the links or the local mark), its error is shown as today and the check of decision 5 is made once. Own links do not close the wizard, do not remove the error and do not stop a retry.
    - Escape and a press outside the card on step 2 are `Finish`, so all of this holds for them.
@@ -224,7 +224,7 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 ### AS-NDO-17 Two tabs of one browser
 - Given: the wizard is open in two tabs.
 - When: in the first one a city is saved and `Finish` pressed with links; in another profile without links.
-- Then: the second tab closes its wizard and shows the same grid, the same city and its weather, without the message. When the former grid arrives instead, both close and both show the message.
+- Then: the second tab closes its wizard and shows the same grid, the same city and its weather, without the message. When the former grid arrives instead, both close and both show the message, also when the second tab looks only after the first one has set the local mark.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`
 
 ### AS-NDO-18 A city or location request is running
