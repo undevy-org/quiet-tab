@@ -310,3 +310,52 @@ export function placeMissing(missingIds, existing, screen) {
   }
   return out;
 }
+
+// ---- Tidy up (docs/tidy-up.md decisions 4-7) ----------------------------------------------------------------------------------
+// The even width whose block W : H (H rows for `cells` cells) is nearest to the proportion of the window; a tie goes to the wider one.
+// The ratios are compared by multiplication, so nothing is rounded.
+export function tidyWidth(cells, columns, rows) {
+  const screen = validRows(rows) ? rows : 1;
+  let best = null;
+  for (let w = MIN_COLUMNS; w <= Math.min(REFERENCE_COLUMNS, columns); w += 2) {
+    const across = w * screen;
+    const down = Math.ceil(cells / w) * columns;
+    const next = { w, max: Math.max(across, down), min: Math.min(across, down) };
+    if (!best || next.max * best.min <= best.max * next.min) best = next;
+  }
+  return best.w;
+}
+
+// Row by row, left to right: a free cell takes the first size of the rest that fits there. Returns the cells in the order of `sizes`.
+export function packSizes(sizes, width) {
+  const occupied = new Set();
+  const rest = [...sizes.keys()];
+  const out = [];
+  for (let y = 0; rest.length; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const at = rest.findIndex((i) => blockFree(occupied, x, y, sizes[i].w, sizes[i].h, width));
+      if (at === -1) continue;
+      const [i] = rest.splice(at, 1);
+      out[i] = { x, y, w: sizes[i].w, h: sizes[i].h };
+      mark(occupied, out[i]);
+    }
+  }
+  return out;
+}
+
+// The tidy grid of the tiles shown at `columns`: Map id -> STORED cell, centered, its top on the first-placement row.
+export function tidyLayout(items, columns, rows) {
+  const tiles = [...displayLayout(items, columns)].sort(([, a], [, b]) => a.y - b.y || a.x - b.x);
+  const width = tidyWidth(tiles.reduce((sum, [, { w, h }]) => sum + w * h, 0), columns, rows);
+  const cells = packSizes(tiles.map(([, size]) => size), width);
+  const top = firstPlacementRow(rows, Math.max(...cells.map((cell) => cell.y + cell.h)));
+  return new Map(tiles.map(([id], i) => [id, { ...cells[i], x: cells[i].x - width / 2, y: cells[i].y + top }]));
+}
+
+export const sameGrid = (a, b) => ["x", "y", "w", "h"].every((key) => a?.[key] === b?.[key]);
+
+// Every tile on the grid is stored in its cell of the packing.
+export function isTidy(items, columns, rows) {
+  const tidy = tidyLayout(items, columns, rows);
+  return items.every((item) => !tidy.has(item.id) || sameGrid(item.grid, tidy.get(item.id)));
+}

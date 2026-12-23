@@ -141,7 +141,7 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
 - `src/newtab.js`: the page moment and the attribute of the fade, the ring in the tile and its phase, the class of two buttons. `src/weatherTiles.js`: `primary: null`.
 - `scripts/build-sample-page.mjs`: the generator learns to translate `body::before`, `body::after`, `html[data-page-moment]` and `html[data-page-fade]` to the frame `.sample-screen` (no copy of the rules, Ruling 3); the window units of `--page-wallpaper-image` become units of the frame, as those of the glow do; its own markup of a weather tile and of the wizard follows the product (the ring for `primary: null`, no city line while waiting, `.button--accent` on Continue and Finish); the ring stands still on the page, as the retry glyph did.
 - `docs/design-system-sample.html`, `docs/design-system.md` (the principle of yellow, the page texture, the waiting tile, the buttons, the five components, the exceptions), `CHANGELOG.md`, `store/`, `docs/screenshot*.png`; tests in `test/`.
-- The package stays under 260 000 bytes (244 980 on `RUN65_BASE`).
+- The package stays under 280 000 bytes (244 980 on `RUN65_BASE`; the limit was 260 000 until `docs/tidy-up.md` decision 11).
 
 ## Acceptance scenarios
 
@@ -234,7 +234,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-15 No screen uses the components yet
 - Given: `src/newtab.js`, `src/newtab.html`.
 - When: they are searched for the five class names.
-- Then: there is none; the package is under 260 000 bytes.
+- Then: there is none; the package is under 280 000 bytes.
 - Verified by: `test/newtabSource.test.js`, `test/buildZip.test.js`.
 
 ### AS-VLM-16 The materials show the new product
