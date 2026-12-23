@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №69 (`tidy-up`), idea 8. It also brings the home of actions over the whole grid: the action panel of edit mode.
 
@@ -83,7 +83,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    E E +
    ```
 
-6. **Width.** N is the number of cells of all tiles on the grid. W is an even number from 2 to `min(12, C)`. For each W take `H = ceil(N / W)`; the W is chosen whose proportion W : H is nearest to C : R, measured as `max(W·R, H·C) / min(W·R, H·C)`, the smallest wins, a tie goes to the wider. W depends only on the sizes of the tiles and on the window, never on their order; so tidying twice in the same window changes nothing the second time. An even W stands exactly on the center line.
+6. **Width.** N is the number of cells of all tiles on the grid. W is an even number from 2 to `min(12, C)`, and not above N rounded up to even (two tiles in a very low window would otherwise stand off the center). For each W take `H = ceil(N / W)`; the W is chosen whose proportion W : H is nearest to C : R, measured as `max(W·R, H·C) / min(W·R, H·C)`, the smallest wins, a tie goes to the wider. W depends only on the sizes of the tiles and on the window, never on their order; so tidying twice in the same window changes nothing the second time. An even W stands exactly on the center line.
 
    | Window | C | R | N = 2 | 8 | 12 | 20 | 30 | 60 | 100 | 408 |
    |---|---|---|---|---|---|---|---|---|---|---|
@@ -140,7 +140,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 | Dialog, buttons | `Cancel`, `Tidy up` | always |
 | Strip | `Grid tidied.` and `Undo` | after a tidy |
 | Strip | `Couldn't undo — Chrome Sync may be full, offline or unavailable.` and `Undo` | Undo could not be written |
-| Chip, neutral | `The grid is already tidy.` | nothing to change |
+| Chip, neutral | `The grid is already tidy.` | nothing to change: at a press while no strip is shown, or found at the write (an earlier strip is over) |
 | Chip, neutral | `The grid has changed since it was tidied, maybe in another tab or on another device, so this can't be undone.` | Undo refused |
 | Announced only | `Previous grid restored.` | after Undo |
 | Announced only | `The grid is already tidy.` | nothing to change, while the strip is shown |
@@ -218,7 +218,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-10 The life of the strip
 - Given: the strip is shown.
 - When: (a) nothing happens; (b) the pointer rests on it, or the focus is on `Undo`, for more than 10 seconds and then leaves; (c) edit mode is left and entered; (d) a tile is dropped on another cell; (e) a dialog of a tile is opened and closed with Cancel, then opened and saved; (f) a tile is held in a drag for more than 10 seconds and let go with Escape; (g) the Add menu is opened; (h) outside edit mode, with the focus on `Undo`, a return to the tab finds a cleared storage and the notice of the reset comes. The time is driven by the page's clock.
-- Then: (a) it goes after 10 seconds; (b) it stays, and goes 10 seconds after both have left; (c) it stays and `Undo` works outside edit mode, the focus then goes to Settings; (d) it goes at once; (e) after Cancel it is back for 10 seconds, after the save it is gone; (f) it is back after the drag for 10 seconds; (g) it stays under the menu and its time runs on; (h) the chip replaces it and the focus is on Settings.
+- Then: (a) it goes after 10 seconds; (b) it stays, and goes 10 seconds after both have left; (c) it stays and `Undo` works outside edit mode, the focus then goes to Settings; (d) it goes at once; (e) after Cancel it is back for 10 seconds, after the save, also a failed one, it is gone; (f) it is back after the drag for 10 seconds; (g) it stays under the menu and its time runs on; (h) the chip replaces it and the focus is on Settings.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-11 A slow write
@@ -236,7 +236,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-TDY-13 Another tab changed or cleared the grid
 - Given: a tab in edit mode; in a second tab (a) a link was added, (b) the grid was tidied, (c) the storage was cleared.
 - When: the first tab confirms a tidy.
-- Then: (a) the new link is in the block; (b) nothing is written, the chip says `The grid is already tidy.`; (c) the default grid is restored with the existing notice, no strip. The same as (c) when the storage is cleared between the tidy and `Undo`.
+- Then: (a) the new link is in the block; (b) nothing is written, the chip says `The grid is already tidy.`, an earlier strip is over; (c) the default grid is restored with the existing notice, no strip. The same as (c) when the storage is cleared between the tidy and `Undo`.
 - Verified by: E2E `dg-104-tidy-up.mjs`
 
 ### AS-TDY-14 Narrow and low windows
