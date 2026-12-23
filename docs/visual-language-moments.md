@@ -236,7 +236,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-15 No screen uses the components yet
 - Given: `src/newtab.js`, `src/newtab.html`.
 - When: they are searched for the five class names.
-- Then: there is none; the package is under 280 000 bytes.
+- Then: there is none (since run 69 `src/newtab.js` has one, `action-strip`: `docs/tidy-up.md`); the package is under 280 000 bytes.
 - Verified by: `test/newtabSource.test.js`, `test/buildZip.test.js`.
 
 ### AS-VLM-16 The materials show the new product

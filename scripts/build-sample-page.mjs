@@ -963,6 +963,12 @@ function statusChips(c) {
   ]);
 }
 
+// The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
+function actionPanel(c) {
+  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}</div></div>`;
+  return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
+}
+
 // The screen for a grid that cannot be read (renderDesktop): one line and one button in the place of the grid.
 function unreadableGrid(c) {
   const screen = (state) =>
@@ -1354,6 +1360,7 @@ const SAMPLE_CSS = `
 .sample-anchor .sample-tilebox { padding: 0; }
 .sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
+.sample-fig .grid-bar { position: static; }
 .sample-starters { width: 340px; }
 .sample-pills { width: 200px; margin: 0; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
@@ -1414,6 +1421,7 @@ function themeContainer(theme, registry, tokens) {
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
+    ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
     ["tile", "Tiles", "Link, weather, Settings, Add and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],

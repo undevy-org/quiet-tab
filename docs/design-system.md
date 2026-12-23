@@ -548,7 +548,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
 (`pointer-events: none` on them), so the cursor under the pointer is `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
@@ -600,7 +600,7 @@ Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decisi
 
 Classes `.two-tone-title__lead` and `.two-tone-title__tail`.
 
-The heading of the three confirm dialogs (Delete link?, Hide <metric>?, Reset grid?; the Reset grid dialog of the unreadable-grid screen too) and of the two steps of the first-run wizard. Add link, Edit link, Edit weather, Set a city and Change city keep one line.
+The heading of the three confirm dialogs (Delete link?, Hide <metric>?, Reset grid?; the Reset grid dialog of the unreadable-grid screen too) and of the two steps of the first-run wizard. Add link, Edit link, Edit weather, Set a city and Change city keep one line. `Tidy up the grid?` is the one confirmation in one tone (`docs/tidy-up.md` decision 9).
 
 - Markup: the `h2` keeps its id, its classes and (the wizard step 1 and the city window) its `tabindex="-1"` and focus ring, and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence and the text is the string the product always had. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
 - Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and its 12px bottom margin
@@ -743,6 +743,8 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Two-tone title (`Hide`, then the rest); Cancel, Hide (primary, `eyeOff`) |
 | Reset grid? | Two-tone title (`Reset`, `grid?`); Cancel, Reset grid (danger, `refresh`) |
+| Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
+| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`) |
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); Cancel, Save (enabled when the size or the city label changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |
@@ -771,7 +773,7 @@ except the city-modal-specific rules (clear inset, suggestions). The first-run w
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`. A confirmation, or a step that asks one question, takes a [two-tone title](#the-two-tone-title) (`createTwoToneTitle`); a form keeps one line.
+1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`. A confirmation, or a step that asks one question, takes a [two-tone title](#the-two-tone-title) (`createTwoToneTitle`), except `Tidy up the grid?`; a form keeps one line.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge).
 3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its edge, mark and weight (an included chip is soft, the thumb has a ring in the text colour).
 4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
