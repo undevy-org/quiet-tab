@@ -8,7 +8,7 @@ Run №73 (`app-theme`), idea 6, the second of two plans. The first plan, the wi
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new key; no key that exists changes.
 
-Its base is `main` after runs №70 and №71 (`docs/new-device-onboarding.md`). Both were specs without code when this one was written, so what it takes from them is named in "Leans on".
+Its base is `main` after runs №70 and №71 (`docs/new-device-onboarding.md`). What it takes from them is named in "Leans on" and was checked against the merged code.
 
 Amends:
 - `docs/app-settings.md`: decision 7 (the order of Tab, "the window writes nothing", the look of a section: the rows of `Appearance` have an edge of their own and no list fill), decision 8 (About is the second section), AS-SET-05, AS-SET-07, AS-SET-17, AS-SET-20 and the first non-goal.
@@ -254,10 +254,10 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ## Affected earlier scenarios
 
 - `dg-105-app-settings.mjs` (run №70): the sections, the order of Tab, the height of the window, "nothing is written", which now means "opening the window writes nothing".
-- The number of files of the package: `lib/fontGlow.mjs` (`PACKAGE.files`), read by `dg-97-visual-language-font-glow.mjs`.
+- `dg-97-visual-language-font-glow.mjs`: the number of files of the package, two more.
 - `dg-100-visual-language-moments.mjs`, the group of the sample page: it compares the committed page with the builder, so its expectation does not change, but the run must show it green.
 
-Not affected, and that is a claim to be proved by running them: the 42 files under `e2e/` that set the system theme for the page, 35 live scenarios among them (they never choose a theme, so `System` is what they test), above all `dg-83`, `dg-96` and `dg-98b`, which read the name of the animation of a tile just added; and the scenarios that count reads and writes of the storage (`dg-67`, `dg-68`, `dg-90`, `dg-95`, `dg-101`), which count by key and see no write at a load without a choice. No expectation is weakened: a changed one is replaced by the number of this spec.
+Not affected, and that is a claim to be proved by running them: the other live scenarios under `e2e/` that set the system theme for the page, 36 of the 37 (they never choose a theme, so `System` is what they test), above all `dg-83`, `dg-96` and `dg-98b`, which read the name of the animation of a tile just added; and the scenarios that count reads and writes of the storage (`dg-67`, `dg-68`, `dg-90`, `dg-95`, `dg-101`), which count by key and see no write at a load without a choice. No expectation is weakened: a changed one is replaced by the number of this spec.
 
 ## Review focus
 
