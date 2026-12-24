@@ -644,7 +644,7 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 
 Under this paragraph wizard step 1 has one more line, `p.onboarding-wizard__sync-note` (`Already use Quiet Tab? Your grid will appear when Chrome syncs it.`,
 `--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle; the distance to the field stays. It is the first child of the form, so the pinned button row can rise over it in a low card;
-a window up to `23em` high does not show it. The city window does not have it
+a window up to `23em` or 288px high (the larger) does not show it. The city window does not have it
 (`docs/new-device-onboarding.md` decision 3).
 
 ### `.favorite-color-input`

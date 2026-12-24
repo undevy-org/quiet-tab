@@ -327,7 +327,7 @@
 }
 
 /* A low window has no room for it: the city field would start under the buttons. */
-@media (max-height: 23em) {
+@media (max-height: 23em), (max-height: 288px) {
   .onboarding-wizard__sync-note {
     display: none;
   }
