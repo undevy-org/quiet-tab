@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №71 (`new-device-onboarding`), idea 11.
 
