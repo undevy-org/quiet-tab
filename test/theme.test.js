@@ -123,9 +123,8 @@ describe("a choice (decisions 2, 4)", () => {
     assert.equal(page.sets, 1, "one write at a time");
     open();
     await page.settle();
-    assert.equal(page.sync[KEY], "dark 1766563200000");
-    await page.tick();
-    assert.equal(page.sets, 2);
+    assert.equal(page.timers(), 0, "nothing polls while the write is on its way");
+    assert.equal(page.sets, 2, "one more write follows it");
     assert.equal(page.sync[KEY], "light 1766563201000");
     assert.equal(attribute(page), "light");
   });
@@ -136,6 +135,20 @@ describe("a choice (decisions 2, 4)", () => {
     page.sync[KEY] = "dark 1766563200000";
     await page.tick();
     assert.equal(page.sets, 0);
+  });
+
+  it("a choice made while the reading of a load is on its way waits for its own half second", async () => {
+    const page = setup();
+    const open = page.gate("getGate");
+    const done = page.theme.refresh();
+    page.theme.choose("dark");
+    open();
+    await done;
+    assert.equal(page.sets, 0, "the answer of the load writes nothing");
+    page.theme.choose("light");
+    await page.tick();
+    assert.equal(page.sets, 1);
+    assert.equal(page.sync[KEY], "light 1766563200001");
   });
 
   it("a return while a choice waits for its half second does not write ahead of it", async () => {
@@ -249,9 +262,10 @@ describe("a slow storage (AS-THM-11)", () => {
     const open = page.gate("getGate");
     const done = page.theme.refresh();
     page.theme.choose("dark");
+    await page.tick(); // the half second is over: both readings are on their way
     open();
     await done;
-    await page.tick();
+    await page.settle();
     assert.equal(attribute(page), "dark");
     assert.equal(page.sync[KEY], "dark 1766563200000");
   });
@@ -312,6 +326,51 @@ describe("a slow storage (AS-THM-11)", () => {
   });
 });
 
+describe("nothing holds a reading up (decision 4)", () => {
+  it("a return during a slow write reads, and takes a later choice of another device", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    const open = page.gate("setGate");
+    await page.tick();
+    page.now = T + 5000;
+    page.sync[KEY] = "light 1766563204000";
+    await page.theme.refresh();
+    assert.equal(attribute(page), "light");
+    page.sync = {}; // the slow write is not what this test is about
+    open();
+    await page.settle();
+    assert.equal(attribute(page), "light");
+  });
+
+  it("a reading that never answers does not stop the next return nor the next saving", async () => {
+    const page = setup();
+    page.gate("getGate");
+    void page.theme.refresh();
+    page.getGate = null;
+    page.sync[KEY] = "light 1766563201000";
+    page.now = T + 2000;
+    await page.theme.refresh();
+    assert.equal(attribute(page), "light");
+    page.theme.choose("dark");
+    await page.tick();
+    assert.equal(page.sync[KEY], "dark 1766563202000");
+    assert.equal(page.timers(), 0);
+  });
+
+  it("an answer that is older than one already used says nothing", async () => {
+    const page = setup({ copy: "light 1766563200000", synced: "system 1766563100000" });
+    const open = page.gate("getGate");
+    const slow = page.theme.refresh();
+    page.getGate = null;
+    page.sync[KEY] = "light 1766563200000";
+    await page.theme.refresh();
+    page.sync[KEY] = "system 1766563100000"; // what the slow reading had seen
+    open();
+    await slow;
+    assert.equal(page.sets, 0, "it does not write over what a newer reading found");
+  });
+});
+
 describe("a failed saving (decision 4, AS-THM-09)", () => {
   it("a rejected reading at a load is not a failure; a rejected write at a load is", async () => {
     const page = setup({ copy: "dark 1766563200000", synced: "dark 1766563200000" });
@@ -343,6 +402,77 @@ describe("a failed saving (decision 4, AS-THM-09)", () => {
     chosen.otherTab("light 1766563205000");
     assert.deepEqual(chosen.theme.state, { theme: "light", failed: false });
     assert.deepEqual(chosen.shown.at(-1), { theme: "light", failed: false }, "the window is told");
+  });
+
+  it("another tab chooses within the half second: that tab saves it and answers for it, this one does nothing", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    page.failSet = true;
+    page.now = T + 100;
+    page.otherTab("light 1766563200100");
+    await page.tick();
+    assert.deepEqual(page.theme.state, { theme: "light", failed: false });
+    assert.deepEqual([page.timers(), page.sets], [0, 0]);
+  });
+
+  it("an event older than the choice made here does not stop its saving", async () => {
+    const page = setup();
+    page.now = T + 100;
+    page.theme.choose("dark");
+    page.theme.onStorage({ key: KEY, newValue: "light 1766563200000" });
+    await page.tick();
+    assert.equal(page.sync[KEY], "dark 1766563200100");
+  });
+
+  it("a write that fails after another tab has chosen is not told here", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    page.failSet = true;
+    const open = page.gate("setGate");
+    await page.tick();
+    page.otherTab("light 1766563205000");
+    open();
+    await page.settle();
+    assert.deepEqual(page.theme.state, { theme: "light", failed: false });
+  });
+
+  it("the line goes also when a return has read the new choice of the other tab before its event came", async () => {
+    const page = setup();
+    page.failSet = true;
+    page.theme.choose("dark");
+    await page.tick();
+    page.failGet = true;
+    page.copy = "light 1766563205000";
+    await page.theme.refresh();
+    page.theme.onStorage({ key: KEY, newValue: "light 1766563205000" });
+    assert.deepEqual(page.theme.state, { theme: "light", failed: false });
+  });
+
+  it("a rejected reading is not a failure when another reading has saved the choice meanwhile", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    const open = page.gate("getGate");
+    await page.tick(); // the reading before the write is on its way
+    page.getGate = null;
+    await page.theme.refresh(); // a return reads, answers first and saves
+    assert.equal(page.sync[KEY], "dark 1766563200000");
+    page.failGet = true;
+    open();
+    await page.settle();
+    assert.deepEqual(page.theme.state, { theme: "dark", failed: false });
+    assert.equal(page.sets, 1);
+  });
+
+  it("no Chrome storage at all: a choice works and is told as not saved; a load tells nothing", async () => {
+    const root = { dataset: {}, offsetHeight: 0 };
+    let due = null;
+    const theme = createTheme({ root, copy: () => ({ getItem: () => null, setItem() {} }), sync: undefined, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {} });
+    await theme.refresh();
+    assert.deepEqual(theme.state, { theme: "system", failed: false });
+    theme.choose("dark");
+    due();
+    for (let i = 0; i < 9; i += 1) await Promise.resolve();
+    assert.deepEqual([theme.state, root.dataset.theme], [{ theme: "dark", failed: true }, "dark"]);
   });
 
   it("a choice made while a failing write is on its way is still a fresh one", async () => {
@@ -409,6 +539,25 @@ describe("broken values and a missing copy (AS-THM-12)", () => {
     assert.equal(page.sync[KEY], "light 1766563200005");
   });
 
+  it("(c) nor when only the writing of the copy fails", async () => {
+    const root = { dataset: {}, offsetHeight: 0 };
+    const synced = {};
+    let due = null;
+    const theme = createTheme({ root, copy: () => ({ getItem: () => "light 1766563100000", setItem() { throw new Error("full"); } }), sync: { get: async () => ({ ...synced }), set: async (items) => { Object.assign(synced, items); } }, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {} });
+    theme.choose("dark");
+    due();
+    for (let i = 0; i < 9; i += 1) await Promise.resolve();
+    assert.deepEqual([root.dataset.theme, synced[KEY]], ["dark", "dark 1766563200000"]);
+  });
+
+  it("(e) the event of another tab with an equal time and another choice is taken too", async () => {
+    const page = setup({ copy: "dark 1766563200000" });
+    page.failGet = true;
+    await page.theme.refresh();
+    page.otherTab("light 1766563200000");
+    assert.equal(attribute(page), "light");
+  });
+
   it("(d) a synced value that is gone is written back unchanged; this is also how a tab closed before its write is saved (AS-THM-08)", async () => {
     const page = setup({ copy: "dark 1766563200000" });
     page.now = T + HOUR;
@@ -420,10 +569,13 @@ describe("broken values and a missing copy (AS-THM-12)", () => {
   it("(f) an event without a readable value, or for another key, changes nothing", async () => {
     const page = setup({ copy: "dark 1766563200000", synced: "dark 1766563200000" });
     await page.theme.refresh();
+    const told = page.shown.length;
+    page.copy = "light 1766563209000"; // so that a page that looks at the copy all the same is seen
     for (const event of [{ key: KEY, newValue: null }, { key: KEY, newValue: "blue" }, { key: null, newValue: null }, { key: "other", newValue: "light 1766563209000" }]) {
       page.theme.onStorage(event);
       assert.equal(attribute(page), "dark", JSON.stringify(event));
     }
+    assert.equal(page.shown.length, told);
     assert.equal(page.sets, 0);
   });
 });

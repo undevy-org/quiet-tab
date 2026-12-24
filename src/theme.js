@@ -1,7 +1,6 @@
 // The theme of the page (docs/app-theme.md): the choice, its copy in localStorage (themeBoot.js reads it before the first drawing) and its value in Chrome Sync.
 // Both places hold one string, "<choice> <time in ms>", and the later one wins.
 export const THEME_KEY = "quietTabTheme";
-export const THEMES = ["system", "light", "dark"];
 export const THEME_SAVE_DELAY_MS = 500;
 
 export function parseTheme(value) {
@@ -22,23 +21,27 @@ export function applyTheme(root, theme) {
 export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeout, cancel = clearTimeout, onChange = () => {} }) {
   let held = null; // the last value this page knows; it stands for the copy when localStorage is off
   let pressed = false; // chosen here and not yet compared with the synced value
-  let timer = null;
-  let saving = false;
+  let timer = null; // the half second after a choice
+  let asked = 0;
+  let answered = 0;
+  let writing = false;
+  let again = false;
   let failed = false;
   const time = (value) => value?.at ?? 0;
+  // With equal times and different choices the other value wins too, so that two places cannot differ for good.
+  const wins = (value) => time(value) > time(held) || (value !== null && time(value) === time(held) && value.theme !== held.theme);
 
   function readCopy() {
-    let stored = null;
     try {
-      stored = parseTheme(copy().getItem(THEME_KEY));
+      const stored = parseTheme(copy().getItem(THEME_KEY));
+      if (wins(stored)) held = stored;
     } catch { /* `held` is all there is */ }
-    if (time(stored) > time(held)) held = stored;
-    return held;
   }
 
   function show() {
-    applyTheme(root, held?.theme ?? "system");
-    onChange({ theme: held?.theme ?? "system", failed });
+    const theme = held?.theme ?? "system";
+    applyTheme(root, theme);
+    onChange({ theme, failed });
   }
 
   function take(value) {
@@ -49,39 +52,54 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
     show();
   }
 
-  // With equal times and different choices the synced one wins too, so that two devices cannot differ for good.
-  const wins = (synced) => time(synced) > time(held) || (synced !== null && time(synced) === time(held) && synced.theme !== held.theme);
-
-  // One reading and at most one write at a time. The comparison is with the copy as it is when the answer comes, and what is written is the copy, not what this tab chose:
-  // a choice of another tab made meanwhile is never undone. `due`: this is the saving of a fresh choice, so a rejected reading is a failed saving.
+  // Compares the synced value with the copy as it is when the answer comes. No reading waits for another one or for a write: a storage that never answers holds nothing up.
+  // `due`: the reading before the write of a fresh choice, so its rejection is a failed saving.
   async function settle(due) {
-    if (saving || (timer !== null && !due)) return;
-    saving = true;
+    const mine = ++asked;
+    let raw;
     try {
-      const raw = (await sync.get(THEME_KEY))[THEME_KEY];
-      const synced = parseTheme(raw);
-      readCopy();
-      const fresh = pressed; // also when the reading was asked before the press
-      pressed = false;
-      // later than this clock: another device has a wrong one, and the press made here is the later choice
-      if (fresh && wins(synced) && synced.at > now()) take({ theme: held.theme, at: synced.at + 1 });
-      if (wins(synced)) take(synced);
-      else if (time(held) > time(synced) && (synced || raw === undefined || fresh || failed)) { // an unknown value is written over by a choice made here only
-        due = true;
-        await sync.set({ [THEME_KEY]: `${held.theme} ${held.at}` });
-      }
-      failed = false;
+      raw = (await sync.get(THEME_KEY))[THEME_KEY];
     } catch {
-      failed ||= due;
-      if (timer === null) pressed = false; // the next try is a repeated saving, not a fresh choice
+      if (!due || !pressed || timer !== null) return;
+      pressed = false; // the next try is a repeated saving, not a fresh choice
+      failed = true;
+      show();
+      return;
     }
-    saving = false;
+    if (timer !== null || mine < answered) return; // a newer choice reads again in its half second; an answer older than one already used says nothing
+    answered = mine;
+    readCopy();
+    const synced = parseTheme(raw);
+    const fresh = pressed; // whichever reading answers
+    pressed = false;
+    // later than this clock: another device has a wrong one, and the press made here is the later choice
+    if (fresh && wins(synced) && synced.at > now()) take({ theme: held.theme, at: synced.at + 1 });
+    if (wins(synced)) take(synced);
+    else if (time(held) > time(synced) && (synced || raw === undefined || fresh || failed)) { // an unknown value is written over by a choice made here only
+      if (!writing) return write();
+      again = true;
+      pressed = fresh;
+      return;
+    }
+    failed = false;
     show();
   }
 
-  function save() {
-    timer = saving ? wait(save, THEME_SAVE_DELAY_MS) : null;
-    if (timer === null) void settle(true);
+  // One write at a time, and always of the copy, not of what this tab chose: a choice of another tab made meanwhile is never undone.
+  async function write() {
+    const sent = held;
+    writing = true;
+    try {
+      await sync.set({ [THEME_KEY]: `${sent.theme} ${sent.at}` });
+      failed = false;
+    } catch {
+      failed ||= held === sent;
+    }
+    writing = false;
+    show();
+    if (!again) return;
+    again = false;
+    await settle(pressed);
   }
 
   return {
@@ -94,17 +112,24 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
       return settle(false);
     },
     onStorage(event) {
-      if (event.key !== THEME_KEY || !parseTheme(event.newValue)) return;
-      const before = held;
-      if (readCopy() !== before) failed = false; // the other tab saves its choice and tells of a failure itself
+      const value = event.key === THEME_KEY ? parseTheme(event.newValue) : null;
+      if (!value || value.at < time(held)) return;
+      readCopy();
+      cancel(timer); // the other tab saves its choice and tells of a failure itself
+      timer = null;
+      pressed = failed = false;
       show();
     },
     choose(theme) {
       if (theme === (held?.theme ?? "system")) return;
-      take({ theme, at: Math.max(now(), time(readCopy()) + 1) });
+      readCopy();
+      take({ theme, at: Math.max(now(), time(held) + 1) });
       pressed = true;
-      if (timer !== null) cancel(timer);
-      timer = wait(save, THEME_SAVE_DELAY_MS);
+      cancel(timer);
+      timer = wait(() => {
+        timer = null;
+        void settle(true);
+      }, THEME_SAVE_DELAY_MS);
     }
   };
 }
