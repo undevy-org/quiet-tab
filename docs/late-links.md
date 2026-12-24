@@ -8,11 +8,11 @@ Run №72 (`late-links`), row 244 of the backlog.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The grid meta gets one optional field, `late` (decision 3). Its version stays 3, no key is added.
 
-Written as if `docs/app-settings.md` (run №70) and `docs/new-device-onboarding.md` (run №71) are merged. So nothing here names the number of the system tiles.
+Built on `docs/app-settings.md` (run №70) and `docs/new-device-onboarding.md` (run №71). Nothing here names the number of the system tiles.
 
 Amends:
 - `docs/architecture.md`, Writes: "the next write drops that id from `order` (and removes its key)" is no longer true (decision 1).
-- `docs/new-device-onboarding.md`: the Accepted exception "A grid changed before all of it has come loses the rest" is lifted; decision 6 loses its condition "if the grid has not been changed here before that"; the way its decision 9 learns about a link whose item has not arrived is decision 8 here.
+- `docs/new-device-onboarding.md`: the Accepted exception "A grid changed before all of it has come loses the rest" is lifted; decision 6 loses its condition "if the grid has not been changed here before that"; in the Accepted exception "A few milliseconds are not covered" a link that came before the write has read the order is no longer deleted (decision 1).
 - `docs/tidy-up.md` decision 10: what `Undo` gives back for a late link that was shown away from its stored cell (decision 7).
 - `docs/centered-grid.md`, the placing of stored tiles: a late link is placed after all the others (decision 4).
 
@@ -96,7 +96,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
    - **A deletion on another device** comes as an order without the id. The id is not in the order, so it does not wait, and an edit here does not bring it back, even if its key is still here.
    - **Writes.** One write per edit, as today, and one removal only when something is deleted.
 
-8. **The wizard.** The rule of `docs/new-device-onboarding.md` decision 9 stays: under the write lock, `Finish` writes nothing if the fresh order has a link that is not its own, also one whose tile has not come. This one check uses the same answer to "what is waiting" as every edit, instead of reading the order a second time. The checks that the page itself makes in that spec (whether to open the wizard, whether a grid is arriving, whether it is whole) are not changed.
+8. **The wizard.** Nothing in `docs/new-device-onboarding.md` decision 9 changes: under the write lock, after it has read the grid, `Finish` reads the order once more and writes nothing if it has a link that is not its own, also one whose tile has not come. A foreign link that comes even later, before the write reads the order, is kept by decision 1, as in every edit. The checks that the page itself makes in that spec (whether to open the wizard, whether a grid is arriving, whether it is whole) are not changed.
 
 9. **Invariants that stay.** Reading never writes or removes a key. There is no listener of storage changes outside the open wizard.
 
@@ -201,6 +201,7 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 - When: `Finish` is pressed.
 - Then: `Finish` writes nothing, and the arrival goes on as in `docs/new-device-onboarding.md` decision 9. The same with no link checked.
 - And: its own links from an earlier attempt do not stop it.
+- And: a foreign link that comes after that question, before the write reads the order, stays in the order and its key is not removed.
 - Verified by: unit `test/widgetsServiceAddFavorites.test.js`; E2E `dg-106-new-device-onboarding.mjs` stays green
 
 ### AS-LTL-15 A new device: an edit before the whole grid is here
@@ -244,7 +245,7 @@ The self-heal keeps `late`; the flag of a late link is never stored in its key; 
 
 ## Affected earlier scenarios
 
-Searched with `git grep` in the E2E repository for scenarios that remove tile keys, write an order without keys or damage a key: `09`, `dg-28`, `dg-57`, `dg-59`, `dg-71`, `dg-81`, `dg-90`, `dg-91`, `dg-92`, `dg-94`, `dg-104`, `dg-106`. In all of them the tiles are removed together with the order, or are system tiles made again at the load, or no edit follows. **No expectation changes**; they are run again. The search is repeated on the head of the implementation.
+Searched with `git grep` in the E2E repository for scenarios that remove tile keys, write an order without keys or damage a key: `09`, `dg-28`, `dg-57`, `dg-59`, `dg-71`, `dg-81`, `dg-90`, `dg-91`, `dg-92`, `dg-94`, `dg-104`, `dg-105`, `dg-106`. In all of them the tiles are removed together with the order, or are system tiles made again at the load, or no edit follows. **No expectation changes**; they are run again. The search is repeated on the head of the implementation.
 
 In the unit tests one case changes: `test/widgetsStore.test.js`, "removes the per-item key for a deleted favorite", now has to say that the deleted link was seen.
 
