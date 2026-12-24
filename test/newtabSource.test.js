@@ -762,7 +762,7 @@ describe("newtab onboarding wizard boot source", () => {
     const stateRead = boot.indexOf("widgetsState = await widgetsService.getState();");
     const location = boot.indexOf("weatherLocationKnown = true;");
     const early = boot.indexOf("onboardingWizardPossible(promptLiveState())");
-    const flag = boot.indexOf("await readOnboardingLocalFlags(localStorageArea)");
+    const flag = boot.indexOf("await readOnboardingFlags(localStorageArea, syncStorageArea)");
     const call = boot.indexOf("maybeShowOnboardingWizard(flags);");
     const firstRender = boot.indexOf("\n    renderFavorites();\n", call);
     const status = boot.indexOf("if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });", firstRender);
@@ -773,19 +773,19 @@ describe("newtab onboarding wizard boot source", () => {
     assert.ok(status > firstRender, "render, then the ensure-failure status");
     // run 53 (docs/layers-weather-polish.md decision 10): the boot no longer starts the weather by a call of its own; the hook of the render does
     assert.equal(boot.includes("startWeather("), false, "the load at open starts from the hook of the first render, not from the boot");
-    assert.equal(boot.indexOf("readOnboardingLocalFlags", firstRender), -1, "no local boot read after the first render");
+    assert.equal(boot.indexOf("readOnboardingFlags", firstRender), -1, "no local boot read after the first render");
     assert.doesNotMatch(code, /\.isDismissed\(\)/);
     assert.match(
       boot.slice(0, firstRender),
-      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingLocalFlags\(localStorageArea\);\s*maybeShowOnboardingWizard\(flags\);\s*\}\s*\} catch \{/
+      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);[^;]*flags\.hasLinks = hasLinks\([^;]*;\s*maybeShowOnboardingWizard\(flags\);\s*\}\s*\} catch \{/
     );
   });
 
-  it("reads onboarding local flags through onboardingStore (capped, one get)", async () => {
+  it("reads onboarding local flags through onboardingStore (one limit, one get per area)", async () => {
     const code = await source();
-    assert.match(code, /import \{ createOnboardingStore, readOnboardingLocalFlags \} from "\.\/onboardingStore\.js";/);
+    assert.match(code, /import \{ createOnboardingStore, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
     const storeModule = await readFile(new URL("../src/onboardingStore.js", import.meta.url), "utf8");
-    assert.match(storeModule, /export async function readOnboardingLocalFlags/);
+    assert.match(storeModule, /export async function readOnboardingFlags/);
     assert.match(storeModule, /Promise\.race\(/);
     assert.match(storeModule, /LOCAL_BOOT_KEYS/);
   });
@@ -804,9 +804,9 @@ describe("newtab onboarding wizard boot source", () => {
     const auto = functionBody(code, "maybeShowOnboardingWizard");
     assert.match(
       auto,
-      /^function maybeShowOnboardingWizard\(\{ flagRead, dismissed, completeRead, complete \}\) \{\s*if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
+      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
     );
-    assert.match(auto, /shouldShowOnboardingWizard\(\{/);
+    assert.match(auto, /shouldShowOnboardingWizard\(\{\s*\.\.\.promptLiveState\(\),\s*\.\.\.flags,/);
     const live = functionBody(code, "promptLiveState");
     for (const part of [
       "locationRead: weatherLocationKnown && !weatherLocationError",

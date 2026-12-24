@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ONBOARDING_SYNCED_KEY,
   ONBOARDING_WIZARD_COMPLETE_KEY,
   createOnboardingStore,
-  readOnboardingLocalFlags
+  markOnboardingSynced,
+  readOnboardingFlags
 } from "../src/onboardingStore.js";
 import { WEATHER_PROMPT_DISMISSED_KEY } from "../src/weatherStore.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
@@ -26,33 +28,74 @@ describe("createOnboardingStore", () => {
   });
 });
 
-describe("readOnboardingLocalFlags", () => {
-  it("reads dismissal and completion in one get", async () => {
-    const area = createMemoryStorageArea({
-      [WEATHER_PROMPT_DISMISSED_KEY]: true,
-      [ONBOARDING_WIZARD_COMPLETE_KEY]: true
-    });
-    const flags = await readOnboardingLocalFlags(area, 250);
-    assert.deepEqual(flags, { flagRead: true, dismissed: true, completeRead: true, complete: true });
+describe("markOnboardingSynced", () => {
+  it("writes true under its own key and nothing else", async () => {
+    assert.equal(ONBOARDING_SYNCED_KEY, "quietTabOnboardingComplete");
+    const area = createMemoryStorageArea({ other: 1 });
+    await markOnboardingSynced(area);
+    assert.deepEqual(await area.get(null), { other: 1, quietTabOnboardingComplete: true });
   });
 
-  it("fails closed on rejection", async () => {
-    const failing = {
-      get() {
-        return Promise.reject(new Error("fail"));
-      }
-    };
-    const flags = await readOnboardingLocalFlags(failing, 50);
-    assert.deepEqual(flags, { flagRead: false, dismissed: false, completeRead: false, complete: false });
+  it("is silent when the write fails or there is no area", async () => {
+    await markOnboardingSynced({ set: () => Promise.reject(new Error("quota")) });
+    await markOnboardingSynced({ set: () => { throw new Error("context lost"); } });
+    await markOnboardingSynced(undefined);
+  });
+});
+
+describe("readOnboardingFlags", () => {
+  const unknown = { flagRead: false, dismissed: false, completeRead: false, complete: false, syncedRead: false, synced: false };
+  const never = { get: () => new Promise(() => {}) };
+  const failing = { get: () => Promise.reject(new Error("fail")) };
+  const empty = () => createMemoryStorageArea({});
+
+  it("reads the two local flags in one get and the synced mark in another", async () => {
+    const local = createMemoryStorageArea({ [WEATHER_PROMPT_DISMISSED_KEY]: true, [ONBOARDING_WIZARD_COMPLETE_KEY]: true });
+    const sync = createMemoryStorageArea({ [ONBOARDING_SYNCED_KEY]: true });
+    const asked = [];
+    for (const [name, area] of [["local", local], ["sync", sync]]) {
+      const get = area.get.bind(area);
+      area.get = (key) => { asked.push([name, key]); return get(key); };
+    }
+    assert.deepEqual(await readOnboardingFlags(local, sync, 250), { flagRead: true, dismissed: true, completeRead: true, complete: true, syncedRead: true, synced: true });
+    assert.deepEqual(asked, [["local", [WEATHER_PROMPT_DISMISSED_KEY, ONBOARDING_WIZARD_COMPLETE_KEY]], ["sync", ONBOARDING_SYNCED_KEY]]);
   });
 
-  it("fails closed on timeout", async () => {
-    const slow = {
-      get() {
-        return new Promise(() => {});
-      }
-    };
-    const flags = await readOnboardingLocalFlags(slow, 20);
-    assert.deepEqual(flags, { flagRead: false, dismissed: false, completeRead: false, complete: false });
+  it("only the exact value true counts as the synced mark", async () => {
+    for (const value of [undefined, false, null, 1, "true", {}]) {
+      const sync = createMemoryStorageArea(value === undefined ? {} : { [ONBOARDING_SYNCED_KEY]: value });
+      const flags = await readOnboardingFlags(empty(), sync, 250);
+      assert.equal(flags.synced, false, String(value));
+      assert.equal(flags.syncedRead, true, String(value));
+    }
+  });
+
+  it("fails closed when either read is rejected", async () => {
+    assert.deepEqual(await readOnboardingFlags(failing, empty(), 50), unknown);
+    assert.deepEqual(await readOnboardingFlags(empty(), failing, 50), unknown);
+  });
+
+  it("fails closed when either read is later than the one limit", async () => {
+    assert.deepEqual(await readOnboardingFlags(never, empty(), 20), unknown);
+    assert.deepEqual(await readOnboardingFlags(empty(), never, 20), unknown);
+  });
+
+  it("is unknown without one of the areas", async () => {
+    assert.deepEqual(await readOnboardingFlags(undefined, empty(), 20), unknown);
+    assert.deepEqual(await readOnboardingFlags(empty(), undefined, 20), unknown);
+  });
+
+  it("starts the limit first, then the local read, then the synced one, in one tick (the E2E stand stands on this)", async () => {
+    const order = [];
+    const realSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = (...args) => { order.push("timer"); return realSetTimeout(...args); };
+    try {
+      const area = (name) => ({ get: async () => { order.push(name); return {}; } });
+      const read = readOnboardingFlags(area("local"), area("sync"), 250);
+      assert.deepEqual(order, ["timer", "local", "sync"]);
+      await read;
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
+    }
   });
 });

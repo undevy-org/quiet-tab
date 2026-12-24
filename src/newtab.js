@@ -60,7 +60,8 @@ import {
   step2GuardActive
 } from "./onboardingWizard.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
-import { createOnboardingStore, readOnboardingLocalFlags } from "./onboardingStore.js";
+import { createOnboardingStore, readOnboardingFlags } from "./onboardingStore.js";
+import { hasLinks } from "./onboardingSync.js";
 import { createWeatherCacheStore, createWeatherLocationStore, createWeatherPromptStore } from "./weatherStore.js";
 import { describeWeatherMetric } from "./weatherTiles.js";
 import {
@@ -1921,14 +1922,11 @@ function promptLiveState() {
 }
 
 // The one decision point of the page load, taken before the first grid render (docs/onboarding-wizard.md decision 1).
-function maybeShowOnboardingWizard({ flagRead, dismissed, completeRead, complete }) {
+function maybeShowOnboardingWizard(flags) {
   if (onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
   const show = shouldShowOnboardingWizard({
     ...promptLiveState(),
-    flagRead,
-    dismissed,
-    completeRead,
-    complete,
+    ...flags,
     wizardShownThisLoad: onboardingWizardShownThisLoad
   });
   if (show) showOnboardingWizard();
@@ -4661,7 +4659,9 @@ if (favoritesRoot) {
     // Local flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
     try {
       if (onboardingWizardPossible(promptLiveState()) && localStorageArea) {
-        const flags = await readOnboardingLocalFlags(localStorageArea);
+        const flags = await readOnboardingFlags(localStorageArea, syncStorageArea);
+        // the order of the early read has an id also when its item has not arrived, the state has what came since
+        flags.hasLinks = hasLinks([...(rawMeta[WIDGETS_META_KEY]?.order ?? []), ...widgetsState.items.map((item) => item.id)]);
         maybeShowOnboardingWizard(flags);
       }
     } catch {

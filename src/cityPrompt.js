@@ -12,6 +12,8 @@ export function onboardingWizardPossible(input) {
   );
 }
 
+// A link in the stored grid, or the mark that another device left in Chrome Sync, says that the person has done it already
+// (docs/new-device-onboarding.md decision 1); a city alone does not.
 export function shouldShowOnboardingWizard(input) {
   const state = input ?? {};
   return (
@@ -20,6 +22,9 @@ export function shouldShowOnboardingWizard(input) {
     state.dismissed === false &&
     state.completeRead === true &&
     state.complete === false &&
+    state.syncedRead === true &&
+    state.synced === false &&
+    state.hasLinks === false &&
     state.wizardShownThisLoad === false
   );
 }
