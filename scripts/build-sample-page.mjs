@@ -470,6 +470,7 @@ const sizeOptions = () => [
 ];
 const iconOptions = () => [["favicon", P("Site")], ["letter", P("Letter")], ["emoji", P("Emoji")], ["custom", P("Custom")]];
 const colorOptions = () => [["none", P("None")], ["auto", P("Auto")], ["manual", P("Manual")]];
+const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
 const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
 
 function formRow(c, labelText, control, { extra = "" } = {}) {
@@ -665,7 +666,8 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } 
     formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
     formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
-    formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id }))
+    formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id })),
+    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
   ];
   const error = invalid ? errorSlot(errorId, emojiInvalid ? P("Enter an emoji") : P("Enter a valid image URL")) : errorSlot(errorId);
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="add-link"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Add link"))}</h2><form class="favorite-form" data-favorite-form="add" novalidate>${rows.join("")}${error}${footer(cancelButton(), button(P("Add"), { variant: "button--primary", iconName: "check", type: "submit" }))}</form></div>`;
@@ -679,7 +681,8 @@ function editWeatherDialog(c) {
   const rows = [
     cityRow,
     formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
-    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" }))
+    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
+    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
   ];
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="edit-weather"><h2 class="desktop-dialog__title" id="${titleId}">${esc(metricName("temperature"))}</h2><form class="favorite-form" data-weather-size-form novalidate>${rows.join("")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), button(P("Save"), { variant: "button--primary", iconName: "check", disabled: true, type: "submit" }))}</form></div>`;
 }

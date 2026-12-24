@@ -366,7 +366,7 @@ describe("newtab favorites source", () => {
 
   it("reads a single form payload shape shared by add and edit submits", async () => {
     const code = await source();
-    assert.match(code, /function readFavoriteFormPayload\(data\)/);
+    assert.match(code, /function readFavoriteFormPayload\(data, item\)/);
     assert.doesNotMatch(code, /tileSize: data\.get/);
     assert.doesNotMatch(code, /createSegmentedControl\(\s*"tileSize"/);
   });
@@ -1217,7 +1217,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
-    assert.match(build, /save\.disabled = true; \/\/ enabled only when the size or the city label differs from what the dialog opened with/);
+    assert.match(build, /save\.disabled = true; \/\/ enabled only when the size, the city label or the alignment differs from what the dialog opened with/);
     assert.match(build, /showCityModal\("change", WEATHER_DIALOG_CITY_SELECTOR\)/);
     assert.match(code, /const WEATHER_DIALOG_CITY_SELECTOR = '\[data-dialog="edit-weather"\] \[data-weather-action="open-city-modal"\]';/);
     // AS-MO-10 (updated by run 44, AS-CMF-11/22): the city-field is one button; with a city the hint is `Change`; with no city the value line
@@ -3828,6 +3828,17 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(form, /form\.append\(\.\.\.rows, createDialogErrorSlot\(\), footer\);/, "the alert slot and the footer still follow the rows");
   });
 
+  it("the Alignment row: one builder for the three forms, Center without a stored value, the last row; the link form sends only a change (docs/tile-text-align.md decisions 3 and 4)", async () => {
+    const code = await source();
+    assert.match(topLevelFunction(code, "createTextAlignRow"), /createFormRow\("Alignment", createSegmentedControl\("textAlign", \[\["left", "Left"\], \["center", "Center"\], \["right", "Right"\]\], item\?\.textAlign \?\? "center"\)\)/);
+    const form = stripComments(topLevelFunction(code, "createFavoriteForm"));
+    const at = ['"On tile"', "rows.push(createTextAlignRow(item));", "form.append(...rows,"].map((needle) => form.indexOf(needle));
+    assert.ok(at[0] !== -1 && at[0] < at[1] && at[1] < at[2], String(at));
+    assert.doesNotMatch(form.slice(at[1] + 1, at[2]), /rows\.(push|unshift|splice)/, "no row after it");
+    assert.match(topLevelFunction(code, "readFavoriteFormPayload"), /if \(data\.get\("textAlign"\) !== \(item\?\.textAlign \?\? "center"\)\) payload\.textAlign = data\.get\("textAlign"\);/);
+    assert.match(topLevelFunction(code, "buildDialogContent"), /readFavoriteFormPayload\(data, item\)/, "Edit link compares with the item it opened");
+  });
+
   it("readFavoriteFormPayload reads the two checkboxes as booleans with data.has, never as undefined", async () => {
     const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
     assert.match(payload, /showName: data\.has\("showName"\)/);
@@ -3908,14 +3919,16 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
 });
 
 describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-options.md decision 5, AS-TTO-12..14)", () => {
-  it("Edit weather (run 58, decision 5): the rows stand City, City label, Size; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size and the label with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
+  it("Edit weather (run 58, decision 5; run 75, docs/tile-text-align.md decisions 3 and 4): the rows stand City, City label, Size, Alignment; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size, the label and the alignment with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
     const build = topLevelFunction(await source(), "buildDialogContent");
     const edit = build.slice(build.indexOf('case "edit-weather"'), build.indexOf("default:", build.indexOf('case "edit-weather"')));
-    const order = ['createFormRow("City", cityField)', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))'].map((needle) => edit.indexOf(needle));
-    assert.ok(order.every((i) => i !== -1) && order[0] < order[1] && order[1] < order[2], `the order of the rows: ${order}`);
+    const order = ['createFormRow("City", cityField)', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))', "createTextAlignRow(item)", "createDialogErrorSlot()"].map((needle) => edit.indexOf(needle));
+    assert.ok(order.every((i, k) => i !== -1 && (k === 0 || order[k - 1] < i)), `the order of the rows: ${order}`);
     assert.match(edit, /createFormRow\("City label", createSegmentedControl\("cityLabel", \[\["shown", "Shown"\], \["hidden", "Hidden"\]\], initialLabel\)\)/);
     assert.match(edit, /const initialLabel = item\.showCity === false \? "hidden" : "shown";/);
-    assert.match(edit, /save\.disabled = data\.get\("size"\) === initialSize && data\.get\("cityLabel"\) === initialLabel;/);
+    assert.match(edit, /save\.disabled = data\.get\("size"\) === initialSize && data\.get\("cityLabel"\) === initialLabel && data\.get\("textAlign"\) === initialAlign;/);
+    assert.match(edit, /const initialAlign = item\.textAlign \?\? "center";/);
+    assert.match(edit, /if \(data\.get\("textAlign"\) !== initialAlign\) input\.textAlign = data\.get\("textAlign"\);/);
     // a stale tab that changes one thing must not overwrite the other thing another tab wrote since the dialog opened: an absent key leaves the stored value alone
     assert.match(edit, /const input = \{\};/);
     assert.match(edit, /if \(data\.get\("size"\) !== initialSize\) \{ input\.w = picked\.w; input\.h = picked\.h; \}/);

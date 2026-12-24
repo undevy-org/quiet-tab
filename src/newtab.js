@@ -860,6 +860,7 @@ function createFavoriteForm(item) {
   save.type = "submit";
   save.disabled = favoritesBusy;
 
+  rows.push(createTextAlignRow(item));
   footer.append(cancel, save);
 
   form.append(...rows, createDialogErrorSlot(), footer); // both branches carry the dialog's role=alert slot above the buttons
@@ -892,6 +893,11 @@ function createSizeControl({ w, h }) {
   return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
 }
 
+// The `Alignment` row (docs/tile-text-align.md decision 3), the last one of the link forms and of Edit weather.
+function createTextAlignRow(item) {
+  return createFormRow("Alignment", createSegmentedControl("textAlign", [["left", "Left"], ["center", "Center"], ["right", "Right"]], item?.textAlign ?? "center"));
+}
+
 // The size the tile is shown at: its cell in the displayed layout (an item whose stored grid is missing or malformed
 // is shown unplaced at its fallback size), else 1×1.
 function displayedSize(item) {
@@ -904,7 +910,7 @@ function readSize(value) {
   return match ? { w: Number(match[1]), h: Number(match[2]) } : null;
 }
 
-function readFavoriteFormPayload(data) {
+function readFavoriteFormPayload(data, item) {
   const picked = data.get("backgroundColorSource");
   const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
   const payload = {
@@ -916,6 +922,7 @@ function readFavoriteFormPayload(data) {
     showName: data.has("showName"),
     showLink: data.has("showLink")
   };
+  if (data.get("textAlign") !== (item?.textAlign ?? "center")) payload.textAlign = data.get("textAlign"); // only a change is sent: another tab may have written it
 
   if (backgroundColorSource === "manual") {
     payload.backgroundColor = data.get("backgroundColor");
@@ -2937,7 +2944,7 @@ function buildDialogContent(root, dialog) {
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const data = new FormData(form);
-        const payload = { ...readFavoriteFormPayload(data), ...readSize(data.get("size")) };
+        const payload = { ...readFavoriteFormPayload(data, item), ...readSize(data.get("size")) };
         void runDesktopMutation(
           (columns) => widgetsService.updateFavorite(item.id, payload, { columns }),
           { dialogRoot: root }
@@ -3047,12 +3054,13 @@ function buildDialogContent(root, dialog) {
       const initialSize = `${size.w}x${size.h}`;
       // The city label of the tile (docs/tile-text-options.md decision 5): Shown unless the item has showCity false.
       const initialLabel = item.showCity === false ? "hidden" : "shown";
+      const initialAlign = item.textAlign ?? "center";
       const save = createIconButton("button button--primary", "Save", "check");
       save.type = "submit";
-      save.disabled = true; // enabled only when the size or the city label differs from what the dialog opened with
+      save.disabled = true; // enabled only when the size, the city label or the alignment differs from what the dialog opened with
       form.addEventListener("change", () => {
         const data = new FormData(form);
-        save.disabled = data.get("size") === initialSize && data.get("cityLabel") === initialLabel;
+        save.disabled = data.get("size") === initialSize && data.get("cityLabel") === initialLabel && data.get("textAlign") === initialAlign;
       });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -3063,6 +3071,7 @@ function buildDialogContent(root, dialog) {
         // tab wrote the city label does not put the old label back when it changes only the size (and the other way round).
         const input = {};
         if (data.get("size") !== initialSize) { input.w = picked.w; input.h = picked.h; }
+        if (data.get("textAlign") !== initialAlign) input.textAlign = data.get("textAlign");
         if (data.get("cityLabel") !== initialLabel) input.showCity = data.get("cityLabel") !== "hidden";
         void runDesktopMutation(
           (columns) => widgetsService.updateWeatherMetric(item.id, input, { columns }),
@@ -3075,6 +3084,7 @@ function buildDialogContent(root, dialog) {
         createFormRow("City", cityField),
         createFormRow("City label", createSegmentedControl("cityLabel", [["shown", "Shown"], ["hidden", "Hidden"]], initialLabel)),
         createFormRow("Size", createSizeControl(size)),
+        createTextAlignRow(item),
         createDialogErrorSlot(),
         createDialogFooter(createDialogCancel(), save)
       );
