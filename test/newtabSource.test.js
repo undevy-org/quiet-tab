@@ -5673,6 +5673,13 @@ describe("the theme on the page", () => {
     assert.doesNotMatch(text, /await theme\./);
   });
 
+  it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
+    const text = await code();
+    assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
+    assert.equal((text.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
+  });
+
   it("without Chrome storage a call is rejected and does not throw", async () => {
     assert.match(await code(), /sync: \{ get: async \(key\) => syncStorageArea\.get\(key\), set: async \(items\) => syncStorageArea\.set\(items\) \}/);
   });
