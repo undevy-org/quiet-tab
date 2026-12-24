@@ -510,7 +510,10 @@ const cellBox = (cell, inner) => {
 
 let faviconUri = "";
 
-function linkTile({ label, domain, w, h, filled = null, state = "", edit = false, showName = true, showLink = true, favicon = false, emoji = "", busy = false, justAdded = false, dragging = false }) {
+// The attribute of markTextAlign (docs/tile-text-align.md): only left and right have one.
+const alignAttr = (align) => (align ? ` data-text-align="${align}"` : "");
+
+function linkTile({ label, domain, w, h, filled = null, state = "", edit = false, showName = true, showLink = true, favicon = false, emoji = "", busy = false, justAdded = false, dragging = false, align = "" }) {
   const item = { label, domain, showName, showLink };
   const cell = { w, h };
   const lines = favoriteTileText(item, cell);
@@ -535,7 +538,7 @@ function linkTile({ label, domain, w, h, filled = null, state = "", edit = false
   } else if (w === 2 || h === 2) noText = ' data-tile-text="none"';
   const classes = ["favorite-tile", dragging ? "is-dragging" : ""].filter(Boolean).join(" ");
   const name = favoriteTileName(item, cell, edit);
-  return `<button type="button" class="${classes}" data-favorite-action="${edit ? "edit" : "open"}" data-favorite-id="${esc(domain)}" data-widget-id="${esc(domain)}" title="${esc(label)}" aria-label="${esc(name)}" style="${style}${place({ w, h })}" data-w="${w}" data-h="${h}"${filled ? ' data-fill="color"' : ""}${noText}${justAdded ? ' data-just-added="true"' : ""}${A({ disabled: busy })} aria-disabled="${busy}"${S(state)}>${icon}${text}</button>`;
+  return `<button type="button" class="${classes}" data-favorite-action="${edit ? "edit" : "open"}" data-favorite-id="${esc(domain)}" data-widget-id="${esc(domain)}" title="${esc(label)}" aria-label="${esc(name)}" style="${style}${place({ w, h })}" data-w="${w}" data-h="${h}"${filled ? ' data-fill="color"' : ""}${noText}${alignAttr(align)}${justAdded ? ' data-just-added="true"' : ""}${A({ disabled: busy })} aria-disabled="${busy}"${S(state)}>${icon}${text}</button>`;
 }
 
 function removeBadge(label, { state = "" } = {}) {
@@ -557,7 +560,7 @@ export function weatherModel({ metric, w, h, result = "ready", retry = "ready", 
   return describeWeatherMetric({ metricKey: metric, result: view, size, retry });
 }
 
-function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state = "", edit = false, tone, city = "Tbilisi", forceTone = false }) {
+function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state = "", edit = false, tone, city = "Tbilisi", forceTone = false, align = "" }) {
   const model = weatherModel({ metric, w, h, result, retry, city });
   const retryable = !edit && model.retry !== null;
   const tag = edit || retryable ? "button" : "div";
@@ -568,7 +571,7 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const cls = retryable ? "weather-tile weather-tile--retry" : "weather-tile";
   const toneName = tone ?? model.tone;
   const descId = c.id(`weather-desc-${metric}`);
-  const glyph = `<span class="weather-tile__glyph" aria-hidden="true">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
+  const glyph = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="${metric}">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
   // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
   const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
@@ -577,7 +580,7 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
   const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
-  return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
+  return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${alignAttr(align)}${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
 
 function chromeTile(role, { state = "", pressed = false, x = 0, y = 0 } = {}) {
@@ -1039,6 +1042,11 @@ function tiles(c) {
     ])
   );
   out.push(
+    row(c, "Link: Alignment, Left and Right (Center is every other tile here)", () =>
+      [[2, 1], [1, 2], [2, 2]].flatMap(([w, h]) => ["left", "right"].map((align) => fig(c, `${w}\u00d7${h}, ${align}`, one(link({ w, h, align }), { w, h }))))
+    )
+  );
+  out.push(
     row(c, "Link with an emoji: the icon cell at every size", () => [
       ...[[1, 1], [1, 2], [2, 1], [2, 2]].map(([w, h]) => fig(c, `${w}\u00d7${h}`, one(link({ w, h, emoji: "\u{1F680}" }), { w, h }))),
       fig(c, "2\u00d71, filled by its colour", one(link({ w: 2, h: 1, emoji: "\u{1F525}", filled: "#e8590c" }), { w: 2, h: 1 }))
@@ -1062,6 +1070,12 @@ function tiles(c) {
     ])
   );
   const tones = ["green", "yellow", "orange", "red", "purple", "maroon", "rain-1", "rain-2", "rain-3", "rain-4", "rain-5"];
+  out.push(
+    row(c, "Weather: Alignment, Left and Right (Center is every other tile here)", () => [
+      ...[["precipitation", 2, 1], ["uv", 1, 2], ["temperature", 2, 2]].flatMap(([metric, w, h]) => ["left", "right"].map((align) => fig(c, `${metricName(metric)} ${w}\u00d7${h}, ${align}`, one(weatherTile(c, { metric, w, h, align }), { w, h })))),
+      fig(c, "2\u00d72, right, with the refresh sign", one(weatherTile(c, { metric: "temperature", w: 2, h: 2, align: "right", result: "stale" }), { w: 2, h: 2 }))
+    ])
+  );
   out.push(row(c, "Weather: the tone scale", () => tones.map((tone) => fig(c, tone, one(weatherTile(c, { metric: "temperature", w: 1, h: 1, tone, forceTone: true }), { w: 1, h: 1 })))));
   const wt = (extra, w = 1, h = 1) => one(weatherTile(c, { metric: "temperature", w, h, ...extra }), { w, h, ...(extra.edit ? { edit: true } : {}) });
   out.push(
