@@ -126,7 +126,8 @@ A prototype of this spec in Chromium on `2ec0a89`.
 
   The row is 60px high, 85px where the label stands above the control. `Alignment` fits the 100px column of the labels in one line.
 - **Weather values**, `-12°`, `100%` with `15:00`, `500` with `350.5 PM2.5`, `11`, each alignment, each size, cells 72, 64 and 56px. Everything fits its tile except the unit of the air quality value: at 2×2 it is cut by 4px at 64px and 18px at 56px at `Left`, by 0 and 8px at `Right` and at `Center`, as today; at 2×1 by 1px at 56px at every alignment, as today. A stale tile adds its 1px of border. The corner sign overlaps neither the value nor the glyph.
-- **Edit mode.** The round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`: up to 4.7px of it in cells of 72 and 64px, 7.5px at 56px. It covers no other icon or glyph that it does not cover today.
+- **The retry sign.** 576 stale weather tiles: every size and alignment, usual and largest values, windows 1280, 500 and 320 wide (cells 72, 64, 56px), root font 16 and 24px. The sign is inside its tile, the point of its center belongs to the tile, and it overlaps nothing. At `Right` the least gap to the value is 9.5, 5.9 and 3.3px at 2×1 (the group ends at the right edge, the sign stands above it), 26px at 1×2 and 2×2, where the sign is at the left; the glyph is 13px away or more in tiles higher or wider than 1×1. The root font changes nothing: the tiles are in pixels.
+- **Edit mode.** The round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`: up to 4.7px of it in cells of 72 and 64px, 7.5px at 56px. It covers no other icon or glyph that it does not cover today. It never meets the retry sign or the small ring: a tile has neither in edit mode (576 stale tiles checked, no sign), and outside edit mode there is no remove button.
 - **Storage.** `"textAlign":"right"` adds 20 bytes to an item. The longest possible link was 6 958 bytes, now 6 978 of the 8 192 allowed for one key.
 
 ## Acceptance scenarios
@@ -166,7 +167,7 @@ All widths are of the window; light and dark theme where a look is checked. "The
 ### AS-TTA-06 Weather states
 - Given: weather tiles at the four sizes with `left`, `right` and without the field: no value yet and a request that does not answer; a stale value; a failed request with the retry sign; cells 72 and 56px.
 - When: each state is on the screen, then the values arrive.
-- Then: the large ring stands with the glyph at the chosen side (at 1×1 in the middle), where the value then appears. The corner sign is in the right upper corner; at `right` in 1×2 and 2×2 it is in the left one. It overlaps neither the glyph nor the value. A press on a tile with the retry sign asks again as before.
+- Then: the large ring stands with the glyph at the chosen side (at 1×1 in the middle), where the value then appears. The corner sign is in the right upper corner; at `right` in 1×2 and 2×2 it is in the left one. It overlaps neither the glyph nor the value. A press on a tile with the retry sign asks again as before, also a press on the sign. In edit mode there is no corner sign, so the remove button at the left upper corner stands alone.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-07 The row
@@ -259,7 +260,7 @@ All widths are of the window; light and dark theme where a look is checked. "The
 - 1×1: a choice changes nothing on the tile (K11, accepted). Is the row still understood?
 - 1×2 and 2×2 weather at `Left` and `Right`: glyph, number, second value and city on one line, for each of the four glyphs.
 - The corner sign at the left when the tile is aligned right (R1), also while the page refreshes.
-- Edit mode: the round remove button over the glyph of a 1×2 weather tile aligned left (accepted, Measured), and over the corner sign of a tile aligned right.
+- Edit mode: the round remove button over the glyph of a 1×2 weather tile aligned left (accepted, Measured). A stale tile has no corner sign there, so at `Right` its left upper corner holds the remove button alone.
 - `Edit link` in a window 600px high: it now scrolls.
 
 ## Accepted exceptions
@@ -270,7 +271,7 @@ All widths are of the window; light and dark theme where a look is checked. "The
 4. `Edit link` scrolls in a window 600px high, where it did not.
 5. A group that fills its tile looks the same at every alignment, and at 320px so does the address of most 1×2 links.
 6. The end of the longest air quality unit is cut in cells of 64 and 56px (Measured).
-7. In edit mode the round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`, and at `Right` the corner sign of a 1×2 and a 2×2 one. The vertical places do not change (K13), the tile is not read or refreshed in edit mode, and both are whole again when it ends.
+7. In edit mode the round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`. The vertical places do not change (K13), and the glyph is whole again when edit mode ends.
 
 ## Non-goals
 
