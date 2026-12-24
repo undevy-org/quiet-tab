@@ -34,6 +34,7 @@ import {
   updateDrag
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
+import { createTheme } from "./theme.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
   INVALID_WIDGETS_MESSAGE,
@@ -2357,6 +2358,7 @@ function closeOnboardingWizard(options) {
   hideOnboardingWizard(options);
   setFavoritesBusy(false); // after the hide: Finish closes the wizard while busy
   renderFavorites();
+  if (options.arrived) void theme.refresh(); // the theme comes with the grid
 }
 
 // Finish on step 2: the check for an arrived grid, the one widgets call, the completion flag, the close.
@@ -2807,6 +2809,66 @@ function createSettingsSection(name, rows) {
   return section;
 }
 
+const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
+
+// docs/app-theme.md. `async`: without Chrome storage a call is a failed one and never throws here.
+const theme = createTheme({
+  root: document.documentElement,
+  copy: () => localStorage,
+  sync: { get: async (key) => syncStorageArea.get(key), set: async (items) => syncStorageArea.set(items) },
+  onChange: () => syncThemeSection(desktopDialogRoot)
+});
+
+function syncThemeSection(root) {
+  const group = root?.querySelector(".theme-rows");
+  if (!group) return;
+  const { theme: chosen, failed } = theme.state;
+  group.querySelector(`[value="${chosen}"]`).checked = true;
+  const text = failed ? "Couldn't save the theme for your other devices." : "";
+  if (group.nextSibling.textContent !== text) group.nextSibling.textContent = text;
+}
+
+function createAppearanceSection() {
+  const section = createNode("div", "settings-section");
+  const group = createNode("fieldset", "theme-rows");
+  group.append(createNode("legend", "sr-only", "Theme"));
+  for (const [value, text] of THEMES) {
+    const row = createNode("label", "choice-row");
+    const input = createNode("input", null);
+    input.type = "radio";
+    input.name = "theme";
+    input.value = value;
+    const words = createNode("span", "choice-row__text");
+    words.dataset.text = text;
+    words.append(createNode("span", "choice-row__label", text));
+    row.append(input, words);
+    group.append(row);
+  }
+  group.addEventListener("change", (event) => theme.choose(event.target.value));
+  // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
+  // Only that click on the button has a `detail`; the one of a key or of a program has 0.
+  let top = 0;
+  group.addEventListener("click", ({ target, detail }) => {
+    const card = group.closest("[data-dialog]");
+    if (!target.matches("input")) top = card.scrollTop;
+    else if (detail) card.scrollTop = top;
+  });
+  // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
+  group.addEventListener("keydown", (event) => {
+    if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
+  });
+  // The button is 1px high: the row comes into view whole.
+  group.addEventListener("focusin", (event) => {
+    if (event.target.matches(":focus-visible")) event.target.closest(".choice-row").scrollIntoView({ block: "nearest" });
+  });
+  const line = createNode("p", "settings-note"); // in the document from the start, or its first text would not be announced
+  line.id = "settings-theme-note";
+  line.setAttribute("role", "status");
+  group.setAttribute("aria-describedby", line.id);
+  section.append(createNode("h3", "settings-section__title", "Appearance"), group, line);
+  return section;
+}
+
 function createAboutRows() {
   const rows = ABOUT_LINKS.map(([text, url]) => {
     const link = createNode("a", "settings-row", text);
@@ -2933,7 +2995,8 @@ function buildDialogContent(root, dialog) {
       close.setAttribute("aria-label", "Close");
       close.append(createIconNode("x"));
       head.append(title, close);
-      root.append(head, createSettingsSection("About", createAboutRows()));
+      root.append(head, createAppearanceSection(), createSettingsSection("About", createAboutRows()));
+      syncThemeSection(root);
       break;
     }
     case "confirm-hide-weather": {
@@ -3250,12 +3313,12 @@ function quietUnreadableAlert() {
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
 // and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9),
-// and so has the settings window with its links (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+// and so has the settings window with its links and theme rows (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
 function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button, a[href]") !== null;
+    event.target.closest("button, a[href], .choice-row") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();
@@ -4910,6 +4973,7 @@ if (favoritesRoot) {
     // Every branch above has drawn its screen: a grid, or why there is none (docs/app-settings.md decision 9).
     if (openedAsOptions) openSettings();
   });
+  void theme.refresh(); // after the first read of the grid is asked; nothing waits for it
 
   // Normal mode: a link tile opens its URL, the hint tile opens the city modal. A click on the background does
   // nothing. The three system tiles come first, in both modes.
@@ -5021,6 +5085,7 @@ if (favoritesRoot) {
   // A tab shown again refreshes due weather (retryWeather, automatic) and re-reads the grid (refreshDeskOnReturn); `online` refreshes the
   // weather only; registered once, no timers.
   document.addEventListener("visibilitychange", onTabVisibilityChange);
+  window.addEventListener("storage", theme.onStorage); // another tab of this browser has chosen
   window.addEventListener("online", onBrowserOnline);
   // Every new press starts clean, so a flag stranded by a lost release can never swallow the next click.
   window.addEventListener(
@@ -5313,6 +5378,7 @@ function onTabVisibilityChange() {
   if (document.visibilityState !== "visible") return;
   if (navigator.onLine !== false) void retryWeather({ automatic: true });
   void refreshDeskOnReturn();
+  void theme.refresh(); // in every state: no dialog, edit mode or drag holds it back
   if (onboardingWizardRoot) onSyncChanged();
   if (arrivalMessageWaits) showArrivalMessage();
 }

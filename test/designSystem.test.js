@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { themeBlocks } from "./themeBlocks.js";
 
 describe("design system wiring", () => {
   it("loads stylesheets in token → control → surface → app order", async () => {
@@ -227,11 +228,7 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
 describe("visual language tokens (run 60)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const split = (css) => {
-    const start = css.indexOf("@media (prefers-color-scheme: dark)");
-    const end = css.indexOf("\n}\n", start);
-    return { light: css.slice(0, start), dark: css.slice(start, end) };
-  };
+  const split = themeBlocks;
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
   // The table of decision 1 and the tone and fill tables: [light, dark], every row has two different values, so each is declared in its own block.
@@ -489,7 +486,7 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
   const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   // the body of the first rule whose selector is exactly `selector` (the :root block of the light theme) and of the same rule inside a media query
   const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
-  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+  const darkBlock = (css) => themeBlocks(css).dark;
   const moreBlock = (css) => /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(css)?.[1] ?? "";
 
   it("declares the switch, the strengths, the four hues and the images in the light theme", async () => {
@@ -567,7 +564,7 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
 describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
-  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+  const darkBlock = (css) => themeBlocks(css).dark;
 
   it("the light theme declares the strength 0.95, the grain 0.05, the fade 400ms and the shadow of the wizard card", async () => {
     const root = rootBlock(await read());
@@ -614,7 +611,7 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
 describe("the waiting ring tokens (run 65, decision 3, AS-VLM-08, 10)", () => {
   const read = async () => (await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   const rootBlock = (css) => /:root \{([\s\S]*?)\n\}/.exec(css)[1];
-  const darkBlock = (css) => /@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/.exec(css)[1];
+  const darkBlock = (css) => themeBlocks(css).dark;
 
   it("--wait-ring-image is one conic gradient of the six hues of decision 3 and back to the first, the same in both themes", async () => {
     const css = await read();
@@ -632,13 +629,11 @@ describe("the waiting ring tokens (run 65, decision 3, AS-VLM-08, 10)", () => {
 describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const darkStart = (css) => css.indexOf("@media (prefers-color-scheme: dark)");
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
   it("--wizard-chip-fill and --wizard-chip-fill-hover: one step from the row at rest and on hover, the same two aliases in both themes (docs/visual-style-fill.md decision 9)", async () => {
     const css = strip(await read("design-tokens.css"));
-    const dark = css.slice(darkStart(css), css.indexOf("\n}\n", darkStart(css)));
-    const light = css.slice(0, darkStart(css));
+    const { light, dark } = themeBlocks(css);
     assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
     assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--chip-fill-included-hover)"]);
     assert.deepEqual(declared(dark, "--wizard-chip-fill"), []);
@@ -667,9 +662,7 @@ describe("the included chip hover token (run 64, docs/small-defects.md decision 
 
   it("--chip-fill-included-hover is #d0ccc4 in the light theme and #49453e in the dark theme, one declaration each", async () => {
     const css = strip(await read("design-tokens.css"));
-    const start = css.indexOf("@media (prefers-color-scheme: dark)");
-    const light = css.slice(0, start);
-    const dark = css.slice(start, css.indexOf("\n}\n", start));
+    const { light, dark } = themeBlocks(css);
     assert.deepEqual(declared(light, "--chip-fill-included-hover"), ["#d0ccc4"]);
     assert.deepEqual(declared(dark, "--chip-fill-included-hover"), ["#49453e"]);
   });
@@ -693,11 +686,7 @@ describe("the design system document names every token (run 61, AS-VLG-23)", () 
 describe("visual language tokens of run 62 (controls)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const split = (css) => {
-    const start = css.indexOf("@media (prefers-color-scheme: dark)");
-    const end = css.indexOf("\n}\n", start);
-    return { light: css.slice(0, start), dark: css.slice(start, end) };
-  };
+  const split = themeBlocks;
   const declared = (scope, name) => [...scope.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
   // [token, light, dark]; a dark value of `null` means the token is declared once, in :root, and not in the dark block
   const NEW = [
@@ -793,10 +782,10 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
   const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
   const themes = async () => {
     const css = strip(await read("design-tokens.css"));
-    const split = css.indexOf("@media (prefers-color-scheme: dark)");
+    const { light, dark } = themeBlocks(css);
     const map = (scope) => Object.fromEntries([...scope.matchAll(/(?<![\w-])(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], norm(m[2])]));
-    const lightMap = map(css.slice(0, split));
-    const darkMap = { ...lightMap, ...map(css.slice(split, css.indexOf("\n}\n", split))) };
+    const lightMap = map(light);
+    const darkMap = { ...lightMap, ...map(dark) };
     const resolver = (m) => {
       const resolve = (name) => { let v = m[name]; assert.ok(v, `${name} is declared`); const alias = /^var\((--[\w-]+)\)$/.exec(v); return alias ? resolve(alias[1]) : v; };
       return resolve;
@@ -1026,14 +1015,15 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.match(principle, /never a status/);
   });
 
-  it("marks four of the five components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
+  it("marks three of the five components as having no consumer yet, names the consumers of the strip and of the choice row and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
-    const from = text.indexOf("### Five components, drawn ahead (four with no consumer yet)");
+    const from = text.indexOf("### Five components, drawn ahead (three with no consumer yet)");
     const section = text.slice(from, text.indexOf("### Form chrome"));
     assert.ok(from > 0 && section.length > 0, "the section");
     for (const name of ["`.choice-row`", "`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
     assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
-    assert.match(section, /The other four wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
+    assert.match(section, /The choice row has its own too: the three themes of the settings window/);
+    assert.match(section, /The other three wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
     for (const literal of ["**48px**", "**20px**", "**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`data-text`", "`.choice-row__label`", "`fieldset`", "`aria-pressed`"]) {
       assert.ok(section.includes(literal), literal);
     }
@@ -1076,5 +1066,38 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
     assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
     const controls = await sheet("controls.css");
     for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
+  });
+});
+
+// Run 73 (docs/app-theme.md decision 6, AS-THM-18): the dark theme of the system and the chosen one are one theme.
+describe("the two ways to a theme", () => {
+  const read = async (name) => (await readFile(new URL(`../src/${name}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const list = (scope) => [...scope.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2].replace(/\s+/g, " ")}`);
+
+  it("the dark tokens of the system theme, of a chosen Dark and of a chosen Light under a dark system with forced colors are the same list", async () => {
+    const { dark, chosen, forced } = themeBlocks(await read("design-tokens.css"));
+    assert.ok(list(dark).length > 40, `${list(dark).length} tokens`);
+    assert.deepEqual(list(chosen), list(dark));
+    assert.deepEqual(list(forced), list(dark)); // R6: under forced colors the tokens go by the system
+  });
+
+  it("the query of the system theme stands in design-tokens.css only: once for the system theme, once for a chosen Light with forced colors", async () => {
+    for (const [name, times] of [["design-tokens.css", 2], ["controls.css", 0], ["surfaces.css", 0], ["newtab.css", 0]]) {
+      assert.equal((await read(name)).match(/prefers-color-scheme/g)?.length ?? 0, times, name);
+    }
+  });
+
+  it("the dark blocks have the weight of :root and stand before the block of more contrast and the cells, which win", async () => {
+    const css = await read("design-tokens.css");
+    const order = ['@media (prefers-color-scheme: dark)', '\n  :root:where([data-theme="dark"]) {', '\n  :root:where([data-theme="light"]) {', "@media (prefers-contrast: more)", ':root[data-cell="56"]'].map((s) => css.indexOf(s));
+    assert.ok(order.every((at, i) => at > 0 && at > (order[i - 1] ?? 0)), order.join());
+  });
+
+  it("a chosen theme sets color-scheme, so that the browser draws its own parts in it", async () => {
+    const css = (await read("design-tokens.css")).replace(/\s+/g, " ");
+    const at = ["light", "dark"].map((theme) => css.indexOf(`:root[data-theme="${theme}"] { color-scheme: ${theme}; }`));
+    // Chrome shades some system colours by the scheme: under forced colors the page is as without a choice (R6)
+    at.push(css.indexOf("@media (forced-colors: active) { :root[data-theme] { color-scheme: light dark; } }"));
+    assert.ok(at.every((n, i) => n > 0 && n > (at[i - 1] ?? 0)), at.join());
   });
 });

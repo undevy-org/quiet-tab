@@ -25,9 +25,9 @@ LOCAL WEATHER AS TILES
 
 QUIET BY DESIGN
 • A short first-run wizard: pick a city, add a few starter links, done.
-• Light and dark themes follow your system.
+• Light and dark themes: follow your system, or choose one.
 • Works with the keyboard and screen readers.
-• Your links and city sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
+• Your links, city and theme sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
 
 PRIVATE
 • No analytics, no tracking, no background activity.

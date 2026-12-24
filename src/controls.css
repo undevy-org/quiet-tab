@@ -206,7 +206,7 @@
   max-width: 100%;
 }
 
-/* Three components drawn ahead (docs/visual-language-moments.md decision 5, Ruling 3): no screen of the product builds them yet, and the sample page shows them in both themes.
+/* Three components of docs/visual-language-moments.md decision 5 (Ruling 3): the settings window builds the choice row; the counter and the tag are drawn ahead, no screen builds them yet. The sample page shows all three.
    Heights are `min-height`, so a larger browser font grows them instead of cutting the text; the edge of each is transparent, which forced colors draw as a system edge. */
 
 /* The counter pill, "23 of 25": the accent with --color-on-accent (12.08:1); the digits are of one width through the body's --font-numeric, inherited. */

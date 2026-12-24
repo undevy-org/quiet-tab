@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
 import vm from "node:vm";
+import { themeBlocks } from "./themeBlocks.js";
 
 const NEWTAB_SOURCE = new URL("../src/newtab.js", import.meta.url);
 
@@ -76,8 +77,7 @@ describe("newtab favorites source", () => {
       return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     };
     const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-    const light = tokens.slice(0, tokens.indexOf("@media (prefers-color-scheme: dark)"));
-    const dark = tokens.slice(tokens.indexOf("@media (prefers-color-scheme: dark)"));
+    const { light, dark } = themeBlocks(tokens);
     for (const block of [light, dark]) {
       const bg = block.match(/--color-bg: (#[0-9a-f]{6});/)[1];
       const danger = block.match(/--color-danger: (#[0-9a-f]{6});/)[1];
@@ -1057,7 +1057,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\]"\)/);
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row"\)/); // the rows of the theme too (docs/app-theme.md decision 2)
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -1976,8 +1976,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-backdrop:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#efece6"], "dark value");
@@ -2016,8 +2015,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("FBO pin 1: --icon-outline is transparent in the light :root and #46413a in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-outline:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#46413a"], "dark value");
@@ -2212,8 +2210,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("LLF pin 1: --letter-fill is rgb(0 0 0 / 6%) in the light :root and rgb(255 255 255 / 12%) in the dark media block, once each", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--letter-fill:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["rgb(0 0 0 / 6%)"], "light value");
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
@@ -2639,12 +2636,12 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const EDIT = ".desktop[data-edit=\"true\"] .desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
     const names = rules.filter((r) => r.selector === NEUTRAL || r.selector === EDIT).map((r) => `${r.selector === NEUTRAL ? "normal" : "edit"}: ${r.body}`);
     assert.deepEqual(names, [
-      "normal: animation-name: tile-added-lifted;",
-      "edit: animation-name: tile-jiggle, tile-added-lifted;",
-      "normal: animation-name: tile-added;",
-      "edit: animation-name: tile-jiggle, tile-added;"
-    ], "light first, then the dark media block");
-    assert.ok(motion.indexOf("@media (prefers-color-scheme: dark)") > motion.indexOf("tile-added-lifted"), "the dark override comes after the light rule");
+      "normal: animation-name: var(--added-keyframes);",
+      "edit: animation-name: tile-jiggle, var(--added-keyframes);"
+    ]);
+    const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
+    assert.match(light, /--added-keyframes: tile-added-lifted;/);
+    assert.match(dark, /--added-keyframes: tile-added;/);
     const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
     assert.match(plain.body, /animation: tile-added 2000ms linear forwards;/, "a filled tile keeps the ring-alone keyframes");
   });
@@ -2706,12 +2703,10 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(all[0].body, /animation: none;/);
     assert.match(all[0].body, /box-shadow: 0 0 0 3px var\(--focus-ring\);/, "the ring alone for a filled tile");
     const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
-    assert.equal(neutral.length, 2, "a neutral tile: the light rule, then the dark override");
-    assert.ok(neutral[0].body.includes(LAYER_NEAR) && neutral[0].body.includes(LAYER_FAR) && neutral[0].body.includes(RING), "light: the two layers and the ring");
-    assert.ok(!/rgba?\(/.test(neutral[0].body), "no colour literal: the layers are tokens (Ruling 13)");
-    assert.ok(neutral[0].body.indexOf(LAYER_FAR) < neutral[0].body.indexOf("0 0 0 3px"), "the ring layer comes last");
-    assert.equal(neutral[1].body, "box-shadow: 0 0 0 3px var(--focus-ring);", "dark: the ring alone");
-    assert.ok(hit.block.text.indexOf("@media (prefers-color-scheme: dark)") > hit.block.text.indexOf(LAYER_NEAR), "the dark override follows the light rule");
+    assert.deepEqual(neutral.map((r) => r.body), ["box-shadow: var(--shadow-added);"], "a neutral tile: the list of its theme");
+    const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
+    assert.ok(light.includes(`--shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), ${RING};`), "light: the two layers, and the ring last");
+    assert.ok(dark.includes(`--shadow-added: ${RING};`), "dark: the ring alone");
     assert.ok(hit.rules.every((r) => !/var\(--shadow-tile\)/.test(r.body)), "no var(--shadow-tile) in a list");
     assert.equal(hit.block.start > hoverAt, true, "placed after the hover / focus-visible rule");
   });
@@ -4535,7 +4530,11 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.equal(found.length, 1, "one rule of the fade");
     assert.equal(found[0].selector, "html[data-page-fade]::before, html[data-page-fade]::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
     assert.match(found[0].body, /^transition:\s*opacity var\(--page-wallpaper-fade\);$/);
-    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector))) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
+    // a change of the theme turns the fade off, on these layers too (docs/app-theme.md decision 7)
+    const off = "html[data-theme-switch]::before, html[data-theme-switch]::after, html[data-theme-switch] *, html[data-theme-switch] *::before, html[data-theme-switch] *::after { transition: none !important; }";
+    const r0 = (x) => `${x.selector} { ${x.body} }`;
+    assert.equal(cssRulesOf(css).filter((x) => r0(x) === off).length, 1, "the rule that turns it off");
+    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector) && r0(x) !== off)) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
   });
 
   it("no rule of the four layers uses a filter, a backdrop filter, a blend mode, will-change, contain or a transform (AS-VLM-17)", async () => {
@@ -5398,23 +5397,26 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 });
 
-// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the other four have none.
-describe("run 65 Task 4: no screen uses four of the five components yet (AS-VLM-15)", () => {
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the choice row since run 73 (docs/app-theme.md decision 1), the other three have none.
+describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM-15)", () => {
   const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
   const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the four classes (nor their parts); only showTidyStrip builds the strip", async () => {
+  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip, only createAppearanceSection the choice row", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
     assert.equal((code.match(/action-strip/g) ?? []).length, 2);
     assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
-    for (const name of ["choice-row", "icon-bar"]) {
-      assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
-      assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
-    }
+    // the choice row: built by the section, found by its keyboard scroll there and by the guard of the first 300 ms
+    const others = ["createAppearanceSection", "guardDialogPresses"].reduce((text, name) => text.replace(topLevelFunction(code, name), ""), code);
+    assert.doesNotMatch(others, word("choice-row"), "newtab.js: choice-row outside the settings window");
+    assert.match(topLevelFunction(code, "createAppearanceSection"), /createNode\("label", "choice-row"\)/);
+    assert.doesNotMatch(html, word("choice-row"));
+    assert.doesNotMatch(code, word("icon-bar"));
+    assert.doesNotMatch(html, word("icon-bar"));
     for (const name of ["counter", "tag"]) {
       assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
       assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
@@ -5658,5 +5660,48 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
     const confirm = await fnOf("confirmTidy");
     const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
     assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
+  });
+});
+
+// Run 73 (docs/app-theme.md). What the module does is test/theme.test.js; here is how the page uses it.
+describe("the theme on the page", () => {
+  const code = async () => stripComments(await source());
+
+  it("is read in the same task as the grid, after the grid has asked, and nothing waits for it", async () => {
+    const text = await code();
+    assert.match(text, /if \(openedAsOptions\) openSettings\(\);\s*\}\);\s*void theme\.refresh\(\);/);
+    assert.doesNotMatch(text, /await theme\./);
+  });
+
+  it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
+    const text = await code();
+    assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
+    assert.equal((text.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
+  });
+
+  it("without Chrome storage a call is rejected and does not throw", async () => {
+    assert.match(await code(), /sync: \{ get: async \(key\) => syncStorageArea\.get\(key\), set: async \(items\) => syncStorageArea\.set\(items\) \}/);
+  });
+
+  it("the section: a fieldset with a hidden legend, three native radio buttons, the line always there as a polite status and the description of the group", async () => {
+    const section = topLevelFunction(await code(), "createAppearanceSection");
+    assert.match(section, /createNode\("legend", "sr-only", "Theme"\)/);
+    assert.match(section, /createNode\("h3", "settings-section__title", "Appearance"\)/);
+    assert.match(section, /input\.type = "radio";/);
+    assert.match(section, /line\.setAttribute\("role", "status"\);\s*group\.setAttribute\("aria-describedby", line\.id\);/);
+    assert.match(section, /if \(event\.repeat && event\.key\.startsWith\("Arrow"\)\) event\.preventDefault\(\);/);
+    assert.doesNotMatch(section, /innerHTML|hidden/);
+    assert.match(await code(), /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
+  });
+
+  it("a press on a row keeps the scroll of the window: kept at the click on the row, put back at the browser's own click on the button, which has a `detail`; the click of a key or of a program has none", async () => {
+    const section = topLevelFunction(await code(), "createAppearanceSection").replace(/\s+/g, " ");
+    assert.ok(section.includes('if (!target.matches("input")) top = card.scrollTop; else if (detail) card.scrollTop = top;'));
+  });
+
+  it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
+    assert.match(topLevelFunction(await code(), "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void theme\.refresh\(\);/);
+    assert.match(topLevelFunction(await code(), "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
   });
 });

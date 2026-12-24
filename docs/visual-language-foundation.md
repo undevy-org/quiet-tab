@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/app-theme.md`** (run 73): the dark theme is that of the system or the one chosen in the settings.
+>
 > **Amended by `docs/app-settings.md`** (run 70): decision 9: the pressed yellow tile is `Edit grid`, and there are three system tiles.
 
 Revision 2 (2026-12-07, stage 2: the stage 1 review and the spec gate, round 1, closed in § Changes since the stage 1 review; revision 1 was stage 0). Run №60 (`visual-language-foundation`), backlog row 193: the first run of stage 1 of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06 and his five answers before this spec). Stage 1 is split into two runs by the author of stage 0 (Ruling 1): this run changes colour, shape and the tiles; the next run (№61, its own spec, written after this one is merged) brings the vendored font, the page glow, the icon stroke token, the token-only test over all CSS and the rewrite of `docs/design-system.md`.
