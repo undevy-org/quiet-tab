@@ -6,6 +6,9 @@
 
 > **Amended by `docs/app-settings.md`** (run 70): every place that names the Settings tile as the way into and out of edit mode means `Edit grid`, and
 > the three examples with the system tiles change; see its decision 6.
+>
+> **Amended by `docs/late-links.md`** (run 72), decision 10: links that Chrome Sync has not brought yet are kept by the tidy and by `Undo`; one that comes
+> in between makes the grid a changed one. A late link shown away from its stored cell gets back the cell it was shown in.
 
 Run №69 (`tidy-up`), idea 8. It also brings the home of actions over the whole grid: the action panel of edit mode.
 

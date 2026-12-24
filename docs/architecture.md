@@ -18,7 +18,7 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
-| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the seven system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
+| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`, a write keeps the ids whose items have not come yet. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the seven system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
 | `src/widgetsService.js` | Add/update/delete for links, `writeAutoAccent` (the colour sampled from a favicon or an emoji, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label), `moveWidget` (drop at a cell, `PlacementError` when the block is taken), `tidy` (every shown tile into one block, returned with what `undoTidy` needs) and `undoTidy` (the previous grids, only if the stored tiles are still the ones the tidy wrote). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
 | `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger), `tooltipCoversTile` (does it cover any other tile) and `tooltipPassesThrough` (must it be pass-through, by overlap, by a gap under 8px or by covering another tile). |
@@ -51,9 +51,12 @@ Widgets sync across devices via `chrome.storage.sync`, which caps a single
 key at 8KB — too small to hold all 200 possible links in one blob. Storage
 is sharded instead (layout version 3):
 
-- `quietTabWidgetsMeta` — `{ version: 3, order: [id, ...], createdAt, updatedAt }`.
+- `quietTabWidgetsMeta` — `{ version: 3, order: [id, ...], createdAt, updatedAt, late? }`.
   `order` is the stable iteration order and the tie-break of the repack (never
   trust `chrome.storage`'s object-key iteration order); it is not the layout.
+  The optional `late` holds places in `order` (numbers, to keep the key under
+  8KB): the tiles that had not come from Chrome Sync when the grid was last
+  edited (`docs/late-links.md`).
   Version 1 also stored `columns` and `position`; both are gone. Version 2 counted
   `x` from the left column; version 3 counts it from the center line (below).
 - `` `quietTabWidget:<id>` `` — one key per widget, each with a `type` and a
@@ -125,7 +128,10 @@ taken in `(y, x, order)` order; each is tried at its anchored cell (stored `x` +
 origin) and keeps it if the block fits and is free, else takes the first free
 block scanning its own row from the nearest column that fits (`clamp(anchored, 0,
 C − w)`) to the right, then the rows below from column 0. Unplaced widgets follow
-by the new-tile rule. It is a pure function of the stored grids and `C` that
+by the new-tile rule. A late link (one that came after the last edit, `late` above) is
+placed after all the others that have a stored cell: at its own cell if that is free,
+else at the free place nearest to it, so it moves none of them (`docs/late-links.md`
+decision 4). It is a pure function of the stored grids and `C` that
 returns displayed columns and stored rows: viewport
 changes never write; widening or narrowing the window adds or removes columns on
 both sides and the tiles keep their distance from the center, and a row that does
@@ -152,13 +158,13 @@ restore) is a read-modify-write under the mutation lock: read fresh storage,
 compute the displayed layout for the current `C`, apply the action to it (a drop
 on a block that is taken in fresh storage is rejected) and persist the displayed
 grid of every widget in one batched `set()`, then remove the keys of deleted
-widgets. Editing while the window is narrow therefore re-bases the stored layout
+widgets. A write removes only what the edit has read and dropped. Editing while the window is narrow therefore re-bases the stored layout
 to the narrow arrangement. Rows are written as stored rows, so a grid shown shifted
 is not rewritten with the rows of this window; a drop passes the page's O and the
-service converts the target. `getState()` tolerates a `meta.order` entry whose item
-key hasn't propagated from another device yet by filtering it out; the next write
-drops that id from `order` (and removes its key), so an item that arrives after that
-write is no longer listed. There
+service converts the target. An id in `meta.order` whose item has
+not come from another device yet, or cannot be read, waits: `getState()` gives it in
+`waiting`, not as an item, every write keeps it at its place in `order` and leaves its
+key alone, and it counts towards the 200 links (`docs/late-links.md`). There
 is no `storage.onChanged` listener (one exception: while the first-run wizard is open, see Onboarding wizard): a tab that is open while another writes shows
 stale data until its own next action, until it is shown again (see Concurrency) or until a reload.
 
