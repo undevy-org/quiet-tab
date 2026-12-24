@@ -50,6 +50,7 @@ describe("arrivalDecision: the table of decision 5", () => {
   it("a failed read changes nothing, also with the local mark", () => {
     assert.equal(decide({ metaKind: "failed" }), "stay");
     assert.equal(decide({ metaKind: "failed", localMark: true }), "stay");
+    assert.equal(decide({ metaKind: "failed", waited: true }), "stay");
   });
 
   it("no meta: the wizard stays, or closes quietly when another tab has finished", () => {
@@ -82,6 +83,10 @@ describe("arrivalDecision: the table of decision 5", () => {
     assert.equal(decide({ ...bare, sameGrid: true }), "stay");
     assert.equal(decide({ ownIds: LINKS, sameGrid: true }), "stay");
     assert.equal(decide({ ownIds: ["a", "b"] }), "adopt");
+  });
+
+  it("the end of a wait with nothing to show leaves the wizard", () => {
+    assert.equal(decide({ ...bare, waited: true }), "stay");
   });
 
   it("a grid that is not whole is waited for, then taken as it is", () => {

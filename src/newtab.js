@@ -60,8 +60,8 @@ import {
   step2GuardActive
 } from "./onboardingWizard.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
-import { createOnboardingStore, readOnboardingFlags } from "./onboardingStore.js";
-import { hasLinks } from "./onboardingSync.js";
+import { ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags } from "./onboardingStore.js";
+import { ARRIVAL_RECHECK_MS, ARRIVAL_WAIT_MS, arrivalDecision, hasLinks, snapshotArea } from "./onboardingSync.js";
 import { createWeatherCacheStore, createWeatherLocationStore, createWeatherPromptStore } from "./weatherStore.js";
 import { describeWeatherMetric } from "./weatherTiles.js";
 import {
@@ -1820,18 +1820,21 @@ function showCityModal(mode, openerSelector) {
   return true;
 }
 
+// A request still running when the code tears its layer down must not persist or leave the busy state behind: its finally block no longer owns it.
+// Says whether there was one.
+function cancelCityAttempt() {
+  if (!cityAttempt) return false;
+  cityAttempt.stale = true;
+  cityAttempt = null;
+  weatherBusy = false;
+  weatherChanging = false;
+  return true;
+}
+
 function hideCityModal() {
   if (!cityModalRoot) return;
   const mode = cityModalMode(weatherUi);
-  const runningAttempt = cityAttempt;
-  if (runningAttempt) {
-    // A request still running when the modal is torn down (a code teardown; the UI cannot close a busy modal) must not persist,
-    // and must not leave the busy state behind: its finally block no longer owns it.
-    runningAttempt.stale = true;
-    cityAttempt = null;
-    weatherBusy = false;
-    weatherChanging = false;
-  }
+  const attemptCancelled = cancelCityAttempt();
   teardownLocationLookup();
   activeCityForm?.cancelPending();
   activeCityForm?.dispose?.();
@@ -1850,7 +1853,7 @@ function hideCityModal() {
     syncWeatherDialogCity();
   } else if (favoritesRoot) favoritesRoot.inert = false;
   gridBar.inert = Boolean(desktopDialogRoot);
-  if (runningAttempt) renderFavorites(); // the tiles leave their loading state
+  if (attemptCancelled) renderFavorites(); // the tiles leave their loading state
   if (mode === "change") {
     pendingFocus = [cityModalOpener, SETTINGS_TILE_SELECTOR].filter(Boolean);
     applyPendingFocus();
@@ -2110,7 +2113,8 @@ function buildOnboardingWizard() {
   title1.dataset.onboardingStepTitle = "";
   title1.tabIndex = -1;
   const description1 = createCityLocationDescription("onboarding");
-  step1.append(title1, description1, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
+  const syncNote = createNode("p", "onboarding-wizard__sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it.");
+  step1.append(title1, description1, syncNote, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
   const step2 = buildOnboardingStep2();
   dialog.append(progress, step1, step2);
   root.append(backdrop, dialog);
@@ -2205,24 +2209,25 @@ function attachOnboardingWizardListeners(root) {
     const picked = activeCityForm?.chosen();
     if (picked) {
       changeCity(
-        () =>
-          weatherService.selectLocation({
-            name: picked.name,
-            country: picked.country,
-            latitude: picked.latitude,
-            longitude: picked.longitude
-          }),
+        (isStale) =>
+          weatherService.selectLocation(
+            { name: picked.name, country: picked.country, latitude: picked.latitude, longitude: picked.longitude },
+            { isStale, beforeSave: checkArrival }
+          ),
         { onSuccess: goToOnboardingStep2 }
       );
       return;
     }
-    changeCity(() => weatherService.setCity(cityName), { onSuccess: goToOnboardingStep2 });
+    // checkArrival: not over the city of a grid that is arriving (docs/new-device-onboarding.md decision 6)
+    changeCity((isStale) => weatherService.setCity(cityName, { isStale, beforeSave: checkArrival }), { onSuccess: goToOnboardingStep2 });
   });
 }
 
-function hideOnboardingWizard({ completed = false } = {}) {
+// `arrived`: the shown grid is another device's, and the next key of a person who was typing must not press a tile.
+function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   if (!onboardingWizardRoot) return;
   const focusWasInside = onboardingWizardHadFocus || onboardingWizardRoot.contains(document.activeElement);
+  syncStorageArea.onChanged?.removeListener(onSyncChanged);
   teardownLocationLookup();
   activeCityForm?.cancelPending();
   activeCityForm?.dispose?.();
@@ -2232,6 +2237,7 @@ function hideOnboardingWizard({ completed = false } = {}) {
   wizardScrollObserver = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
+  arrivalWake?.();
   armPostCloseClickGuard();
   onboardingStep = 1;
   onboardingStep2EnteredAt = 0;
@@ -2242,7 +2248,9 @@ function hideOnboardingWizard({ completed = false } = {}) {
   weatherUi = closeCityModalState(weatherUi);
   cityModalError = "";
   if (favoritesRoot) favoritesRoot.inert = false;
-  if (focusWasInside || completed) {
+  if (arrived) {
+    if (focusWasInside) focusGridContainer();
+  } else if (focusWasInside || completed) {
     pendingFocus = [SETTINGS_TILE_SELECTOR];
     // Finish closes the wizard while favoritesBusy, so this call returns at once and renderFavorites() applies the focus later: the
     // flag rides on the pending value, a later assignment of pendingFocus drops it (docs/onboarding-wizard-polish.md decision 2).
@@ -2277,32 +2285,26 @@ function restoreWizardFocusAfterFinishError() {
 }
 
 // The one Finish widgets call, also for zero links: on a fresh desk that fits it lays the system tiles and the new links out as the
-// island (docs/post-onboarding-grid.md). columns, rows and freshness are read now, not at load. Returns the added ids or null.
+// island (docs/post-onboarding-grid.md). columns, rows and freshness are read now, not at load. False: refused, the storage has another device's links.
 async function layOutFinishIsland(inputs) {
   let addedIds;
   try {
     addedIds = await widgetsService.addFavorites(inputs, {
       columns: currentColumns(),
-      island: { rows: viewportRows(document.documentElement.clientHeight, viewportWidth()) }
+      island: { rows: viewportRows(document.documentElement.clientHeight, viewportWidth()) },
+      ownIds: onboardingOwnIds
     });
   } catch (error) {
     // k = 0: the layout is cosmetic and nothing was selected, so Finish goes on (decision 9); k >= 1 keeps the inline error
     if (inputs.length >= 1) throw error;
-    return null;
+    return true;
   }
-  if (inputs.length === 0) {
-    // k = 0: no heal (a wiped storage must stay unwritten, dg-71 AS-STC-03). Take the re-read only if it still has Settings
-    // (the island was written); a cleared storage keeps today's in-memory state. A failing read is swallowed like the call.
-    try {
-      const state = await widgetsService.getState();
-      if (state.items.some((item) => item.id === SETTINGS_TILE_ID)) widgetsState = state;
-    } catch {
-      // keep the previous state
-    }
-    return null;
-  }
+  if (addedIds === null) return false;
+  // k = 0: no heal (a wiped storage must stay unwritten, dg-71 AS-STC-03)
+  if (inputs.length === 0) return true;
   // the links are written: a failing re-read or heal must not make a retry add them again (decision 9)
   onboardingStartersCommitted = true;
+  onboardingOwnIds.push(...addedIds);
   let outcome;
   try {
     widgetsState = await widgetsService.getState();
@@ -2314,16 +2316,48 @@ async function layOutFinishIsland(inputs) {
     // instead of the add error (a retry would not add anything: committed) and a stale desk without it (backlog 76)
     outcome = { state: widgetsState, healed: false, failed: true };
   }
+  if (outcome.healed) arrivalCreatedAt = widgetsState.createdAt;
   if (outcome.healed || outcome.failed) onboardingHealOutcome = outcome;
   for (const id of addedIds) {
     const item = widgetsState.items.find((row) => row.id === id);
     if (item?.backgroundColorSource === "auto") void refreshAutoAccent(id);
   }
-  return addedIds;
+  return true;
 }
 
-// Finish on step 2: one widgets call (also for zero links) that lays the island out on a fresh desk (docs/post-onboarding-grid.md), then the
-// completion flag. Zero links: a failed call is swallowed and nothing is healed or marked committed; with links the failure shows inline.
+// The wizard stays with the error; no check ran while Finish was writing, so one runs now.
+function showFinishError(text) {
+  onboardingFinishError = text;
+  setFavoritesBusy(false);
+  syncOnboardingWizardUi();
+  renderFavorites();
+  restoreWizardFocusAfterFinishError();
+  showWizardError();
+  arrivalHeld = false;
+  void checkArrival();
+}
+
+// The end of Finish shows the grid and the city that are stored now, not the ones the page remembers.
+async function closeFinishedWizard() {
+  const desk = onboardingHealOutcome?.failed ? null : await readStoredDesk();
+  if (desk?.metaKind === "newer" || desk?.metaKind === "invalid") {
+    location.reload();
+    return;
+  }
+  const arrived = desk !== null && takeStoredDesk(desk) && hasLinks(desk.order, onboardingOwnIds);
+  void markOnboardingSynced(syncStorageArea);
+  closeOnboardingWizard({ completed: true, arrived });
+  showWizardHealOutcome();
+  if (arrived) showArrivalMessage();
+}
+
+function closeOnboardingWizard(options) {
+  hideOnboardingWizard(options);
+  setFavoritesBusy(false); // after the hide: Finish closes the wizard while busy
+  renderFavorites();
+}
+
+// Finish on step 2: the check for an arrived grid, the one widgets call, the completion flag, the close.
 async function finishOnboardingWizard() {
   if (!onboardingWizardRoot || onboardingStep !== 2 || favoritesBusy) return;
   onboardingFinishError = "";
@@ -2333,48 +2367,160 @@ async function finishOnboardingWizard() {
     if (box instanceof HTMLInputElement) onboardingStarterChecks[i] = box.checked;
   }
   const inputs = checkedStarterInputs(onboardingStarterChecks);
-  const generation = startFavoritesAction({ render: false });
+  startFavoritesAction({ render: false });
   syncOnboardingWizardUi();
   try {
+    if ((await checkArrival()) === "gone") return;
+    arrivalHeld = true;
     if (!onboardingStartersCommitted && widgetsService) {
-      await layOutFinishIsland(inputs);
+      let written = await layOutFinishIsland(inputs);
+      if (!written) {
+        // refused under the lock: the check again, and one more try if the links have gone
+        arrivalHeld = false;
+        const outcome = await checkArrival();
+        if (outcome === "gone") return;
+        arrivalHeld = true;
+        if (outcome === "stay") written = await layOutFinishIsland(inputs);
+        if (!written && inputs.length >= 1) throw new Error("refused");
+      }
       rowOffsetStale = true;
     }
-    if (onboardingStore) {
-      try {
-        await onboardingStore.markComplete();
-        onboardingFlagWriteFailedOnce = false;
-      } catch {
-        if (onboardingFlagWriteFailedOnce) {
-          hideOnboardingWizard({ completed: true });
-          finishFavoritesAction(generation, () => {});
-          renderFavorites();
-          showWizardHealOutcome();
-          return;
-        }
+    try {
+      await onboardingStore.markComplete();
+    } catch {
+      // the second failure closes the wizard all the same
+      if (!onboardingFlagWriteFailedOnce) {
         onboardingFlagWriteFailedOnce = true;
-        onboardingFinishError = ONBOARDING_FINISH_ERRORS.flag;
-        finishFavoritesAction(generation, () => {});
-        syncOnboardingWizardUi();
-        renderFavorites();
-        restoreWizardFocusAfterFinishError();
-        showWizardError();
+        showFinishError(ONBOARDING_FINISH_ERRORS.flag);
         return;
       }
     }
-    hideOnboardingWizard({ completed: true });
-    finishFavoritesAction(generation, () => {});
-    renderFavorites();
-    showWizardHealOutcome();
+    await closeFinishedWizard();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    onboardingFinishError = onboardingFinishErrorForAddFailure(message);
-    finishFavoritesAction(generation, () => {});
-    syncOnboardingWizardUi();
-    renderFavorites();
-    restoreWizardFocusAfterFinishError();
-    showWizardError();
+    showFinishError(onboardingFinishErrorForAddFailure(error));
   }
+}
+
+// The grid that Chrome Sync brings while the wizard is open (docs/new-device-onboarding.md decisions 4 to 10).
+let arrivalCreatedAt = null; // of the grid the wizard was opened over
+let onboardingOwnIds = []; // the links this wizard has written
+let arrivalHeld = false; // Finish is writing: no check runs
+let arrivalAgain = false; // the storage changed while a check ran
+let arrivalWake = null; // ends the pause of a check that waits
+let arrivalRun = null;
+let arrivalMessageWaits = false; // for the tab to be shown
+
+// The whole area in one read is one moment of it; then the local mark: a tab that finishes writes the grid first.
+async function readStoredDesk() {
+  try {
+    const values = await syncStorageArea.get(null);
+    const area = snapshotArea(values);
+    const metaKind = inspectWidgetsMeta(values);
+    const state = await createWidgetsStore(area).getState();
+    return {
+      metaKind,
+      state,
+      order: metaKind === "valid" ? values[WIDGETS_META_KEY].order : [],
+      itemIds: state.items.map((item) => item.id),
+      city: await createWeatherLocationStore(area).getLocation(),
+      syncedMark: values[ONBOARDING_SYNCED_KEY] === true,
+      localMark: await onboardingStore.isComplete()
+    };
+  } catch {
+    return { metaKind: "failed" };
+  }
+}
+
+// The page takes the grid and the city of one read; the caller renders. False: no grid to show, nothing is touched.
+function takeStoredDesk({ metaKind, itemIds, state, city }) {
+  if (metaKind !== "valid" || !itemIds.includes(KEY_TILE_ID)) return false;
+  clearEnsureChipOnHealthyRead(state);
+  widgetsState = state;
+  rowOffsetStale = true;
+  if (!isSameValue(city, weatherLocation)) {
+    forgetWeather();
+    weatherLocation = city;
+    // the next render starts the load as the first one of a page does
+    weatherTileShown = false;
+    weatherOpenLoadStarted = false;
+  }
+  return true;
+}
+
+const onSyncChanged = () => {
+  if (!arrivalHeld) void checkArrival();
+};
+
+// Decision 5: "stay", "failed" (no read, the wizard stays) or "gone" (closed, or the page reloads). One runs at a time; calls meanwhile make one more and
+// get its answer.
+function checkArrival() {
+  arrivalAgain = true;
+  arrivalWake?.();
+  arrivalRun ??= runArrivalChecks().finally(() => {
+    arrivalRun = null;
+  });
+  return arrivalRun;
+}
+
+async function runArrivalChecks() {
+  let waitFrom = 0;
+  let recheckFrom = 0;
+  while (onboardingWizardRoot) {
+    arrivalAgain = false;
+    const desk = await readStoredDesk();
+    if (!onboardingWizardRoot) break;
+    const now = performance.now();
+    const decision = arrivalDecision({
+      ...desk,
+      keyTileId: KEY_TILE_ID,
+      ownIds: onboardingOwnIds,
+      sameGrid: desk.state?.createdAt === arrivalCreatedAt,
+      waited: waitFrom > 0 && now - waitFrom >= ARRIVAL_WAIT_MS,
+      rechecked: recheckFrom > 0 && now - recheckFrom >= ARRIVAL_RECHECK_MS
+    });
+    if (decision === "reload") {
+      cancelCityAttempt();
+      arrivalHeld = true;
+      location.reload();
+      break;
+    }
+    if (decision === "adopt" || decision === "close-quietly") {
+      showArrivedDesk(desk, { quiet: decision === "close-quietly" });
+      break;
+    }
+    waitFrom = decision === "wait" ? waitFrom || now : 0;
+    recheckFrom = decision === "recheck" ? recheckFrom || now : 0;
+    if (arrivalAgain) continue;
+    if (decision === "stay") return desk.metaKind === "failed" ? "failed" : "stay";
+    await arrivalPause(waitFrom ? waitFrom + ARRIVAL_WAIT_MS - now : recheckFrom + ARRIVAL_RECHECK_MS - now);
+  }
+  return "gone";
+}
+
+function arrivalPause(ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => arrivalWake?.(), ms);
+    arrivalWake = () => {
+      clearTimeout(timer);
+      arrivalWake = null;
+      resolve();
+    };
+  });
+}
+
+// Decision 7. `quiet`: another tab of this browser has finished.
+function showArrivedDesk(desk, { quiet }) {
+  cancelCityAttempt();
+  takeStoredDesk(desk);
+  closeOnboardingWizard({ arrived: true });
+  if (quiet) return;
+  showArrivalMessage();
+  onboardingStore.markComplete().catch(() => {}); // the synced mark is not ours to write
+}
+
+function showArrivalMessage() {
+  arrivalMessageWaits = document.visibilityState !== "visible";
+  if (!arrivalMessageWaits) showDesktopStatus("Your grid is here, synced by Chrome.", { tone: "info" });
 }
 
 function showOnboardingWizard() {
@@ -2386,6 +2532,9 @@ function showOnboardingWizard() {
   onboardingFinishError = "";
   onboardingStartersCommitted = false;
   onboardingFlagWriteFailedOnce = false;
+  onboardingOwnIds = [];
+  arrivalHeld = false;
+  arrivalCreatedAt = widgetsState?.createdAt ?? null;
   cityModalError = "";
   clearPostCloseClickGuard();
   let root = null;
@@ -2411,6 +2560,8 @@ function showOnboardingWizard() {
   if (favoritesRoot) favoritesRoot.inert = true;
   syncOnboardingWizardUi();
   watchWizardScrolls(root);
+  syncStorageArea.onChanged?.addListener(onSyncChanged);
+  void checkArrival(); // what came between the first read of the page and the listener
   return true;
 }
 
@@ -3553,12 +3704,16 @@ async function dropCityClearedElsewhere() {
     return;
   }
   if (stored) return;
+  forgetWeather();
+}
+
+function forgetWeather() {
   weatherGeneration += 1;
   weatherRetryToken += 1;
   weatherUi = resetWeatherRetry(weatherUi);
   weatherLoadInFlight = false; // the drop supersedes an open load or attempt: its late answer is dropped and must not leave the shared flag set
   clearTimeout(weatherRetryTimer);
-  weatherResult = { status: "no-location", location: null, data: null, error: null };
+  weatherResult = null;
   weatherLocation = null;
   weatherLocationError = "";
 }
@@ -3607,12 +3762,14 @@ function leaveEditModeAfterFailedHeal() {
   announce("");
 }
 
+function focusGridContainer() {
+  favoritesRoot?.setAttribute("tabindex", "-1");
+  favoritesRoot?.focus({ preventScroll: true });
+}
+
 // After the render of a failed heal: focus the desk container (never body) and say what to do, persistently.
 function showLayoutRestoreFailure() {
-  if (favoritesRoot) {
-    favoritesRoot.setAttribute("tabindex", "-1");
-    favoritesRoot.focus({ preventScroll: true });
-  }
+  focusGridContainer();
   showDesktopStatus(LAYOUT_RESTORE_FAILED_MESSAGE, { persist: true });
   if (!desktopStatus) return;
   const reload = createNode("button", "button desktop-status__reload", "Reload");
@@ -3626,10 +3783,7 @@ function showLayoutRestoreFailure() {
 function dismissLayoutFailureChip() {
   const focusWasInside = Boolean(desktopStatus?.contains(document.activeElement));
   showDesktopStatus("");
-  if (focusWasInside && favoritesRoot) {
-    favoritesRoot.setAttribute("tabindex", "-1");
-    favoritesRoot.focus({ preventScroll: true });
-  }
+  if (focusWasInside) focusGridContainer();
 }
 
 // A stale tab touched a link that another tab deleted (docs/stale-link-and-host-contrast.md decision 2). All under the busy
@@ -3730,6 +3884,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
 
 const SETTINGS_TILE_SELECTOR = '[data-widget-id="chrome:settings"]';
 const SETTINGS_TILE_ID = "chrome:settings";
+const KEY_TILE_ID = SETTINGS_TILE_ID; // without it the storage counts as cleared
 
 // ---- the grid re-read on a return of the tab (docs/tab-return-refresh.md decisions 5 to 7) ------------------------------------------
 // The one pure decision (desktopUiState.deskRefreshDecision) for the state this tab shows now: skip, pending, again or apply.
@@ -4656,13 +4811,14 @@ if (favoritesRoot) {
     }
 
     // One decision point, before the first render: no tile is painted before the wizard when it opens (docs/onboarding-wizard.md).
-    // Local flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
+    // The flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
     try {
       if (onboardingWizardPossible(promptLiveState()) && localStorageArea) {
         const flags = await readOnboardingFlags(localStorageArea, syncStorageArea);
-        // the order of the early read has an id also when its item has not arrived, the state has what came since
-        flags.hasLinks = hasLinks([...(rawMeta[WIDGETS_META_KEY]?.order ?? []), ...widgetsState.items.map((item) => item.id)]);
         maybeShowOnboardingWizard(flags);
+        // Stopped only by what another device left, over a grid read without links: they may have come after that read.
+        const finishedElsewhere = (flags.synced || flags.hasLinks) && !flags.dismissed && !flags.complete;
+        if (finishedElsewhere && !hasLinks(widgetsState.items.map((item) => item.id))) takeStoredDesk(await readStoredDesk());
       }
     } catch {
       // the automatic wizard is best-effort; a failure must not surface as an unhandled rejection or block the render
@@ -5070,6 +5226,8 @@ function onTabVisibilityChange() {
   if (document.visibilityState !== "visible") return;
   if (navigator.onLine !== false) void retryWeather({ automatic: true });
   void refreshDeskOnReturn();
+  if (onboardingWizardRoot) onSyncChanged();
+  if (arrivalMessageWaits) showArrivalMessage();
 }
 
 // An `online` that arrives while the load at open or an attempt is in flight is remembered (one value, the current generation) BEFORE retryWeather is
@@ -5130,6 +5288,7 @@ function changeCity(run, { onSuccess = null } = {}) {
     let ok = false;
     try {
       const result = await withTimeout(run(isStale));
+      if (cityAttempt !== attempt) return; // superseded or torn down
       // Only a successful change makes an earlier in-flight boot load stale; a failed one leaves it valid.
       weatherGeneration += 1;
       weatherResult = result;
@@ -5141,6 +5300,7 @@ function changeCity(run, { onSuccess = null } = {}) {
       clearTimeout(weatherRetryTimer);
       ok = true;
     } catch (error) {
+      if (cityAttempt !== attempt) return;
       attempt.stale = true; // a timeout: a result that arrives later is dropped by the service
       cityModalError = weatherErrorMessage(error);
       cityModalErrorInvalid = error?.details?.kind === "notFound"; // a WeatherApiError keeps its kind in details; only an error about the typed city is invalid

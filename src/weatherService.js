@@ -118,8 +118,7 @@ export function createWeatherService({
     return persistAndFetch(resolvedLocation, options);
   }
 
-  // `beforeSave` (the first-run wizard, docs/new-device-onboarding.md decision 6) is awaited once the city is known; an attempt that is stale after it
-  // saves nothing, and one that becomes stale during the forecast leaves the cache alone.
+  // `beforeSave` (the first-run wizard, docs/new-device-onboarding.md decision 6) is awaited once the city is known; a stale attempt saves nothing.
   async function persistAndFetch(resolvedLocation, { isStale, beforeSave } = {}) {
     await beforeSave?.();
     assertCurrent(isStale);

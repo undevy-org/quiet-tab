@@ -1,16 +1,16 @@
-// What the open first-run wizard does with the grid that Chrome Sync brings (docs/new-device-onboarding.md decisions 5 and 6). Pure: no storage, no timers.
+// What the open first-run wizard does with the grid that Chrome Sync brings (docs/new-device-onboarding.md). Pure.
 import { ENSURED_IDS } from "./widgetsStore.js";
 
 export const ARRIVAL_RECHECK_MS = 300;
 export const ARRIVAL_WAIT_MS = 5000;
 
-// A link is every id of the stored order that is not a system tile, also when its item has not arrived; `ownIds` are the links this wizard wrote.
+// A link is every id of the order that is not a system tile, also when its item has not arrived; `ownIds`: written by this wizard.
 export function hasLinks(order, ownIds = []) {
   return Array.isArray(order) && order.some((id) => !ENSURED_IDS.includes(id) && !ownIds.includes(id));
 }
 
-// The table of decision 5, line by line. `metaKind` is inspectWidgetsMeta's answer; `itemIds` are the ids whose item can be read; `localMark` is the mark of
-// this device set by another tab; `sameGrid` means the creation time of the grid the wizard opened over; `waited`: the 5 s are over; `rechecked`: the 300 ms are over.
+// The table of decision 5. `itemIds`: the ids whose item can be read; `localMark`: another tab of this device has finished; `sameGrid`: the creation time is
+// that of the grid the wizard opened over; `waited` and `rechecked`: the 5 s and the 300 ms are over.
 export function arrivalDecision({ metaKind, order, itemIds, keyTileId, ownIds, syncedMark, localMark, sameGrid, waited, rechecked }) {
   if (metaKind === "newer" || metaKind === "invalid") return "reload";
   if (metaKind === "missing") return localMark ? "close-quietly" : "stay";
@@ -25,7 +25,7 @@ export function arrivalDecision({ metaKind, order, itemIds, keyTileId, ownIds, s
   return "adopt";
 }
 
-// One read of the whole sync area is one moment of it; the stores then read their keys from that moment.
+// A storage area over the answer of one read, for the stores.
 export function snapshotArea(values) {
   return {
     async get(keys) {

@@ -272,7 +272,7 @@ export function createWidgetsStore(
   return {
     assertWritable,
 
-    // Every stored id, also one whose item cannot be read yet (getState leaves those out).
+    // Also the ids whose item cannot be read yet (getState leaves those out).
     async getOrder() {
       return (await readMeta(storageArea))?.order ?? [];
     },

@@ -8,6 +8,7 @@ import {
   readOnboardingFlags
 } from "../src/onboardingStore.js";
 import { WEATHER_PROMPT_DISMISSED_KEY } from "../src/weatherStore.js";
+import { WIDGETS_META_KEY } from "../src/widgetsStore.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
 
 describe("createOnboardingStore", () => {
@@ -44,21 +45,28 @@ describe("markOnboardingSynced", () => {
 });
 
 describe("readOnboardingFlags", () => {
-  const unknown = { flagRead: false, dismissed: false, completeRead: false, complete: false, syncedRead: false, synced: false };
+  const unknown = { flagRead: false, dismissed: false, completeRead: false, complete: false, syncedRead: false, synced: false, hasLinks: false };
   const never = { get: () => new Promise(() => {}) };
   const failing = { get: () => Promise.reject(new Error("fail")) };
   const empty = () => createMemoryStorageArea({});
 
-  it("reads the two local flags in one get and the synced mark in another", async () => {
+  it("reads the two local flags in one get, the synced mark and the stored order in another", async () => {
     const local = createMemoryStorageArea({ [WEATHER_PROMPT_DISMISSED_KEY]: true, [ONBOARDING_WIZARD_COMPLETE_KEY]: true });
-    const sync = createMemoryStorageArea({ [ONBOARDING_SYNCED_KEY]: true });
+    const sync = createMemoryStorageArea({ [ONBOARDING_SYNCED_KEY]: true, [WIDGETS_META_KEY]: { version: 3, order: ["chrome:settings", "f1"] } });
     const asked = [];
     for (const [name, area] of [["local", local], ["sync", sync]]) {
       const get = area.get.bind(area);
       area.get = (key) => { asked.push([name, key]); return get(key); };
     }
-    assert.deepEqual(await readOnboardingFlags(local, sync, 250), { flagRead: true, dismissed: true, completeRead: true, complete: true, syncedRead: true, synced: true });
-    assert.deepEqual(asked, [["local", [WEATHER_PROMPT_DISMISSED_KEY, ONBOARDING_WIZARD_COMPLETE_KEY]], ["sync", ONBOARDING_SYNCED_KEY]]);
+    assert.deepEqual(await readOnboardingFlags(local, sync, 250), { flagRead: true, dismissed: true, completeRead: true, complete: true, syncedRead: true, synced: true, hasLinks: true });
+    assert.deepEqual(asked, [["local", [WEATHER_PROMPT_DISMISSED_KEY, ONBOARDING_WIZARD_COMPLETE_KEY]], ["sync", [ONBOARDING_SYNCED_KEY, WIDGETS_META_KEY]]]);
+  });
+
+  it("system tiles, a missing and a broken order are no links", async () => {
+    for (const meta of [undefined, null, { order: ["chrome:settings", "weather:temperature"] }, { order: "f1" }]) {
+      const sync = createMemoryStorageArea(meta === undefined ? {} : { [WIDGETS_META_KEY]: meta });
+      assert.equal((await readOnboardingFlags(empty(), sync, 250)).hasLinks, false, JSON.stringify(meta));
+    }
   });
 
   it("only the exact value true counts as the synced mark", async () => {

@@ -375,7 +375,7 @@ export function createWidgetsService({
       await store.assertWritable();
       const columns = requireColumns(options);
       const stored = await store.getState();
-      // read after the state, so that a link that comes between the two reads is seen
+      // after the state: a link that comes between the two reads is seen
       if (options.ownIds && hasLinks(await store.getOrder(), options.ownIds)) return null;
       const base = rebase(stored, columns);
       const updatedAt = now();
@@ -394,8 +394,8 @@ export function createWidgetsService({
     // input.w / input.h (1 or 2, default 1×1). The new link takes the free block nearest to the center line.
     // options.island = { rows } (first-screen rows at call time) applies the post-onboarding island on a fresh desk that fits;
     // see src/onboardingLayout.js. One mutate: placeNew per row in order; skip URLs already on the grid (normalized); one MAX_FAVORITE_WIDGETS check.
-    // options.ownIds (the wizard's Finish: the ids it has added so far) refuses the write when the stored order has any other link, also one whose item has
-    // not arrived: the grid of another device is there. The answer is then null, not an error (docs/new-device-onboarding.md decision 9).
+    // options.ownIds (Finish of the wizard, the ids it has added): with any other link in the stored order nothing is written and the answer is null
+    // (docs/new-device-onboarding.md decision 9).
     async addFavorites(inputs, options) {
       const list = Array.isArray(inputs) ? inputs : [];
       const addedIds = [];

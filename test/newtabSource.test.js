@@ -777,13 +777,17 @@ describe("newtab onboarding wizard boot source", () => {
     assert.doesNotMatch(code, /\.isDismissed\(\)/);
     assert.match(
       boot.slice(0, firstRender),
-      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);[^;]*flags\.hasLinks = hasLinks\([^;]*;\s*maybeShowOnboardingWizard\(flags\);\s*\}\s*\} catch \{/
+      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);\s*maybeShowOnboardingWizard\(flags\);/
     );
+    // docs/new-device-onboarding.md decision 8: stopped only by another device's mark or links over a grid without links: one more read, also before the render
+    const again = boot.indexOf("takeStoredDesk(await readStoredDesk());");
+    assert.ok(again > call && again < firstRender, "the second look at the storage is between the decision and the first render");
+    assert.match(boot, /const finishedElsewhere = \(flags\.synced \|\| flags\.hasLinks\) && !flags\.dismissed && !flags\.complete;/);
   });
 
   it("reads onboarding local flags through onboardingStore (one limit, one get per area)", async () => {
     const code = await source();
-    assert.match(code, /import \{ createOnboardingStore, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
+    assert.match(code, /import \{ ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
     const storeModule = await readFile(new URL("../src/onboardingStore.js", import.meta.url), "utf8");
     assert.match(storeModule, /export async function readOnboardingFlags/);
     assert.match(storeModule, /Promise\.race\(/);
@@ -883,9 +887,13 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(guardLine, /\.focus\(\)/);
   });
 
-  it("adds no storage change listener (tabs do not observe each other)", async () => {
+  it("listens to storage changes only while the wizard is open (docs/new-device-onboarding.md decision 4)", async () => {
     const code = await source();
-    assert.doesNotMatch(code, /onChanged/);
+    assert.equal(code.match(/onChanged/g)?.length, 2);
+    const show = functionBody(code, "showOnboardingWizard");
+    const listen = show.indexOf("syncStorageArea.onChanged?.addListener(onSyncChanged);");
+    assert.ok(listen > 0 && show.indexOf("void checkArrival();") > listen, "the listener, then the check for what came before it");
+    assert.match(functionBody(code, "hideOnboardingWizard"), /syncStorageArea\.onChanged\?\.removeListener\(onSyncChanged\);/);
   });
 
   it("onboarding backdrop respects step-2 guard and ignores a second click after choose like the city modal", async () => {
@@ -948,7 +956,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
-    assert.match(finish, /await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
+    assert.match(finish, /let written = await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
+    assert.ok(finish.indexOf("await checkArrival()") < finish.indexOf("layOutFinishIsland("), "the storage is checked before anything is written");
+    assert.match(island, /ownIds: onboardingOwnIds/, "a grid of another device refuses the write under the lock");
     assert.doesNotMatch(finish, /inputs\.length > 0 && widgetsService/, "the call also runs for zero links");
     assert.ok(finish.indexOf("layOutFinishIsland(inputs)") < finish.indexOf("markComplete()"), "island call before the completion flag");
     assert.equal(island.split("addFavorites(").length, 2, "exactly one addFavorites call");
@@ -960,7 +970,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("Finish island: committed flag right after the call for k >= 1, none and no heal for k = 0", async () => {
     const island = fn(await source(), "layOutFinishIsland");
-    const k0Start = island.indexOf("if (inputs.length === 0) {");
+    const k0Start = island.indexOf("if (inputs.length === 0) return true;");
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const heal = island.indexOf("healClearedDesk(");
     const reread = island.indexOf("widgetsService.getState()", committed);
@@ -976,7 +986,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const tail = island.slice(committed);
     assert.match(tail, /try \{[\s\S]*widgetsService\.getState\(\)[\s\S]*healClearedDesk\([\s\S]*\} catch \{[\s\S]*outcome = \{ state: widgetsState, healed: false, failed: true \};/, "re-read and heal in a try, a catch gives the failed outcome");
-    assert.doesNotMatch(island, /addedIds === null/, "no unreachable null check: addFavorites always returns an array");
+    assert.match(island, /if \(addedIds === null\) return false;[^]*onboardingStartersCommitted = true;/, "a refused write commits nothing");
     assert.match(tail, /if \(outcome\.healed \|\| outcome\.failed\) onboardingHealOutcome = outcome;/, "the failed outcome is kept for the closing exits");
   });
 
@@ -988,7 +998,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(restore, /onboardingWizardRoot\.contains\(active\)/, "not when the focus is already inside the wizard");
     assert.match(restore, /finish\.focus\(\)/);
     const finish = fn(code, "finishOnboardingWizard");
-    assert.equal(finish.split("restoreWizardFocusAfterFinishError();").length - 1, 2, "after the add error and after the completion-flag error");
+    assert.equal(finish.split("showFinishError(").length - 1, 2, "the add error and the completion-flag error");
+    assert.match(fn(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);/);
   });
 
   it("pins the 56px label fit of link tiles (backlog 78)", async () => {
@@ -1479,10 +1490,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(leave, /cancelDrag\(\);\s*closeAddMenu\(\);\s*hideTooltip\(\);\s*announce\(""\);/);
     assert.doesNotMatch(leave, /setEditMode\(/);
     const failure = fn(code, "showLayoutRestoreFailure");
-    assert.match(failure, /setAttribute\("tabindex", "-1"\)/);
-    assert.match(failure, /focus\(\{ preventScroll: true \}\)/);
+    assert.match(failure, /focusGridContainer\(\);/);
     assert.match(failure, /showDesktopStatus\(LAYOUT_RESTORE_FAILED_MESSAGE, \{ persist: true \}\)/);
-    assert.ok(failure.indexOf("focus(") < failure.indexOf("showDesktopStatus("));
+    assert.ok(failure.indexOf("focusGridContainer(") < failure.indexOf("showDesktopStatus("));
     // docs/stale-tab-closeout.md decision 1: the Reload button (a real button, textContent) after the text, the chip is dismissable
     assert.match(failure, /createNode\("button", "button desktop-status__reload", "Reload"\)/);
     assert.match(failure, /reload\.type = "button";/);
@@ -1523,13 +1533,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const dismiss = fn(code, "dismissLayoutFailureChip");
     assert.match(dismiss, /desktopStatus\?\.contains\(document\.activeElement\)/);
     assert.ok(dismiss.indexOf("contains(") < dismiss.indexOf('showDesktopStatus("")'), "focus is read before the chip is emptied");
-    assert.match(dismiss, /favoritesRoot\.focus\(\{ preventScroll: true \}\)/);
+    assert.match(dismiss, /if \(focusWasInside\) focusGridContainer\(\);/);
+    assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);\s*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
     // decision 3: the wizard heals after its starters are written and shows the kept outcome on both closing exits
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
     assert.match(island, /outcome = await healClearedDesk\(widgetsState\);/);
     assert.match(island, /onboardingHealOutcome = outcome;/);
-    assert.equal(finish.split("showWizardHealOutcome();").length - 1, 2);
+    assert.equal(finish.split("await closeFinishedWizard();").length - 1, 1, "one closing exit, also after the second failure of the flag");
+    assert.match(fn(code, "closeFinishedWizard"), /closeOnboardingWizard\(\{ completed: true, arrived \}\);\s*showWizardHealOutcome\(\);/);
     const shown = fn(code, "showWizardHealOutcome");
     assert.match(shown, /leaveEditModeAfterFailedHeal\(\);\s*showLayoutRestoreFailure\(\);/);
     assert.match(shown, /showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\)/);
@@ -1537,8 +1549,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const drop = fn(code, "dropCityClearedElsewhere");
     assert.match(drop, /await weatherLocationStore\.getLocation\(\)/);
     assert.match(drop, /\} catch \{\s*return;\s*\}\s*if \(stored\) return;/);
-    assert.match(drop, /weatherResult = \{ status: "no-location", location: null, data: null, error: null \};/);
-    assert.match(drop, /weatherGeneration \+= 1;[\s\S]*weatherRetryToken \+= 1;/);
+    assert.match(drop, /if \(stored\) return;\s*forgetWeather\(\);/);
+    // no result and no city, with the city known to be read: effectiveWeatherResult answers no-location
+    assert.match(fn(code, "forgetWeather"), /weatherGeneration \+= 1;\s*weatherRetryToken \+= 1;[\s\S]*weatherResult = null;\s*weatherLocation = null;/);
+    assert.match(fn(code, "effectiveWeatherResult"), /if \(weatherLocationKnown && !weatherLocation\) return \{ status: "no-location"/);
     assert.match(fn(code, "healClearedDesk"), /if \(healed\) await dropCityClearedElsewhere\(\);/);
   });
 
@@ -2810,9 +2824,12 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.equal(modal.split("isStale").length - 1 >= 4, true, "both calls hand their isStale (parameter and option)");
     const wizard = code.slice(code.indexOf("function attachOnboardingWizardListeners("), code.indexOf("function hideOnboardingWizard("));
     assert.ok(wizard.length > 100, "wizard listeners found");
-    assert.doesNotMatch(wizard, /persist:|isStale/);
-    assert.match(wizard, /changeCity\(\s*\(\) =>\s*weatherService\.selectLocation\(\{[^}]*\}\),\s*\{ onSuccess: goToOnboardingStep2 \}\s*\)/);
-    assert.match(wizard, /changeCity\(\(\) => weatherService\.setCity\(cityName\), \{ onSuccess: goToOnboardingStep2 \}\)/);
+    assert.doesNotMatch(wizard, /persist:/);
+    // docs/new-device-onboarding.md decision 6: the city is saved after a check for an arriving grid, and not by an attempt that the arrival has cancelled
+    assert.match(wizard, /changeCity\(\s*\(isStale\) =>\s*weatherService\.selectLocation\(\s*\{[^}]*\},\s*\{ isStale, beforeSave: checkArrival \}\s*\),\s*\{ onSuccess: goToOnboardingStep2 \}\s*\)/);
+    assert.match(wizard, /changeCity\(\(isStale\) => weatherService\.setCity\(cityName, \{ isStale, beforeSave: checkArrival \}\), \{ onSuccess: goToOnboardingStep2 \}\)/);
+    const change = topLevelFunction(await strippedSource(), "changeCity");
+    assert.equal(change.split("if (cityAttempt !== attempt) return;").length - 1, 3, "a cancelled attempt changes nothing: neither its answer, nor its error, nor the end of it");
   });
 
   it("AS-CMF-08: changeCity owns a stale flag: it hands isStale to the run and marks it stale on timeout and on a new attempt", async () => {
@@ -3265,7 +3282,8 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
       if (!name.endsWith(".js")) continue;
       const code = stripComments(text);
       assert.doesNotMatch(code, /setInterval\(/, name);
-      assert.doesNotMatch(code, /onChanged/, name);
+      // docs/new-device-onboarding.md decision 4: one listener, there only while the wizard is open
+      assert.equal((code.match(/onChanged/g) ?? []).length, name === "newtab.js" ? 2 : 0, name);
       assert.doesNotMatch(code, /"pageshow"/, name);
       assert.doesNotMatch(code, /addEventListener\("focus"/, name);
       assert.doesNotMatch(code, /document\.hidden/, name);
@@ -4521,8 +4539,8 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.match(topLevelFunction(code, "showOnboardingWizard"), /syncPageMoment\(\)/);
     // the wizard is removed first and both closing paths draw the grid afterwards, so the moment is chosen by that render and never by the hide itself
     assert.doesNotMatch(topLevelFunction(code, "hideOnboardingWizard"), /syncPageMoment\(/);
-    const closing = [...code.matchAll(/hideOnboardingWizard\(\{ completed: true \}\);[^]*?renderFavorites\(\);/g)];
-    assert.equal(closing.length, 2, "both closing paths of the wizard render the grid right after hiding it");
+    assert.match(topLevelFunction(code, "closeOnboardingWizard"), /hideOnboardingWizard\(options\);\s*setFavoritesBusy\(false\);\s*renderFavorites\(\);/, "the grid is rendered right after the hide");
+    assert.equal(code.split("hideOnboardingWizard(").length - 1, 2, "the definition and closeOnboardingWizard: there is no other way to close it");
   });
 
   it("the moment is never chosen from the screens of a newer version and of a failed read, and the first state of the page is taken without the fade attribute", async () => {
@@ -5120,8 +5138,7 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const code = stripComments(await source());
     assert.match(topLevelFunction(code, "focusLocationLinkAfterError"), /focusLocationLink\(\);\s*if \(onboardingWizardRoot\) showWizardError\(\);/, "focus first, then the scroll");
     assert.equal((code.match(/focusLocationLinkAfterError\(\);/g) ?? []).length, 3, "the three failed `use your location` paths");
-    const finish = topLevelFunction(code, "finishOnboardingWizard");
-    assert.equal((finish.match(/restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/g) ?? []).length, 2, "both failed Finish paths: focus, then the scroll");
+    assert.match(topLevelFunction(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/, "both failed Finish paths: focus, then the scroll");
     assert.match(topLevelFunction(code, "goToOnboardingStep2"), /\.focus\(\);\s*if \(onboardingFinishError\) showWizardError\(\);/, "step 2 opens with a kept error in view");
     assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardOnResize\(\);/);
     assert.doesNotMatch(topLevelFunction(code, "syncCityModal"), /showWizardError/);
@@ -5395,16 +5412,17 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
   it("asks for a new offset only at the moments of decision 4", async () => {
     const all = await code();
     // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed;
-    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window
+    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window;
+    // since run 71 the grid of another device that the page takes whole
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 9);
-    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 10);
+    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
     assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
     assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
-    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);\s*rowOffsetStale = true;/);
+    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);[^]*throw new Error\("refused"\);\s*\}\s*rowOffsetStale = true;/);
   });
 
   it("compares the tiles of a re-read state with the shown ones: id, cell and size for the current columns", async () => {
