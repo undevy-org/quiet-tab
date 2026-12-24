@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №72 (`late-links`), row 244 of the backlog.
 
@@ -265,7 +265,7 @@ In the unit tests one case changes: `test/widgetsStore.test.js`, "removes the pe
 - **An id without a key takes a place of the 200**, and near the limit the person sees `You can save up to 200 links` with fewer links on the screen. It takes a grid that is almost full and a conflict of two devices or a damaged key.
 - **An id without a key keeps the wizard closed** on a device where the wizard has not been finished: `docs/new-device-onboarding.md` counts any foreign id as a link. That person has a grid of their own, so this is right in all cases but the one where every link was deleted in a conflict.
 - **A system tile that is not here at the load** is made with its default state and place, and this is written, as today. A hidden weather tile can come back that way, and the tile can be put into the cell of a link that is on its way; then one of the two moves: both are placed like late links (decision 4), or by the rule of today for two tiles with one cell if no edit was made in between. That write also sends the whole order as this device has it: like an edit on two devices at once, it can win over a newer one, or replace one that comes between its read and its write.
-- **A drop on a link that has come but is not shown yet** is refused with the message of today for a taken cell, and the link appears. The same happens today with any tile from another device.
+- **A drop on a link that has come but is not shown yet** is refused with the message of today for a taken cell. The refusal does not show the link: it appears later, as in decision 5 (the next successful edit in this tab, the next return to the tab, or a reload; a return that came in edit mode is shown when edit mode ends). The same happens today with any tile from another device.
 - **An open tab that still shows a link whose key has gone or is damaged since.** Saving, moving or deleting that link there says `This link was deleted in another tab.` and the link goes from the grid, as today. For a damaged key the words are not exact: the id stays in the order and the link comes back with a good value. No other text is added (K1).
 - **The same address twice.** A link added here while a link with the same address is on its way gives two links. Adding with `Add` allows it anyway; the wizard compares only with what is here.
 - **A few milliseconds are not covered.** Chrome has no transactions: an order that comes between the last read of an edit and its write is replaced by it, as today.
