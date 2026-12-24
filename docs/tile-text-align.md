@@ -10,91 +10,83 @@ Run №75 (`tile-text-align`), idea 1. The section "The rule of the stored align
 
 Written on `main` at `2ec0a89`. Run №74 (`title-group-spacing`, `docs/title-group-spacing.md`) is merged before this one: it changes the distances under the titles of the windows, not the forms.
 
+**The look of 2×1 and 2×2 links changes for everyone** (K13): they are centered now, the icon together with the text. This is the decision, not a regression.
+
 Amends:
-- `docs/tile-size-1x2.md`: the text of a 1×2 link is centered by default, no longer always.
-- `docs/tile-text-options.md`: decision 4 (the rows of the link form) and decision 5 (the rows of Edit weather, what enables `Save`).
-- `docs/design-system.md`: the radio groups, the rows of the two dialogs, the text of a tile.
+- `docs/link-tile-polish.md`: decision 2 and AS-LP-03, the text of a 2×2 link is no longer at the left.
+- `docs/tile-size-1x2.md`: a 1×2 link and a 1×2 weather tile are centered by default, no longer always.
+- `docs/tile-text-options.md`: decision 3 (a tile with no text: the icon is centered by default, no longer always), decision 4 (the rows of the link form) and decision 5 (the rows of Edit weather, what enables `Save`).
+- `docs/design-system.md`: the radio groups, the rows of the two dialogs, the text of a tile, the corner sign of a weather tile.
 - `docs/privacy.md` and `docs/architecture.md`: the list of what an item stores.
 
-Related code: `createFavoriteTile`, `createWeatherMetricTile`, `createFavoriteForm`, `buildDialogContent` (`src/newtab.js`), `src/newtab.css`, `src/widgetsShared.js`, `src/widgetsStore.js`, `src/widgetsService.js`.
+Related code: `createFavoriteTile`, `createWeatherMetricTile`, `createFavoriteForm`, `readFavoriteFormPayload`, `buildDialogContent` (`src/newtab.js`), `src/newtab.css`, `src/widgetsShared.js`, `src/widgetsStore.js`, `src/widgetsService.js`.
 
 ## Problem
 
-The place of the text in a tile is fixed: a link is left, except 1×2, which is centered; weather is centered. A person who wants a tall link with its name on the left, or a weather number in line with the links beside it, cannot have it.
+The place of the content in a tile is fixed and differs from tile to tile: a 2×1 link is at the left, a 2×2 link has its text at the left under a centered icon, a 1×2 link and weather are centered. A person who wants another place cannot have it.
 
 ## Decisions of Kier
 
 | # | Date | Decision | Where it lands |
 |---|------|----------|----------------|
 | K1 | 2026-12-06 | Links and weather tiles have the setting; system tiles do not. | the rule, 1 |
-| K2 | 2026-12-06 | Only the text moves; the icon and the glyph stay where they are. | decisions 1 and 2 |
+| K2 | 2026-12-06 | ~~Only the text moves; the icon and the glyph stay.~~ Cancelled by K13. | |
 | K3 | 2026-12-06 | The setting belongs to one tile, not to the whole grid. | the rule, 1 |
-| K4 | 2026-12-06 | By default a tile looks as it does today. | the rule, 2 |
-| K5 | 2026-12-06 | The text of a 2×1 link moves inside the space right of the icon. | decision 1 |
-| K6 | 2026-12-06 | In a weather tile the values and the city line move. `Center` does not differ from today by a pixel. | decision 2 |
+| K4 | 2026-12-06 | ~~By default a tile looks as it does today.~~ Cancelled by K13. | |
+| K5 | 2026-12-06 | ~~The text of a 2×1 link moves inside the space right of the icon.~~ Cancelled by K13. | |
+| K6 | 2026-12-06 | ~~In a weather tile only the values and the city line move.~~ Cancelled by K13. That `Center` does not differ from today by a pixel still holds for weather. | decision 2 |
 | K7 | 2026-12-06 | The row is in the form at every size. | decision 3 |
 | K8 | 2026-12-06 | Left, center and right are literal. Right-to-left writing is out. | non-goals |
-| K9 | 2026-12-24 | The default of a 1×2 link is center, and the form shows `Center` for it. | the rule, 2 |
-| K10 | 2026-12-24 | In a 2×1 weather tile the glyph and the number move together: at the left edge, in the middle (as today) or at the right edge, always at the same distance from each other. This changes K2 and K6 for the 2×1 weather tile only; at the other sizes the glyph stays, and so does the icon of a 2×1 link. | decision 2 |
-| K11 | 2026-12-24 | A 1×1 weather tile is always centered. The row is there and the choice is kept for a larger size (as K7 says of a 1×1 link). | decision 2 |
+| K9 | 2026-12-24 | ~~The default of a 1×2 link is center, of the other links left.~~ Replaced by K13: center everywhere. | |
+| K10 | 2026-12-24 | In a 2×1 weather tile the glyph and the number move together. Now a part of K13. | decision 2 |
+| K11 | 2026-12-24 | A 1×1 tile is always centered. The row is there and the choice is kept for a larger size. | the rule, 4 |
 | K12 | 2026-12-24 | The row is named `Alignment`, has `Left`, `Center`, `Right`, and is the last row of the form. | decision 3 |
+| K13 | 2026-12-24 | One rule for all: the icon moves together with the text, and the default is center. In his words (translated): "Let it move together with the text. I suggest one rule for all. Then by default we simply make it centered." | the rule, 2; decisions 1 and 2 |
 
 **Rulings** (chosen by the author, not said by Kier):
-- R1. The choice is stored also when it equals the default (the rule, 3). The idea said "stored only when it differs". With that a 2×1 link on which the person chose `Left` would jump to the center when made 1×2.
-- R2. A value that does not fit the tile starts at the left edge also at `Right` (decision 2): the number is worth more than its unit.
+- R1. At `Right` the corner sign of a 1×2 and a 2×2 weather tile (retry, or the small ring) stands in the left upper corner (decision 2). The glyph comes to the right one, and they would overlap in the smallest cell.
+- R2. Not only the boxes but what is drawn stands on one line: the empty margin inside a weather glyph is taken off (decision 2).
 
 ## The rule of the stored alignment
 
-1. **The field.** A link item and a `weather-metric` item may carry `textAlign`: `"left"`, `"center"` or `"right"`. System tiles never carry it. Any other value makes the item malformed, as for every optional field.
-2. **No field: the default.** The default is a function of the kind and the shown size of the tile, not a stored value:
-
-   | Kind | 1×1 | 2×1 | 1×2 | 2×2 |
-   |------|-----|-----|-----|-----|
-   | link | left (no text is drawn) | left | center | left |
-   | weather | center | center | center | center |
-
-   A tile without the field follows this table at whatever size it has now. When its size changes, by any path, its text moves to the default of the new size.
-3. **A choice is stored as chosen.** When the person chooses an alignment, the field is written with that value, also when it equals the default of the present size. From then on a change of size does not change the alignment. One exception, Edit weather: it writes the alignment only when it differs from what the window opened with. So a click on the option marked already, or a choice taken back before Save, writes nothing. The default of weather is center at every size, so the tile looks the same with the field and without it (decision 4).
-4. **Not chosen, not written.** A form in which the alignment row was not used saves nothing about the alignment: a missing field stays missing, a stored one stays as it is.
-5. **Who writes it.** Only the link form and Edit weather. Every other write (move, resize, Tidy up, Undo, hide and restore of a weather tile, late colour, a change of size of all tiles) carries the field over untouched and never adds, changes or removes it.
-6. **One function answers "which alignment does this tile have".** It takes the item and a size and returns the stored value or the default. The tile and the form both ask it.
-
-### The row of the form while the size changes
-
-- The row shows the alignment the tile will have after Save with the size now chosen in the form.
-- The tile has no stored alignment and the row was not used: a change of `Size` moves the mark in the row to the default of the new size (a link: `Left` at 1×1, 2×1 and 2×2, `Center` at 1×2).
-- The alignment is stored, or the row was used in this form: the mark stays where it is, whatever size is chosen.
-- "Used" means a click on an option of the row, also on the option that is marked already, or a move of the mark with the arrow keys. So a person who sees `Left` and wants it kept clicks it. Space on the marked option does nothing in the browser and does not count; by keyboard the same is done by moving the mark away and back.
-- In Edit weather a click on the marked option is not a change: the exception of the rule, 3.
+1. **The field.** A link item and a `weather-metric` item may carry `textAlign`. System tiles never carry it. The values are `"left"`, `"center"` and `"right"`; any other value makes the item malformed, as for every optional field.
+2. **No field means center.** This is the one default, for both kinds and every size. It does not depend on the size, so no change of size changes the alignment, chosen or not.
+3. **Only left and right are written.** Saving `Center` removes the field. The page never writes `"center"`; an item that holds it is valid and is drawn as one without the field.
+4. **At 1×1 the tile is drawn centered** whatever is stored. The stored value stays and is seen when the tile gets a larger size.
+5. **Only a change is sent.** A form sends the alignment when it differs from what the form opened with, else the stored value (or its absence) stays as it is, also when another tab has changed it meanwhile.
+6. **Who writes it.** Only the link form and Edit weather. Every other write (move, resize, Tidy up, Undo, hide and restore of a weather tile, late colour, a change of size of all tiles) carries the field over untouched and never adds, changes or removes it.
 
 ## Decisions
 
-1. **A link tile.** The name and the address are aligned together, inside the box the text has today:
+1. **A link tile.** The icon, the name and the address are one group and stand at one side together.
 
-   | Size | The box of the text, from the left and the right edge of the tile |
-   |------|------|
-   | 2×1 | 48px (after the icon) and 12px |
-   | 1×2 | 6px and 6px (3px and 3px in the smallest cell, 56px) |
-   | 2×2 | 12px and 12px |
+   | Size | `Left` and `Right` | `Center` (the default) |
+   |------|--------------------|------------------------|
+   | 1×1 | as `Center` | as today |
+   | 2×1 | the icon and the line stand at the chosen edge as a pair, 12px from it; the 8px between them do not change | the pair is in the middle of the tile. **New look** |
+   | 1×2 | the icon and every line stand 6px from the chosen edge (3px in the smallest cell, 56px) | as today |
+   | 2×2 | the icon and every line stand 12px from the chosen edge | the icon as today, the lines centered under it. **New look** |
 
-   The icon, the wrapping, the ellipsis and the number of lines do not change. A line that fills its box looks the same at every alignment. A tile without text (1×1, or both `On tile` switches off) looks the same at every alignment; the choice is kept for the day the text is back.
+   - Only the horizontal place changes. The vertical places, the sizes, the wrapping, the ellipsis and the number of lines are those of today at every alignment.
+   - A name that does not fit a 2×1 tile fills it: the pair reaches both margins of 12px, the name ends with an ellipsis, and the tile looks as today at every alignment.
+   - A tile that draws no text (both `On tile` switches off) is a group of one icon: it follows the same table, and is centered by default as today.
 
-2. **A weather tile.** The values and the city line are aligned together.
+2. **A weather tile.** The glyph, the values and the city line are one group and stand at one side together.
 
-   | Size | `Center` | `Left` and `Right` |
-   |------|----------|--------------------|
-   | 1×1 | as today | the same as `Center`: nothing moves |
-   | 2×1 | as today: the glyph and the values are centered as a pair | the pair moves as a whole: at `Left` the glyph stands 10px from the left edge, at `Right` the values end 10px from the right edge; the distance between the glyph and the values is that of today |
-   | 1×2 | as today | the value, the second value and the lines of the city stand 8px from the chosen edge; the glyph stays |
-   | 2×2 | as today | the values and the city line stand 10px from the chosen edge; the glyph stays |
+   | Size | `Left` and `Right` | `Center` (the default) |
+   |------|--------------------|------------------------|
+   | 1×1 | as `Center` | as today |
+   | 2×1 | the glyph and the values stand at the chosen edge as a pair, 10px from it; the distance between them does not change | as today |
+   | 1×2 | the glyph, the value, the second value and the lines of the city stand 8px from the chosen edge | as today |
+   | 2×2 | the glyph, the values and the city line stand 10px from the chosen edge | as today |
 
    - `Center` has no style rule of its own: the tile is drawn by the rules it has today.
+   - At 1×2 and 2×2 the strokes of the glyph stand on the line of the text within 1px, at both edges: the drawings have empty margins of different width, and they do not count.
    - A tile with a 1px border (a stale value) has these distances counted from inside the border, so 1px more.
-   - At 1×1 the choice is stored and shows as soon as the tile gets a larger size.
    - A ring that stands in for the value while it loads stands where the value will.
-   - The corner sign (retry, or the small ring) stays in the corner. The value does not touch it.
+   - The corner sign (retry, or the small ring) is in the right upper corner as today. At `Right` in a 1×2 and a 2×2 tile it is in the left upper corner, at the same distances. It never touches the glyph or the value.
    - The city line keeps its ellipsis. A city that fills the line looks the same at every alignment.
-   - Values wider than the tile: at `Left` and `Right` they start at the left (`safe` alignment), so what is cut is the end of the unit, never the number. This happens only with the longest air quality values in the smallest cells, where `Center` is cut today too (see Measured).
+   - The number is always whole. The end of the longest air quality unit is cut in the smallest cells (see Measured).
    - The accessible name and the description of the tile do not change.
    - The tile `Set a city` (weather without a city) looks the same at every alignment. The choice made in its form is kept and shows when there is a city.
 
@@ -102,15 +94,15 @@ The place of the text in a tile is fixed: a link is left, except 1×2, which is 
    - `Add link`, `Edit link`: after `On tile`.
    - `Edit weather`: after `Size`.
 
-   It is there at every size and also when the tile draws no text, and it is never disabled. `createSizeControl` is not changed. What the row shows is defined in "The row of the form while the size changes".
+   It is there at every size and also when the tile draws no text, and it is never disabled. The mark is on the stored alignment, or on `Center`. A change of `Size` or of `On tile` does not move it, and a press on the marked option means nothing. `createSizeControl` is not changed.
 
 4. **Save.**
-   - `Add link` and `Edit link` send the alignment only when the row was used in this form.
-   - `Edit weather`: `Save` is enabled when the size, the city label or the alignment differs from what the window opened with. Only what differs is sent, so a tab opened earlier does not write back an alignment another tab has changed.
+   - `Add link` and `Edit link` send the alignment only when it differs from what the form opened with (`Center` in `Add link`).
+   - `Edit weather`: `Save` is enabled when the size, the city label or the alignment differs from what the window opened with. Only what differs is sent.
    - A value outside the three is refused by the service with `Choose how the text of the tile is aligned`; the page never sends one.
    - The alignment does not take part in the layout: Save with a new alignment moves no tile.
 
-5. **The wizard and new weather tiles** do not ask and store nothing about the alignment.
+5. **The wizard and new weather tiles** do not ask and store nothing about the alignment: they are centered.
 
 ## Texts
 
@@ -120,8 +112,10 @@ The place of the text in a tile is fixed: a link is left, except 1×2, which is 
 
 A prototype of this spec in Chromium on `2ec0a89`.
 
-- **Nothing chosen.** A grid with all four weather tiles and links at every size, 1280×800, 1100×700, 500×800 and 320×600 (cells 72, 72, 64 and 56px), light and dark: 0 pixels differ from `2ec0a89` in all eight pairs.
-- **Archive.** `2ec0a89`: 272 790 bytes; prototype: 274 051. **+1 261 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
+- **What must not change.** A grid with the four weather tiles, 1×1 and 1×2 links and 2×1 links with a line that fills them, no alignment stored, 1280×800, 500×800 and 320×600 (cells 72, 64 and 56px), light and dark: 0 pixels differ from `2ec0a89` in all six pairs.
+- **Vertical places.** The top and the height of every icon, glyph and line in nine tiles of all sizes at 1280×800: the same as in `2ec0a89` at no field, `left` and `right`.
+- **The new default.** In a column of 2×1 links the icons no longer stand under each other: their left edge is where the length of the name puts it (12px for a name that fills the tile, 37px for `GitHub`, more for a shorter one).
+- **Archive.** `2ec0a89`: 272 790 bytes; prototype: 273 761. **+971 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
 - **Height of the windows**, px:
 
   | Window | 1280×800 | 500×800 | 1280×600 | 320×600 (the label stands above) |
@@ -131,35 +125,36 @@ A prototype of this spec in Chromium on `2ec0a89`.
   | Edit link, Emoji and Manual color | 662 to 722 | 662 to 722 | 660 to 720, scrolled before too | 894 to 979, scrolled before too |
 
   The row is 60px high, 85px where the label stands above the control. `Alignment` fits the 100px column of the labels in one line.
-- **Weather values**, `-12°`, `100%` with `15:00`, `500` with `350.5 PM2.5`, `11`, each alignment, each size, cells 72, 64 and 56px. Everything fits its side except the air quality value: at 2×2 its unit is cut by 4px at 64px and 18px at 56px at `Left`, by 0 and 8px at `Right`; at 2×1 it is cut by 1px at 56px, as `Center` is today. At 2×2 and 56px `Center` is cut by 8px today. The value and the retry sign never overlap.
-- **Storage.** `"textAlign":"center"` adds 21 bytes to an item. The longest possible link was 6 958 bytes, now 6 979 of the 8 192 allowed for one key.
+- **Weather values**, `-12°`, `100%` with `15:00`, `500` with `350.5 PM2.5`, `11`, each alignment, each size, cells 72, 64 and 56px. Everything fits its tile except the unit of the air quality value: at 2×2 it is cut by 4px at 64px and 18px at 56px at `Left`, by 0 and 8px at `Right` and at `Center`, as today; at 2×1 by 1px at 56px at every alignment, as today. A stale tile adds its 1px of border. The corner sign overlaps neither the value nor the glyph.
+- **Edit mode.** The round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`: up to 4.7px of it in cells of 72 and 64px, 7.5px at 56px. It covers no other icon or glyph that it does not cover today.
+- **Storage.** `"textAlign":"right"` adds 20 bytes to an item. The longest possible link was 6 958 bytes, now 6 978 of the 8 192 allowed for one key.
 
 ## Acceptance scenarios
 
-All widths are of the window; light and dark theme where a look is checked.
+All widths are of the window; light and dark theme where a look is checked. "The edge" is the distance of decisions 1 and 2.
 
-### AS-TTA-01 Nothing chosen, nothing changed
-- Given: a grid with links at 1×1, 2×1, 1×2 and 2×2, four weather tiles at the four sizes, no item with `textAlign`; 1280×800, 500×800 and 320×600.
+### AS-TTA-01 What looks as before
+- Given: a grid with no `textAlign`: weather tiles at the four sizes; links at 1×1 and 1×2; a 2×1 link whose name fills the tile; links of all sizes with both `On tile` switches off; 1280×800, 500×800 and 320×600.
 - When: the page is opened with the build before the change and with this one.
 - Then: the grid is the same pixel by pixel.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-02 A link, three alignments
-- Given: links at 2×1, 1×2 and 2×2 with a short name and the address (a 2×1 tile draws only the name), stored with `left`, `center` and `right`.
+- Given: links at 2×1, 1×2 and 2×2 with a short name and the address (a 2×1 tile draws only the name), without the field and stored with `left`, `center` and `right`.
 - When: the page is opened at 1280, 500 and 320px.
-- Then: the drawn lines stand at the left edge, in the middle or at the right edge of the box of decision 1 (±1px). The icon is at the same place at all three. Nothing sticks out of the tile more than before the change.
+- Then: at `left` and `right` the icon and every drawn line stand at the edge (±1px); at 2×1 the pair does, and the distance inside it is 8px at all three. Without the field the group is in the middle of the tile (±1px), and `center` is the same pixel by pixel. The vertical places are those of the build before the change.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-03 A long name, one line, no text
-- Given: the three sizes with a name of 100 characters; a link with only the name; a link with only the address; a link with both switches off; a 1×1 link. Each with `right`.
+- Given: 2×1, 1×2 and 2×2 with a name of 100 characters; a link with only the name; a link with only the address; a link with both switches off; a 1×1 link. Each with `left`, `right` and without the field.
 - When: the page is opened.
-- Then: the long name ends with an ellipsis in as many lines as before. The single line stands at the right. The tiles without text look like the same tiles without the field, pixel by pixel.
+- Then: the long name ends with an ellipsis in as many lines as before, and nothing sticks out of the tile more than before; the 2×1 tile with it is the same at all three. A single line stands with its icon. The icon without text stands at the edge at 2×1, 1×2 and 2×2, and in the middle without the field. The 1×1 link is the same at all three, pixel by pixel.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-04 Weather, three alignments
 - Given: the four weather tiles at the four sizes, the city shown and hidden, stored with `left`, `center` and `right`; the same grid without a city.
 - When: the page is opened at 1280, 500 and 320px.
-- Then: the values and the city line stand as the table of decision 2 says (±1px). `Center` is the same as no field, pixel by pixel. The 1×1 tile is the same at all three, pixel by pixel. The glyph is at the same place at 1×2 and 2×2; at 2×1 it moves with the values, and the distance between them is the same at all three. Without a city `Set a city` is the same at all three, pixel by pixel.
+- Then: the glyph, the values and the city line stand as the table of decision 2 says (the text ±1px, the strokes of the glyph within 1px of the line of the text, for each of the four glyphs). At 2×1 the distance inside the pair is the same at all three. `center` is the same as no field, pixel by pixel. The 1×1 tile is the same at all three, pixel by pixel. The vertical places do not change. Without a city `Set a city` is the same at all three, pixel by pixel.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-05 The largest values
@@ -169,45 +164,45 @@ All widths are of the window; light and dark theme where a look is checked.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-06 Weather states
-- Given: weather tiles with `left` and `right`: no value yet and a request that does not answer; a stale value; a failed request with the retry sign.
+- Given: weather tiles at the four sizes with `left`, `right` and without the field: no value yet and a request that does not answer; a stale value; a failed request with the retry sign; cells 72 and 56px.
 - When: each state is on the screen, then the values arrive.
-- Then: the large ring stands at the chosen side, at 1×1 in the middle, where the value then appears; at 2×1 the glyph stands beside it. The corner sign is in the corner and does not overlap the value. A press on a tile with the retry sign asks again as before.
+- Then: the large ring stands with the glyph at the chosen side (at 1×1 in the middle), where the value then appears. The corner sign is in the right upper corner; at `right` in 1×2 and 2×2 it is in the left one. It overlaps neither the glyph nor the value. A press on a tile with the retry sign asks again as before.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-07 The row
 - Given: `Add link`, `Edit link` (with every icon and colour choice) and `Edit weather`.
 - When: they are opened.
-- Then: the last row is `Alignment` with `Left`, `Center`, `Right`. `Add link` shows `Left`. For a tile without the field the mark is on its default: `Center` for a 1×2 link and for every weather tile, else `Left`. For a tile with the field it is on the stored value. The other rows, their order and their heights are as before.
+- Then: the last row is `Alignment` with `Left`, `Center`, `Right`. `Add link` and a tile without the field show `Center`, at every size and for both kinds. A tile with the field shows the stored value. The other rows, their order and their heights are as before.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-08 Choosing and saving
 - Given: a 2×1 link without the field.
-- When: the person chooses `Right` and saves; opens the form again; chooses `Left` and saves.
-- Then: the text moves at once after each Save, no other tile moves. The form shows `Right` the second time. The item holds `right`, then `left` (the field is not removed). After a reload the tile looks the same.
+- When: the person chooses `Right` and saves; opens the form again; chooses `Center` and saves.
+- Then: the icon and the name move at once after each Save, no other tile moves. The form shows `Right` the second time. The item holds `right`, then has no field. After a reload the tile looks the same.
 - Verified by: E2E `dg-110-tile-text-align.mjs`, unit `test/widgetsService.test.js`
 
-### AS-TTA-09 The mark follows the size
+### AS-TTA-09 The size does not move the mark
 - Given: a 2×1 link without the field, its form open; the same in `Add link`.
-- When: the size is changed to 1×2, 2×2, 1×1 and 1×2, and saved; the row is not touched.
-- Then: the mark goes `Center`, `Left`, `Left`, `Center`. The saved item has no `textAlign`, and the tile is centered.
+- When: the size is changed to 1×2, 2×2, 1×1 and 1×2, `On tile` is switched off and on, and the form is saved; the row is not touched.
+- Then: the mark stays on `Center` all the time. The saved item has no `textAlign`, and the tile is centered.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
-### AS-TTA-10 The mark stays
-- Given: (a) a 2×1 link without the field, the person clicks `Left`, which is marked already; (b) the same, but the mark is moved with the arrow keys to `Center` and back; (c) a 2×1 link stored with `right`, the row not touched.
+### AS-TTA-10 A choice survives the size
+- Given: (a) a 2×1 link stored with `right`, the row not touched; (b) a 2×1 link without the field, `Left` chosen before the size; (c) a 2×1 link without the field, the marked `Center` clicked, then the mark moved with the arrow keys to `Right` and back.
 - When: the size is changed to 1×2 and saved.
-- Then: the mark stays, and the tile keeps that alignment. Stored: `left`, `left`, `right`.
+- Then: the mark stays where it was. Stored: `right`, `left`, no field; the 1×2 tile is drawn so.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-11 Other ways to change a tile
 - Given: a link and a weather tile with `right`, and the same without the field.
 - When: they are moved, resized with the handle, tidied up, the change is undone; the weather tile is hidden and brought back; the name of the link is edited; a link with `Auto` colour gets its colour late.
-- Then: the stored value (or its absence) is the same after each step. A link without the field that becomes 1×2 is centered, and left again at 2×1.
+- Then: the stored value (or its absence) is the same after each step, and the tile is drawn by it at every size.
 - Verified by: E2E `dg-110-tile-text-align.mjs`, unit `test/widgetsService.test.js`
 
 ### AS-TTA-12 Edit weather, Save
 - Given: a weather tile without the field, its window open.
-- When: nothing is changed; `Center` is clicked; `Left` is chosen; `Center` is chosen again; `Right` is chosen and saved.
-- Then: `Save` is disabled, disabled, enabled, disabled, enabled. The item gets `right` and nothing else changes in it.
+- When: nothing is changed; `Center` is clicked; `Left` is chosen; `Center` is chosen again; `Right` is chosen and saved. The window is opened again, `Center` is chosen and saved.
+- Then: `Save` is disabled, disabled, enabled, disabled, enabled. The item gets `right` and nothing else changes in it; the second time the field is gone.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-13 Two tabs
@@ -237,48 +232,49 @@ All widths are of the window; light and dark theme where a look is checked.
 ### AS-TTA-17 Forced colors
 - Given: forced colors, tiles and the row at the three alignments.
 - When: they are looked at.
-- Then: the text and the ring stand as in AS-TTA-02, AS-TTA-04 and AS-TTA-06, and the chosen option is told apart as in the `Size` row.
+- Then: the icon, the text and the ring stand as in AS-TTA-02, AS-TTA-04 and AS-TTA-06, and the chosen option is told apart as in the `Size` row.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-18 First run and quick repeats
 - Given: a clean profile.
-- When: the wizard is finished; a link is added at 1×2 without touching the row; its form is opened, `Right` and `Left` are clicked quickly several times, and Save is pressed twice.
-- Then: no item of the first run has the field. The added link is centered and has no field. After the double Save there is one write with the last choice.
+- When: the wizard is finished; a link is added at 2×1 without touching the row; its form is opened, `Right` and `Left` are clicked quickly several times, and Save is pressed twice.
+- Then: no item of the first run has the field, and all are centered. The added link is centered and has no field. After the double Save there is one write with the last choice.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-19 The budget
-- Given: the longest link the service accepts, with `textAlign: "center"`.
+- Given: the longest link the service accepts, with `textAlign: "right"`.
 - When: it is written.
 - Then: it is at least 1 000 bytes under the limit of 8 192. The archive is not larger than 300 000 bytes.
 - Verified by: unit `test/widgetsService.test.js`, `test/buildZip.test.js`
 
 ### AS-TTA-20 A choice at 1×1
-- Given: a 1×1 weather tile without the field.
-- When: `Right` is chosen in Edit weather and saved; the size is then changed to 2×2, 2×1, 1×2 and 1×1, in the form and with the resize handle.
-- Then: the 1×1 tile does not change, the item holds `right`, and the form shows `Right` when it is opened again. At 2×2 and 1×2 the text is at the right at once, at 2×1 the glyph and the value are. Back at 1×1 the tile is centered and `right` is still stored.
+- Given: a 1×1 weather tile and a 1×1 link without the field.
+- When: `Right` is chosen in the form and saved; the size is then changed to 2×2, 2×1, 1×2 and 1×1, in the form and with the resize handle.
+- Then: the 1×1 tile does not change, the item holds `right`, and the form shows `Right` when it is opened again. At 2×2, 2×1 and 1×2 the whole group is at the right at once. Back at 1×1 the tile is centered and `right` is still stored.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ## Review focus
 
-- 2×1 weather at `Right`: the glyph and the number at the right edge beside a 2×1 link, whose icon stays at the left (K2, K5, K10). Is it calm?
-- 1×1 weather: a choice changes nothing on the tile (K11, accepted). Is the row in Edit weather still understood?
-- 1×2 and 2×2 weather with `Left` and `Right`: the number is off the axis of the glyph (K2). Is it calm enough next to centered tiles?
-- 1×2 weather with a city in several lines.
-- The mark that moves by itself when the size changes, and that stays after a click on the marked option: is it clear?
+- A column of 2×1 links by default: the icons do not stand under each other (K13, accepted). Is it calm? Is a column with one chosen side calm?
+- 1×1: a choice changes nothing on the tile (K11, accepted). Is the row still understood?
+- 1×2 and 2×2 weather at `Left` and `Right`: glyph, number, second value and city on one line, for each of the four glyphs.
+- The corner sign at the left when the tile is aligned right (R1), also while the page refreshes.
+- Edit mode: the round remove button over the glyph of a 1×2 weather tile aligned left (accepted, Measured), and over the corner sign of a tile aligned right.
 - `Edit link` in a window 600px high: it now scrolls.
 
 ## Accepted exceptions
 
-1. With `Left` or `Right` the number of a 1×2 or 2×2 weather tile and the text of a 1×2 or 2×2 link are off the axis of the icon: only the text moves (K2).
-2. At 2×1 the glyph of a weather tile moves with the values, while the icon of a 2×1 link stays at the left edge (K10, K5). At 1×1 a press on `Left` or `Right` in Edit weather changes nothing on the tile until it gets a larger size (K11).
-3. There is no way back to "not chosen". A person who wants a 1×2 tile centered again chooses `Center`.
+1. The look of 2×1 and 2×2 links without a choice changes (K13). Who wants the old 2×1 look chooses `Left`; the old 2×2 look, a centered icon over text at the left, is gone.
+2. In a column of centered 2×1 links the icons stand at different distances from the edge.
+3. At 1×1 a choice changes nothing on the tile until it gets a larger size (K11).
 4. `Edit link` scrolls in a window 600px high, where it did not.
-5. A long line that fills its box looks the same at every alignment, and at 320px so does the address of most 1×2 links.
+5. A group that fills its tile looks the same at every alignment, and at 320px so does the address of most 1×2 links.
 6. The end of the longest air quality unit is cut in cells of 64 and 56px (Measured).
+7. In edit mode the round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`, and at `Right` the corner sign of a 1×2 and a 2×2 one. The vertical places do not change (K13), the tile is not read or refreshed in edit mode, and both are whole again when it ends.
 
 ## Non-goals
 
-- Moving the icon or the glyph; vertical alignment.
+- Vertical alignment; moving the icon or the text apart from each other.
 - One alignment for all tiles; a default in Settings.
 - System tiles.
 - Right-to-left writing.
