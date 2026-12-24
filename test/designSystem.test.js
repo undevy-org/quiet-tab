@@ -15,6 +15,8 @@ describe("design system wiring", () => {
     assert.match(css, /--control-height:\s*40px;/);
     assert.match(css, /--radius-control:\s*14px;/);
     assert.match(css, /--title-margin-bottom:\s*12px;/);
+    assert.match(css, /--title-group-gap:\s*4px;/);
+    assert.match(css, /--title-group-margin-bottom:\s*20px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
 });
@@ -121,6 +123,24 @@ describe("overlay control CSS (AS-DS-10)", () => {
     const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
     assert.match(css, /\.desktop-dialog__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
     assert.match(css, /\.city-modal__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
+  });
+
+  it("a title and the paragraph right under it are one group in every window (docs/title-group-spacing.md)", async () => {
+    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    assert.match(body(":is(.city-modal, .desktop-dialog) h2:has(+ p)"), /^\s*margin-bottom: var\(--title-group-gap\);\s*$/, "by structure, for windows to come too");
+    for (const selector of [".city-modal__description", ".onboarding-wizard__step-description"]) {
+      assert.match(body(selector), /margin: 0 0 var\(--title-group-margin-bottom\);/, selector);
+    }
+    assert.match(body(".onboarding-wizard__sync-note"), /margin: calc\(var\(--title-group-gap\) - var\(--title-group-margin-bottom\)\) 0 var\(--title-group-margin-bottom\);/);
+  });
+
+  it("the first section of the settings window stands 20px under the title, and the head keeps its height (docs/title-group-spacing.md decision 5)", async () => {
+    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    assert.match(body(".settings-head + .settings-section"), /margin-top: calc\(var\(--title-group-margin-bottom\) - var\(--title-margin-bottom\)\);/);
+    assert.match(body(".settings-head"), /padding: var\(--surface-modal-padding\) var\(--surface-modal-padding\) var\(--title-margin-bottom\);/);
+    assert.match(body('.desktop-dialog[data-dialog="settings"]'), /scroll-padding-top: calc\([^;]*\+ var\(--title-margin-bottom\)\);/);
   });
 });
 
