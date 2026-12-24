@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №73 (`app-theme`), idea 6, the second of two plans. The first plan, the window itself, is `docs/app-settings.md` (run №70).
 
