@@ -382,7 +382,7 @@ export function createWidgetsService({
       const items = build({ base, stored: stored.items, columns, updatedAt });
       // A builder that returns null decided there is nothing to write (docs/post-onboarding-grid.md decision 2, no-op rule).
       if (items === null) return store.getState();
-      return store.setState({ ...base, items, updatedAt });
+      return store.setState({ ...base, items, updatedAt }, stored.items.map((item) => item.id));
     });
   }
 

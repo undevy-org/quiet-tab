@@ -209,13 +209,9 @@ function isWidgetsMeta(value) {
   );
 }
 
-function buildWidgetsMeta(state) {
-  return {
-    version: WIDGETS_VERSION,
-    order: state.items.map((item) => item.id),
-    createdAt: state.createdAt,
-    updatedAt: state.updatedAt
-  };
+// `late` (docs/late-links.md decision 3): the places in `order` that waited at the last edit. Numbers, not ids: one key holds 8192 bytes.
+function lateIds({ order, late }) {
+  return new Set(Array.isArray(late) && late.every((place) => Number.isInteger(place) && Object.hasOwn(order, place)) ? late.map((place) => order[place]) : []);
 }
 
 // `result` is what storageArea.get(WIDGETS_META_KEY) returned.
@@ -249,12 +245,19 @@ async function setOrThrow(storageArea, payload) {
 }
 
 // A read keeps an item whose fields are valid but whose grid is missing or malformed: the grid is dropped and
-// the item is "unplaced" (displayLayout gives it a cell). A read never deletes a key.
-function readItem(value) {
-  if (!isWidgetItem(value)) return null;
+// the item is "unplaced" (displayLayout gives it a cell). An item of another id under the key cannot be read. A read never deletes a key.
+function readItem(values, id) {
+  const value = values[widgetItemStorageKey(id)];
+  if (!isWidgetItem(value) || value.id !== id) return null;
   if (value.grid === undefined || hasValidGrid(value)) return value;
   const { grid: _dropped, ...rest } = value;
   return rest;
+}
+
+function withWaiting(state, order) {
+  const here = new Set(state.items.map((item) => item.id));
+  const waiting = order.filter((id) => !here.has(id));
+  return cloneValue(waiting.length > 0 ? { ...state, waiting } : state);
 }
 
 export function createWidgetsStore(
@@ -278,6 +281,8 @@ export function createWidgetsStore(
     },
 
     // Items may lack `grid` (unplaced); callers lay them out with displayLayout. Order is `meta.order`.
+    // `waiting` (only when there are some): the ids without a readable item, or all of them when the items do not make a valid grid together.
+    // An item that the last edit was made without has `late: true`, in memory only (docs/late-links.md decisions 2-4).
     async getState() {
       const meta = await readMeta(storageArea);
 
@@ -287,36 +292,38 @@ export function createWidgetsStore(
 
       const itemKeys = meta.order.map(widgetItemStorageKey);
       const itemsResult = itemKeys.length > 0 ? await storageArea.get(itemKeys) : {};
+      const late = lateIds(meta);
       const items = meta.order
-        .map((id) => readItem(itemsResult[widgetItemStorageKey(id)]))
-        .filter((item) => item !== null);
+        .map((id) => readItem(itemsResult, id))
+        .filter((item) => item !== null)
+        .map((item) => (late.has(item.id) ? { ...item, late: true } : item));
 
-      const candidate = {
-        version: WIDGETS_VERSION,
-        items,
-        createdAt: meta.createdAt,
-        updatedAt: meta.updatedAt
-      };
-      return isWidgetsStateWith(candidate, isWidgetItem)
-        ? cloneValue(candidate)
-        : createInitialWidgetsState(now());
+      const state = { version: WIDGETS_VERSION, items, createdAt: meta.createdAt, updatedAt: meta.updatedAt };
+      if (!isWidgetsStateWith(state, isWidgetItem)) state.items = [];
+      return withWaiting(state, meta.order);
     },
 
-    async setState(state) {
+    // `seen`: the ids of the items this edit has read. Only they can be removed; any other id of the stored order that `state` has no item for
+    // waits: it keeps its place and its key is not touched (docs/late-links.md decision 1). Returns what a getState after it returns.
+    async setState(state, seen = []) {
       if (!isWidgetsState(state)) {
         throw new Error("Invalid grid state");
       }
       await assertWritable();
 
-      const nextState = cloneValue(state);
-      const previousMeta = await readMeta(storageArea);
-      const previousOrder = previousMeta?.order ?? [];
-      const nextIds = new Set(nextState.items.map((item) => item.id));
-      const removedIds = previousOrder.filter((id) => !nextIds.has(id));
+      const items = new Map(cloneValue(state.items).map(({ late: _late, ...item }) => [item.id, item]));
+      const storedOrder = (await readMeta(storageArea))?.order ?? [];
+      const removedIds = storedOrder.filter((id) => seen.includes(id) && !items.has(id));
+      const order = [...new Set([...storedOrder.filter((id) => !removedIds.includes(id)), ...items.keys()])];
+      if (order.length > MAX_WIDGETS) throw new Error(SYNC_WRITE_ERROR);
 
-      const writePayload = { [WIDGETS_META_KEY]: buildWidgetsMeta(nextState) };
-      for (const item of nextState.items) {
-        writePayload[widgetItemStorageKey(item.id)] = item;
+      const late = [...order.keys()].filter((place) => !items.has(order[place]));
+      const { createdAt, updatedAt } = state;
+      const writePayload = {
+        [WIDGETS_META_KEY]: { version: WIDGETS_VERSION, order, createdAt, updatedAt, ...(late.length > 0 && { late }) }
+      };
+      for (const [id, item] of items) {
+        writePayload[widgetItemStorageKey(id)] = item;
       }
 
       await setOrThrow(storageArea, writePayload);
@@ -325,7 +332,8 @@ export function createWidgetsStore(
         await storageArea.remove(removedIds.map(widgetItemStorageKey));
       }
 
-      return cloneValue(nextState);
+      const written = order.filter((id) => items.has(id)).map((id) => items.get(id));
+      return withWaiting({ version: WIDGETS_VERSION, items: written, createdAt, updatedAt }, order);
     },
 
     async clearState() {
@@ -373,7 +381,7 @@ export function ensureWidgetsLayout(storageArea, { now = () => new Date().toISOS
 
     const keys = [...new Set([...meta.order, ...ENSURED_IDS])].map(widgetItemStorageKey);
     const stored = await storageArea.get(keys);
-    const readable = (id) => readItem(stored[widgetItemStorageKey(id)]);
+    const readable = (id) => readItem(stored, id);
     const existing = [...new Set([...meta.order, ...ENSURED_IDS])].map(readable).filter((item) => item !== null);
 
     const listed = new Set(meta.order);
