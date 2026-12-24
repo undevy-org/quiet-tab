@@ -1134,6 +1134,11 @@ input,
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+@media (max-height: 23em) {
+  .onboarding-wizard__sync-note {
+    display: none;
+  }
+}
 .onboarding-wizard__starters[data-starters-locked="true"] {
   cursor: default;
   scroll-margin: 5px;

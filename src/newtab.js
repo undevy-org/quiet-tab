@@ -1821,7 +1821,6 @@ function showCityModal(mode, openerSelector) {
 }
 
 // A request still running when the code tears its layer down must not persist or leave the busy state behind: its finally block no longer owns it.
-// Says whether there was one.
 function cancelCityAttempt() {
   if (!cityAttempt) return false;
   cityAttempt.stale = true;
@@ -1853,7 +1852,7 @@ function hideCityModal() {
     syncWeatherDialogCity();
   } else if (favoritesRoot) favoritesRoot.inert = false;
   gridBar.inert = Boolean(desktopDialogRoot);
-  if (attemptCancelled) renderFavorites(); // the tiles leave their loading state
+  if (attemptCancelled) renderFavorites();
   if (mode === "change") {
     pendingFocus = [cityModalOpener, SETTINGS_TILE_SELECTOR].filter(Boolean);
     applyPendingFocus();
@@ -2114,7 +2113,8 @@ function buildOnboardingWizard() {
   title1.tabIndex = -1;
   const description1 = createCityLocationDescription("onboarding");
   const syncNote = createNode("p", "onboarding-wizard__sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it.");
-  step1.append(title1, description1, syncNote, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
+  step1.append(title1, description1, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
+  step1.lastChild.prepend(syncNote); // in the form: its pinned row rises no higher than its top
   const step2 = buildOnboardingStep2();
   dialog.append(progress, step1, step2);
   root.append(backdrop, dialog);
@@ -2337,7 +2337,7 @@ function showFinishError(text) {
   void checkArrival();
 }
 
-// The end of Finish shows the grid and the city that are stored now, not the ones the page remembers.
+// The end of Finish shows the grid and the city that are stored now.
 async function closeFinishedWizard() {
   const desk = onboardingHealOutcome?.failed ? null : await readStoredDesk();
   if (desk?.metaKind === "newer" || desk?.metaKind === "invalid") {
@@ -2388,7 +2388,6 @@ async function finishOnboardingWizard() {
     try {
       await onboardingStore.markComplete();
     } catch {
-      // the second failure closes the wizard all the same
       if (!onboardingFlagWriteFailedOnce) {
         onboardingFlagWriteFailedOnce = true;
         showFinishError(ONBOARDING_FINISH_ERRORS.flag);
@@ -2440,7 +2439,6 @@ function takeStoredDesk({ metaKind, itemIds, state, city }) {
   if (!isSameValue(city, weatherLocation)) {
     forgetWeather();
     weatherLocation = city;
-    // the next render starts the load as the first one of a page does
     weatherTileShown = false;
     weatherOpenLoadStarted = false;
   }
@@ -2451,8 +2449,7 @@ const onSyncChanged = () => {
   if (!arrivalHeld) void checkArrival();
 };
 
-// Decision 5: "stay", "failed" (no read, the wizard stays) or "gone" (closed, or the page reloads). One runs at a time; calls meanwhile make one more and
-// get its answer.
+// "stay", "failed" (no read, the wizard stays) or "gone" (closed or reloading). One runs at a time; calls meanwhile make one more and get its answer.
 function checkArrival() {
   arrivalAgain = true;
   arrivalWake?.();
@@ -2561,7 +2558,7 @@ function showOnboardingWizard() {
   syncOnboardingWizardUi();
   watchWizardScrolls(root);
   syncStorageArea.onChanged?.addListener(onSyncChanged);
-  void checkArrival(); // what came between the first read of the page and the listener
+  void checkArrival();
   return true;
 }
 
