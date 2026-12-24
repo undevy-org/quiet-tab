@@ -69,7 +69,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
    - **At a load and at a return to the tab** the synced value is read once and compared with the copy by time. A later synced value is taken: the copy and the page follow it. A later copy is a choice that has not been saved: it is written, unchanged. If the two are the same, nothing is written. A synced value that is missing counts as the earliest; if there is no copy either, nothing is written. An unknown synced value is neither taken nor overwritten until the person chooses another row.
    - A storage that never answers is not a failure: no line is shown, and the next load compares again.
    - So a repeated saving never overwrites a later choice of another device: that one is later, and it is taken here.
-   - The comparison is made with the copy as it is when the answer comes, not as it was when it was asked. An answer that comes 12 seconds late cannot undo a choice made meanwhile, and one that never comes changes nothing.
+   - The comparison is made with the copy as it is when the answer comes, not as it was when it was asked. An answer that comes 12 seconds late cannot undo a choice made meanwhile, and one that never comes changes nothing. A choice made while a reading was on its way is a fresh one, whichever reading answers: the rule about a time later than the clock holds for it.
    - The reading does not hold the grid up, and no dialog, edit mode, drag or write holds the reading up.
    - **A failed saving** (the write, or the reading before the write of a fresh choice, is rejected, or there is no Chrome storage) leaves the theme as chosen. A reading at a load or at a return that is rejected is not one: nothing is known to be unsaved then, and the line stays as it was. Under the rows the line of Texts appears and is announced once; the focus does not move. It stays in this tab, also when the window is opened again, until it is no longer true: a saving succeeds, a later synced value is taken, a reading finds the synced value equal to the copy (another tab saved it), or another tab makes a new choice, which that tab saves and answers for. Then it goes without a word. The next try is at the next load, return or choice, not on a timer.
    - If the copy cannot be written or read (`localStorage` is off), the choice still works in the tab and is synced; a new tab then starts with `System` and takes the theme when the synced value is read.
@@ -180,9 +180,9 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-10 A later choice elsewhere
-- Given: `Dark` could not be saved here. Another device chose `Light` (a) later, (b) earlier.
-- When: the fault goes and the tab is returned to; apart from it, a new tab is opened.
-- Then: in (a) the page here becomes light, the synced value is not written, the line is gone; in (b) the page stays dark and the synced value becomes the `dark` of here, with its own time.
+- Given: `Dark` could not be saved here. Another device chose `Light` (a) later, (b) earlier. Apart from it, (c): nothing failed, and while this tab is open and in view a synced value `light` comes whose time is one hour ahead of the clock.
+- When: the fault goes and the tab is returned to; apart from it, a new tab is opened; in (c) `Dark` is chosen before any reading.
+- Then: in (a) the page here becomes light, the synced value is not written, the line is gone; in (b) the page stays dark and the synced value becomes the `dark` of here, with its own time; in (c) the page is dark and the synced value becomes `dark` with that time plus one.
 - Verified by: unit test `test/theme.test.js`; E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-11 A slow storage
