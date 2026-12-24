@@ -2907,8 +2907,7 @@ function watchDialogScrolls(root) {
   if (typeof ResizeObserver !== "function") return;
   desktopDialogScrollObserver = new ResizeObserver(sync);
   desktopDialogScrollObserver.observe(root);
-  const content = root.querySelector("form, .settings-section");
-  if (content) desktopDialogScrollObserver.observe(content);
+  for (const content of root.querySelectorAll("form, .settings-section")) desktopDialogScrollObserver.observe(content);
 }
 
 // decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
