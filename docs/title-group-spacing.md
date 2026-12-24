@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №74 (`title-group-spacing`), idea 16.
 
