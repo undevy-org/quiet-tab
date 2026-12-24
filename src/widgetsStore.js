@@ -272,6 +272,11 @@ export function createWidgetsStore(
   return {
     assertWritable,
 
+    // Every stored id, also one whose item cannot be read yet (getState leaves those out).
+    async getOrder() {
+      return (await readMeta(storageArea))?.order ?? [];
+    },
+
     // Items may lack `grid` (unplaced); callers lay them out with displayLayout. Order is `meta.order`.
     async getState() {
       const meta = await readMeta(storageArea);
