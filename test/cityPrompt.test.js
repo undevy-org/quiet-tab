@@ -15,6 +15,9 @@ const ok = {
   dismissed: false,
   completeRead: true,
   complete: false,
+  syncedRead: true,
+  synced: false,
+  hasLinks: false,
   wizardShownThisLoad: false
 };
 
@@ -62,6 +65,9 @@ describe("shouldShowOnboardingWizard", () => {
       dismissed: true,
       completeRead: false,
       complete: true,
+      syncedRead: false,
+      synced: true,
+      hasLinks: true,
       wizardShownThisLoad: true
     };
     for (const [key, value] of Object.entries(blockers)) {
@@ -72,7 +78,18 @@ describe("shouldShowOnboardingWizard", () => {
   it("treats unknown flag or completion reads as blocking", () => {
     assert.equal(shouldShowOnboardingWizard({ ...ok, flagRead: false }), false);
     assert.equal(shouldShowOnboardingWizard({ ...ok, completeRead: false }), false);
+    for (const key of ["syncedRead", "synced", "hasLinks"]) {
+      const { [key]: _omitted, ...rest } = ok;
+      assert.equal(shouldShowOnboardingWizard(rest), false, `${key} missing`);
+      assert.equal(shouldShowOnboardingWizard({ ...ok, [key]: null }), false, `${key} null`);
+    }
     assert.equal(shouldShowOnboardingWizard(undefined), false);
+  });
+
+  it("a city alone does not stop it, a link or the mark of another device does (docs/new-device-onboarding.md decision 1)", () => {
+    assert.equal(shouldShowOnboardingWizard({ ...ok, hasLocation: true }), true);
+    assert.equal(shouldShowOnboardingWizard({ ...ok, hasLocation: true, hasLinks: true }), false);
+    assert.equal(shouldShowOnboardingWizard({ ...ok, synced: true }), false);
   });
 
   it("never allows less than the possible rule: a full-rule true implies possible passes", () => {

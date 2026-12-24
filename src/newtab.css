@@ -111,6 +111,11 @@ html[data-page-moment] body::after {
   padding-bottom: calc(var(--grid-pad, 16px) + var(--status-reserve, 0px) + var(--action-room, 0px) + var(--drag-hold, 0px));
 }
 
+/* After an arrived grid (hideOnboardingWizard): there is nothing to press. */
+.desktop[data-no-ring]:focus {
+  outline: none;
+}
+
 /* A drag does not use the room of the panel and the strip (docs/tidy-up.md decision 3); holdActionRoom keeps what the page is scrolled into. */
 .desktop:has(> .desktop-grid[data-dragging="true"]) {
   --action-room: 0px;

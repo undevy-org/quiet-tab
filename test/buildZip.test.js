@@ -42,7 +42,7 @@ describe("store package", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "quiet-tab-zip-test-"));
     try {
       const { zipPath, files } = build(fileURLToPath(new URL("..", import.meta.url)), dir);
-      assert.equal(files.length, 44, "39 files before the font, plus five");
+      assert.equal(files.length, 45, "39 files before the font, plus five, plus onboardingSync.js");
       assert.ok(fs.statSync(zipPath).size <= 280000, `the zip is ${fs.statSync(zipPath).size} bytes`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

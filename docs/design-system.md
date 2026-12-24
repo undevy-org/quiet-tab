@@ -185,7 +185,7 @@ are not.
 | `--font-family` | `"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | `body`. Onest first; the platform fonts behind it draw only the scripts Onest has no glyphs for (Greek, Arabic, CJK) |
 | `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (counts, fields), except the weather values |
 | `--font-numeric-weather` | `normal` | `font-variant-numeric` of `.weather-tile__values`: the values of all four weather tiles are set with ordinary digits (see Typography) |
-| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint |
+| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint, the sync line of wizard step 1 |
 | `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, starter labels, tooltip |
 | `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu and suggestion rows), status, dialog body, page status line |
 | `--font-size-title` | `1.125rem` (18px) | Modal titles |
@@ -446,6 +446,8 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - Selector family: `.favorite-tile`, `.chrome-tile`, `.weather-tile`, `.city-hint-tile`, `.tile-remove`, edit-mode tiles. Solid `3px`
   `var(--focus-ring)` outline at `2px` offset (the weather and hint pair uses a `2px` outline). These are literals in the stylesheet, not
   custom properties, so `test/focusTokens.test.js` selectors stay stable.
+- The grid container (`main.desktop`) takes focus only from the code, for example when a grid arrives under the open first-run wizard
+  (`docs/new-device-onboarding.md` decision 10). It draws no ring: there is nothing to press. The next Tab goes to the first tile, with its ring.
 
 ### Weather retry tile (`.weather-tile--retry`)
 
@@ -641,6 +643,11 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 ### The description of the city window (`.city-location-group`)
 
 The paragraph under the title of the city window (`.city-modal__description`) and of wizard step 1 (`.onboarding-wizard__step-description`) is built by `createCityLocationDescription`: a words node, `span.city-location-group` and a node for the rest of the sentence (`Search for a city or `, the group, nothing; `Enter a city, `, the group, ` or skip for now.`). The group holds the link `use your location` and the first character after it (`.` or `,`) and is `white-space: nowrap`, so a line never holds that character alone and never starts with it. The link inside keeps `white-space: normal` and `max-width: calc(100% - 0.3em)` (the character is 0.27em wide), so the group never makes the dialog scroll sideways and a long link still wraps inside itself. Both paragraphs also wrap with `text-wrap: pretty` and keep `overflow-wrap: anywhere`. The three words nodes carry `data-city-location-words`: while the position is looked up they are hidden and the link alone is the line (`syncLocationLink`). `textContent` is the string the product always had. The price: in a city window of 318 to 321px at 16px the link starts the second line together with its `.`.
+
+Under this paragraph wizard step 1 has one more line, `p.onboarding-wizard__sync-note` (`Already use Quiet Tab? Your grid will appear when Chrome syncs it.`,
+`--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle; the distance to the field stays. It is the first child of the form, so the pinned button row can rise over it in a low card;
+a window up to `23em` or 288px high (the larger) does not show it. The city window does not have it
+(`docs/new-device-onboarding.md` decision 3).
 
 ### `.favorite-color-input`
 

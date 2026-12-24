@@ -34,6 +34,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
+  - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
+  - When your grid arrives from Chrome Sync while the wizard is open, the wizard closes, the grid is shown and a line says `Your grid is here, synced by Chrome.`
+    `Finish` and `Continue` do not write over links or a city that have arrived.
+  - Step 1 has a new line: `Already use Quiet Tab? Your grid will appear when Chrome syncs it.`
 - Settings window and a third system tile (`docs/app-settings.md`).
   - The system tiles are `Edit grid` (a grid icon, turns edit mode on and off), `Add` (was named `Add link`) and `Settings` (the gear, now
     opens the settings window). All three show their names in tooltips. Where an entry below says the Settings tile turns edit mode on, takes

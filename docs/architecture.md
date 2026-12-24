@@ -30,8 +30,9 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
 | `src/weatherApi.js` | Calls Open-Meteo's forecast, air-quality, and geocoding endpoints, reverse-geocodes coordinates via Nominatim (`reverseGeocodeCoordinates`), normalizes responses, maps UV index and US AQI values to scale labels, and classifies failures (`details.kind`) into fixed user-facing texts via `weatherErrorMessage`. |
 | `src/weatherStore.js` | Validates, reads, and writes the chosen location and the forecast cache, and reads/writes the per-device city-prompt-dismissed flag. |
-| `src/cityPrompt.js` | Pure rules for whether the onboarding wizard may open on this page load (`onboardingWizardPossible` / `shouldShowOnboardingWizard`). |
-| `src/onboardingWizard.js` / `src/onboardingStore.js` | Pure helpers of the first-run two-step wizard (city, then starter links; its UI is in `newtab.js`) and the `quietTabOnboardingWizardComplete` local flag. |
+| `src/cityPrompt.js` | Pure rules for whether the onboarding wizard may open on this page load (`onboardingWizardPossible` / `shouldShowOnboardingWizard`; no wizard over a grid with a link or with the synced mark). |
+| `src/onboardingWizard.js` / `src/onboardingStore.js` | Pure helpers of the first-run two-step wizard (city, then starter links; its UI is in `newtab.js`), the `quietTabOnboardingWizardComplete` local flag, the synced `quietTabOnboardingComplete` mark and the one capped read of both areas before the first render (`readOnboardingFlags`). |
+| `src/onboardingSync.js` | Pure: what the open wizard does with a grid that Chrome Sync brings (`arrivalDecision`, `hasLinks`, the 300 ms and 5 s limits) and `snapshotArea`, a storage area over the answer of one read. |
 | `src/onboardingLayout.js` | Pure: the island table per starter-link count (k = 0…8), `isFreshDesk(items)` and `islandPlacements({ k, linkIds, rows, columns })` for wizard Finish. |
 | `src/weatherService.js` | Serves a fresh cached forecast or fetches and caches a new one; resolves a typed city name to a location. |
 | `src/weatherShared.js` | Shared weather constants (the 30 minute cache rule, `WEATHER_CACHE_TTL_MS`). |
@@ -156,7 +157,7 @@ service converts the target. `getState()` tolerates a `meta.order` entry whose i
 key hasn't propagated from another device yet by filtering it out; the next write
 drops that id from `order` (and removes its key), so an item that arrives after that
 write is no longer listed. There
-is no `storage.onChanged` listener: a tab that is open while another writes shows
+is no `storage.onChanged` listener (one exception: while the first-run wizard is open, see Onboarding wizard): a tab that is open while another writes shows
 stale data until its own next action, until it is shown again (see Concurrency) or until a reload.
 
 **Bootstrap.** Before the first read, `newtab.js` reads the raw meta
@@ -308,11 +309,31 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   grid render. `onboardingWizardPossible` checks the same gates as the old first-run
   city prompt except it does not require an unset city; `shouldShowOnboardingWizard`
   also requires `quietTabOnboardingWizardComplete` false, `quietTabWeatherPromptDismissed`
-  false, and a single capped `chrome.storage.local` read (250 ms) of both keys. When it
+  false, no link in the stored order and `quietTabOnboardingComplete` not set in
+  `chrome.storage.sync`. The flags of both areas come from one capped read (250 ms,
+  `readOnboardingFlags`); a failed or late read means no wizard. When it
   opens, `#onboarding-wizard` shows step 1 (city) then step 2 (starter links); Finish
   writes `quietTabOnboardingWizardComplete` and never writes the weather dismissed flag.
   Reload or a new tab before completion reopens step 1 (no persisted step or checkbox
-  draft). Spec: `docs/onboarding-wizard.md`.
+  draft), unless links or the synced mark have arrived meanwhile. Spec: `docs/onboarding-wizard.md`.
+- **The mark for other devices.** When Finish closes the wizard it also writes
+  `quietTabOnboardingComplete: true` to `chrome.storage.sync` (`markOnboardingSynced`), after the
+  local flag has been tried, without waiting for it; a failure is silent. Nothing else writes it
+  and nothing removes it. Spec: `docs/new-device-onboarding.md`.
+- **A grid that arrives under the open wizard.** From `showOnboardingWizard` to
+  `hideOnboardingWizard` the page listens to `chrome.storage.sync.onChanged`; it also checks once
+  right after it starts listening and on a return to the tab. A check (`checkArrival`) reads the
+  whole sync area in one call and then the local flag, writes nothing, and `arrivalDecision` says:
+  stay, look again after 300 ms (links in the grid the wizard opened over), wait up to 5 s (a grid
+  in parts, or the mark before its links), reload (a newer or unreadable meta; also no Edit grid
+  item after the 5 s), or close and show the stored grid and city. After an arrival the local flag
+  is set, the status chip says `Your grid is here, synced by Chrome.` for 8 seconds (in a hidden
+  tab from the moment it is shown) and focus that was in the wizard goes to the grid container.
+  When another tab of this browser finished, the wizard closes without the message. `Continue`
+  makes the same check before it saves the city, and Finish makes it before it writes;
+  `addFavorites` with `ownIds` asks once more under the mutation lock and writes nothing over a
+  link that the wizard did not add. A weather request for the arrived city can start while the tab
+  is hidden.
 - **Finish island.** Finish makes one `widgetsService.addFavorites(inputs, { columns, island: { rows } })`
   call (also with zero links) in `layOutFinishIsland` (`src/newtab.js`). On a fresh desk (no favorite, all
   seven system tiles at their default sizes, all metrics enabled, temperature first; `isFreshDesk`) that fits
@@ -323,7 +344,8 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   that adds nothing and applies no island is a no-op (no write). With zero links a failed call is swallowed
   (the desk keeps the boot strip) and no heal runs, so a wiped storage stays unwritten. Reload and resize
   never re-pack. CSS: `scroll-margin: 6px` on `.desktop-grid > [data-widget-id]` keeps a focused tile's ring
-  in the window. Spec: `docs/post-onboarding-grid.md`.
+  in the window. Spec: `docs/post-onboarding-grid.md`. A grid that has links from
+  elsewhere gets nothing (above).
 - **Veil and reveal.** While the wizard is open the desk uses the same veil/reveal as
   `docs/first-run-empty-desk.md` (`showOnboardingWizard` / `hideOnboardingWizard`).
 - **Change-mode city modal.** Unchanged: `#city-modal` from the hint tile or weather
@@ -489,7 +511,7 @@ with the Web Locks API using one extension-wide lock name. A promise-chain
 fallback provides deterministic behavior in environments without Web Locks
 and in Node.js tests.
 
-An open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Edit grid is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Edit grid tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Edit grid; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without an Edit grid tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Edit grid tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Edit grid tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Edit grid tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
+Apart from the open first-run wizard (see Onboarding wizard), an open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Edit grid is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Edit grid tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Edit grid; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without an Edit grid tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Edit grid tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Edit grid tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Edit grid tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
 
 ## Stylesheets (new tab)
 
