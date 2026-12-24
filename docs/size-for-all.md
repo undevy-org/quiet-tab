@@ -8,7 +8,7 @@ Run №76 (`size-for-all`), idea 9. A second action in the panel of edit mode: e
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.
 
-Depends on: `docs/tidy-up.md` (the panel, the packing, the snapshot, the strip with `Undo`), `docs/title-group-spacing.md` (run №74, the distances of a window title), `docs/tile-text-align.md` (run №75, which owns the rule of the stored alignment and the look of a tile). Both runs are merged before this one starts.
+Depends on: `docs/tidy-up.md` (the panel, the packing, the snapshot, the strip with `Undo`), `docs/title-group-spacing.md` (run №74, the distances of a window title), `docs/tile-text-align.md` (run №75, which owns the rule of the stored alignment and the look of a tile). Run №74 is merged (`main` `97aab46`), and this spec was checked on it. Run №75 is merged before this one is finished.
 
 Amends `docs/tidy-up.md`: the panel holds two buttons (decision 1); the strip has a second text and a second button to give the focus to (decision 10); the double-click guard covers a second dialog (decision 9).
 
@@ -66,7 +66,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 3. **The dialog.** A press opens the dialog `Size for all tiles`. From the top: the title in one tone; the picture (decision 4); the four options of the tile forms (`createSizeControl`: the same names, marks and behaviour in a narrow window), here as wide as the card, with the group name `Size` for assistive technology and no visible label; the caption (decision 5); `Cancel` and the primary `Change sizes` with the icon of the panel button.
    - **Marked at first:** the size that most resizable tiles are shown at now. A tie goes to the first of 1×1, 1×2, 2×1, 2×2.
    - **The focus** is on the marked option. The Tab order is the group (one stop), `Cancel`, `Change sizes`. Enter on an option does nothing: only the button changes the grid.
-   - **Distances:** no paragraph follows the title directly, so by `docs/title-group-spacing.md` it has the usual 12px under it. 14px from the picture to the options, 12px to the caption, 16px to the buttons.
+   - **Distances:** the title has 12px under it (`--title-margin-bottom`), then comes the picture. The 4px of a title and its subtitle (`docs/title-group-spacing.md`) do not apply: that rule is for a paragraph right after the title, and here the text, the caption, stands under the options. 14px from the picture to the options, 12px to the caption, 16px to the buttons.
    - **One height (R3).** The four captions share one place, as high as the longest of them. When another size is chosen, neither the card, nor the picture, nor the options, nor the buttons move or change their size. A shorter caption leaves empty room above the buttons.
    - In a window too low for the card the dialog opens at its title and scrolls, and the footer is always in view. The picture gives way first (decision 4).
    - The guards of `Tidy up the grid?` hold here too: the second click of a double click on the panel button neither confirms, nor closes, nor chooses a size; after the dialog closes the second click on its button does nothing to what lies under it.
@@ -181,7 +181,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Measured
 
-A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. The two prototypes were also run together, for the alignment.
+A prototype of this spec, Chromium, on `main` `2ec0a89` and again on `97aab46` with run №74 merged: the table, the way back with `Undo`, the requests, the 200 links, the motion and the alignment gave the same results. The panel and the empty cells were measured on `2ec0a89` only; run №74 does not touch them. The grid: 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. The two prototypes were also run together, for the alignment.
 
 | Window | Font | Card, h | Picture, h | Sideways scroll | Moves when another size is chosen |
 |---|---|---|---|---|---|
@@ -193,6 +193,7 @@ A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes,
 | 320×320 | 16 | 288, scrolls | 68 | no | 0px |
 
 - The panel with two buttons: 257 × 52px at font 16 in every window; 288 × 100px, two lines, at 320px with font 24.
+- From the title to the picture 12px, from the picture to the options 14px: at 1280×800, 500×800 and 1280×320 with font 16, and at 320×568 with font 24.
 - In 1280×320 and in 320×320 the options are whole above the footer without scrolling.
 - `Change sizes` and `Undo` brought every size and place back: links with an image, an emoji, a letter, a manual colour; one tile; only weather; hidden weather; 200 links.
 - With an icon served with `no-store`, the opening and the four choices made no request, not even for that icon. An image that never came was a letter.
@@ -200,7 +201,7 @@ A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes,
 - With reduced motion no transition ran; without it the tiles moved.
 - With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 277 557 bytes against 272 790, that is 4767 more. The share of decision 9 is this plus about a quarter for what review adds.
+- The package: 277 743 bytes against 272 970 of `97aab46`, that is 4773 more. The share of decision 9 is this plus about a quarter for what review adds.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
@@ -380,7 +381,7 @@ For random grids, windows and sizes: every resizable tile has the chosen size an
 - `dg-104` counts one button in the panel and takes `#grid-actions button` for `Tidy up`; `dg-105` and `dg-107` press the first button of the panel.
 - The Tab order of edit mode has one more stop: `dg-03`, `23`, `32`, `104`.
 - The panel is wider, and at 320px with font 24 it has two lines: scenarios that measure the room at the bottom, found by a search on the head of the branch.
-- `dg-109` of run №74 takes the kinds of dialogs from the code: the new kind needs an opener there.
+- `dg-109` of run №74 takes the kinds of dialogs from the code: the new kind needs an opener there, and nothing else changes: the dialog adds no place that makes a window title or a `role="dialog"`. Tried with the prototype and such an opener: the scenario is green.
 - `dg-97` counts the files of the package and lists the modules added since: one more, `src/sizeForAll.js`.
 - The sample page and `docs/design-system.md` get the dialog with its picture, the second button and the two new tokens (the ground and the fade of the picture).
 - The unit tests that pin the source of `createFavoriteTile`, of the opening of the dialogs and of the write of Tidy up get the new lines.
