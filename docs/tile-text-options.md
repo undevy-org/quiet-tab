@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/tile-text-align.md`** (run 75): the icon of a tile with no text is centered by default, not always (decision 3; its own rule for 2×1 is gone); the link form and Edit weather end with the row `Alignment`, and a change of it enables `Save` (decisions 4 and 5). Accepted exception 9 now holds at 320×640 too: "both inside" is checked at 320×730.
+
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decisions 6 and 7):** the `Color` row and the Tab order that counts it. The `Color` row now has three options
 > (`None`, `Auto`, `Manual`) and the colour field is in its own row, `Manual color`, in the layout only while `Manual` is checked, so the Add link cycle is nine stops with
 > `None` or `Auto` and ten with `Manual` (`url label iconMode backgroundColorSource [backgroundColor] size showName showLink cancel save`). The `On tile` row, the size

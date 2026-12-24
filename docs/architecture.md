@@ -74,13 +74,15 @@ is sharded instead (layout version 3):
     the last colour saved with `manual` (`docs/visual-language-foundation.md`
     decision 7); optionally `showName` and
     `showLink` (booleans, stored only when `false`: the tile hides its name or its
-    host line; a missing key means shown, `docs/tile-text-options.md`);
+    host line; a missing key means shown, `docs/tile-text-options.md`) and
+    `textAlign` (`left` or `right`: the side where the icon and the text stand; a
+    missing key means centered, `docs/tile-text-align.md`);
   - `weather-metric` — `{ id, type, enabled, grid }` with one of four fixed ids
     (`weather:temperature`, `weather:precipitation`, `weather:airQuality`,
     `weather:uv`); hidden is `enabled: false` (no cell, its grid is a placeholder).
     A metric stores only its place, size and shown/hidden flag, plus optionally
     `showCity: false` (stored only when `false`: a tall tile hides its city line; the
-    city itself stays in its own key); the values come from the weather cache at
+    city itself stays in its own key) and `textAlign` as above; the values come from the weather cache at
     render time;
   - `chrome`: `{ id, type, role, grid }`, `chrome:edit` (role `edit`),
     `chrome:add` (`add`) and `chrome:settings` (`settings`), always 1×1. They can be moved but never deleted or hidden.

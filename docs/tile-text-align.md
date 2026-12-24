@@ -70,7 +70,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
 
    - Only the horizontal place changes. The vertical places, the sizes, the wrapping, the ellipsis and the number of lines are those of today at every alignment.
    - A name that does not fit a 2×1 tile fills it: the pair reaches both margins of 12px, the name ends with an ellipsis, and the tile looks as today at every alignment.
-   - The distances are those of the box of the icon (28 or 32px). An emoji or a picture that is not square is smaller than its box, and what is drawn then stands further in, as today.
+   - The distances are those of the box of the icon (28, 32 or 40px). An emoji or a picture that is not square is smaller than its box, and what is drawn then stands further in, as today.
    - A tile that draws no text (both `On tile` switches off) is a group of one icon: it follows the same table, and is centered by default as today.
 
 2. **A weather tile.** The glyph, the values and the city line are one group and stand at one side together.
@@ -82,7 +82,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
    | 1×2 | the glyph, the value, the second value and the lines of the city stand 8px from the chosen edge | as today |
    | 2×2 | the glyph, the values and the city line stand 10px from the chosen edge | as today |
 
-   - The width in which the second value wraps is that of today: at `Left` and `Right` the values move, they do not get narrower. The number of lines and the vertical places are those of `Center`, for every value.
+   - At 1×2 the width in which the second value wraps is that of today: at `Left` and `Right` the values move, they do not get narrower. At every size the number of lines and the vertical places are those of `Center`, for every value.
    - `Center` has no style rule of its own: the tile is drawn by the rules it has today.
    - At 1×2 and 2×2 the outer edge of the strokes of the glyph stands on the line of the text within 1px, at both edges: the drawings have empty margins of different width, and they do not count.
    - A tile with a 1px border (a stale value) has these distances counted from inside the border, so 1px more.
@@ -278,6 +278,7 @@ All widths are of the window; light and dark theme where a look is checked. "The
 5. A group that fills its tile looks the same at every alignment, and at 320px so does the address of most 1×2 links.
 6. The end of the longest air quality unit is cut in cells of 64 and 56px (Measured).
 7. In edit mode the round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`. The vertical places do not change (K13), and the glyph is whole again when edit mode ends.
+8. In a window where the dialog leaves no room for the `Link` field and the error together above the buttons, the error is shown and the field may be scrolled out (the low-window rule of `docs/layers-low-window.md`, decision 6; accepted exception 9 of `docs/tile-text-options.md`). It was so at 320×600; now it is so at 320×640 too, and at 320×730 both are in view.
 
 ## Non-goals
 

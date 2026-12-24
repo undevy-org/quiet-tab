@@ -34,6 +34,7 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Links of the sizes 2×1 and 2×2 are centered now, the icon together with the text (`docs/tile-text-align.md`). They were at the left. Weather and links of the other sizes look as before.
 - A title and the text right under it read as one group (`docs/title-group-spacing.md`).
   - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.
   - The field or the list under the group stands 20px lower than it (it was 12px); the buttons of a confirm dialog stay 16px under the text, so these dialogs are 8px shorter.
@@ -236,6 +237,9 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- `Alignment` in Add link, Edit link and Edit weather (`docs/tile-text-align.md`): the icon and the text of a tile stand at the left, in the center or at the right.
+  - Each tile has its own choice, and it stays when the size changes. A 1×1 tile is always centered.
+  - No new permission.
 - Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
   one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
   `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the
