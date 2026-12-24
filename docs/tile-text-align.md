@@ -26,15 +26,15 @@ The place of the text in a tile is fixed: a link is left, except 1×2, which is 
 
 | # | Date | Decision | Where it lands |
 |---|------|----------|----------------|
-| K1 | 2026-12-22 | Links and weather tiles have the setting; system tiles do not. | the rule, 1 |
-| K2 | 2026-12-22 | Only the text moves; the icon and the glyph stay where they are. | decisions 1 and 2 |
-| K3 | 2026-12-22 | The setting belongs to one tile, not to the whole grid. | the rule, 1 |
-| K4 | 2026-12-22 | By default a tile looks as it does today. | the rule, 2 |
-| K5 | 2026-12-22 | The text of a 2×1 link moves inside the space right of the icon. | decision 1 |
-| K6 | 2026-12-22 | In a weather tile the values and the city line move. `Center` does not differ from today by a pixel. | decision 2 |
-| K7 | 2026-12-22 | The row is in the form at every size. | decision 3 |
-| K8 | 2026-12-22 | Left, center and right are literal. Right-to-left writing is out. | non-goals |
-| K9 | 2026-12-22 | The default of a 1×2 link is center, and the form shows `Center` for it. | the rule, 2 |
+| K1 | 2026-12-06 | Links and weather tiles have the setting; system tiles do not. | the rule, 1 |
+| K2 | 2026-12-06 | Only the text moves; the icon and the glyph stay where they are. | decisions 1 and 2 |
+| K3 | 2026-12-06 | The setting belongs to one tile, not to the whole grid. | the rule, 1 |
+| K4 | 2026-12-06 | By default a tile looks as it does today. | the rule, 2 |
+| K5 | 2026-12-06 | The text of a 2×1 link moves inside the space right of the icon. | decision 1 |
+| K6 | 2026-12-06 | In a weather tile the values and the city line move. `Center` does not differ from today by a pixel. | decision 2 |
+| K7 | 2026-12-06 | The row is in the form at every size. | decision 3 |
+| K8 | 2026-12-06 | Left, center and right are literal. Right-to-left writing is out. | non-goals |
+| K9 | 2026-12-24 | The default of a 1×2 link is center, and the form shows `Center` for it. | the rule, 2 |
 
 **Proposed, the answer of Kier is awaited** (the spec is written with the proposal; an other answer changes only the place named):
 
