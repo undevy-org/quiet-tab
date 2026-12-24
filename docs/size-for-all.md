@@ -30,15 +30,17 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
 | K4 | 2026-12-06 | The confirm names the chosen size, says that all links and weather tiles change and are arranged in a compact block in their current order, and that the grid changes on all devices. Further lines stand there only when they are true for this grid: a narrow window, a grid longer than one screen, text that will be hidden, with the promise that it comes back. | decisions 4, 5 |
 | K5 | 2026-12-06 | `Sizes changed. Undo` for about 10 seconds. If the grid has changed in another tab or on another device, Undo says honestly that it cannot. | decision 7 |
 | K6 | 2026-12-06 | The person is told beforehand about everything that will happen, limits included. | decisions 4, 5 |
+| K7 | 2026-12-24 | One window: the choice of the size on top, the text of the confirm under it, `Cancel` and `Change sizes` at the bottom. | decision 3 |
+| K8 | 2026-12-24 | When it opens, the size that most of the links and weather tiles have now is marked. | decision 3 |
+| K9 | 2026-12-24 | Empty cells stay. The order of the tiles does not change and the system tiles are not moved to the end. | decision 6, Accepted exceptions |
+| K10 | 2026-12-24 | The window does not mention that the text of a link may move. | decision 8 |
 
-**Ruling** (chosen by the author, not said by Kier). R1 to R4 were put to Kier on 2026-12-24 and are the working assumption until the answer:
-- R1. The choice of the size and the confirm are one window, not a menu and then a window.
-- R2. When it opens, the size that most of the tiles have now is marked.
-- R3. An empty cell beside a system tile inside the block stays (Accepted exceptions). The order wins, as in `docs/tidy-up.md` R8.
-- R4. The dialog does not say that the text of a link may move to the other alignment.
-- R5. A hidden weather tile keeps its size, as it keeps its place in Tidy up: the action concerns what is on the grid now.
-- R6. When nothing would change, the primary button is disabled and the text says why. The window still opens, because another size may be wanted.
-- R7. The card keeps one height for all four sizes, so nothing moves under the pointer while sizes are compared.
+K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, each with a recommendation; four of the seven were about this one.
+
+**Ruling** (chosen by the author, not said by Kier):
+- R1. A hidden weather tile keeps its size, as it keeps its place in Tidy up: the action concerns what is on the grid now. Kier was told of this default on 2026-12-24 and did not object; it is not a decision of his.
+- R2. When nothing would change, the primary button is disabled and the text says why. The window still opens, because another size may be wanted. This is how a window here shows an action with nothing to do: the unchanged `Save` of `Edit weather` (`docs/design-system.md`, "Disabled"). The other pattern, a line in the chip instead of a window (`The grid is already tidy.`), is for a press that has nothing to open, and decision 1 uses it.
+- R3. The card keeps one height for all four sizes, so nothing moves under the pointer while sizes are compared.
 
 ## Terms
 
@@ -54,7 +56,7 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
    - If there is no resizable tile on the grid, no dialog opens: the chip says, in its neutral look, `There are no links or weather tiles on the grid.` The focus stays on the button.
 
 2. **What changes.** Every resizable tile takes the chosen size, whatever it had. The system tiles stay 1×1. Nothing else of a tile is written: not its name, address, colour, icon, the choice of `On tile`, the city label or the alignment.
-   - A hidden weather tile keeps its stored size and place (R5). It comes back at the size it had.
+   - A hidden weather tile keeps its stored size and place (R1). It comes back at the size it had.
    - Without a city the weather tiles are on the grid (only the hint tile is drawn): they change too, and the reserved cells are part of the block.
 
 3. **The dialog.** A press opens the dialog `Size for all tiles`. From the top: the title in one tone; the row `Size` with the four options of the tile forms (`createSizeControl`, the same names, marks and behaviour in a narrow window); the text of decision 4; `Cancel` and the primary `Change sizes` with the icon of the panel button.
@@ -66,8 +68,7 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
    - Cancel, Escape and the backdrop close it and write nothing. However it closes, the focus goes to `Size for all…`.
 
 4. **The text** follows the chosen size at once. It is built from the paragraphs of Texts, in that order, each only when it is true:
-   - **What happens** is always there. If no tile would change its size and only the places would, it says so in other words.
-   - **All devices, 10 seconds** is always there.
+   - **What happens** and **All devices, 10 seconds** are always there, except when there is nothing to change. If no tile would change its size and only the places would, it says so in other words.
    - **Hidden text**: decision 5.
    - **More than one screen**: when the result has more rows than R. The number in the sentence is the number of the resizable tiles.
    - **Narrow window**: when C is less than 12.
@@ -75,7 +76,7 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
 
    The hidden text, the length and the narrow window are counted for the present window, so they follow a resize while the dialog is open.
 
-   **One height (R7).** The card is as high as the longest of the four texts needs. When another size is chosen, neither the card, nor the options, nor the buttons move. A shorter text leaves empty room above the buttons.
+   **One height (R3).** The card is as high as the longest of the four texts needs. When another size is chosen, neither the card, nor the options, nor the buttons move. A shorter text leaves empty room above the buttons.
 
    **Assistive technology.** The text of the chosen size is the description of the dialog; the other three are not in the accessibility tree. When another size is chosen, the paragraphs about hidden text and about more than one screen, or the one that nothing changes, are announced politely; if there is none of them, nothing is announced beyond the option itself.
 
@@ -86,9 +87,9 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
    | name of a link | 2×1, 1×2, 2×2, while `On tile` has it | `names` |
    | address of a link | 1×2, 2×2, while `On tile` has it; 2×1 when the name is off | `addresses` |
    | city of a weather tile | 1×2, 2×2, while a city is stored and the city label is shown | `the city` |
-   | second line of Precipitation and Air quality | 2×1, 1×2, 2×2 | `the second line` |
+   | second line of Precipitation and Air quality | 2×1, 1×2, 2×2, while a city is stored | `the second line` |
 
-   So the sentence can be there at 1×1 and at 2×1, never at 1×2 and 2×2. The choices of `On tile` and of the city label are not changed, which is why the text comes back. For the second line the kind of the tile decides, not whether its data has arrived.
+   So the sentence can be there at 1×1 and at 2×1, never at 1×2 and 2×2. The choices of `On tile` and of the city label are not changed, which is why the text comes back. Without a stored city nothing is said about weather: only the hint tile is drawn. With a city the kind of the tile decides about the second line, not the data of the moment (Accepted exceptions).
 
 6. **The result.** The tiles are taken in the order the grid shows them now (`docs/tidy-up.md` decision 4), each resizable one with the chosen size, and packed by the rules of `docs/tidy-up.md` decisions 5 to 7: the width, the gaps, the place. The order is read before the sizes change, so a tile that grows does not push its neighbour in front of it.
    - The links and the weather tiles keep their order among themselves exactly, because they are all of one size. A system tile may move up into a gap.
@@ -126,7 +127,7 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
    - If another tab has made the stored grid equal to the result by the time of the write, the dialog closes, nothing is written, the tab shows that grid and the chip says `All links and weather tiles are already 2×1.` (with the chosen size).
    - There is one strip for the panel. A new action of either button that wrote replaces the strip of the earlier one, and only the last can be undone.
 
-8. **The alignment of the text** (`docs/tile-text-align.md`, "The rule of the stored alignment", which owns it). A tile whose alignment was chosen keeps it at every size. A tile without a choice follows the default of its new size: a link moves its text to the center at 1×2 and to the left at 2×1 and 2×2; a weather tile is centered at every size. This action writes no alignment. The dialog does not mention it (R4): nothing is hidden or lost, and the same happens when the size of one tile is changed.
+8. **The alignment of the text** (`docs/tile-text-align.md`, "The rule of the stored alignment", which owns it). A tile whose alignment was chosen keeps it at every size. A tile without a choice follows the default of its new size: a link moves its text to the center at 1×2 and to the left at 2×1 and 2×2; a weather tile is centered at every size. This action writes no alignment. The dialog does not mention it (K10): nothing is hidden or lost, and the same happens when the size of one tile is changed.
 
 9. **The package.** This run adds at most 4500 bytes and one file, `src/sizeForAll.js`. The limit of the package is the one of `docs/title-group-spacing.md`; it does not change here.
 
@@ -171,16 +172,25 @@ A prototype of this spec on `main` `2ec0a89`, Chromium, 20 links of mixed sizes 
 
 | Window | Font | Panel, w × h | Card, h | Sideways scroll | Moves when another size is chosen |
 |---|---|---|---|---|---|
-| 1280×800 | 16 | 257 × 52 | 404 | no | 0px |
-| 500×800 | 16 | 257 × 52 | 452 | no | 0px |
+| 1280×800 | 16 | 257 × 52 | 384 | no | 0px |
+| 500×800 | 16 | 257 × 52 | 432 | no | 0px |
 | 320×568 | 16 | 257 × 52 | 536, scrolls | no | 0px |
 | 320×568 | 24 | 288 × 100, two lines | 536, scrolls | no | 0px |
 | 1280×320 | 16 | 257 × 52 | 288, scrolls | no | 0px |
 
 - `Change sizes` and `Undo` brought every size back in each of the five windows.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 275 882 bytes against 272 790, that is 3092 more. The share of decision 9 is this plus half as much again for what review adds.
-- The empty cell of R3: 1200 packings for each size (five windows, 1 to 60 tiles, the system tiles first, in the middle, last or spread). An empty cell above the last band of tiles is there in 0 at 1×1 and 1×2; in 896 at 2×1, always one cell; in 897 at 2×2, up to five cells. With the system tiles last there is none.
+- The package: 275 883 bytes against 272 790, that is 3093 more. The share of decision 9 is this plus half as much again for what review adds.
+- Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
+
+  | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
+  |---|---|---|---|---|---|
+  | 1×1 | 0 of 300 | 0 of 300 | 0 of 300 | 0 of 300 | 0 |
+  | 1×2 | 0 of 300 | 0 of 300 | 0 of 300 | 0 of 300 | 0 |
+  | 2×1 | 300 of 300 | 296 of 300 | 0 of 300 | 300 of 300 | 1 |
+  | 2×2 | 299 of 300 | 299 of 300 | 0 of 300 | 299 of 300 | 5 |
+
+  To repeat (no random input, under a second): `node .private/superpowers/mockups/2026-12-24-size-for-all/gaps.mjs src/desktopLayout.js`.
 
 ## Acceptance scenarios
 
@@ -213,13 +223,13 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-SFA-05 The text follows the size
 - Given: links at 2×2 with name and address, one with the name off; Precipitation at 2×2 with its city, Air quality at 2×1.
 - When: each size is chosen with the pointer, then with the arrow keys.
-- Then: at 1×1 the sentence names names, addresses, the city and the second line; at 2×1 addresses and the city, and its end is `when you choose 1×2 or 2×2.`; at 1×2 and 2×2 there is no such sentence. The card, the options and the buttons do not move by a pixel. The changed paragraphs are announced once for each choice.
+- Then: at 1×1 the sentence names names, addresses, the city and the second line; at 2×1 addresses and the city, and its end is `when you choose 1×2 or 2×2.`; at 1×2 and 2×2 there is no such sentence. The card, the options and the buttons do not move by a pixel. The paragraphs that decision 4 names for it are announced, once for each choice; the one about what happens is not.
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-06 Only what is really lost is named
-- Given: grids where (a) every link is 1×1; (b) every link has the address off; (c) every link has the name off and is 2×1; (d) the city label of every weather tile is off; (e) no city is stored; (f) a link at 2×2 and a hidden Precipitation at 2×2.
+- Given: grids where (a) every link is 1×1; (b) every link has the address off; (c) every link has the name off and is 2×1; (d) the city label of every weather tile is off; (e) no city is stored; (f) a link at 2×2, a hidden Precipitation at 2×2, the other weather tiles hidden too.
 - When: 1×1 and 2×1 are chosen.
-- Then: (a) no sentence about links; (b) only `names`, and only at 1×1; (c) only `addresses`, and only at 1×1; (d) and (e) no `the city`; (f) nothing about weather.
+- Then: (a) no sentence about links; (b) only `names`, and only at 1×1; (c) only `addresses`, and only at 1×1; (d) no `the city`; (e) and (f) nothing about weather.
 - Verified by: unit tests of `src/sizeForAll.js`; E2E `dg-111-size-for-all.mjs` for (a), (e) and (f)
 
 ### AS-SFA-07 More than one screen, and a narrow window
@@ -333,6 +343,7 @@ For random grids, windows and sizes: every resizable tile has the chosen size an
 - The Tab order of edit mode has one more stop: `dg-03`, `23`, `32`, `104`.
 - The panel is wider, and at 320px with font 24 it has two lines: scenarios that measure the room at the bottom, found by a search on the head of the branch.
 - `dg-109` of run №74 takes the kinds of dialogs from the code: the new kind needs an opener there.
+- `dg-97` counts the files of the package and lists the modules added since: one more, `src/sizeForAll.js`.
 - The sample page and `docs/design-system.md` get the dialog and the second button.
 
 No expectation is weakened: a changed one is replaced by the number of this spec.
@@ -345,9 +356,10 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 
 ## Accepted exceptions
 
-- **An empty cell inside the block (R3).** The three system tiles are one column wide and stay between tiles two columns wide, so at 2×1 one cell and at 2×2 up to five cells beside them usually stay empty, unless the system tiles are the last ones (see Measured). Filling them would mean breaking the order.
+- **An empty cell inside the block (K9).** The three system tiles are one column wide and stay between tiles two columns wide, so at 2×1 and 2×2 cells beside them usually stay empty, unless the system tiles are the last ones. In the packings of Measured it was one cell at 2×1 and up to five at 2×2; that is not a limit, another order can leave a few more. Filling them would mean breaking the order.
+- **`The second line` on a dry day.** Precipitation has a second line only when rain is expected, Air quality only when the value has come. The dialog names the line whenever the size has room for it now and will not have it, because the tile loses it for the days to come too.
 - **`They come back when you choose a larger size`** is exact for the whole text only at 1×2 and 2×2: at 2×1 a link shows its name, or its address when the name is off, and a weather tile no city. When 2×1 is chosen then, the dialog names nothing new, because nothing that is seen gets hidden.
-- **Room above the buttons (R7).** With a long text at one size the others leave an empty strip in the card.
+- **Room above the buttons (R3).** With a long text at one size the others leave an empty strip in the card.
 - **A link that Chrome Sync has not brought yet** is not resized: it comes later with its old size and takes the nearest free place (`docs/late-links.md`). A tile added or restored later has its own size too. This is an action done once, not a mode.
 - **Without a city** the cells reserved for the weather tiles look like a gap in the block, a larger one at larger sizes, until a city is chosen.
 - **A different window, a different block,** as in `docs/tidy-up.md`. "Already 2×1, in one compact block" is said about the present window.
