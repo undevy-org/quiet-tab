@@ -66,6 +66,10 @@ describe("manifest", () => {
     assert.equal(extensionIdFromKey(manifest.key), PINNED_EXTENSION_ID);
   });
 
+  it("opens the settings window in a tab from Options (docs/app-settings.md decision 9)", async () => {
+    assert.deepEqual((await readManifest()).options_ui, { page: "src/newtab.html?settings", open_in_tab: true });
+  });
+
   it("limits the Nominatim User-Agent rule to requests from this extension", async () => {
     const manifest = await readManifest();
     const rules = await readRules();

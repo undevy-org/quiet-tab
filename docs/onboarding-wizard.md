@@ -86,7 +86,7 @@ Full UI pipeline: spec review, spec gate, plan in notes, E2E-first implementatio
 
 - **Escape/backdrop on step 1 = Skip** (decision 6): users cannot one-click "never show again" without reaching Finish; they may still get the hint tile if they skip city.
 - **Starter list is fixed English labels** (product copy in English).
-- **Zero links on Finish** leaves only system tiles (owner approved); they form the k = 0 island (3×3, temperature 1×2).
+- **Zero links on Finish** leaves only system tiles (owner approved); they form the k = 0 island (3×3, temperature 1×1 since run 70).
 - **Escape on step 2 = Finish** (owner approved): no separate cancel on step 2.
 - **Continue/Finish icons** (`arrowRight`, `check`, `arrowLeft`) are new footer chrome for this wizard only.
 - **Starter row click target:** implementation uses a wrapping `<label>` (whole row toggles). The development mockup uses a `button` preview where only the 22×22 checkbox toggles; **ship label semantics**; the row layout is `docs/onboarding-starter-rows.md`.
@@ -266,7 +266,7 @@ Common setup: E2E harness 1280×800, fresh profile, `autoPrompt: true`, weather 
 ### AS-OB-29 Skip then Finish without city leaves hint tile
 - Given: step 1, Skip to step 2; all starters unchecked.
 - When: Finish.
-- Then: complete flag true; hint weather tile still shown (no city) at 1×2 in the temperature cell of the k = 0 island; desk revealed per `docs/first-run-empty-desk.md`.
+- Then: complete flag true; hint weather tile still shown (no city) at 1×1 in the temperature cell of the k = 0 island; desk revealed per `docs/first-run-empty-desk.md`.
 - Verified by: E2E `dg-60` group 28.
 
 ### AS-OB-30 New starters land as a valid island without overlap

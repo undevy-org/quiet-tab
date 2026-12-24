@@ -518,7 +518,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   transition: outline-color 160ms ease;
 }
 
-/* The one deliberate exception (decision 9): the Settings tile while edit mode is on is the accent, its icon and its edge --color-on-accent.
+/* The one deliberate exception (decision 9): the Edit grid tile while edit mode is on is the accent, its icon and its edge --color-on-accent.
    The hover edge rules below exclude a pressed tile (:not([aria-pressed="true"])), the hover rule is more specific than this edge and would win otherwise. */
 .chrome-tile[aria-pressed="true"] {
   background: var(--color-accent);
@@ -1080,7 +1080,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   transition: none;
 }
 
-/* The solid edge (decision 3) of the weather tile that is not stale, and of Settings and Add: --tile-edge while a pointer hovers one that is not
+/* The solid edge (decision 3) of the weather tile that is not stale, and of the system tiles: --tile-edge while a pointer hovers one that is not
    disabled (a retry tile in the retrying or cooldown phase is aria-disabled), and, where motion is allowed, on every one of them in edit mode.
    Keyboard focus keeps its ring, which replaces the edge while it is shown. */
 .weather-tile:not([data-stale="true"]):hover:not(:disabled):not([aria-disabled="true"]):not(:focus-visible),
@@ -1102,7 +1102,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
     outline-color: var(--edit-outline, currentColor);
   }
 
-  /* The pressed Settings tile (decision 9): its dashed outline is drawn on the accent, inside the border box, in --color-on-accent. Outside the tile (offset 2px)
+  /* The pressed Edit grid tile (decision 9): its dashed outline is drawn on the accent, inside the border box, in --color-on-accent. Outside the tile (offset 2px)
      the dashed line would sit on the page, and --color-on-accent is the page colour in the dark theme. Pointer or not, the same. */
   .desktop[data-edit="true"] .desktop-grid > .chrome-tile[aria-pressed="true"]:not(:focus-visible) {
     outline-color: var(--color-on-accent);

@@ -17,11 +17,11 @@ const st = (columns, x, y, w = 1, h = 1) => g(x - originOf(columns), y, w, h); /
 const favAt = (columns) => (id, grid) => fav(id, g(grid.x - originOf(columns), grid.y, grid.w, grid.h));
 const metricItem = (id, grid, enabled = true) => ({ id, type: "weather-metric", enabled, grid });
 const chromeItem = (id, grid) => ({ id, type: "chrome", grid });
-// The default row, stored in the centered frame (AS-CG-01): temperature -4, precipitation -3..-2, air quality -1..0, UV 1, Settings 2, Add 3.
+// The default row, stored in the centered frame (AS-CG-01): temperature -4, precipitation -3..-2, air quality -1..0, UV 1, Edit grid 2, Add 3, Settings 4.
 const defaultRow = () => [
   metricItem("weather:temperature", g(-4, 0)), metricItem("weather:precipitation", g(-3, 0, 2, 1)),
   metricItem("weather:airQuality", g(-1, 0, 2, 1)), metricItem("weather:uv", g(1, 0)),
-  chromeItem("chrome:settings", g(2, 0)), chromeItem("chrome:add", g(3, 0))
+  chromeItem("chrome:edit", g(2, 0)), chromeItem("chrome:add", g(3, 0)), chromeItem("chrome:settings", g(4, 0))
 ];
 
 describe("effectiveColumns / gridMetrics", () => {
@@ -187,31 +187,38 @@ describe("displayLayout (spec AS-9 worked example, seeds converted to the center
 
 describe("displayLayout anchored at the center line (decisions 2-3; AS-CG-01, 03, 07, 08, 12)", () => {
   const cells = (items, c) => plain(displayLayout(items, c));
-  it("draws the default row exactly as stored at 14, 22 and 30 columns: columns 3..10, 7..14, 11..18", () => {
+  it("draws the default row exactly as stored at 14, 22 and 30 columns: columns 3..11, 7..15, 11..19", () => {
     const at = (c) => ({
       "weather:temperature": g(c, 0), "weather:precipitation": g(c + 1, 0, 2, 1), "weather:airQuality": g(c + 3, 0, 2, 1),
-      "weather:uv": g(c + 5, 0), "chrome:settings": g(c + 6, 0), "chrome:add": g(c + 7, 0)
+      "weather:uv": g(c + 5, 0), "chrome:edit": g(c + 6, 0), "chrome:add": g(c + 7, 0), "chrome:settings": g(c + 8, 0)
     });
     assert.deepEqual(cells(defaultRow(), 14), at(3));
     assert.deepEqual(cells(defaultRow(), 22), at(7));
     assert.deepEqual(cells(defaultRow(), 30), at(11));
   });
-  it("widening or narrowing keeps the tiles at the same distance from the center: 16 columns 4..11, back at 14 3..10", () => {
+  it("widening or narrowing keeps the tiles at the same distance from the center: 16 columns 4..12, back at 14 3..11", () => {
     assert.deepEqual(cells(defaultRow(), 16)["weather:temperature"], g(4, 0));
     assert.deepEqual(cells(defaultRow(), 16)["chrome:add"], g(11, 0));
+    assert.deepEqual(cells(defaultRow(), 16)["chrome:settings"], g(12, 0));
     assert.deepEqual(cells(defaultRow(), 18)["weather:temperature"], g(5, 0));
     assert.deepEqual(cells(defaultRow(), 14)["weather:temperature"], g(3, 0));
+  });
+  it("at 8 columns only Settings wraps to the second row (docs/app-settings.md decision 3)", () => {
+    assert.deepEqual(cells(defaultRow(), 8), {
+      "weather:temperature": g(0, 0), "weather:precipitation": g(1, 0, 2, 1), "weather:airQuality": g(3, 0, 2, 1),
+      "weather:uv": g(5, 0), "chrome:edit": g(6, 0), "chrome:add": g(7, 0), "chrome:settings": g(0, 1)
+    });
   });
   it("at 6 columns the default row wraps from the left, as main wraps it (AS-CG-07)", () => {
     assert.deepEqual(cells(defaultRow(), 6), {
       "weather:temperature": g(0, 0), "weather:precipitation": g(1, 0, 2, 1), "weather:airQuality": g(3, 0, 2, 1),
-      "weather:uv": g(5, 0), "chrome:settings": g(0, 1), "chrome:add": g(1, 1)
+      "weather:uv": g(5, 0), "chrome:edit": g(0, 1), "chrome:add": g(1, 1), "chrome:settings": g(2, 1)
     });
   });
   it("at 4 columns the default row wraps from the left, as main wraps it (AS-CG-07)", () => {
     assert.deepEqual(cells(defaultRow(), 4), {
       "weather:temperature": g(0, 0), "weather:precipitation": g(1, 0, 2, 1), "weather:uv": g(3, 0),
-      "weather:airQuality": g(0, 1, 2, 1), "chrome:settings": g(2, 1), "chrome:add": g(3, 1)
+      "weather:airQuality": g(0, 1, 2, 1), "chrome:edit": g(2, 1), "chrome:add": g(3, 1), "chrome:settings": g(0, 2)
     });
   });
   it("a tile stored far from the center lands at the right end of its own row on a narrower window (AS-CG-12)", () => {
@@ -285,17 +292,17 @@ describe("displayLayout anchored at the center line (decisions 2-3; AS-CG-01, 03
 });
 
 describe("defaults and self-heal (decision 6; AS-CG-01, 09 b, 15)", () => {
-  const ids = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add];
-  it("fresh install: one contiguous block of 8 around the center, stored -4..3 (AS-CG-01)", () => {
+  const ids = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings];
+  it("fresh install: one contiguous block of 9 around the center, stored -4..4 (AS-CG-01)", () => {
     assert.deepEqual(plain(placeMissing(ids, [])), {
       "weather:temperature": g(-4, 0), "weather:precipitation": g(-3, 0, 2, 1), "weather:airQuality": g(-1, 0, 2, 1),
-      "weather:uv": g(1, 0), "chrome:settings": g(2, 0), "chrome:add": g(3, 0)
+      "weather:uv": g(1, 0), "chrome:edit": g(2, 0), "chrome:add": g(3, 0), "chrome:settings": g(4, 0)
     });
   });
   it("displays at C=2 per the repack rules", () => {
     assert.deepEqual(plain(displayLayout(defaultRow(), 2)), {
       "weather:temperature": g(0, 0), "weather:precipitation": g(0, 1, 2, 1), "weather:airQuality": g(0, 2, 2, 1),
-      "weather:uv": g(1, 0), "chrome:settings": g(0, 3), "chrome:add": g(1, 3)
+      "weather:uv": g(1, 0), "chrome:edit": g(0, 3), "chrome:add": g(1, 3), "chrome:settings": g(0, 4)
     });
   });
   it("one missing tile takes the nearest free cell of the first row that has one, ties to the right", () => {
@@ -304,15 +311,19 @@ describe("defaults and self-heal (decision 6; AS-CG-01, 09 b, 15)", () => {
     assert.deepEqual(plain(placeMissing([CHROME_IDS.settings], [])), { "chrome:settings": g(0, 0) });
   });
   it("missing ids keep DEFAULT_ENTRY_ORDER and stay one contiguous block whatever order they are passed in", () => {
-    assert.deepEqual(plain(placeMissing([CHROME_IDS.add, CHROME_IDS.settings], [])), {
-      "chrome:settings": g(-1, 0), "chrome:add": g(0, 0)
+    assert.deepEqual(plain(placeMissing([CHROME_IDS.settings, CHROME_IDS.add], [])), {
+      "chrome:add": g(-1, 0), "chrome:settings": g(0, 0)
     });
   });
-  it("self-heal: Settings goes back to its place between UV and Add, links on both sides (AS-CG-15)", () => {
+  it("self-heal: Edit grid goes back to its place between UV and Add, links on both sides (AS-CG-15)", () => {
     const existing = [
-      fav("L1", g(4, 0)), fav("L2", g(-5, 0)), ...defaultRow().filter((item) => item.id !== CHROME_IDS.settings)
+      fav("L1", g(4, 0)), fav("L2", g(-5, 0)), ...defaultRow().filter((item) => item.id !== CHROME_IDS.edit)
     ];
-    assert.deepEqual(plain(placeMissing([CHROME_IDS.settings], existing)), { "chrome:settings": g(2, 0) });
+    assert.deepEqual(plain(placeMissing([CHROME_IDS.edit], existing)), { "chrome:edit": g(2, 0) });
+  });
+  it("self-heal: Settings goes back to the right of Add", () => {
+    const existing = defaultRow().filter((item) => item.id !== CHROME_IDS.settings);
+    assert.deepEqual(plain(placeMissing([CHROME_IDS.settings], existing)), { "chrome:settings": g(4, 0) });
   });
   it("legacy upgrade: the four metrics become one centered block in the first row with room for all of them (AS-CG-09 b)", () => {
     const existing = [fav("f0", g(-1, 0)), fav("f1", g(0, 0)), chromeItem("chrome:settings", g(-1, 1)), chromeItem("chrome:add", g(0, 1))];
@@ -327,8 +338,8 @@ describe("defaults and self-heal (decision 6; AS-CG-01, 09 b, 15)", () => {
   it("a 2-high item occupies the row below too: the block skips the cells it covers", () => {
     // reference columns: tall 2x2 at 5..6, singles at 1, 3, 8, 10 in row 0 (only single cells are free there)
     const existing = [fav("tall", g(-1, 0, 2, 2)), fav("a", g(-5, 0)), fav("b", g(-3, 0)), fav("c", g(2, 0)), fav("d", g(4, 0))];
-    assert.deepEqual(plain(placeMissing([CHROME_IDS.settings, CHROME_IDS.add], existing)), {
-      "chrome:settings": g(1, 1), "chrome:add": g(2, 1) // row 1 runs 0..4 and 7..11: the pair at 7..8 (ties right with 3..4)
+    assert.deepEqual(plain(placeMissing([CHROME_IDS.edit, CHROME_IDS.add], existing)), {
+      "chrome:edit": g(1, 1), "chrome:add": g(2, 1) // row 1 runs 0..4 and 7..11: the pair at 7..8 (ties right with 3..4)
     });
   });
   it("tiles far from the reference columns do not disturb the block", () => {
@@ -400,16 +411,16 @@ describe("placeNew order (decision 4; AS-CG-04)", () => {
   };
   it("nine 1x1 links fill row 0 from the center outwards, then row 1 from the middle", () => {
     const spots = fill({ w: 1, h: 1 }, 9);
-    assert.deepEqual(spots.map(({ x, y }) => [x, y]), [[11, 0], [2, 0], [12, 0], [1, 0], [13, 0], [0, 0], [7, 1], [6, 1], [8, 1]]);
-    assert.deepEqual(spots.map((spot) => engine.toStored(spot, 14).x), [4, -5, 5, -6, 6, -7, 0, -1, 1]);
+    assert.deepEqual(spots.map(({ x, y }) => [x, y]), [[2, 0], [12, 0], [1, 0], [13, 0], [0, 0], [7, 1], [6, 1], [8, 1], [5, 1]]);
+    assert.deepEqual(spots.map((spot) => engine.toStored(spot, 14).x), [-5, 5, -6, 6, -7, 0, -1, 1, -2]);
   });
   it("2x1 blocks: the nearest free pair, ties right, then the next one", () => {
-    assert.deepEqual(fill({ w: 2, h: 1 }, 2), [g(11, 0, 2, 1), g(1, 0, 2, 1)]);
+    assert.deepEqual(fill({ w: 2, h: 1 }, 2), [g(1, 0, 2, 1), g(12, 0, 2, 1)]);
   });
   it("2x2 blocks need both rows free; a tile in row 1 pushes the block to the next free place", () => {
-    assert.deepEqual(fill({ w: 2, h: 2 }, 1), [g(11, 0, 2, 2)]);
-    const layout = displayLayout([...defaultRow(), fav("blocker", g(4, 1))], 14); // displayed (11,1)
-    assert.deepEqual(engine.placeNew(layout, { w: 2, h: 2 }, 14), g(1, 0, 2, 2));
+    assert.deepEqual(fill({ w: 2, h: 2 }, 1), [g(1, 0, 2, 2)]);
+    const layout = displayLayout([...defaultRow(), fav("blocker", g(-5, 1))], 14); // displayed (2,1)
+    assert.deepEqual(engine.placeNew(layout, { w: 2, h: 2 }, 14), g(12, 0, 2, 2));
   });
   it("a row without a free block of the size is skipped: the first row that has one wins", () => {
     const layout = displayLayout([fav("a", g(-1, 0)), fav("b", g(1, 0))], 4); // displayed 1 and 3: only single cells free
@@ -515,10 +526,10 @@ describe("clampDropCell (AS-DL-02, 03, 05, 08; decision 3)", () => {
 });
 
 describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS-VC-13)", () => {
-  const six = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add];
-  const SIX_X = [-4, -3, -1, 1, 2, 3];
-  const ys = (map) => six.map((id) => map.get(id).y);
-  const xs = (map) => six.map((id) => map.get(id).x);
+  const seven = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings];
+  const SEVEN_X = [-4, -3, -1, 1, 2, 3, 4];
+  const ys = (map) => seven.map((id) => map.get(id).y);
+  const xs = (map) => seven.map((id) => map.get(id).x);
   const link = (refColumn, y, w = 1, h = 1) => fav(`l${refColumn}-${y}`, g(refColumn - 6, y, w, h)); // reference column -> stored
 
   // docs/vertical-center.md decision 2: the stored top is floor((R - h) / 2) - floor(R / 2); there is no ceiling.
@@ -562,56 +573,60 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
       for (const h of [1, 4]) assert.equal(engine.firstPlacementRow(rows, h), 0, `${String(rows)}, h ${h}`);
     }
   });
-  it("defaultBlockRows(C) is the displayed height of the six tiles (decision 3)", () => {
-    for (const C of [8, 10, 14, 22, 30]) assert.equal(engine.defaultBlockRows(C), 1, `C=${C}`);
-    assert.equal(engine.defaultBlockRows(4), 2);
-    assert.equal(engine.defaultBlockRows(6), 2);
-    assert.equal(engine.defaultBlockRows(2), 4);
+  it("defaultBlockRows(C) is the displayed height of the seven tiles (docs/app-settings.md decision 3)", () => {
+    for (const [C, b] of [[2, 5], [4, 3], [6, 2], [8, 2], [10, 1], [12, 1], [14, 1], [22, 1], [30, 1]]) assert.equal(engine.defaultBlockRows(C), b, `C=${C}`);
+  });
+  // The height alone cannot tell the two start columns apart (it is the same at every width), so the shared rule is pinned in the source.
+  it("defaultBlockRows starts in the column of the first placement: the same search, not a second formula", async () => {
+    const src = await readFile(new URL("../src/desktopLayout.js", import.meta.url), "utf8");
+    const body = src.slice(src.indexOf("export function defaultBlockRows"), src.indexOf("const validScreen"));
+    assert.match(body, /let x = defaultStart\(width\);/);
+    assert.match(src, /const defaultStart = \(width\) =>\s*nearestFree\(new Set\(\), width, 1, REFERENCE_COLUMNS, 0\)\.x/);
   });
   it("placeMissing with a screen: run 15 x, the y of the first-placement rule", () => {
-    const m = placeMissing(six, [], { rows: 9, columns: 14 });
-    assert.deepEqual(xs(m), SIX_X);
-    assert.deepEqual(six.map((id) => [m.get(id).w, m.get(id).h]), [[1, 1], [2, 1], [2, 1], [1, 1], [1, 1], [1, 1]]);
-    assert.deepEqual(ys(m), [0, 0, 0, 0, 0, 0]);
-    assert.deepEqual(ys(placeMissing(six, [], { rows: 10, columns: 6 })), Array(6).fill(-1));
-    assert.deepEqual(ys(placeMissing(six, [], { rows: 9, columns: 4 })), Array(6).fill(-1));
-    assert.deepEqual(ys(placeMissing(six, [], { rows: 1, columns: 14 })), Array(6).fill(0));
+    const m = placeMissing(seven, [], { rows: 9, columns: 14 });
+    assert.deepEqual(xs(m), SEVEN_X);
+    assert.deepEqual(seven.map((id) => [m.get(id).w, m.get(id).h]), [[1, 1], [2, 1], [2, 1], [1, 1], [1, 1], [1, 1], [1, 1]]);
+    assert.deepEqual(ys(m), [0, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(ys(placeMissing(seven, [], { rows: 10, columns: 6 })), Array(7).fill(-1));
+    assert.deepEqual(ys(placeMissing(seven, [], { rows: 9, columns: 4 })), Array(7).fill(-1));
+    assert.deepEqual(ys(placeMissing(seven, [], { rows: 1, columns: 14 })), Array(7).fill(0));
   });
   it("no screen and invalid screens store the block at row 0", () => {
-    const today = plain(placeMissing(six, []));
-    assert.deepEqual(Object.values(today).map((x) => x.y), Array(6).fill(0));
+    const today = plain(placeMissing(seven, []));
+    assert.deepEqual(Object.values(today).map((x) => x.y), Array(7).fill(0));
     const bad = [
       { rows: 0, columns: 14 }, { rows: 1.5, columns: 14 }, { rows: NaN, columns: 14 }, { rows: Infinity, columns: 14 }, { rows: "9", columns: 14 },
       { rows: 9, columns: 1 }, { rows: 9 }, { rows: 9, columns: null }, {}, null, undefined, 9
     ];
-    for (const screen of bad) assert.deepEqual(plain(placeMissing(six, [], screen)), today, JSON.stringify(screen));
+    for (const screen of bad) assert.deepEqual(plain(placeMissing(seven, [], screen)), today, JSON.stringify(screen));
   });
   it("the measurement: viewportRows of a broken clientHeight (decision 2)", () => {
-    for (const h of [0, -5]) assert.deepEqual(ys(placeMissing(six, [], { rows: viewportRows(h, 1280), columns: 14 })), Array(6).fill(0));
-    const today = plain(placeMissing(six, []));
-    for (const h of [NaN, undefined, Infinity]) assert.deepEqual(plain(placeMissing(six, [], { rows: viewportRows(h, 1280), columns: 14 })), today);
+    for (const h of [0, -5]) assert.deepEqual(ys(placeMissing(seven, [], { rows: viewportRows(h, 1280), columns: 14 })), Array(7).fill(0));
+    const today = plain(placeMissing(seven, []));
+    for (const h of [NaN, undefined, Infinity]) assert.deepEqual(plain(placeMissing(seven, [], { rows: viewportRows(h, 1280), columns: 14 })), today);
   });
-  it("1..5 ids with a valid screen equal the same call with no screen (decision 1)", () => {
+  it("1..6 ids with a valid screen equal the same call with no screen (decision 1)", () => {
     const screen = { rows: 9, columns: 14 };
-    const subsets = [[CHROME_IDS.settings], [CHROME_IDS.add], six.slice(0, 4), six.slice(0, 5), [...six.slice(0, 4), CHROME_IDS.settings], [CHROME_IDS.settings, CHROME_IDS.add]];
+    const subsets = [[CHROME_IDS.settings], [CHROME_IDS.add], seven.slice(0, 4), seven.slice(0, 5), seven.slice(0, 6), [...seven.slice(0, 4), CHROME_IDS.settings], [CHROME_IDS.settings, CHROME_IDS.add]];
     const existingSets = [[], [fav("a", g(-5, 0)), fav("b", g(4, 0))], [fav("tall", g(-1, 0, 2, 2))]];
     for (const ids of subsets) for (const existing of existingSets) {
       assert.deepEqual(plain(placeMissing(ids, existing, screen)), plain(placeMissing(ids, existing)), ids.join());
     }
   });
-  it("placeMissing with all six absent and a tall screen: no ceiling, the stored row follows the block height and the parity of R (AS-UGR-01, 02)", () => {
-    for (const [rows, oneRow] of [[10, -1], [11, 0], [13, 0], [17, 0], [26, -1], [80, -1]]) {
-      for (const columns of [8, 10, 14, 22, 30]) {
-        const m = placeMissing(six, [], { rows, columns });
-        assert.deepEqual(ys(m), Array(6).fill(oneRow), `rows ${rows}, columns ${columns}`);
-        assert.deepEqual(xs(m), SIX_X);
+  it("placeMissing with all seven absent and a tall screen: no ceiling, the stored row follows the block height and the parity of R (AS-UGR-01, 02)", () => {
+    // [rows, stored row at b = 1, at b = 2, at b = 3, at b = 5]
+    for (const [rows, one, two, three, five] of [[10, -1, -1, -2, -3], [11, 0, -1, -1, -2], [13, 0, -1, -1, -2], [17, 0, -1, -1, -2], [26, -1, -1, -2, -3], [80, -1, -1, -2, -3]]) {
+      for (const columns of [10, 14, 22, 30]) {
+        const m = placeMissing(seven, [], { rows, columns });
+        assert.deepEqual(ys(m), Array(7).fill(one), `rows ${rows}, columns ${columns}`);
+        assert.deepEqual(xs(m), SEVEN_X);
       }
-      for (const columns of [4, 6]) assert.deepEqual(ys(placeMissing(six, [], { rows, columns })), Array(6).fill(-1), `rows ${rows}, columns ${columns}`);
-      assert.deepEqual(ys(placeMissing(six, [], { rows, columns: 2 })), Array(6).fill(-2), `rows ${rows}, columns 2`);
+      for (const [columns, y] of [[8, two], [6, two], [4, three], [2, five]]) assert.deepEqual(ys(placeMissing(seven, [], { rows, columns })), Array(7).fill(y), `rows ${rows}, columns ${columns}`);
     }
   });
-  it("1..5 ids with a tall screen equal the same call with no screen: the screen does not reach the partial self-heal (AS-UGR-05)", () => {
-    const subsets = [[CHROME_IDS.settings], [CHROME_IDS.add], six.slice(0, 4), six.slice(0, 5), [...six.slice(0, 4), CHROME_IDS.settings], [CHROME_IDS.settings, CHROME_IDS.add]];
+  it("1..6 ids with a tall screen equal the same call with no screen: the screen does not reach the partial self-heal (AS-UGR-05)", () => {
+    const subsets = [[CHROME_IDS.settings], [CHROME_IDS.add], seven.slice(0, 4), seven.slice(0, 5), seven.slice(0, 6), [...seven.slice(0, 4), CHROME_IDS.settings], [CHROME_IDS.settings, CHROME_IDS.add]];
     const existingSets = [[], [fav("a", g(-5, 0)), fav("b", g(4, 0))], [fav("tall", g(-1, 0, 2, 2))]];
     for (const screen of [{ rows: 10, columns: 14 }, { rows: 17, columns: 14 }, { rows: 26, columns: 6 }]) {
       for (const ids of subsets) for (const existing of existingSets) {
@@ -622,28 +637,28 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
   });
   describe("a target row that is not free (decision 5; AS-VC-10)", () => {
     const screen = { rows: 9, columns: 14 }; // stored target row 0
-    const run = (existing, s = screen) => placeMissing(six, existing, s);
+    const run = (existing, s = screen) => placeMissing(seven, existing, s);
     it("links at reference 4 and 8 in the target row: the row above", () => {
       const m = run([link(4, 0), link(8, 0)]);
-      assert.deepEqual(ys(m), Array(6).fill(-1));
-      assert.deepEqual(xs(m), SIX_X);
+      assert.deepEqual(ys(m), Array(7).fill(-1));
+      assert.deepEqual(xs(m), SEVEN_X);
     });
     it("rows 0 and -1 blocked: the row below (distance 1, above first, then below)", () => {
-      assert.deepEqual(ys(run([link(4, 0), link(8, 0), link(4, -1), link(8, -1)])), Array(6).fill(1));
+      assert.deepEqual(ys(run([link(4, 0), link(8, 0), link(4, -1), link(8, -1)])), Array(7).fill(1));
     });
     it("a block in row 4 only does not matter", () => {
-      assert.deepEqual(ys(run([link(4, 4), link(8, 4)])), Array(6).fill(0));
+      assert.deepEqual(ys(run([link(4, 4), link(8, 4)])), Array(7).fill(0));
     });
     it("in a window of an even number of rows the search starts at row -1: blocked it gives -2, rows -1 and -2 blocked give 0", () => {
       const tall = { rows: 26, columns: 14 };
-      assert.deepEqual(ys(run([link(4, -1), link(8, -1)], tall)), Array(6).fill(-2));
-      assert.deepEqual(ys(run([link(4, -1), link(8, -1), link(4, -2), link(8, -2)], tall)), Array(6).fill(0));
+      assert.deepEqual(ys(run([link(4, -1), link(8, -1)], tall)), Array(7).fill(-2));
+      assert.deepEqual(ys(run([link(4, -1), link(8, -1), link(4, -2), link(8, -2)], tall)), Array(7).fill(0));
     });
     it("the target row 0 of a 1-row screen blocked: row -1", () => {
-      assert.deepEqual(ys(run([link(4, 0), link(8, 0)], { rows: 1, columns: 14 })), Array(6).fill(-1));
+      assert.deepEqual(ys(run([link(4, 0), link(8, 0)], { rows: 1, columns: 14 })), Array(7).fill(-1));
     });
     it("without a screen the target is row 0 and the row above is still tried first", () => {
-      assert.deepEqual(ys(placeMissing(six, [link(4, 0), link(8, 0)])), Array(6).fill(-1));
+      assert.deepEqual(ys(placeMissing(seven, [link(4, 0), link(8, 0)])), Array(7).fill(-1));
     });
     it("144 one-cell links fill rows 0..11: the row above them; rows -6..5 full: row 6", () => {
       const block = (from) => {
@@ -651,16 +666,16 @@ describe("vertically centered defaults (docs/vertically-centered-defaults.md; AS
         for (let y = from; y < from + 12; y += 1) for (let c = 0; c < 12; c += 1) links.push(link(c, y));
         return links;
       };
-      assert.deepEqual(ys(run(block(0))), Array(6).fill(-1));
-      assert.deepEqual(ys(run(block(-6))), Array(6).fill(6));
+      assert.deepEqual(ys(run(block(0))), Array(7).fill(-1));
+      assert.deepEqual(ys(run(block(-6))), Array(7).fill(6));
     });
     it("a 2x2 item covers rows 0 and 1, a link blocks row -1: the first free row by distance is row -2", () => {
       const existing = [fav("tall", g(4 - 6, 0, 2, 2)), link(6, -1)];
-      assert.deepEqual(ys(run(existing)), Array(6).fill(-2));
+      assert.deepEqual(ys(run(existing)), Array(7).fill(-2));
     });
     it("hidden metrics occupy nothing; items far outside the 12 columns do not block", () => {
       const existing = [metricItem("weather:uv", g(-2, 0), false), fav("far", g(40, 0)), fav("farLeft", g(-40, 0))];
-      assert.deepEqual(ys(run(existing)), Array(6).fill(0));
+      assert.deepEqual(ys(run(existing)), Array(7).fill(0));
     });
   });
 });
@@ -732,17 +747,17 @@ describe("vertical center: the tables of the spec", () => {
     }
   });
   it("AS-VCT-01, 02: the stored row of the first block and its displayed row", () => {
-    const six = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add];
+    const seven = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings];
     const first = (width, height) => {
       const rows = viewportRows(height, width);
       const columns = effectiveColumns(width);
-      const stored = placeMissing(six, [], { rows, columns });
-      const items = six.map((id) => ({ id, type: "chrome", grid: stored.get(id) }));
+      const stored = placeMissing(seven, [], { rows, columns });
+      const items = seven.map((id) => ({ id, type: "chrome", grid: stored.get(id) }));
       const layout = displayLayout(items, columns);
       return [stored.get(CHROME_IDS.add).y, Math.min(...[...layout.values()].map((c) => c.y)) + engine.rowOffset(layout, rows)];
     };
     assert.deepEqual([600, 800, 900, 1080, 1440, 2160].map((h) => first(1280, h)), [[0, 3], [0, 4], [-1, 4], [0, 6], [0, 8], [-1, 12]]);
-    for (const [width, height, row] of [[500, 600, 3], [500, 800, 4], [500, 1440, 8], [320, 568, 3], [320, 800, 5]]) {
+    for (const [width, height, row] of [[500, 600, 3], [500, 800, 4], [500, 1440, 8], [320, 568, 3], [320, 800, 4]]) {
       assert.equal(first(width, height)[1], row, `${width}x${height}`);
     }
   });
@@ -757,7 +772,7 @@ describe("vertical center: the tables of the spec", () => {
     assert.deepEqual(got, [[0, 8, 16], [0, 8, 16], [0, 8, 16], [0, 8, 16], [0, 8, 16], [5, 13, 21]]);
   });
   it("AS-VCT-18: the first block of 2160 and 200 links added after it are 15 rows", () => {
-    const stored = placeMissing(["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.settings, CHROME_IDS.add], [], { rows: 26, columns: 14 });
+    const stored = placeMissing(["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings], [], { rows: 26, columns: 14 });
     const layout = displayLayout([...stored].map(([id, grid]) => ({ id, type: "chrome", grid })), 14);
     for (let i = 0; i < 200; i += 1) layout.set(`l${i}`, placeNew(layout, { w: 1, h: 1 }, 14));
     const ysOf = [...layout.values()].map((c) => c.y);
@@ -1026,8 +1041,8 @@ describe("a tile wider than the grid says tile (run 49)", () => {
     assert.doesNotThrow(() => displayLayout([{ id: "a", type: "favorite", tileSize: "wide" }], 1), "a link is 1 wide whatever tileSize it carries");
   });
 
-  it("placeMissing never throws with the fixed default widths (the nearestFreeAround site is guarded by the six tiles' 8 of 12 columns)", () => {
-    assert.equal(placeMissing(["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:settings", "chrome:add"], [], { rows: 4, columns: 14 }).size, 6);
+  it("placeMissing never throws with the fixed default widths (the nearestFreeAround site is guarded by the seven tiles' 9 of 12 columns)", () => {
+    assert.equal(placeMissing(["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:edit", "chrome:add", "chrome:settings"], [], { rows: 4, columns: 14 }).size, 7);
   });
 
   it("the source has no other wording: three throw sites, all saying Tile, none saying Widget", async () => {
@@ -1076,22 +1091,22 @@ describe("tidy up: the packing (decisions 4, 5, 7)", () => {
   it("the example of decision 5 in 1280x800: F moves up beside C, the block is 6 wide and centered (AS-TDY-02)", () => {
     const items = [
       fav("E", g(-7, 4, 2, 1)), chromeItem("add", g(5, 6)), fav("A", g(-5, -4, 2, 1)), fav("D", g(3, 0, 2, 1)),
-      fav("B", g(2, -4, 2, 2)), fav("F", g(0, 5, 1, 2)), fav("C", g(6, -4)), chromeItem("settings", g(-7, 6))
+      fav("B", g(2, -4, 2, 2)), fav("F", g(0, 5, 1, 2)), fav("C", g(6, -4)), chromeItem("G", g(-7, 6)), chromeItem("S", g(6, 6))
     ];
     assert.deepEqual(cells(engine.tidyLayout(items, 14, 9)), {
       A: [-3, -1, 2, 1], B: [-1, -1, 2, 2], C: [1, -1, 1, 1], F: [2, -1, 1, 2],
-      D: [-3, 0, 2, 1], settings: [1, 0, 1, 1], E: [-3, 1, 2, 1], add: [-1, 1, 1, 1]
+      D: [-3, 0, 2, 1], G: [1, 0, 1, 1], E: [-3, 1, 2, 1], add: [-1, 1, 1, 1], S: [0, 1, 1, 1]
     });
   });
 
-  it("the six default tiles (AS-TDY-03)", () => {
+  it("the seven default tiles (AS-TDY-03)", () => {
     assert.deepEqual(cells(engine.tidyLayout(defaultRow(), 14, 9)), {
       "weather:temperature": [-2, -1, 1, 1], "weather:precipitation": [-1, -1, 2, 1], "weather:uv": [1, -1, 1, 1],
-      "weather:airQuality": [-2, 0, 2, 1], "chrome:settings": [0, 0, 1, 1], "chrome:add": [1, 0, 1, 1]
+      "weather:airQuality": [-2, 0, 2, 1], "chrome:edit": [0, 0, 1, 1], "chrome:add": [1, 0, 1, 1], "chrome:settings": [-2, 1, 1, 1]
     });
     assert.deepEqual(cells(engine.tidyLayout(defaultRow(), 4, 9)), {
       "weather:temperature": [-1, -2, 1, 1], "weather:uv": [0, -2, 1, 1], "weather:precipitation": [-1, -1, 2, 1],
-      "weather:airQuality": [-1, 0, 2, 1], "chrome:settings": [-1, 1, 1, 1], "chrome:add": [0, 1, 1, 1]
+      "weather:airQuality": [-1, 0, 2, 1], "chrome:edit": [-1, 1, 1, 1], "chrome:add": [0, 1, 1, 1], "chrome:settings": [-1, 2, 1, 1]
     });
   });
 

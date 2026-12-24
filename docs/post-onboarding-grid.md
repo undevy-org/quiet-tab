@@ -4,6 +4,9 @@
 
 `implemented` — revision 2 (2026-10-10) after two independent spec reviews (notes `pipeline/reports/onboarding-grid-initiative-spec-review.md`). **Part 2** of the onboarding-grid initiative: part 1 `docs/tile-size-1x2.md` (prerequisite: 1×2 footprints in UI/CSS), part 3 `docs/onboarding-starter-rows.md` (step 2 UI, independent of this spec).
 
+> **Amended by `docs/app-settings.md`** (run 70): the island table, rule R2, decision 3 (a fresh desk has seven system items: `chrome:edit`,
+> `chrome:add`, `chrome:settings` and the four weather tiles) and the members of decision 7; see its decision 4.
+
 > **Amended by `docs/vertical-center.md`** (run 66): decision 6, `dy`. It is now the first-placement rule,
 > `floor((rows - H) / 2) - floor(rows / 2)` (0 without a valid `rows`), counted from the middle of the window and possibly negative; there is
 > no ceiling. The "row 0" of an island taller than the first screen is the displayed row. The note of run 51 below no longer holds.
@@ -231,6 +234,7 @@ Step 2 waits on the person; the island reads `columns`, `rows` and "fresh" at Fi
 - Verified by: unit.
 
 ### AS-POG-18 Links checked after a k = 0 Finish whose flag failed
+- Changed by `docs/app-settings.md` decision 4 (run 70): the k = 0 island is made of tiles of the default sizes (temperature 1×1), so the grid is still a fresh one. The two links and the system tiles are laid out as the k = 2 island, not added by `placeNew`; the rest of the scenario holds. The same goes for case (a) of decision 9.
 - Given: fresh desk; Finish with nothing checked writes the k = 0 island; the first flag write fails (error shown, step 2 stays).
 - When: the user checks ChatGPT and YouTube, then Finish.
 - Then: the service is called with the two starters (`onboardingStartersCommitted` was false); the desk is not fresh (temperature 1×2), so both links are added by `placeNew` as 2×1 next to the island; the flag write succeeds and the wizard closes.
