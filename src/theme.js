@@ -25,7 +25,6 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
   let asked = 0;
   let answered = 0;
   let writing = false;
-  let again = false;
   let failed = false;
   const time = (value) => value?.at ?? 0;
   // With equal times and different choices the other value wins too, so that two places cannot differ for good.
@@ -77,8 +76,7 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
     if (wins(synced)) take(synced);
     else if (time(held) > time(synced) && (synced || raw === undefined || fresh || failed)) { // an unknown value is written over by a choice made here only
       if (!writing) return write();
-      again = true;
-      pressed = fresh;
+      pressed = fresh; // compared again after the write that is on its way
       return;
     }
     failed = false;
@@ -89,17 +87,11 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
   async function write() {
     const sent = held;
     writing = true;
-    try {
-      await sync.set({ [THEME_KEY]: `${sent.theme} ${sent.at}` });
-      failed = false;
-    } catch {
-      failed ||= held === sent;
-    }
+    const saved = await sync.set({ [THEME_KEY]: `${sent.theme} ${sent.at}` }).then(() => true, () => false);
+    failed = !saved && (failed || held === sent);
     writing = false;
     show();
-    if (!again) return;
-    again = false;
-    await settle(pressed);
+    if (held !== sent && (saved || pressed)) await settle(pressed); // chosen or taken meanwhile: one more, also when this late write has covered a later value
   }
 
   return {

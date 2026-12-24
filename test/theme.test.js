@@ -263,9 +263,11 @@ describe("a slow storage (AS-THM-11)", () => {
     const done = page.theme.refresh();
     page.theme.choose("dark");
     await page.tick(); // the half second is over: both readings are on their way
+    const told = page.shown.length;
     open();
     await done;
     await page.settle();
+    assert.ok(page.shown.slice(told).every((s) => s.theme === "dark"), "not for a moment either");
     assert.equal(attribute(page), "dark");
     assert.equal(page.sync[KEY], "dark 1766563200000");
   });
@@ -336,10 +338,10 @@ describe("nothing holds a reading up (decision 4)", () => {
     page.sync[KEY] = "light 1766563204000";
     await page.theme.refresh();
     assert.equal(attribute(page), "light");
-    page.sync = {}; // the slow write is not what this test is about
-    open();
+    open(); // the slow write lands over the later value
     await page.settle();
     assert.equal(attribute(page), "light");
+    assert.equal(page.sync[KEY], "light 1766563204000", "and is put right, with the time of the other device");
   });
 
   it("a reading that never answers does not stop the next return nor the next saving", async () => {
