@@ -626,6 +626,13 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
 }
 
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
+function settingsDialog(c) {
+  const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
+  const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
+  const titleId = c.id("desktop-dialog-title");
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2><button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}">${icon("x")}</button></div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
+}
+
 function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
   const titleId = c.id("desktop-dialog-title");
   const hintId = c.id("favorite-form-color-hint");
@@ -1141,6 +1148,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
+    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c)))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),

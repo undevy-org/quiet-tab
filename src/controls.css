@@ -663,12 +663,20 @@
   position: absolute;
   top: 2px;
   right: 2px;
+}
+
+/* The close button of the settings window has the same look (docs/app-settings.md decision 7). */
+:is(.weather-form__clear, .settings-close) {
   border-color: transparent;
   color: var(--muted);
 }
 
+.settings-close {
+  border-color: var(--control-edge); /* transparent, a line with prefers-contrast: more */
+}
+
 /* The slot rule (docs/visual-style-fill.md decision 7): a button inside a field is muted at rest and has a hover and a focus of its own. */
-.weather-form__clear:is(:hover, :focus-visible):not(:disabled) {
+:is(.weather-form__clear, .settings-close):is(:hover, :focus-visible):not(:disabled) {
   background: var(--soft-fill-strong);
   color: var(--text);
 }

@@ -58,6 +58,14 @@ describe("menu and dialog", () => {
     const s = openDialog(edit(), { kind: "confirm-hide-weather", id: "weather:uv" });
     assert.deepEqual(s.dialog, { kind: "confirm-hide-weather", id: "weather:uv" });
   });
+  it("the settings window opens in and outside edit mode, and closing it leaves the mode as it was (docs/app-settings.md decision 7)", () => {
+    for (const state of [createDesktopUiState(), edit()]) {
+      const open = openDialog(state, { kind: "settings" });
+      assert.equal(open.editMode, state.editMode);
+      assert.equal(escapeLayer(open, {}), "dialog");
+      assert.deepEqual(closeDialog(open), state);
+    }
+  });
   it("run 51: confirm-reset-grid is a dialog kind and opens without an id", () => {
     assert.ok(DIALOG_KINDS.has("confirm-reset-grid"));
     const s = openDialog(createDesktopUiState(), { kind: "confirm-reset-grid" }); // the screen has no edit mode

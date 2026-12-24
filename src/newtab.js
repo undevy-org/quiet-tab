@@ -135,6 +135,8 @@ function showDesktopStatus(text, { persist = false, tone = "error" } = {}) {
   if (text !== "" && !persist) desktopStatusTimer = setTimeout(() => showDesktopStatus(""), DESKTOP_STATUS_MS);
 }
 
+const ensureFailureShown = () => desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE;
+
 if (desktopStatus && typeof ResizeObserver === "function") {
   new ResizeObserver((entries) => {
     const entry = entries[entries.length - 1];
@@ -1922,7 +1924,7 @@ function promptLiveState() {
 
 // The one decision point of the page load, taken before the first grid render (docs/onboarding-wizard.md decision 1).
 function maybeShowOnboardingWizard({ flagRead, dismissed, completeRead, complete }) {
-  if (onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
+  if (openedAsOptions || onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
   const show = shouldShowOnboardingWizard({
     ...promptLiveState(),
     flagRead,
@@ -2631,6 +2633,52 @@ function createDialogCancel() {
   return cancel;
 }
 
+// The window of the Settings tile (docs/app-settings.md decisions 7 to 9).
+const ABOUT_LINKS = [
+  ["Privacy policy", "https://github.com/undevy-org/quiet-tab/blob/main/docs/privacy.md"],
+  ["Source code", "https://github.com/undevy-org/quiet-tab"],
+  ["Weather data by Open-Meteo", "https://open-meteo.com/"]
+];
+// This load came through "Options" (options_ui in the manifest): it opens the window and never the first-run wizard, also after the window is closed.
+const openedAsOptions = location.search === "?settings";
+
+function openSettings() {
+  openDesktopDialog({ kind: "settings" }, { opener: { id: GEAR_TILE_ID, badge: false } });
+}
+
+function createSettingsSection(name, rows) {
+  const section = createNode("div", "settings-section");
+  const heading = createNode("h3", "settings-section__title", name);
+  heading.id = `settings-${name.toLowerCase()}`;
+  const list = createNode("ul", "settings-list");
+  list.setAttribute("aria-labelledby", heading.id);
+  for (const row of rows) {
+    const item = createNode("li", null);
+    item.append(row);
+    list.append(item);
+  }
+  section.append(heading, list);
+  return section;
+}
+
+function createAboutRows() {
+  const rows = ABOUT_LINKS.map(([text, url]) => {
+    const link = createNode("a", "settings-row", text);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.append(createNode("span", "sr-only", " (opens in a new tab)"), createIconNode("externalLink", { size: 16 }));
+    return link;
+  });
+  const version = chromeApi?.runtime?.getManifest?.().version;
+  if (version) {
+    const row = createNode("div", "settings-row", "Version");
+    row.append(createNode("span", "settings-row__value", version));
+    rows.unshift(row);
+  }
+  return rows;
+}
+
 // One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
 function buildDialogContent(root, dialog) {
   const title = createNode("h2", "desktop-dialog__title");
@@ -2728,6 +2776,18 @@ function buildDialogContent(root, dialog) {
       tidy.addEventListener("click", () => void confirmTidy());
       root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
       syncTidyDialog(root);
+      break;
+    }
+    case "settings": {
+      title.textContent = "Settings";
+      const head = createNode("div", "settings-head");
+      const close = createNode("button", "icon-button settings-close");
+      close.type = "button";
+      close.dataset.favoriteAction = "cancel"; // openDesktopDialog wires it as every Cancel
+      close.setAttribute("aria-label", "Close");
+      close.append(createIconNode("x"));
+      head.append(title, close);
+      root.append(head, createSettingsSection("About", createAboutRows()));
       break;
     }
     case "confirm-hide-weather": {
@@ -2833,7 +2893,7 @@ function syncWeatherDialogCity(root = desktopDialogRoot) {
   field.disabled = !weatherService;
 }
 
-// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
+// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider (or the head's, in the settings window). A ResizeObserver on the dialog and its form or section
 // covers every change of height: open, resize and zoom, the error slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of
 // padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
 function syncDialogScrolls(root) {
@@ -2847,8 +2907,8 @@ function watchDialogScrolls(root) {
   if (typeof ResizeObserver !== "function") return;
   desktopDialogScrollObserver = new ResizeObserver(sync);
   desktopDialogScrollObserver.observe(root);
-  const form = root.querySelector("form");
-  if (form) desktopDialogScrollObserver.observe(form);
+  const content = root.querySelector("form, .settings-section");
+  if (content) desktopDialogScrollObserver.observe(content);
 }
 
 // decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
@@ -2937,7 +2997,8 @@ function followWizardOnResize() {
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
   closeAddMenu();
-  showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
+  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");
@@ -2961,10 +3022,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy") {
-    // docs/tidy-up.md decision 9: the second click of a slow double click on the panel's button lands on a button here or on the backdrop
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "settings") {
+    // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     guardDialogPresses(root);
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
+    backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // its press does not take the focus either
   }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
@@ -3001,6 +3063,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const wasTidyConfirm = desktopUi.dialog?.kind === "confirm-tidy";
+  const wasSettings = desktopUi.dialog?.kind === "settings";
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -3019,6 +3082,12 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     armPostCloseClickGuard();
     tidyButton.focus({ preventScroll: true });
   }
+  if (wasSettings) {
+    armPostCloseClickGuard();
+    if (openedAsOptions && location.search) history.replaceState(history.state, "", location.pathname); // a reload does not open the window again
+    // Without the tile (an unreadable grid) the focus goes to the button of that screen; the tile, when there is one, takes it below.
+    favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
+  }
   if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
   scheduleDeferredDeskRefresh();
 }
@@ -3035,12 +3104,13 @@ function quietUnreadableAlert() {
 // A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9),
+// and so has the settings window with its links (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
 function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button") !== null;
+    event.target.closest("button, a[href]") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();
@@ -3592,14 +3662,14 @@ function applySilentHeal() {
   changeStatusKeepFocus(() => { if (desktopStatusPersistent) showDesktopStatus(""); });
 }
 
-// A healthy re-read that has all six system tiles (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
+// A healthy re-read that has every default tile (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
 // elsewhere, so the flag is spent and the ensure chip (the persistent status with that text) is hidden. Called BEFORE applyReadDesk, which returns on
 // an equal state: an equal grid is not touched, the chip still goes. A state that has Edit grid but lacks another system tile leaves both: the claim
 // "couldn't add the tiles" is still true.
 function clearEnsureChipOnHealthyRead(fresh) {
   if (!hasEverySystemTile(fresh.items)) return;
   widgetsEnsureFailed = false;
-  if (desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE) showDesktopStatus("");
+  if (ensureFailureShown()) showDesktopStatus("");
 }
 
 // A failed heal leaves no Edit grid to leave edit mode with and nothing to act on: drop edit mode and every transient layer (not
@@ -3737,6 +3807,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
 
 const EDIT_TILE_SELECTOR = '[data-widget-id="chrome:edit"]';
 const EDIT_TILE_ID = "chrome:edit";
+const GEAR_TILE_ID = "chrome:settings"; // the tile that opens the settings window; the switch of edit mode is EDIT_TILE_ID
 
 // ---- the grid re-read on a return of the tab (docs/tab-return-refresh.md decisions 5 to 7) ------------------------------------------
 // The one pure decision (desktopUiState.deskRefreshDecision) for the state this tab shows now: skip, pending, again or apply.
@@ -4512,7 +4583,7 @@ function cancelDrag() {
 }
 
 function tabTrapFocusables(trapRoot) {
-  const controls = [...trapRoot.querySelectorAll('input, button:not([role="option"]), [data-starters-locked="true"]')].filter((el) => {
+  const controls = [...trapRoot.querySelectorAll('input, a[href], button:not([role="option"]), [data-starters-locked="true"]')].filter((el) => {
     if (el.disabled || el.hidden) return false;
     for (let node = el; node !== trapRoot; node = node.parentElement) {
       if (!node) return false;
@@ -4546,7 +4617,13 @@ function applyPendingFocus() {
   for (const selector of selectors) {
     const target = document.querySelector(selector); // an opener may live in a desktop dialog, outside the grid
     if (target instanceof HTMLElement && !target.matches(":disabled")) {
-      target.focus({ preventScroll });
+      // The switch of edit mode is the place of a focus that lost its own: it shows no tooltip (docs/app-settings.md decision 5), as after every other return.
+      suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;
+      try {
+        target.focus({ preventScroll });
+      } finally {
+        suppressTooltipOnFocus = false;
+      }
       return;
     }
   }
@@ -4677,7 +4754,10 @@ if (favoritesRoot) {
     if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });
     // No call of startWeather here: the load at open starts from the hook of the render above (checkWeatherTileAppeared), and only when the
     // displayed state has a shown weather tile (docs/layers-weather-polish.md decision 10).
-  })();
+  })().then(() => {
+    // Every branch above has drawn its screen: a grid, or why there is none (docs/app-settings.md decision 9).
+    if (openedAsOptions) openSettings();
+  });
 
   // Normal mode: a link tile opens its URL, the hint tile opens the city modal. A click on the background does
   // nothing. The three system tiles come first, in both modes.
@@ -4693,6 +4773,12 @@ if (favoritesRoot) {
 
     if (event.target.closest('[data-chrome-role="edit"]')) {
       if (widgetsState && !widgetsNewer) setEditMode(!desktopUi.editMode);
+      return;
+    }
+
+    // Settings: the window, in both modes; like Add it waits for the end of a write.
+    if (event.target.closest('[data-chrome-role="settings"]')) {
+      if (!favoritesBusy) openSettings();
       return;
     }
 

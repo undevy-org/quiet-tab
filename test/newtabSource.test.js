@@ -650,7 +650,7 @@ describe("newtab city modal source", () => {
     const code = await source();
     assert.match(code, /let onboardingWizardShownThisLoad = false;/);
     const auto = between(code, "function maybeShowOnboardingWizard(", "\n}\n");
-    assert.match(auto, /if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
+    assert.match(auto, /if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
     const show = between(code, "function showOnboardingWizard(", "\n}\n");
     assert.match(show, /onboardingWizardShownThisLoad = true;/);
     const cityShow = between(code, "function showCityModal(", "function hideCityModal(");
@@ -741,7 +741,7 @@ describe("newtab onboarding wizard boot source", () => {
   function bootstrap(code) {
     const start = code.indexOf("if (favoritesRoot) {\n  void (async () => {");
     assert.ok(start >= 0, "bootstrap start");
-    return code.slice(start, code.indexOf("})();", start));
+    return code.slice(start, code.indexOf("})()", start));
   }
 
   // docs/onboarding-wizard.md decision 1: ONE decision point, before the first render.
@@ -804,7 +804,7 @@ describe("newtab onboarding wizard boot source", () => {
     const auto = functionBody(code, "maybeShowOnboardingWizard");
     assert.match(
       auto,
-      /^function maybeShowOnboardingWizard\(\{ flagRead, dismissed, completeRead, complete \}\) \{\s*if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
+      /^function maybeShowOnboardingWizard\(\{ flagRead, dismissed, completeRead, complete \}\) \{\s*if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
     );
     assert.match(auto, /shouldShowOnboardingWizard\(\{/);
     const live = functionBody(code, "promptLiveState");
@@ -1015,10 +1015,42 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     assert.match(code, /const CHROME_TILES = \{ edit: \["Edit grid", "grid3x3"\], add: \["Add", "plus"\], settings: \["Settings", "settings"\] \};/);
     const chrome = fn(code, "createChromeTile");
+    assert.match(chrome, /button\.dataset\.tooltipTrigger = "";/);
+    assert.equal(chrome.match(/aria-pressed/g).length, 1, "only Edit grid is a toggle");
     assert.match(chrome, /button\.dataset\.tooltipLabel = label;\s*button\.setAttribute\("aria-label", label\);/);
     assert.match(chrome, /if \(item\.role === "edit"\) button\.setAttribute\("aria-pressed", String\(desktopUi\.editMode\)\);/);
     const badge = fn(await source(), "createRemoveBadge");
     assert.match(badge, /hidden \? `Hide \$\{label\}` : `Delete \$\{label\}`/);
+  });
+
+  it("leaving edit mode and losing the strip put the focus on Edit grid, without its tooltip (docs/app-settings.md decision 2)", async () => {
+    const code = await source();
+    assert.match(fn(code, "setEditMode"), /else if \(leavesPanel\) focusWidgetTarget\(\[EDIT_TILE_ID\], \{ preventScroll: true \}\);/);
+    assert.match(fn(code, "applyPendingFocus"), /suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;\s*try \{\s*target\.focus/);
+  });
+
+  it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
+    const code = await source();
+    assert.match(code, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
+    const about = fn(code, "createAboutRows");
+    assert.match(about, /link\.target = "_blank";\s*link\.rel = "noopener noreferrer";/);
+    assert.match(about, /" \(opens in a new tab\)"/);
+    assert.match(about, /const version = chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;\s*if \(version\)/);
+    assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
+    const open = fn(code, "openDesktopDialog");
+    assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\]"\)/);
+    assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
+  });
+
+  it("the second door: every end of the boot opens the window, the wizard never opens in that load, a close cleans the address (docs/app-settings.md decision 9)", async () => {
+    const code = await source();
+    assert.match(code, /const openedAsOptions = location\.search === "\?settings";/);
+    // One place after the whole boot, so also after its first branch: without chrome.storage there is no widgetsService (AS-SET-12).
+    assert.match(code, /if \(!widgetsService\) \{\s*favoritesError = "Chrome APIs for the grid are unavailable\.";\s*renderFavorites\(\);\s*return;/);
+    assert.match(code, /\n  \}\)\(\)\.then\(\(\) => \{\s*(?:\/\/[^\n]*\s*)*if \(openedAsOptions\) openSettings\(\);\s*\}\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /if \(wasSettings\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
   });
 
   it("the switch of edit mode is chrome:edit; no SETTINGS_TILE name is left in src/ (docs/app-settings.md R1)", async () => {
@@ -3028,7 +3060,7 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     const code = await strippedSource();
     const trap = topLevelFunction(code, "tabTrapFocusables");
     // Run 57 (docs/wizard-trap-add-dblclick.md decision 1): the locked starter list joins the selector; the option exclusion stays.
-    assert.match(trap, /querySelectorAll\(['"]input, button:not\(\[role="option"\]\), \[data-starters-locked="true"\]['"]\)/, "options are not trap candidates");
+    assert.match(trap, /querySelectorAll\(['"]input, a\[href\], button:not\(\[role="option"\]\), \[data-starters-locked="true"\]['"]\)/, "options are not trap candidates");
   });
 
   it("AS-WTA-01/04: the locked starter list is the one part added to the trap candidates; the disabled, hidden and inert filter stays", async () => {
@@ -3036,7 +3068,7 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     const trap = topLevelFunction(code, "tabTrapFocusables");
     const selector = trap.match(/querySelectorAll\('([^']*)'\)/);
     assert.ok(selector, "the candidate selector is a single-quoted literal");
-    assert.equal(selector[1], 'input, button:not([role="option"]), [data-starters-locked="true"]', "exactly the old selector plus the locked list, no tabindex selector");
+    assert.equal(selector[1], 'input, a[href], button:not([role="option"]), [data-starters-locked="true"]', "exactly the old selector plus the links of the settings window and the locked list, no tabindex selector");
     assert.match(trap, /if \(el\.disabled \|\| el\.hidden\) return false;/);
     assert.match(trap, /if \(node\.inert \|\| node\.hidden\) return false;/);
   });
@@ -4070,14 +4102,15 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.ok(loud.indexOf("showLayoutRestoreFailure();") < loud.indexOf("changeStatusKeepFocus("), "a failed heal returns before: the chip stays as on the base");
   });
 
-  it("decision 3, 154 (4): a healthy re-read with the six system tiles spends the flag and hides the ensure chip BEFORE the equal-state check of applyReadDesk", async () => {
+  it("decision 3, 154 (4): a healthy re-read with every default tile spends the flag and hides the ensure chip BEFORE the equal-state check of applyReadDesk", async () => {
     const all = await code();
     const reread = topLevelFunction(all, "refreshDeskOnReturn");
     const clear = reread.indexOf("clearEnsureChipOnHealthyRead(fresh);");
     const apply = reread.indexOf("applyReadDesk(fresh);");
     assert.ok(clear !== -1 && clear < apply, "the clear precedes applyReadDesk (which returns on an equal state)");
     const fn = topLevelFunction(all, "clearEnsureChipOnHealthyRead");
-    assert.match(fn, /if \(!hasEverySystemTile\(fresh\.items\)\) return;\s*widgetsEnsureFailed = false;\s*if \(desktopStatusPersistent && desktopStatus\?\.textContent === ENSURE_FAILED_MESSAGE\) showDesktopStatus\(""\);/);
+    assert.match(fn, /if \(!hasEverySystemTile\(fresh\.items\)\) return;\s*widgetsEnsureFailed = false;\s*if \(ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(all, /const ensureFailureShown = \(\) => desktopStatusPersistent && desktopStatus\?\.textContent === ENSURE_FAILED_MESSAGE;/);
     assert.doesNotMatch(applyReadDeskText(all), /widgetsEnsureFailed|hasEverySystemTile/, "applyReadDesk itself is untouched");
   });
 
