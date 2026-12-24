@@ -39,7 +39,6 @@ weather are tiles in four sizes that you place yourself.
   - Chrome Sync brings the choice to your other devices: a tab there takes it when you return to it, a new tab when it opens. The later choice wins.
   - The page is drawn in the chosen theme from its first frame: a copy of the choice is kept in this browser (`localStorage`).
   - If the choice cannot be saved for the other devices, the theme stays here, a line under the rows says so, and the saving is tried again at the next opening of a tab or return to it.
-  - In forced colors the frame of the colour field in the link windows has the colours of the system, not of the theme.
   - No new permission.
 - A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
   - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
@@ -146,7 +145,7 @@ weather are tiles in four sizes that you place yourself.
     page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
     forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
     place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
-  - Five components are made ahead of any screen that uses them, with no consumer in the code yet, except the strip, which `Tidy up` uses, and the choice row, which the theme uses: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+  - Five components are made ahead of any screen that uses them; two have one by now, the strip (`Tidy up`) and the choice row (the theme). They are: a choice row (`.choice-row`, a native radio in a labelled row), an icon
     bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
     page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
     yellow, the sizes and the markup contract.

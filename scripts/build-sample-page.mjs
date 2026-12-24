@@ -156,7 +156,7 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
-  { match: /^:root:where\(\[data-theme="dark"\]\)$/, reason: "the dark tokens for a chosen Dark: the same list as the one of the system theme, which the dark container takes" },
+  { match: /^:root:where\(\[data-theme="(?:dark|light)"\]\)$/, reason: "the dark tokens for a chosen Dark, and for a chosen Light under a dark system with forced colors: the same list as the one of the system theme, which the dark container takes" },
   { match: /^:root\[data-theme(?:="(?:light|dark)")?\]$/, reason: "color-scheme of a chosen theme; each container has its own" },
   { match: /^html\[data-theme-switch\]/, reason: "turns the transitions off while the theme changes; nothing changes here" },
   { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
@@ -208,8 +208,11 @@ function translate(statements, { dark = false } = {}, dropped = []) {
     const { prelude, body } = node;
     if (/^@(?:media|supports|container)\b/.test(prelude)) {
       if (prelude.includes("prefers-color-scheme")) {
-        if (!/^@media \(prefers-color-scheme: dark\)$/.test(prelude)) throw new Error(`an unhandled query ${prelude}`);
-        out.push(...translate(body, { dark: true }, dropped));
+        const query = /^@media (\(forced-colors: active\) and )?\(prefers-color-scheme: dark\)$/.exec(prelude);
+        if (!query) throw new Error(`an unhandled query ${prelude}`);
+        const inner = translate(body, { dark: true }, dropped);
+        if (!query[1]) out.push(...inner);
+        else if (inner.length > 0) out.push({ prelude: "@media (forced-colors: active)", body: inner });
         continue;
       }
       const inner = translate(body, { dark }, dropped);

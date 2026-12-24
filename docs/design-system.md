@@ -22,9 +22,9 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 1. **Tokens only.** A colour, a radius, a shadow, a font family and an icon stroke are written once, in `src/design-tokens.css`.
    Every other stylesheet uses `var(--...)`. `test/tokenOnly.test.js` fails on a raw value (see [Adding new UI](#adding-new-ui)).
 2. **Fill before line.** A tile is told from the page by its fill (and, for a neutral tile in the light theme, a soft shadow), and a control by
-   its own (`docs/visual-style-fill.md`): a line at rest stays on the fields one types in and on the choice rows. In the dark theme lightness shows elevation and a tile has
-   no shadow. A line is the exception: a text field, a choice row and its mark, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
-3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a field and a choice row and holds 3:1. With
+   its own (`docs/visual-style-fill.md`): a line at rest stays on a few controls, listed here. In the dark theme lightness shows elevation and a tile has
+   no shadow. A line is the exception: a text field, the colour field, a choice row and its mark, the check box of a starter row, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
+3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a control whose edge is its main sign (see Two border roles) and holds 3:1. With
    `prefers-contrast: more` it marks the filled controls too.
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
@@ -46,7 +46,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 
 | File | Contents |
 |------|----------|
-| `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark (the dark list stands twice, see Colour values) |
+| `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark (the dark list stands three times, see Colour values) |
 | `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, city-field, colour input, list and menu rows |
 | `surfaces.css` | Modal shells, backdrops, popovers (Add menu, suggestions), the first-run wizard, the two-tone title, the busy cursor, the description of the city window, focus rings scoped to `.desktop-dialog` / `.city-modal` |
 | `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
@@ -108,7 +108,7 @@ semantic names; old rules use them, new rules use the semantic names.
 Dark values are listed only where they differ from light; the dark theme is a warm near-black page with cards lighter than the page.
 
 The dark values work when the system is dark and `Light` is not chosen, and when `Dark` is chosen (`docs/app-theme.md`): `<html data-theme="light|dark">` is the choice,
-no attribute is `System`. So `design-tokens.css` holds the dark list twice, in the media query and under `[data-theme="dark"]`; `test/designSystem.test.js` fails when the two differ. A
+no attribute is `System`. So `design-tokens.css` holds the dark list three times: in the media query, under `[data-theme="dark"]` and, for forced colors, where the tokens go by the system whatever is chosen, under `[data-theme="light"]`; `test/designSystem.test.js` fails when they differ. A
 dark value lives only there: no other stylesheet asks for `prefers-color-scheme`. A change of the theme has no fade (`html[data-theme-switch]` in `newtab.css`).
 
 | Token | Light | Dark |
@@ -579,9 +579,9 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 - Text fields in link forms and city search
 - `min-height: var(--control-height)` (**40px**) in all contexts (no taller city field)
 - Padding `0 var(--control-padding-x)`; radius **14px** (`--radius-control`)
-- Border `var(--control-border-width)` solid `var(--color-border-control)`: a standing line, because one types in it; of the other controls only the choice row, the check box of a starter row and `Reset grid` have one
+- Border `var(--control-border-width)` solid `var(--color-border-control)`: a standing line, because one types in it
 - Placeholder: `var(--color-text-muted)`, `opacity: 1`, >= 4.5:1 on the panel, which is the fill at rest and in focus (one rule in `controls.css`)
-- The colour field (`.favorite-color-input`) has the same edge. Chrome leaves a colour input out of forced colors, so there it takes `CanvasText` and `Canvas` itself
+- The colour field (`.favorite-color-input`) has the same edge. Chrome leaves a colour input out of forced colors, so there it shows the tokens, which go by the system theme
 
 ### `.icon-button`
 
@@ -829,7 +829,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 ### How a new dialog is built from these components
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`.
-2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge): the only line in a form. A control one does not type in is filled (`--color-fill-soft`) with a `--control-edge` edge.
+2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Any other control is filled (`--color-fill-soft`) with a `--control-edge` edge.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.

@@ -559,14 +559,6 @@
   background: var(--panel);
 }
 
-/* Chrome leaves a colour input out of forced colors, so its frame would keep the colours of the chosen theme (docs/app-theme.md R6). */
-@media (forced-colors: active) {
-  .favorite-color-input {
-    border-color: CanvasText;
-    background: Canvas;
-  }
-}
-
 .button {
   display: inline-flex;
   align-items: center;

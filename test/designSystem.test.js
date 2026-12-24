@@ -1074,21 +1074,22 @@ describe("the two ways to a theme", () => {
   const read = async (name) => (await readFile(new URL(`../src/${name}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
   const list = (scope) => [...scope.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2].replace(/\s+/g, " ")}`);
 
-  it("the dark tokens of the system theme and those of a chosen Dark are the same list", async () => {
-    const { dark, chosen } = themeBlocks(await read("design-tokens.css"));
+  it("the dark tokens of the system theme, of a chosen Dark and of a chosen Light under a dark system with forced colors are the same list", async () => {
+    const { dark, chosen, forced } = themeBlocks(await read("design-tokens.css"));
     assert.ok(list(dark).length > 40, `${list(dark).length} tokens`);
     assert.deepEqual(list(chosen), list(dark));
+    assert.deepEqual(list(forced), list(dark)); // R6: under forced colors the tokens go by the system
   });
 
-  it("the query of the system theme stands in design-tokens.css only, once", async () => {
-    for (const [name, times] of [["design-tokens.css", 1], ["controls.css", 0], ["surfaces.css", 0], ["newtab.css", 0]]) {
+  it("the query of the system theme stands in design-tokens.css only: once for the system theme, once for a chosen Light with forced colors", async () => {
+    for (const [name, times] of [["design-tokens.css", 2], ["controls.css", 0], ["surfaces.css", 0], ["newtab.css", 0]]) {
       assert.equal((await read(name)).match(/prefers-color-scheme/g)?.length ?? 0, times, name);
     }
   });
 
-  it("both dark blocks have the weight of :root and stand before the block of more contrast and the cells, which win", async () => {
+  it("the dark blocks have the weight of :root and stand before the block of more contrast and the cells, which win", async () => {
     const css = await read("design-tokens.css");
-    const order = ['@media (prefers-color-scheme: dark)', '\n:root:where([data-theme="dark"]) {', "@media (prefers-contrast: more)", ':root[data-cell="56"]'].map((s) => css.indexOf(s));
+    const order = ['@media (prefers-color-scheme: dark)', '\n  :root:where([data-theme="dark"]) {', '\n  :root:where([data-theme="light"]) {', "@media (prefers-contrast: more)", ':root[data-cell="56"]'].map((s) => css.indexOf(s));
     assert.ok(order.every((at, i) => at > 0 && at > (order[i - 1] ?? 0)), order.join());
   });
 

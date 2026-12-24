@@ -36,12 +36,12 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 | K6 | 2026-12-24 | If the choice could not be saved for the other devices, the theme stays on this computer, a quiet line stands under the rows, and the saving repeats by itself at the next opening of a tab or return to it. | decision 4 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
-- R1. `System` stays pure CSS: with no choice, or with `System` chosen, the root has no attribute and the media query decides. The other way, an attribute that a script always computes, would make the default theme of everybody depend on a script and on the event of a changed system theme. Cost: the dark values are written twice in the tokens file; a unit test holds the two lists equal.
+- R1. `System` stays pure CSS: with no choice, or with `System` chosen, the root has no attribute and the media query decides. The other way, an attribute that a script always computes, would make the default theme of everybody depend on a script and on the event of a changed system theme. Cost: the dark values are written three times in the tokens file (decision 6); a unit test holds the lists equal.
 - R2. The choice is stored with its time, and the later choice wins everywhere (decision 4). Without the time a repeated saving would overwrite a later choice made on another device, or lose this one. Cost: a device whose clock is wrong can win or lose one time against a choice it had not seen; the next choice puts it right, because a new choice is always later than any that the device knows.
 - R3. The choice is written half a second after the last change, not at each. A person who tries the themes one after another would otherwise spend a write on each press, and Chrome Sync has a limit (120 writes a minute). Cost: a tab closed within that half second saves at the next opening of a tab, not at once.
 - R4. The theme has a key of its own, outside the data of the grid. So it works with a grid that cannot be read or is of a newer version, `Reset grid` does not touch it, and a write of it never waits for the lock of the grid. Cost: one more key of about 40 bytes.
 - R5. The first-run wizard has no choice of the theme. Cost: a person who wants it finds it in the settings.
-- R6. Under forced colors the palette of the system wins, whatever is chosen; the choice is stored and works again when they are off. Measured in Chromium 153: with forced colors on, the page with a chosen theme is equal, pixel for pixel, to the page without one. Cost: none seen.
+- R6. Under forced colors the palette of the system wins, whatever is chosen; the choice is stored and works again when they are off. Measured in Chromium 153: with forced colors on, the page with a chosen theme is equal, pixel for pixel, to the page without one. The tokens go by the system there too, because Chrome does not recolour a colour field or a selected row and these show the tokens: with those of the chosen theme the focus ring of the colour field had a contrast of 1.1 on the palette of the system (final design review). Cost: the third list of the dark values.
 - R7. The name of the group is `Theme`, for screen readers only: the visible heading `Appearance` is that of the section. Cost: one string.
 - R8. The theme is an attribute on the root element (decision 6), and its rows are the choice rows of the design system, in a section `Appearance` above `About`. The choice row was made for this (idea 10), and run №70 left the place. Cost: moving a section or changing its rows is a small edit.
 - R9. A held arrow key moves the choice by one row and no more: the repeats of the key are ignored. Each step repaints the whole page from light to dark or back, and with the usual repeat of the keyboard that is 4 flashes a second (measured in Chromium with the key repeated every 83 ms; 11 at 30 ms), above the limit of 3 of WCAG 2.3.1. Each press still applies at once (K5). Cost: a person who holds the key has to press it again for the next row; there are three.
@@ -82,7 +82,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
    - Run №71 closes the first-run wizard when the grid of another device arrives. At that moment the theme is read as at a return, so the grid is not shown in one theme and the next tab in another.
 
 6. **What the theme is.** The attribute `data-theme` of `<html>`: `light`, `dark`, or absent for `System`.
-   - The dark values work in two cases: the system is dark and `light` is not chosen; `dark` is chosen. The two blocks hold the same list of tokens with the same values and the same strength as `:root`, and stand before the block of `prefers-contrast: more`, so that more contrast changes either theme as it does today.
+   - The dark values work in three cases: the system is dark and `light` is not chosen; `dark` is chosen and forced colors are off; under forced colors the system is dark, also with `light` chosen (R6). The three blocks hold the same list of tokens with the same values and the same strength as `:root`, and stand before the block of `prefers-contrast: more`, so that more contrast changes either theme as it does today.
    - The two nested dark blocks of `src/newtab.css`, both about the ring of a tile just added, become two tokens. After that `src/design-tokens.css` is the only file that knows of themes.
    - A chosen theme also sets `color-scheme` to that one scheme, so the scroll bars, the system colour window and the caret follow the choice and not the system. Under forced colors it sets none: Chrome shades some system colours by the scheme (R6).
    - With `System` every computed value of the page is what it was.
@@ -214,7 +214,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-15 What the browser draws, more contrast, forced colors
 - Given: the four pairs of a system theme and the other or the same chosen one.
 - When: the page is shown as usual, with `prefers-contrast: more` and with forced colors.
-- Then: `color-scheme` of the root is the chosen one (under forced colors the one without a choice), and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page, the settings window and the window of a link with its own colour are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
+- Then: `color-scheme` of the root is the chosen one (under forced colors the one without a choice), and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page, the settings window and the window of a link with its own colour are equal in pixels to those without a choice outside the three rows of the theme, the window of the link also at every Tab stop, and the tokens are those without a choice; the mark and the edge of the rows are checked by their computed styles.
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-16 Narrow, low, large font
@@ -233,7 +233,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 - Given: the grid with every kind of tile, the window, Add link, the city window and the wizard.
 - When: each is shown under a dark system with `System`, and under a light system with `Dark`; then the light pair.
 - Then: the pictures of each pair are equal in pixels, in the window outside the three rows of the theme (another row is chosen there); the colours of a chosen and of a not chosen row are equal by their computed styles; a tile just added has the same ring and the same name of its animation in both ways of each theme, also with reduced motion.
-- Verified by: E2E `dg-108-app-theme.mjs`; unit test that the two lists of dark tokens are equal
+- Verified by: E2E `dg-108-app-theme.mjs`; unit test that the three lists of dark tokens are equal
 
 ### AS-THM-19 The contrast of the section
 - Given: light and dark; the usual contrast and `prefers-contrast: more`.
