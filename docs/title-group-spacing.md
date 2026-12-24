@@ -14,7 +14,7 @@ Amends:
 - `docs/design-system.md`: the token table, "Modal titles", the two-tone title, the description of the city window, the settings window, AS-DS-4.
 - `docs/new-device-onboarding.md` decision 3: the line of step 1 stays 4px under the subtitle; the distance from it to the city field becomes 20px.
 - `docs/modal-overlay-design.md`: the row `--title-margin-bottom` and the row "Title bottom, first content top".
-- `docs/visual-language-controls.md`: the bottom margin of the titles.
+- `docs/visual-language-controls.md`: the bottom margin of the titles; AS-VLC-01 and AS-VLC-09: the confirm dialogs are 8px shorter than their base there.
 - `docs/app-settings.md`: the distance from the title of the window to its first section.
 
 Related: `docs/layers-low-window.md`, `docs/small-defects.md` decision 1, `docs/visual-style-fill.md` decision 13; code: `src/design-tokens.css`, `src/surfaces.css`.
@@ -56,13 +56,13 @@ The distance between the title and the subtitle is smaller than the distance fro
    - A title followed by anything else keeps `--title-margin-bottom` (12px): `Add link`, `Edit link`, `Edit weather`, `Settings`.
    - Why not a wrapper around the two: it would change the markup of every window and the code that relies on the paragraph following the title, and a new window would get the distance only if its author remembered the wrapper. With this rule a new window with a paragraph under its title gets the 4px without anyone doing anything. `:has()` is already used in `src/controls.css`.
 
-2. **Subtitle to content: 20px** in the city window (`Set a city`, `Change city`) and on both steps of the wizard: `--title-group-margin-bottom` (new token, 20px) in place of the literal 12px. The group is 8px tighter and the distance under it 8px larger, so these cards keep their height, and the content, the buttons and the scrolling stay where they were. Only the subtitle moves, 8px up.
+2. **Subtitle to content: 20px** in the city window (`Set a city`, `Change city`) and on both steps of the wizard: `--title-group-margin-bottom` (new token, 20px) in place of the literal 12px. The group is 8px tighter and the distance under it 8px larger, so these cards keep their height, and the content, the buttons and the scrolling stay where they were. Only the subtitle moves 8px up, and on step 1 the line about sync with it.
 
-3. **Confirm dialogs.** `Delete link?`, `Hide <metric>?`, `Reset grid?` and `Tidy up the grid?`: 4px, then 16px to the buttons as today. The card is 8px lower. In `Tidy up the grid?` the paragraphs stay 8px apart. An error above the buttons keeps its distances.
+3. **Confirm dialogs.** `Delete link?`, `Hide <metric>?`, `Reset grid?` and `Tidy up the grid?`: 4px, then 16px to the buttons as today. The card is 8px shorter. In `Tidy up the grid?` the paragraphs stay 8px apart. None of the four shows an error of its own: when its action fails, the dialog closes and the page says so.
 
 4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3): 4px under the subtitle, 20px above the city field. Its margins are counted from the two tokens. Where the window is too low for it and it is not shown, the subtitle is 20px above the field. The heights at which it disappears (`23em` or 288px, the larger) do not change.
 
-5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px higher while it does not scroll.
+5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px taller while it does not scroll.
 
 6. **The rule is written down and checked.** `docs/design-system.md` gets the rule, both tokens and one line in "How a new dialog is built". The E2E scenario finds the windows itself: it takes the kinds of dialogs from the code (`DIALOG_KINDS` in `src/desktopUiState.js`) and has to know how to open each of them, so a new kind without an opener fails the scenario. It also fails when the number of places in `src/newtab.js` that make a window title (`h2`) or a `role="dialog"` changes. In every opened window that has a subtitle it checks the rule.
 
@@ -102,7 +102,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ### AS-TGS-03 Confirm dialogs
 - Given: `Delete link?` with a short name and with a name of 90 characters, `Hide <metric>?`, `Reset grid?`, `Tidy up the grid?` in a wide window (two paragraphs) and in a narrow one (three).
 - When: they are open.
-- Then: 4px inside, 16px from the last paragraph to the buttons, 8px between the paragraphs. The card is 8px lower than before the change and stands in the middle of the window.
+- Then: 4px inside, 16px from the last paragraph to the buttons, 8px between the paragraphs. The card is 8px shorter than before the change and stands in the middle of the window.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`; design review
 
 ### AS-TGS-04 By eye
@@ -132,17 +132,17 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ### AS-TGS-08 A narrow window and a large font
 - Given: 500×800 and 320×600; browser font 16 and 24.
 - When: the windows of AS-TGS-01 are opened.
-- Then: the distances are those of AS-TGS-02 and AS-TGS-03, also where the title or the subtitle takes two lines or more; no text is cut and nothing scrolls sideways.
+- Then: the distances are those of AS-TGS-02 and AS-TGS-03, also where the title or the subtitle takes two lines or more; no text is cut, except a long name in `Delete link?`, which ends with an ellipsis after two lines as before; nothing scrolls sideways.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`; design review
 
 ### AS-TGS-09 States of the windows
-- Given: a confirm dialog whose action has failed (the error is shown); the city window with an error; the city window and step 1 while the location is looked up.
-- When: the state appears and goes away.
-- Then: the distance between the title and the subtitle stays 4px, and the subtitle does not move against the title. The error keeps its distances to the text above and to the buttons.
+- Given: the city window and step 1.
+- When: `use your location` is pressed and the location is looked up; the lookup fails and the error is shown; the error goes away when a city is typed.
+- Then: in each state the distance between the title and the subtitle stays 4px, the subtitle does not move against the title, and the city field stays 20px under the group. The error keeps its distances to the field above it and to the buttons.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`
 
 ### AS-TGS-10 Focus, contrast, forced colors
-- Given: a window whose title has the focus and shows its ring (the wizard, the city window).
+- Given: a window whose title has the focus and shows its ring: the city window and step 1 (the only titles that take the focus).
 - When: the same with `prefers-contrast: more` and in forced colors.
 - Then: the ring is whole and does not touch the letters of the subtitle.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`; design review
@@ -165,11 +165,11 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 
 1. In `Tidy up the grid?` the first paragraph is 4px from the title and 8px from the second paragraph. All of them are one group; the buttons are 16px away.
 2. On step 1 the visible distance from the subtitle to the line about sync (8px) is smaller than from the title to the subtitle (14px): the line is smaller text. The group is still separated from the field by 20px.
-3. The distances are in px and do not grow with the browser font. At font 24 the visible difference between inside and outside is smaller (3 to 7px), and the rule still holds.
+3. The distances are in px and do not grow with the browser font. At font 24 the visible difference between inside and outside is smaller (3 to 7px), and the rule still holds. Larger browser fonts were not measured.
 
 ## Non-goals
 
 - The distance above the title: from the progress of the wizard (16px) and from the edge of the card.
 - The distances inside the forms, between the paragraphs, above the buttons and around an error.
 - New texts, sizes, weights or colours.
-- The known defects of the same windows at a low height or a narrow width.
+- The known defects of the same windows, none of them about these distances: what the pinned buttons cover in a window about 250px high, and how the card scrolls after an empty form is sent.
