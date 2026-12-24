@@ -961,6 +961,30 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   font-weight: 600;
 }
 
+.theme-rows {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The room of the ring when the row is scrolled to. */
+.theme-rows > .choice-row {
+  scroll-margin: 5px;
+}
+
+.settings-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+.settings-note:not(:empty) {
+  margin-top: 8px;
+}
+
 /* The edge is seen with prefers-contrast: more (--control-edge) and in forced colors. */
 .settings-list {
   margin: 0;

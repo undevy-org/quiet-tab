@@ -1057,7 +1057,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\]"\)/);
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row"\)/); // the rows of the theme too (docs/app-theme.md decision 2)
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -5393,23 +5393,25 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 });
 
-// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the other four have none.
-describe("run 65 Task 4: no screen uses four of the five components yet (AS-VLM-15)", () => {
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the choice row since run 73 (docs/app-theme.md decision 1), the other three have none.
+describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM-15)", () => {
   const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
   const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the four classes (nor their parts); only showTidyStrip builds the strip", async () => {
+  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip, only createAppearanceSection the choice row", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
     assert.equal((code.match(/action-strip/g) ?? []).length, 2);
     assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
-    for (const name of ["choice-row", "icon-bar"]) {
-      assert.doesNotMatch(code, word(name), `newtab.js: ${name}`);
-      assert.doesNotMatch(html, word(name), `newtab.html: ${name}`);
-    }
+    const built = (text) => (text.match(/"choice-row(?:__\w+)?"/g) ?? []).length;
+    assert.equal(built(code), 3);
+    assert.equal(built(topLevelFunction(code, "createAppearanceSection")), 3);
+    assert.doesNotMatch(html, word("choice-row"));
+    assert.doesNotMatch(code, word("icon-bar"));
+    assert.doesNotMatch(html, word("icon-bar"));
     for (const name of ["counter", "tag"]) {
       assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
       assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
@@ -5653,5 +5655,32 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
     const confirm = await fnOf("confirmTidy");
     const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
     assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
+  });
+});
+
+// Run 73 (docs/app-theme.md). What the module does is test/theme.test.js; here is how the page uses it.
+describe("the theme on the page", () => {
+  const code = async () => stripComments(await source());
+
+  it("is read before the grid, and nothing waits for it", async () => {
+    const text = await code();
+    const at = text.indexOf("void theme.refresh();");
+    assert.ok(at > 0 && at < text.indexOf("if (!widgetsService) {"), "before the boot");
+    assert.doesNotMatch(text, /await theme\./);
+  });
+
+  it("without Chrome storage a call is rejected and does not throw", async () => {
+    assert.match(await code(), /sync: \{ get: async \(key\) => syncStorageArea\.get\(key\), set: async \(items\) => syncStorageArea\.set\(items\) \}/);
+  });
+
+  it("the section: a fieldset with a hidden legend, three native radio buttons, the line always there as a polite status and the description of the group", async () => {
+    const section = topLevelFunction(await code(), "createAppearanceSection");
+    assert.match(section, /createNode\("legend", "sr-only", "Theme"\)/);
+    assert.match(section, /createNode\("h3", "settings-section__title", "Appearance"\)/);
+    assert.match(section, /input\.type = "radio";/);
+    assert.match(section, /line\.setAttribute\("role", "status"\);\s*group\.setAttribute\("aria-describedby", line\.id\);/);
+    assert.match(section, /if \(event\.repeat && event\.key\.startsWith\("Arrow"\)\) event\.preventDefault\(\);/);
+    assert.doesNotMatch(section, /innerHTML|hidden/);
+    assert.match(await code(), /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
 });

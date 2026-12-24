@@ -34,6 +34,7 @@ import {
   updateDrag
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
+import { createTheme } from "./theme.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
   INVALID_WIDGETS_MESSAGE,
@@ -2807,6 +2808,58 @@ function createSettingsSection(name, rows) {
   return section;
 }
 
+const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
+
+// docs/app-theme.md. `async`: without Chrome storage a call is a failed one and never throws here.
+const theme = createTheme({
+  root: document.documentElement,
+  copy: () => localStorage,
+  sync: { get: async (key) => syncStorageArea.get(key), set: async (items) => syncStorageArea.set(items) },
+  onChange: () => syncThemeSection(desktopDialogRoot)
+});
+
+function syncThemeSection(root) {
+  const group = root?.querySelector(".theme-rows");
+  if (!group) return;
+  const { theme: chosen, failed } = theme.state;
+  group.querySelector(`[value="${chosen}"]`).checked = true;
+  const text = failed ? "Couldn't save the theme for your other devices." : "";
+  if (group.nextSibling.textContent !== text) group.nextSibling.textContent = text;
+}
+
+function createAppearanceSection() {
+  const section = createNode("div", "settings-section");
+  const group = createNode("fieldset", "theme-rows");
+  group.append(createNode("legend", "sr-only", "Theme"));
+  for (const [value, text] of THEMES) {
+    const row = createNode("label", "choice-row");
+    const input = createNode("input", null);
+    input.type = "radio";
+    input.name = "theme";
+    input.value = value;
+    const words = createNode("span", "choice-row__text");
+    words.dataset.text = text;
+    words.append(createNode("span", "choice-row__label", text));
+    row.append(input, words);
+    group.append(row);
+  }
+  group.addEventListener("change", (event) => theme.choose(event.target.value));
+  // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
+  group.addEventListener("keydown", (event) => {
+    if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
+  });
+  // The browser scrolls to the radio button, which is 1px high; a press scrolls nothing.
+  group.addEventListener("focusin", (event) => {
+    if (event.target.matches(":focus-visible")) event.target.closest(".choice-row").scrollIntoView({ block: "nearest" });
+  });
+  const line = createNode("p", "settings-note"); // in the document from the start, or its first text would not be announced
+  line.id = "settings-theme-note";
+  line.setAttribute("role", "status");
+  group.setAttribute("aria-describedby", line.id);
+  section.append(createNode("h3", "settings-section__title", "Appearance"), group, line);
+  return section;
+}
+
 function createAboutRows() {
   const rows = ABOUT_LINKS.map(([text, url]) => {
     const link = createNode("a", "settings-row", text);
@@ -2933,7 +2986,8 @@ function buildDialogContent(root, dialog) {
       close.setAttribute("aria-label", "Close");
       close.append(createIconNode("x"));
       head.append(title, close);
-      root.append(head, createSettingsSection("About", createAboutRows()));
+      root.append(head, createAppearanceSection(), createSettingsSection("About", createAboutRows()));
+      syncThemeSection(root);
       break;
     }
     case "confirm-hide-weather": {
@@ -3255,7 +3309,7 @@ function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button, a[href]") !== null;
+    event.target.closest("button, a[href], .choice-row") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();
@@ -4822,6 +4876,8 @@ function finishFavoritesAction(generation, applyResult) {
   applyResult();
   renderFavorites();
 }
+
+void theme.refresh(); // nothing waits for it
 
 if (favoritesRoot) {
   void (async () => {

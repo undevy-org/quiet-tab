@@ -364,8 +364,8 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("says in its section note that four of the five have no consumer yet", async () => {
-    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other four yet/);
+  it("says in its section note that three of the five have no consumer yet", async () => {
+    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo, and the choice row the settings window; no screen of the product builds the other three yet/);
   });
 
   it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {

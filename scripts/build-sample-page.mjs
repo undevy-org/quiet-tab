@@ -634,11 +634,16 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
 
 const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
 
-function settingsDialog(c) {
+function settingsDialog(c, { failed = false } = {}) {
   const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
   const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
   const titleId = c.id("desktop-dialog-title");
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
+  const lineId = c.id("settings-theme-note");
+  const name = c.id("theme");
+  const themes = ["System", "Light", "Dark"].map((text) => choiceRow(name, { text: P(text), value: text.toLowerCase(), checked: text === "System" })).join("");
+  const line = failed ? esc(P("Couldn't save the theme for your other devices.")) : "";
+  const appearance = `<div class="settings-section"><h3 class="settings-section__title">${esc(P("Appearance"))}</h3><fieldset class="theme-rows" aria-describedby="${lineId}"><legend class="sr-only">${esc(P("Theme"))}</legend>${themes}</fieldset><p class="settings-note" id="${lineId}" role="status">${line}</p></div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
@@ -1166,7 +1171,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c)))]),
+    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true })))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
@@ -1449,7 +1454,7 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other four yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo, and the choice row the settings window; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
