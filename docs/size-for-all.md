@@ -65,7 +65,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 3. **The dialog.** A press opens the dialog `Size for all tiles`. From the top: the title in one tone; the picture (decision 4); the four options of the tile forms (`createSizeControl`: the same names, marks and behaviour in a narrow window), here as wide as the card, with the group name `Size` for assistive technology and no visible label; the caption (decision 5); `Cancel` and the primary `Change sizes` with the icon of the panel button.
    - **Marked at first:** the size that most resizable tiles are shown at now. A tie goes to the first of 1×1, 1×2, 2×1, 2×2.
-   - **The focus** is on the marked option. The Tab order is the group (one stop), `Cancel`, `Change sizes`. Enter on an option does nothing: only the button changes the grid.
+   - **The focus** is on the marked option. The Tab order is the group (one stop), `Cancel`, `Change sizes`. Enter on an option does nothing: only the button changes the grid. The focus of every other window at its opening is as it was: `Add link` opens on its first field, not on its size.
    - **Distances:** the title has 12px under it (`--title-margin-bottom`), then comes the picture. The 4px of a title and its subtitle (`docs/title-group-spacing.md`) do not apply: that rule is for a paragraph right after the title, and here the text, the caption, stands under the options. 14px from the picture to the options, 12px to the caption, 16px to the buttons.
    - **One height (R3).** The four captions share one place, as high as the longest of them. When another size is chosen, neither the card, nor the picture, nor the options, nor the buttons move or change their size. A shorter caption leaves empty room above the buttons.
    - In a window too low for the card the dialog opens at its title and scrolls, and the footer is always in view. The picture gives way first (decision 4).
@@ -201,7 +201,7 @@ A prototype of this spec, Chromium, on `main` `2ec0a89` and again on `97aab46` w
 - With reduced motion no transition ran; without it the tiles moved.
 - With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 277 743 bytes against 272 970 of `97aab46`, that is 4773 more. The share of decision 9 is this plus about a quarter for what review adds.
+- The package: 277 750 bytes against 272 970 of `97aab46`, that is 4780 more. The share of decision 9 is this plus about a quarter for what review adds.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
@@ -378,9 +378,13 @@ For random grids, windows and sizes: every resizable tile has the chosen size an
 
 ## Affected earlier scenarios
 
-- `dg-104` counts one button in the panel and takes `#grid-actions button` for `Tidy up`; `dg-105` and `dg-107` press the first button of the panel.
-- The Tab order of edit mode has one more stop: `dg-03`, `23`, `32`, `104`.
-- The panel is wider, and at 320px with font 24 it has two lines: scenarios that measure the room at the bottom, found by a search on the head of the branch.
+Tried with the prototype on 2026-12-25; the full set runs before the merge.
+
+- `dg-104` counts one button in the panel and takes `#grid-actions button` for both the button and `Tidy up`: g1, g17 (one more stop of Tab before `Undo`), g23. The wider panel covers the `Add` tile that g5 drags, and at 320×300 the second click of g18 falls on `Cancel` of the dialog, not on `Tidy up`: the dialog stays open there too.
+- `dg-95` (AS-BC-12) presses the page 90px left of the middle, "beside the panel": that place is now on the panel, which takes 129px to each side.
+- `dg-97b` g12 looks at a tile in the last cell at 320px in edit mode without scrolling to the end: the panel covers it.
+- `dg-100` g14 compares the sample page with the source: the page is built again.
+- Green without a change: `dg-03`, `23`, `32`, `41`, `44`, `54`, `55`, `64`, `66`, `86`, `87`, `95b`, `96`, `101`, `105`, `107`.
 - `dg-109` of run №74 takes the kinds of dialogs from the code: the new kind needs an opener there, and nothing else changes: the dialog adds no place that makes a window title or a `role="dialog"`. Tried with the prototype and such an opener: the scenario is green.
 - `dg-97` counts the files of the package and lists the modules added since: one more, `src/sizeForAll.js`.
 - The sample page and `docs/design-system.md` get the dialog with its picture, the second button and the two new tokens (the ground and the fade of the picture).
@@ -404,6 +408,7 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 - **A link that Chrome Sync has not brought yet** is not resized: it comes later with its old size and takes the nearest free place (`docs/late-links.md`). A tile added or restored later has its own size too. This is an action done once, not a mode.
 - **Without a city** the cells reserved for the weather tiles look like a gap in the block, a larger one at larger sizes, until a city is chosen.
 - **A different window, a different block,** as in `docs/tidy-up.md`. "Already 2×1, in one compact block" is said about the present window.
+- **A browser font above 150%** (24px). From 28px the words `Change sizes` take two lines and the button is higher than `Cancel`. At 32px in a window 320px wide the word `Change` is a little wider than its button, and the last option of the size is cut at its end, as the segmented choices of the other dialogs do at that font (`docs/design-system.md`, the exceptions). The picture, the title, the caption and both buttons are in place, and nothing scrolls sideways.
 - **A press on the picture takes the focus from the option,** as a press on any text of a dialog does. The dialog stays, and Tab brings the focus back to the marked option.
 
 ## Non-goals
