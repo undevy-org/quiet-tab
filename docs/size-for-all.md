@@ -248,7 +248,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-06 The caption is true for this grid
-- Given: grids where (a) every link is 1×1; (b) every link has the address off; (c) every link has the name off and is 2×1; (d) the city label of every weather tile is off; (e) no city is stored; (f) a link at 2×2, a hidden Precipitation at 2×2, the other weather tiles hidden too; (g) only weather tiles, at 2×2; (h) every link has the name and the address off.
+- Given: grids where (a) every link is 1×1; (b) every link has the address off; (c) every link has the name off and is 2×1; (d) the city label of every weather tile is off; (e) no city is stored; (f) a link at 2×2, a hidden Precipitation at 2×2, the other weather tiles hidden too; (g) only weather tiles, at 2×2; (h) every link has the name and the address off. In (a), (b), (c) and (h) the weather tiles are hidden, so the caption speaks only of links.
 - When: the four sizes are chosen.
 - Then: (a) nothing is called hidden; at 1×1 only the places change; (b) no `addresses`; (c) at 1×2 and 2×2 `Addresses are shown.`, at 1×1 `Only icons stay visible.` and the like; (d) no `the city`; (e) and (f) nothing about weather; (g) `The city is shown.` at 1×2, `Weather values are shown, the city is hidden.` at 2×1, `Only the main weather value stays visible.` at 1×1; (h) `Only icons…` at every size that changes something.
 - Verified by: unit tests of `src/sizeForAll.js`; E2E `dg-111-size-for-all.mjs` for (a), (e) and (g)
@@ -316,7 +316,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-SFA-17 Narrow and low windows
 - Given: 500×800, 360×740, 320×568, 1280×600, 1280×320 and 320×320, browser font 16 and 24px, a grid taller than the window.
 - When: edit mode is on, the dialog is open at each size, the strip is shown.
-- Then: the panel (two lines at 320px with font 24), the strip and the dialog are whole inside the window; no text is cut; nothing scrolls sideways; the dialog opens at its title, both buttons are in view, and the whole caption can be scrolled into view above them; at font 16 the options are whole above the buttons without scrolling, also in 1280×320 and 320×320, where the picture shows one row; the tiles of the picture stay inside its frame at both sides; the last row of tiles can be scrolled clear of the panel and the strip. In 1280×600 with `Edit grid` where the panel comes, entering edit mode scrolls the page until the tile is whole above it.
+- Then: the panel (two lines at 320px with font 24), the strip and the dialog are whole inside the window; no text is cut, `Change sizes` in two lines included (Accepted exceptions); nothing scrolls sideways; the dialog opens at its title, both buttons are in view, and the whole caption can be scrolled into view above them; at font 16 the options are whole above the buttons without scrolling, also in 1280×320 and 320×320, where the picture shows one row; the tiles of the picture stay inside its frame at both sides; the last row of tiles can be scrolled clear of the panel and the strip. In 1280×600 with `Edit grid` where the panel comes, entering edit mode scrolls the page until the tile is whole above it.
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-18 Keyboard only
@@ -408,7 +408,8 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 - **A link that Chrome Sync has not brought yet** is not resized: it comes later with its old size and takes the nearest free place (`docs/late-links.md`). A tile added or restored later has its own size too. This is an action done once, not a mode.
 - **Without a city** the cells reserved for the weather tiles look like a gap in the block, a larger one at larger sizes, until a city is chosen.
 - **A different window, a different block,** as in `docs/tidy-up.md`. "Already 2×1, in one compact block" is said about the present window.
-- **A browser font above 150%** (24px). From 28px the words `Change sizes` take two lines and the button is higher than `Cancel`. At 32px in a window 320px wide the word `Change` is a little wider than its button, and the last option of the size is cut at its end, as the segmented choices of the other dialogs do at that font (`docs/design-system.md`, the exceptions). The picture, the title, the caption and both buttons are in place, and nothing scrolls sideways.
+- **`Change sizes` takes two lines where it is wider than its half of the footer,** by the rule of the footer (`docs/design-system.md`): the halves stay equal and nothing is cut. At font 16 that is in windows of 320 and 360px, and both buttons are 40px high; at 500px and wider it is one line. At font 20 in a window of 320px the button is 44px high beside a `Cancel` of 40px, at font 24 it is about 52px high in every window. The label is not shortened: `Change` alone does not say what changes.
+- **A browser font above 150%** (24px). At 32px in a window 320px wide the word `Change` is a little wider than its button, and the last option of the size is cut at its end, as the segmented choices of the other dialogs do at that font (`docs/design-system.md`, the exceptions). The picture, the title, the caption and both buttons are in place, and nothing scrolls sideways.
 - **A press on the picture takes the focus from the option,** as a press on any text of a dialog does. The dialog stays, and Tab brings the focus back to the marked option.
 
 ## Non-goals
