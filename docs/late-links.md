@@ -36,8 +36,8 @@ A grid is stored as one list of ids, the **order**, and one key for every tile. 
 **Ruling** (chosen by the author, not said by Kier; the cost of a mistake after each):
 - R1. "Deleted" is what this edit has seen and dropped; everything else in the order is "not here yet" (decision 1). A mistake costs a link that does not go away and has to be deleted again; the opposite rule costs lost links.
 - R2. The ids an edit was made without are remembered in the grid meta, so that every device gives the same answer to "whose place is it" (decision 3). A mistake costs one field of the meta; without the field a late link and a tile moved onto its cell cannot be told apart.
-- R3. The memory lasts 30 days (decision 6). Too short: a link of a computer that was off for a month is lost, only if the grid was edited. Too long: a link that will never come takes one of the 200 places for longer. One number to change.
-- R4. A damaged key counts as a key that has not come (decision 2). A mistake costs an invisible key kept for 30 days; the opposite rule erases a tile that a newer version of the extension may have written on another device.
+- R3. There is no time limit: an id that never comes waits for ever (decision 6). A mistake costs one of the 200 places for each such id, which takes two devices edited at the same moment. A limit would cost links: no device can know that a key is lost and not merely late, and a date kept with the grid would be old on a new device that receives the grid today.
+- R4. A damaged key counts as a key that has not come (decision 2). A mistake costs an invisible key that stays in the storage; the opposite rule erases a tile that a newer version of the extension may have written on another device.
 - R5. Links that have not come count towards the limit of 200 (decision 7). A mistake costs a refusal to add with fewer than 200 links on the screen; the opposite rule makes a grid of more than 200, which the extension reads as empty.
 - R6. `Undo` after `Tidy up` works while links are on their way, and says "can't be undone" if one came in between (decision 7). A mistake costs one lost `Undo`.
 - R7. Item keys that come before their order are not adopted (Accepted exceptions). A mistake costs an edit or two; adopting them would bring deleted links back.
@@ -55,7 +55,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
 ## Terms
 
 - **System tiles**: the tiles the extension makes itself, by its one list of them in the code. Every other id is a **link**.
-- **Waiting**: an id of the stored order whose key is absent or cannot be read, and whose time (decision 6) is not over.
+- **Waiting**: an id of the stored order whose key is absent or cannot be read.
 - **Edit**: any write of the grid made by a person's action: add, rename or save in a dialog, delete, move, resize, hide or restore a weather tile, `Tidy up` and its `Undo`, the late automatic colour of a link, the links of the first-run wizard.
 - **Late link**: a link that has come after at least one edit was made without it, until the next edit made with it.
 
@@ -70,25 +70,24 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
 2. **What counts as not here.** A key that is absent and a key whose value the extension cannot read are the same case: the id waits, the key is not touched. If the read tiles together do not make a valid grid (today such a grid is shown empty, and the next edit erases it), all its ids wait too.
    - A system tile that is not here is made again at the load with its default state, as today; this run does not change it.
 
-3. **The memory of an edit made without a link.** An edit that leaves ids waiting writes the field `late` into the meta: which places of the order are waiting, and since when. The places are stored as numbers, not ids, because one key of Chrome Sync holds 8192 bytes: the largest meta (200 links and all system tiles) takes about 7050 bytes without the field and at most about 8020 with it, with every id waiting.
+3. **The memory of an edit made without a link.** An edit that leaves ids waiting writes the field `late` into the meta: which places of the order are waiting. The places are stored as numbers, not ids, because one key of Chrome Sync holds 8192 bytes: the largest meta (200 links and all system tiles) takes about 7050 bytes without the field and about 7800 with it, with every id waiting.
    - An edit that leaves nothing waiting writes no `late`.
    - A `late` of a wrong shape is ignored; it never makes the grid unreadable.
    - The self-heal of system tiles at the load keeps the field, and the numbers stay right, because it only adds to the end of the order.
 
 4. **Where a late link stands.** The tiles that were on the grid keep the cells the person sees. After them come the late links:
    - first every late link whose own cell is free: it takes its own cell;
-   - then the others, by rows from the top, in a row from the left, by their own cells. Each goes to the nearest free place of its size. Nearest is the least straight distance between the cells; then the nearer row, then the row below, then the column to the right. It never goes above the first row of the grid.
+   - then the others, by rows from the top, in a row from the left, by their own cells; two with the same cell go in the order of the list. Each goes to the nearest free place of its size. Nearest is the least straight distance between the cells; then the nearer row, then the row below, then the column to the right. It never goes above the first row of the grid, that is the top row of everything placed before this step.
    - A tile without a valid cell is placed after them, by the rule of today.
-   - No tile of the person moves because of a late link. Every device computes the same place for the same number of columns.
+   - No other tile changes its cell because of a late link. On the screen the grid as a whole keeps to `docs/vertical-center.md`: if the late link makes the grid taller or starts it higher, all of it can shift by whole rows, as for any tile that appears today. Every device computes the same place for the same number of columns.
    - The place is stored by the next edit, as for every tile; with it the link stops being late. Reading writes nothing.
 
-5. **What the person sees.** Nothing says that something is on its way or has come: no message, no empty place, no mark on the tile, no scroll. A late link appears when the grid is read again: the next return to the tab, the next edit in this tab, or a reload (`docs/tab-return-refresh.md`). The focus and an open dialog behave as for any tile that appears this way today.
+5. **What the person sees.** Nothing says that something is on its way or has come: no message, no empty place, no mark on the tile, and the page is not scrolled to it. A late link appears when the grid is read again: the next return to the tab, the next edit in this tab, or a reload (`docs/tab-return-refresh.md`). The focus and an open dialog behave as for any tile that appears this way today.
 
-6. **An id that never comes.** The time is counted from the edit at which the last id began to wait; an edit that adds no new waiting id does not start it again. After 30 days the id counts as deleted: it does not wait, does not count towards the limit, and the next edit takes it out of the order and removes its key. Until an edit does that, the link is still shown if it comes. Before the first edit there is no time limit, because nothing has to be decided.
-   - A date in the future (a wrong clock) is replaced by the current one at the next edit.
+6. **An id that never comes** waits for ever. It is not shown and does nothing except take one of the 200 places. It goes when another device sends an order without it, or with `Reset grid`. There is no time limit (R3).
 
 7. **The other actions over the grid.**
-   - **Limit of 200 links.** The links on the grid and the waiting links are counted together, for one link and for the links of the wizard. The text stays `You can save up to 200 links`.
+   - **Limit of 200 links.** The links on the grid and the waiting links are counted together, for one link and for the links of the wizard. The text stays `You can save up to 200 links`. An edit that would still make the order longer than the largest grid (it can happen when an order comes in the middle of an edit) writes nothing and shows the error of a failed write.
    - **`Tidy up`** packs the tiles that are here. A link that comes later goes by decision 4.
    - **`Undo` of a tidy** works as before while links are waiting, and they go on waiting. If one has come since the tidy, the grid has changed: nothing is written and the message of `docs/tidy-up.md` decision 10 is shown. For a late link that stood away from its stored cell before the tidy, `Undo` gives back the place where it was seen.
    - **Deleting** has no `Undo` today; nothing changes.
@@ -97,7 +96,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
    - **A deletion on another device** comes as an order without the id. The id is not in the order, so it does not wait, and an edit here does not bring it back, even if its key is still here.
    - **Writes.** One write per edit, as today, and one removal only when something is deleted.
 
-8. **The wizard.** The rule of `docs/new-device-onboarding.md` decision 9 stays: under the write lock, `Finish` writes nothing if the fresh order has a link that is not its own, also one whose tile has not come. It uses the same answer to "what is waiting" as every edit; the separate read of the order that run №71 adds to the store for this is removed. An id whose 30 days are over no longer stops `Finish`. The other checks of that spec (whether to open the wizard, whether a grid is arriving) are not changed.
+8. **The wizard.** The rule of `docs/new-device-onboarding.md` decision 9 stays: under the write lock, `Finish` writes nothing if the fresh order has a link that is not its own, also one whose tile has not come. This one check uses the same answer to "what is waiting" as every edit, instead of reading the order a second time. The checks that the page itself makes in that spec (whether to open the wizard, whether a grid is arriving, whether it is whole) are not changed.
 
 9. **Invariants that stay.** Reading never writes or removes a key. There is no listener of storage changes outside the open wizard.
 
@@ -183,12 +182,12 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 - Then: `b` is not in the order in either case and does not come back after a reload.
 - Verified by: E2E `dg-107-late-links.mjs`
 
-### AS-LTL-12 A link that never comes
-- Given: `b` is not here; in one profile the meta says it has been waiting for 29 days, in another for 31.
-- When: `a` is renamed.
-- Then: with 29 days `b` is kept and its time has not started again. With 31 days `b` is no longer in the order.
-- And: with 31 days, if `b` comes before the edit, it is shown and the edit keeps it.
-- Verified by: E2E `dg-107-late-links.mjs`; the exact limit, a new waiting id, a date in the future: unit `test/widgetsStore.test.js`
+### AS-LTL-12 A long wait
+- Given: `a` was renamed a year ago on another device while `b` was not there; `b` came to that device later and nothing was edited since. A fresh profile gets this grid with the key of `b` missing.
+- When: `a` is renamed here; `b` comes.
+- Then: `b` was kept and is shown.
+- And: in a profile where `b` never comes, twenty edits in a row leave it at its place in the order, and nothing on the page tells of it.
+- Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-13 Two hundred links
 - Given: 200 links in the order, 10 of them are not here.
@@ -211,9 +210,9 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 - Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-16 Nothing is said, nothing jumps
-- Given: `b` is not here, `a` was renamed, the page is scrolled down in a long grid.
+- Given: `b` is not here and its cell lies inside the rows of the other tiles; `a` was renamed; the page is scrolled down in a long grid.
 - When: `b` comes.
-- Then: no status chip, no strip, no announcement; the scroll position is the same; the other tiles have not moved.
+- Then: no status chip, no strip, no announcement; the scroll position is the same; the other tiles are where they were on the screen.
 - Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-17 Keyboard
@@ -225,7 +224,7 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 ### AS-LTL-18 Narrow and low windows
 - Given: windows of 500×800, 320×600 and 1280×600; `b` is not here.
 - When: `a` is moved onto the shown cell of `b`, or, where it cannot be dragged there, a link is added; `b` comes.
-- Then: the person's tile stays, `b` is on the grid, no two tiles overlap, no horizontal scroll, `b` can be reached by scrolling.
+- Then: no other tile has changed its cell (compared from the top tile of the grid, which may shift as a whole by decision 4), `b` is on the grid, no two tiles overlap, no horizontal scroll, `b` can be reached by scrolling.
 - Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-19 Reading changes nothing
@@ -235,33 +234,34 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 - Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-20 A spoiled memory
-- Given: the field `late` has a wrong shape: a string, numbers outside the order, no date, a date that is not a date.
+- Given: the field `late` has a wrong shape: a string, an object, numbers outside the order, values that are not numbers.
 - When: the grid is read and edited.
 - Then: the grid is shown as if the field were not there; the edit works and leaves a right field or none.
 - Verified by: unit `test/widgetsStore.test.js`
 
 ### Covered by unit tests only
-The self-heal keeps `late`; the flag of a late link is never stored in its key; tiles that do not make a valid grid together are kept by an edit; an expired id does not count towards the limit; the number of storage calls per edit.
+The self-heal keeps `late`; the flag of a late link is never stored in its key; tiles that do not make a valid grid together are kept by an edit; an order that would be too long is refused before the write; the number of storage calls per edit.
 
 ## Affected earlier scenarios
 
-Searched with `git grep` in the E2E repository for scenarios that remove tile keys, write an order without keys or damage a key: `09`, `dg-28`, `dg-59`, `dg-71`, `dg-81`, `dg-90`, `dg-91`, `dg-92`, `dg-94`, `dg-104`, `dg-106`. In all of them the tiles are removed together with the order, or are system tiles made again at the load, or no edit follows. **No expectation changes**; they are run again. The search is repeated on the head of the implementation.
+Searched with `git grep` in the E2E repository for scenarios that remove tile keys, write an order without keys or damage a key: `09`, `dg-28`, `dg-57`, `dg-59`, `dg-71`, `dg-81`, `dg-90`, `dg-91`, `dg-92`, `dg-94`, `dg-104`, `dg-106`. In all of them the tiles are removed together with the order, or are system tiles made again at the load, or no edit follows. **No expectation changes**; they are run again. The search is repeated on the head of the implementation.
 
 In the unit tests one case changes: `test/widgetsStore.test.js`, "removes the per-item key for a deleted favorite", now has to say that the deleted link was seen.
 
 ## Review focus
 
-- **Scenarios and states:** no way to lose a link by an edit while it is on its way; no way for a deleted link to come back; the limit; the time limit; the end of `Finish`.
-- **Visual and layout:** the person's tiles never move because of a late link; the place of the link is understandable near the taken cell, also in narrow windows; no jump and no scroll.
+- **Scenarios and states:** no way to lose a link by an edit while it is on its way; no way for a deleted link to come back; the limit; an id that never comes; the end of `Finish`.
+- **Visual and layout:** no other tile changes its cell because of a late link; the place of the link is understandable near the taken cell, also in narrow windows; no jump and no scroll.
 - **Accessibility and texts:** silence is right here (K1); the focus stays; the refusal at 200 links with fewer on the screen.
 
 ## Accepted exceptions
 
 - **The tile keys come before their order.** Then the order here is an older one, which does not name the new links, and nothing tells them from leftovers of a deletion. An edit made at that moment writes the older order again, and if it reaches the server last, the new links are gone from the grid. Their keys stay in the storage. Taking such keys in would bring deleted links back, so they are left alone (R7).
-- **Two devices edited at the same time.** The last written order wins as a whole, as today: a link added on one of them can be missing from it. If the losing order had deleted a link, the winning one can name an id without a key; it waits for up to 30 days.
-- **An id without a key takes a place of the 200** for up to 30 days, and the person sees `You can save up to 200 links` with fewer links on the screen. It takes a grid that is almost full and a sync that never ends.
+- **Two devices edited at the same time.** The last written order wins as a whole, as today: a link added on one of them can be missing from it. If the losing order had deleted a link, the winning one can name an id without a key; it waits for ever (decision 6).
+- **An id without a key takes a place of the 200**, and near the limit the person sees `You can save up to 200 links` with fewer links on the screen. It takes a grid that is almost full and a conflict of two devices or a damaged key.
 - **An id without a key keeps the wizard closed** on a device where the wizard has not been finished: `docs/new-device-onboarding.md` counts any foreign id as a link. That person has a grid of their own, so this is right in all cases but the one where every link was deleted in a conflict.
 - **A system tile that is not here at the load** is made with its default state and place, and this is written, as today. A hidden weather tile can come back that way, and the tile can be put into the cell of a link that is on its way; then one of the two moves, by the rule of today for two tiles with one cell.
+- **A drop on a link that has come but is not shown yet** is refused with the message of today for a taken cell, and the link appears. The same happens today with any tile from another device.
 - **The same address twice.** A link added here while a link with the same address is on its way gives two links. Adding with `Add` allows it anyway; the wizard compares only with what is here.
 - **A few milliseconds are not covered.** Chrome has no transactions: an order that comes between the last read of an edit and its write is replaced by it, as today.
 - **More than Chrome allows.** Links that come later are stored by Chrome without its quota checks, so together with links added here the grid can take more than 100 KB. Then the next edit fails with the message of today until something is deleted.
