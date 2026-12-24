@@ -107,9 +107,11 @@ semantic names; old rules use them, new rules use the semantic names.
 
 Dark values are listed only where they differ from light; the dark theme is a warm near-black page with cards lighter than the page.
 
-The dark values work when the system is dark and `Light` is not chosen, and when `Dark` is chosen (`docs/app-theme.md`): `<html data-theme="light|dark">` is the choice,
-no attribute is `System`. So `design-tokens.css` holds the dark list three times: in the media query, under `[data-theme="dark"]` and, for forced colors, where the tokens go by the system whatever is chosen, under `[data-theme="light"]`; `test/designSystem.test.js` fails when they differ. A
-dark value lives only there: no other stylesheet asks for `prefers-color-scheme`. A change of the theme has no fade (`html[data-theme-switch]` in `newtab.css`).
+The dark values work in three cases: the system is dark and `Light` is not chosen; `Dark` is chosen and forced colors are off; under forced colors the system is dark, also
+with `Light` chosen (`docs/app-theme.md` decision 6 and R6). `<html data-theme="light|dark">` is the choice, no attribute is `System`. So `design-tokens.css` holds the dark list
+three times: in the `prefers-color-scheme: dark` query for every choice but `[data-theme="light"]`; under `[data-theme="dark"]`, only with forced colors off; and under
+`[data-theme="light"]`, only with forced colors on and a dark system. Under forced colors the tokens therefore go by the system, whatever is chosen. `test/designSystem.test.js`
+fails when the three lists differ. A dark value lives only there: no other stylesheet asks for `prefers-color-scheme`. A change of the theme has no fade (`html[data-theme-switch]` in `newtab.css`).
 
 | Token | Light | Dark |
 |-------|-------|------|
@@ -829,7 +831,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 ### How a new dialog is built from these components
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`.
-2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Any other control is filled (`--color-fill-soft`) with a `--control-edge` edge.
+2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
