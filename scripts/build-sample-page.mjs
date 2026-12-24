@@ -571,8 +571,8 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
 }
 
 function chromeTile(role, { state = "", pressed = false, x = 0, y = 0 } = {}) {
-  const settings = role === "settings";
-  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(settings ? P("Settings") : P("Add link"))}"${settings ? ` aria-pressed="${pressed}"` : ""} style="${place({ x, y, w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(settings ? "settings" : "plus", { size: 20 })}</button>`;
+  const [label, glyph] = { edit: [P("Edit grid"), "grid3x3"], add: [P("Add"), "plus"], settings: [P("Settings"), "settings"] }[role];
+  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(label)}"${role === "edit" ? ` aria-pressed="${pressed}"` : ""} style="${place({ x, y, w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(glyph, { size: 20 })}</button>`;
 }
 
 function hintTile(w, h, { state = "" } = {}) {
@@ -1076,19 +1076,23 @@ function tiles(c) {
 
   const chromeEdit = (role, state) => one(chromeTile(role, { state }), { w: 1, h: 1, edit: true });
   out.push(
-    row(c, "Settings and Add", () => [
-      fig(c, "Settings: rest", one(chromeTile("settings"), { w: 1, h: 1 })),
-      fig(c, "Settings: hover", one(chromeTile("settings", { state: "hover" }), { w: 1, h: 1 })),
-      fig(c, "Settings: focus", one(chromeTile("settings", { state: "focus" }), { w: 1, h: 1 })),
-      fig(c, "Settings: edit mode on (pressed)", one(chromeTile("settings", { pressed: true }), { w: 1, h: 1, edit: true })),
-      fig(c, "Settings: edit mode, hover", one(chromeTile("settings", { pressed: true, state: "hover" }), { w: 1, h: 1, edit: true })),
-      fig(c, "Settings: edit mode, focus (ring)", one(chromeTile("settings", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
+    row(c, "The system tiles: Edit grid, Add, Settings", () => [
+      fig(c, "Edit grid: rest", one(chromeTile("edit"), { w: 1, h: 1 })),
+      fig(c, "Edit grid: hover", one(chromeTile("edit", { state: "hover" }), { w: 1, h: 1 })),
+      fig(c, "Edit grid: focus", one(chromeTile("edit", { state: "focus" }), { w: 1, h: 1 })),
+      fig(c, "Edit grid: edit mode on (pressed)", one(chromeTile("edit", { pressed: true }), { w: 1, h: 1, edit: true })),
+      fig(c, "Edit grid: edit mode, hover", one(chromeTile("edit", { pressed: true, state: "hover" }), { w: 1, h: 1, edit: true })),
+      fig(c, "Edit grid: edit mode, focus (ring)", one(chromeTile("edit", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
       fig(c, "Add: rest", one(chromeTile("add"), { w: 1, h: 1 })),
       fig(c, "Add: hover", one(chromeTile("add", { state: "hover" }), { w: 1, h: 1 })),
       fig(c, "Add: focus", one(chromeTile("add", { state: "focus" }), { w: 1, h: 1 })),
       fig(c, "Add: edit mode", chromeEdit("add", "")),
       fig(c, "Add: edit mode, hover", chromeEdit("add", "hover")),
-      fig(c, "Add: edit mode, focus (ring)", chromeEdit("add", "focus"))
+      fig(c, "Add: edit mode, focus (ring)", chromeEdit("add", "focus")),
+      fig(c, "Settings: rest", one(chromeTile("settings"), { w: 1, h: 1 })),
+      fig(c, "Settings: hover", one(chromeTile("settings", { state: "hover" }), { w: 1, h: 1 })),
+      fig(c, "Settings: focus", one(chromeTile("settings", { state: "focus" }), { w: 1, h: 1 })),
+      fig(c, "Settings: edit mode", chromeEdit("settings", ""))
     ])
   );
   out.push(
@@ -1238,12 +1242,13 @@ function pageFrames(c) {
     const tl =
       linkTile({ label: "Example", domain: "example.com", w: 2, h: 1 }) +
       linkTile({ label: "Notes", domain: "notes.example", w: 1, h: 1, filled: "#1f6feb" }).replace("--x:0;--y:0", "--x:2;--y:0") +
-      chromeTile("settings").replace("--x:0;--y:0", "--x:3;--y:0");
+      chromeTile("edit").replace("--x:0;--y:0", "--x:3;--y:0");
     const br =
       weatherTile(c, { metric: "temperature", w: 1, h: 1 }) +
       weatherTile(c, { metric: "precipitation", w: 1, h: 1 }).replace("--x:0;--y:0", "--x:1;--y:0") +
-      chromeTile("add").replace("--x:0;--y:0", "--x:2;--y:0");
-    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}><div class="sample-screen__wall"></div>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 3, 1)}</div>`;
+      chromeTile("add").replace("--x:0;--y:0", "--x:2;--y:0") +
+      chromeTile("settings").replace("--x:0;--y:0", "--x:3;--y:0");
+    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}><div class="sample-screen__wall"></div>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 4, 1)}</div>`;
   };
   return row(
     c,
@@ -1259,16 +1264,16 @@ function wallpaperFrames(c) {
   const frame = (moment, inner) => `<div class="sample-screen" data-page-moment="${moment}"><div class="sample-screen__wall"></div>${inner}</div>`;
   const corner = (inner, w, h) => `<div class="sample-corner sample-corner--tl"><div class="desktop" data-edit="false"><div class="desktop-grid" style="--grid-columns:${w};--rows:${h}">${inner}</div></div></div>`;
   const unreadable = `<div class="grid-unreadable"><p class="status status--error status--full" role="alert" aria-live="assertive">${esc(P("Your grid couldn't be read."))}</p>${button(P("Reset grid"), { iconName: "refresh", attrs: { "data-grid-action": "reset" } })}</div>`;
-  const empty = chromeTile("settings") + chromeTile("add", { x: 1 });
+  const empty = chromeTile("edit") + chromeTile("add", { x: 1 }) + chromeTile("settings", { x: 2 });
   return row(
     c,
     "The page: the wallpaper of a moment (data-page-moment)",
     () => [
       fig(c, "wizard", frame("wizard", wizard(c, 1)), "sample-fig--wide"),
       fig(c, "unreadable grid", frame("unreadable", unreadable), "sample-fig--wide"),
-      fig(c, "empty grid", frame("empty", corner(empty, 2, 1)), "sample-fig--wide")
+      fig(c, "empty grid", frame("empty", corner(empty, 3, 1)), "sample-fig--wide")
     ],
-    { note: "The bright wallpaper stands behind the first-run wizard, the screen of an unreadable grid and a grid with only Settings and Add; the glow gives way to it. The frame draws it in its own units, so the hues fill it as they fill a 1280 by 800 window." }
+    { note: "The bright wallpaper stands behind the first-run wizard, the screen of an unreadable grid and a grid with only the three system tiles; the glow gives way to it. The frame draws it in its own units, so the hues fill it as they fill a 1280 by 800 window." }
   );
 }
 
@@ -1427,7 +1432,7 @@ function themeContainer(theme, registry, tokens) {
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
     ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
-    ["tile", "Tiles", "Link, weather, Settings, Add and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
+    ["tile", "Tiles", "Link, weather, the three system tiles and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],
     ["dialog", "Dialogs and windows", "<code>.desktop-dialog</code>, <code>.city-modal__dialog</code>, <code>.desktop-backdrop</code>.", () => dialogs(c)]
   ];

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ISLANDS, MAX_ISLAND_LINKS, isFreshDesk, islandPlacements } from "../src/onboardingLayout.js";
 
-// INDEPENDENT literal copy of docs/post-onboarding-grid.md § Island table (do not import the rows from the module).
+// INDEPENDENT literal copy of the table in docs/app-settings.md decision 4 (do not import the rows from the module).
 const TABLE = [
   { k: 0, W: 3, H: 3, temp: "1x1", links: [], rows: ["TPP", "QQU", "E+S"] },
   { k: 1, W: 4, H: 3, temp: "1x2", links: ["1x2"], rows: ["TPP1", "TQQ1", "UE+S"] },
@@ -33,7 +33,7 @@ const sizeOfBox = (b) => `${b.x1 - b.x0 + 1}x${b.y1 - b.y0 + 1}`;
 const area = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
 const keyYX = (b) => b.y0 * 100 + b.x0;
 
-describe("island table (docs/post-onboarding-grid.md § Island table)", () => {
+describe("island table (docs/app-settings.md decision 4)", () => {
   it("the module table equals the spec literal for k = 0…8", () => {
     assert.equal(ISLANDS.length, 9);
     assert.equal(MAX_ISLAND_LINKS, 8);

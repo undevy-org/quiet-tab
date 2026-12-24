@@ -881,7 +881,7 @@ describe("widgetsService vertical center (stored rows, drop offset)", () => {
   // the block of a 1280px window (14 columns, displayed columns 3..10) at stored row `y`
   const block = (y) => [
     STORED("weather:temperature", -4, y), STORED("weather:precipitation", -3, y, 2, 1), STORED("weather:airQuality", -1, y, 2, 1),
-    STORED("weather:uv", 1, y), STORED("chrome:settings", 2, y), STORED("chrome:add", 3, y)
+    STORED("weather:uv", 1, y), STORED("chrome:edit", 2, y), STORED("chrome:add", 3, y)
   ];
   const linkAt = (id, x, y, w = 1, h = 1) => favorite({ id, url: `https://${id}.example/`, domain: `${id}.example`, grid: g(x, y, w, h) });
   const C14 = { columns: 14 };
@@ -991,7 +991,7 @@ describe("widgetsService vertical center (stored rows, drop offset)", () => {
     assert.deepEqual(grids["weather:uv"], g(0, 0));
   });
 
-  it("an empty grid of links: a link appears beside Settings and Add, and after its deletion they are where they were (AS-VCT-12)", async () => {
+  it("an empty grid of links: a link appears beside Edit grid and Add, and after its deletion they are where they were (AS-VCT-12)", async () => {
     const items = block(0).map((item) => (item.id.startsWith("weather:") ? { ...item, enabled: false } : item));
     const h = await setup(items);
     const before = await h.raw();

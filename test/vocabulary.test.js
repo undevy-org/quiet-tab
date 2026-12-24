@@ -320,7 +320,7 @@ describe("vocabulary guard: tokenizer fixtures (run before the scan of src)", ()
 const ALLOWED = {
   selector: [
     "#favorites", "#desktop-status", "#desktop-live", '[data-widget-id="', '.desktop-grid > [data-widget-id="',
-    '[data-widget-id="chrome:add"]', '[data-widget-id="chrome:settings"]', '[data-widget-id="weather:hint"]', "[data-widget-id]", ".desktop-grid > [data-widget-id]",
+    '[data-widget-id="chrome:add"]', '[data-widget-id="chrome:edit"]', '[data-widget-id="weather:hint"]', "[data-widget-id]", ".desktop-grid > [data-widget-id]",
     "[data-widget-id], [data-remove-for]", ':scope > [data-widget-id="', ".desktop-dialog, .desktop-backdrop", ".desktop-grid", ".favorite-form__footer",
     '[data-favorite-action="cancel"]', "[data-favorite-action]"
   ],
@@ -384,8 +384,8 @@ describe("vocabulary guard: src (decision 4, AS-TYP-04, AS-TYP-05)", () => {
 
   it("`layout` is banned as a whole word, in any case, and a module path such as ./desktopLayout.js is not a hit (run 64, AS-SD-17)", () => {
     const hits = (text) => bannedHits(`const t = ${JSON.stringify(text)};`).length;
-    for (const text of ["Layout editing off", "Editing layout. Activate Settings to finish.", "Your layout was reset in another tab.", "Couldn't restore your layouts."]) assert.equal(hits(text), 1, text);
-    for (const text of ["./desktopLayout.js", "./widgetsLayout.js", "./onboardingLayout.js", "Editing grid. Activate Settings to finish.", "Grid editing off"]) assert.equal(hits(text), 0, text);
+    for (const text of ["Layout editing off", "Editing layout. Activate Edit grid to finish.", "Your layout was reset in another tab.", "Couldn't restore your layouts."]) assert.equal(hits(text), 1, text);
+    for (const text of ["./desktopLayout.js", "./widgetsLayout.js", "./onboardingLayout.js", "Editing grid. Activate Edit grid to finish.", "Grid editing off"]) assert.equal(hits(text), 0, text);
   });
 
   it("the allowlist lists no literal twice (a literal has one reason)", () => {

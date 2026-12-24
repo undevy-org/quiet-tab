@@ -1,4 +1,4 @@
-// The post-onboarding island (docs/post-onboarding-grid.md): pure data and rules, no DOM, no storage. The island's stored row follows the
+// The post-onboarding island (docs/post-onboarding-grid.md, its table in docs/app-settings.md decision 4): pure data and rules, no DOM, no storage. The island's stored row follows the
 // first-placement rule (docs/vertical-center.md): it is centered in the window it is written in.
 import { CHROME_IDS, DEFAULT_ENTRY_ORDER, defaultSize, firstPlacementRow, isValidGrid } from "./desktopLayout.js";
 
