@@ -5694,4 +5694,14 @@ describe("the theme on the page", () => {
     assert.doesNotMatch(section, /innerHTML|hidden/);
     assert.match(await code(), /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
+
+  it("a press on a row keeps the scroll of the window: kept at the click on the row, put back at the browser's own click on the button; an arrow, which has only the second, moves nothing back", async () => {
+    const section = topLevelFunction(await code(), "createAppearanceSection").replace(/\s+/g, " ");
+    assert.ok(section.includes('if (!target.matches("input")) top = card.scrollTop; else if (top !== null) [card.scrollTop, top] = [top, null];'));
+  });
+
+  it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
+    assert.match(topLevelFunction(await code(), "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void theme\.refresh\(\);/);
+    assert.match(topLevelFunction(await code(), "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
+  });
 });

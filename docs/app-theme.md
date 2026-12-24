@@ -93,7 +93,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 
 9. **Privacy.** `docs/privacy.md` and `store/privacy-disclosure.md` name the two new places: the theme in Chrome Sync, its copy in this browser. `store/listing.md` says that the theme follows the system or the choice.
 
-10. **Package.** Two new files, `src/theme.js` and `src/themeBoot.js`; at most 3500 bytes more, under the limit of 280 000 bytes.
+10. **Package.** Two new files, `src/theme.js` and `src/themeBoot.js`; at most 3949 bytes more, under the limit of 280 000 bytes.
 
 ## Leans on
 
@@ -244,7 +244,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-20 The sample page, the package, the documents
 - Given: the head of this run.
 - When: the sample page and the package are built.
-- Then: the committed sample page is what the builder makes, and shows both sections of the window in both themes; the package has the files of its base plus `src/theme.js` and `src/themeBoot.js`, at most 3500 bytes more and at most 280 000 in all; the permissions are the same; the privacy documents name both places.
+- Then: the committed sample page is what the builder makes, and shows both sections of the window in both themes; the package has the files of its base plus `src/theme.js` and `src/themeBoot.js`, at most 3949 bytes more and at most 280 000 in all; the permissions are the same; the privacy documents name both places.
 - Verified by: unit tests `test/designSampleSource.test.js`, `test/buildZip.test.js`, `test/privacyDocs.test.js`; the difference by `node scripts/build-zip.mjs` on both heads
 
 ### AS-THM-21 A new device

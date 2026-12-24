@@ -2358,6 +2358,7 @@ function closeOnboardingWizard(options) {
   hideOnboardingWizard(options);
   setFavoritesBusy(false); // after the hide: Finish closes the wizard while busy
   renderFavorites();
+  if (options.arrived) void theme.refresh(); // the theme comes with the grid
 }
 
 // Finish on step 2: the check for an arrived grid, the one widgets call, the completion flag, the close.
@@ -2848,7 +2849,14 @@ function createAppearanceSection() {
   group.addEventListener("keydown", (event) => {
     if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
   });
-  // The browser scrolls to the radio button, which is 1px high; a press scrolls nothing.
+  // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
+  let top = null;
+  group.addEventListener("click", ({ target }) => {
+    const card = group.closest("[data-dialog]");
+    if (!target.matches("input")) top = card.scrollTop;
+    else if (top !== null) [card.scrollTop, top] = [top, null];
+  });
+  // The button is 1px high: the row comes into view whole.
   group.addEventListener("focusin", (event) => {
     if (event.target.matches(":focus-visible")) event.target.closest(".choice-row").scrollIntoView({ block: "nearest" });
   });

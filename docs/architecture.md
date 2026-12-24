@@ -493,7 +493,7 @@ it works with a grid that cannot be read, `Reset grid` leaves it, and it never w
 
 - **A choice** is shown and copied at once and saved half a second after the last one. The later choice wins everywhere; a saving reads the synced value first.
 - **Another tab** of this browser takes it at once by the `storage` event of `localStorage`, in every state of the page. **Another device** takes it when a tab opens or is
-  returned to; there is no listener of `chrome.storage` for it.
+  returned to, and when the grid of another device arrives under the first-run wizard; there is no listener of `chrome.storage` for it.
 - **A failed saving** leaves the theme here and shows a line under the rows; the next opening of a tab or return to it tries again. A slow or silent storage is not a failure.
 - **A value that cannot be read** counts as none, and an unknown one in Chrome Sync is replaced only by a choice made here.
 

@@ -394,6 +394,13 @@
   color-scheme: dark;
 }
 
+/* The palette of the system wins: Chrome shades some of its colours by the scheme. */
+@media (forced-colors: active) {
+  :root[data-theme] {
+    color-scheme: light dark;
+  }
+}
+
 /* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
    (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
 @media (prefers-contrast: more) {

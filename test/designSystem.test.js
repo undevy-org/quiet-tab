@@ -1094,6 +1094,9 @@ describe("the two ways to a theme", () => {
 
   it("a chosen theme sets color-scheme, so that the browser draws its own parts in it", async () => {
     const css = (await read("design-tokens.css")).replace(/\s+/g, " ");
-    for (const theme of ["light", "dark"]) assert.ok(css.includes(`:root[data-theme="${theme}"] { color-scheme: ${theme}; }`), theme);
+    const at = ["light", "dark"].map((theme) => css.indexOf(`:root[data-theme="${theme}"] { color-scheme: ${theme}; }`));
+    // Chrome shades some system colours by the scheme: under forced colors the page is as without a choice (R6)
+    at.push(css.indexOf("@media (forced-colors: active) { :root[data-theme] { color-scheme: light dark; } }"));
+    assert.ok(at.every((n, i) => n > 0 && n > (at[i - 1] ?? 0)), at.join());
   });
 });
