@@ -2477,6 +2477,145 @@ describe("widgetsService.tidy and undoTidy", () => {
       assert.equal(sets.length, 1);
     }
   });
+
+  // Run 76 (docs/size-for-all.md decisions 2, 6, 7): `size` gives every link and weather tile one size; the cells are literals of the spec.
+  const SIZE = { "1x1": { w: 1, h: 1 }, "2x1": { w: 2, h: 1 }, "2x2": { w: 2, h: 2 } };
+  const sized = (size, extra = {}) => ({ ...WINDOW, ...extra, size: SIZE[size] });
+  const METRICS = ["temperature", "precipitation", "airQuality", "uv"].map((key) => `weather:${key}`);
+  const defaults = (cells) => [...METRICS.map((id, i) => metric(id, { grid: cells[i] })), chrome("edit", cells[4]), chrome("add", cells[5]), chrome("settings", cells[6])];
+  const DEFAULT_1X1 = [g(-2, -1), g(-1, -1), g(0, -1), g(1, -1), g(-2, 0), g(-1, 0), g(0, 0)];
+  const DEFAULT_2X2 = [g(-3, -2, 2, 2), g(-1, -2, 2, 2), g(1, -2, 2, 2), g(-3, 0, 2, 2), g(-1, 0), g(0, 0), g(1, 0)];
+  // six links of mixed sizes, the system tiles between them, read one per row: A, B, C, Edit grid, Add, Settings, D, E, F
+  const mixed = () => [
+    link("a", g(0, 0, 2, 2)), link("b", g(0, 2)), link("c", g(0, 3, 1, 2)), chrome("edit", g(0, 5)), chrome("add", g(0, 6)),
+    chrome("settings", g(0, 7)), link("d", g(0, 8, 2, 1)), link("e", g(0, 9)), link("f", g(0, 10, 2, 2))
+  ];
+  const MIXED_2X1 = {
+    a: g(-3, -1, 2, 1), b: g(-1, -1, 2, 1), c: g(1, -1, 2, 1), "chrome:edit": g(-3, 0), "chrome:add": g(-2, 0),
+    "chrome:settings": g(-1, 0), d: g(0, 0, 2, 1), e: g(-3, 1, 2, 1), f: g(-1, 1, 2, 1)
+  };
+
+  it("tidy with a size writes once: every link takes it, the system tiles stay 1x1 (AS-SFA-02)", async () => {
+    const { service, store, sets } = await harness(mixed());
+    const before = await store.getState();
+    const { outcome, state, resized } = await service.tidy(sized("2x1"));
+    assert.deepEqual([outcome, resized, sets.length], ["written", true, 1]);
+    assert.deepEqual(storedGridsOf(state), MIXED_2X1);
+    assert.deepEqual(withoutGrid(state), withoutGrid(before));
+    assert.deepEqual(await store.getState(), state);
+  });
+
+  it("tidy with a size changes no other field, and a hidden weather tile keeps its size and place (decision 2)", async () => {
+    const items = [
+      link("a", g(4, 4), { label: "Mine", showName: false, backgroundColor: "#ff3b30", backgroundColorSource: "manual", manualColor: "#ff3b30" }),
+      link("b", g(0, 1), { showLink: false, iconMode: "emoji", emoji: "\u{1F3A7}" }),
+      metric("weather:temperature", { showCity: false, grid: g(0, 0) }),
+      metric("weather:uv", { enabled: false, grid: g(5, 5, 2, 1) }),
+      chrome("edit", g(1, 0))
+    ];
+    const { service, store } = await harness(items);
+    const before = await store.getState();
+    const { outcome, state } = await service.tidy(sized("2x2"));
+    assert.equal(outcome, "written");
+    assert.deepEqual(withoutGrid(state), withoutGrid(before));
+    assert.deepEqual(storedGridsOf(state)["weather:uv"], g(5, 5, 2, 1));
+    for (const id of ["a", "b", "weather:temperature"]) assert.deepEqual([storedGridsOf(state)[id].w, storedGridsOf(state)[id].h], [2, 2], id);
+  });
+
+  it("the same size again is tidy: nothing is written, and so is a tidy without a size (decision 6)", async () => {
+    const { service, sets } = await harness(mixed());
+    await service.tidy(sized("2x1"));
+    for (const options of [sized("2x1"), WINDOW]) {
+      const again = await service.tidy(options);
+      assert.deepEqual([again.outcome, again.undo, again.resized], ["tidy", null, false]);
+      assert.deepEqual(storedGridsOf(again.state), MIXED_2X1);
+    }
+    assert.equal(sets.length, 1);
+  });
+
+  it("resized is false when only places are written, with and without a size (decision 7)", async () => {
+    const { service } = await harness(mixed());
+    await service.tidy(sized("2x1"));
+    for (const options of [sized("2x1"), WINDOW]) {
+      await service.moveWidget("f", { x: 0, y: 4 }, { ...WINDOW, rowOffset: 4 });
+      const answer = await service.tidy(options);
+      assert.deepEqual([answer.outcome, answer.resized], ["written", false]);
+    }
+  });
+
+  it("the default tiles go to 2x2 and back to 1x1 (AS-SFA-03)", async () => {
+    const { service } = await harness(defaults(DEFAULT_1X1));
+    const cellsOf = (state) => state.items.map((item) => item.grid);
+    assert.deepEqual(cellsOf((await service.tidy(sized("2x2"))).state), DEFAULT_2X2);
+    const back = await service.tidy(sized("1x1"));
+    assert.deepEqual([back.resized, cellsOf(back.state)], [true, DEFAULT_1X1]);
+  });
+
+  it("200 links and the default tiles: 2x2 and undo are one write each (AS-SFA-20)", async () => {
+    const links = Array.from({ length: 200 }, (_, i) => link(`l${i}`, g((i % 12) - 6, Math.floor(i / 12))));
+    const { service, store, sets } = await harness([...links, ...defaults(DEFAULT_1X1.map((cell) => ({ ...cell, y: cell.y + 30 })))]);
+    const before = storedGridsOf(await store.getState());
+    const { outcome, undo, resized } = await service.tidy(sized("2x2"));
+    assert.deepEqual([outcome, resized, sets.length], ["written", true, 1]);
+    const items = (await store.getState()).items;
+    assert.equal(items.length, 207);
+    assert.deepEqual(items.filter((item) => item.type !== "chrome").filter((item) => item.grid.w !== 2 || item.grid.h !== 2), []);
+    assert.deepEqual([Math.min(...items.map(({ grid }) => grid.x)), Math.max(...items.map(({ grid }) => grid.x + grid.w))], [-6, 6]);
+    assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
+    assert.deepEqual([storedGridsOf(await store.getState()), sets.length], [before, 2]);
+  });
+
+  it("undo of a change of sizes brings sizes and places back and keeps a new name (AS-SFA-09, 10)", async () => {
+    const { service, store } = await harness(mixed());
+    const before = storedGridsOf(await store.getState());
+    const { undo } = await service.tidy(sized("2x1"));
+    await service.updateFavorite("a", { label: "Renamed", showName: false }, WINDOW);
+    const { outcome, state } = await service.undoTidy(undo, WINDOW);
+    assert.equal(outcome, "written");
+    assert.deepEqual(storedGridsOf(state), before);
+    const a = state.items.find((item) => item.id === "a");
+    assert.deepEqual([a.label, a.showName], ["Renamed", false]);
+  });
+
+  for (const [what, change] of [
+    ["one tile was given another size", (service) => service.updateFavorite("b", { h: 2 }, WINDOW)],
+    ["a link was added", (service) => service.addFavorite({ url: "new.example.com" }, WINDOW)]
+  ]) {
+    it(`undo of a change of sizes is refused after ${what} (AS-SFA-11)`, async () => {
+      const { service, store, sets } = await harness(mixed());
+      const { undo } = await service.tidy(sized("2x1"));
+      await change(service);
+      const before = JSON.stringify(await store.getState());
+      const writes = sets.length;
+      assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "changed");
+      assert.equal(JSON.stringify(await store.getState()), before);
+      assert.equal(sets.length, writes);
+    });
+  }
+
+  it("a cleared storage answers cleared to a tidy with a size (AS-SFA-11 c)", async () => {
+    const { area, service, sets } = await harness(mixed());
+    await area.remove(Object.keys(await area.get(null)));
+    const answer = await service.tidy(sized("2x1"));
+    assert.deepEqual([answer.outcome, answer.resized, sets.length], ["cleared", false, 0]);
+    assert.deepEqual(await area.get(null), {});
+  });
+
+  // AS-SFA-15 (c): the grid is read at the write; only the system tiles and hidden weather are left
+  for (const [what, cells] of [["compact", [g(-1, 0), g(0, 0)]], ["apart", [g(-4, 0), g(3, 2)]]]) {
+    it(`no tile to resize (system tiles ${what}): outcome empty, nothing is written`, async () => {
+      const { service, store, sets } = await harness([chrome("edit", cells[0]), chrome("add", cells[1]), metric("weather:uv", { enabled: false, grid: g(5, 5) })]);
+      const before = await store.getState();
+      const answer = await service.tidy(sized("2x1"));
+      assert.deepEqual([answer.outcome, answer.undo, answer.resized, sets.length], ["empty", null, false, 0]);
+      assert.deepEqual(answer.state, before);
+    });
+  }
+
+  it("a tidy without a size packs a grid of system tiles as before", async () => {
+    const { service } = await harness([chrome("edit", g(-4, 0)), chrome("add", g(3, 2))]);
+    assert.equal((await service.tidy(WINDOW)).outcome, "written");
+  });
 });
 
 // docs/late-links.md: links that Chrome Sync has not brought yet are in the order without their items.

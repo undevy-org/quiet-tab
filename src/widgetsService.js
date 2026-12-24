@@ -3,6 +3,8 @@ import {
   CHROME_IDS,
   canPlace,
   displayLayout,
+  isOnGrid,
+  isResizable,
   isTidy,
   isValidGrid,
   placeNew,
@@ -657,18 +659,25 @@ export function createWidgetsService({
       });
     },
 
-    // docs/tidy-up.md decision 8: packs the grid that is STORED, for `options.columns` and `options.viewportRows`. Returns { outcome, state,
-    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Edit grid tile): nothing is written.
+    // docs/tidy-up.md decision 8: packs the grid that is STORED, for `options.columns` and `options.viewportRows`. With `options.size`
+    // ({ w, h }) every link and weather tile on the grid takes that size too (docs/size-for-all.md decisions 2, 6, 7). Only `grid` is written.
+    // Returns { outcome, state, undo, resized }: "written" with the snapshot for `undoTidy`; "tidy" (it was already), "empty" (a size and no
+    // tile that takes it) or "cleared" (no Edit grid tile): nothing is written. `resized`: the write changed the size of at least one tile.
     async tidy(options) {
+      const size = options?.size;
       let outcome = "cleared";
       let undo = null;
+      let resized = false;
       const state = await mutate(options, ({ base, stored, columns }) => {
         if (isCleared(stored)) return null;
+        outcome = "empty";
+        if (size && !stored.some((item) => isResizable(item) && isOnGrid(item))) return null;
         outcome = "tidy";
-        if (isTidy(stored, columns, options.viewportRows)) return null;
+        if (isTidy(stored, columns, options.viewportRows, size)) return null;
         outcome = "written";
-        const cells = tidyLayout(stored, columns, options.viewportRows);
+        const cells = tidyLayout(stored, columns, options.viewportRows, size);
         const items = base.items.map((item) => ({ ...item, grid: cells.get(item.id) ?? item.grid }));
+        resized = items.some(({ grid }, i) => grid.w !== base.items[i].grid.w || grid.h !== base.items[i].grid.h);
         undo = {
           // `base` has the cells converted to these columns, so it only serves a tile without a valid stored cell and a late link, whose stored
           // cell may not be the one it was seen in (docs/late-links.md decision 7)
@@ -677,7 +686,7 @@ export function createWidgetsService({
         };
         return items;
       });
-      return { outcome, state, undo };
+      return { outcome, state, undo, resized };
     },
 
     // Decision 10: puts the grids of `undo` back if the stored tiles are still those the tidy wrote. "written", or "changed" / "cleared": nothing is.
