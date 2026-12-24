@@ -446,6 +446,8 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - Selector family: `.favorite-tile`, `.chrome-tile`, `.weather-tile`, `.city-hint-tile`, `.tile-remove`, edit-mode tiles. Solid `3px`
   `var(--focus-ring)` outline at `2px` offset (the weather and hint pair uses a `2px` outline). These are literals in the stylesheet, not
   custom properties, so `test/focusTokens.test.js` selectors stay stable.
+- The grid container (`main.desktop`) takes focus only from the code, for example when a grid arrives under the open first-run wizard
+  (`docs/new-device-onboarding.md` decision 10). It draws no ring: there is nothing to press. The next Tab goes to the first tile, with its ring.
 
 ### Weather retry tile (`.weather-tile--retry`)
 

@@ -719,7 +719,7 @@ function wizard(c, step, { titleState = "", value = "" } = {}) {
   const t2 = c.id("onboarding-step2-title");
   let body;
   if (step === 1) {
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}<p class="onboarding-wizard__sync-note">${esc(P("Already use Quiet Tab? Your grid will appear when Chrome syncs it."))}</p>${cityForm(c, { mode: "onboarding", value })}</div>`;
   } else {
     const rows = starterRows().map((s) => starterRow(s)).join("");
     body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${plainTitle("onboarding-wizard__step-title", P("Add starter links"), { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;

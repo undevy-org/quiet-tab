@@ -73,20 +73,22 @@ locally, just without cross-device propagation.
 ## Background Activity
 
 There is no background polling and no scheduled network activity: nothing is
-polled or repeated on a timer, and once a tab has loaded, a hidden tab starts no
-request (one exception: your grid and city arrive from another device while the
-first-run wizard is open in that tab). A weather request happens only while at
-least one weather tile is shown, and then only in these cases: a new tab opens
-with a chosen city and no saved weather for it from the last 30 minutes; you
-come back to a tab that is already open and its weather failed to load or is 30
-minutes old or more; the browser reports that the network is back while the tab
-is visible and its weather is in that state; a weather tile is shown again and
-its weather is missing, failed to load, or is 30 minutes old or more; you press
-a weather tile to try again; you explicitly change the city; your grid and city
-arrive from another device while the first-run wizard is open. These requests go
-to the same Open-Meteo endpoints listed under Data Sent, for the city you chose,
-and send nothing new. A Nominatim request happens only when you activate **use
-your location** and the browser returns a position.
+polled or repeated on a timer, and once a tab has loaded, a hidden tab starts
+no request (one exception: the first-run wizard is open in that tab, and your
+grid and city arrive from another device or from another tab of this browser).
+A weather request happens only while at least one weather tile is shown, and
+then only in these cases: a new tab opens with a chosen city and no saved
+weather for it from the last 30 minutes; you come back to a tab that is already
+open and its weather failed to load or is 30 minutes old or more; the browser
+reports that the network is back while the tab is visible and its weather is in
+that state; a weather tile is shown again and its weather is missing, failed to
+load, or is 30 minutes old or more; you press a weather tile to try again; you
+explicitly change the city; the first-run wizard is open, and your grid and
+city arrive from another device or from another tab of this browser without
+fresh saved weather. These requests go to the same Open-Meteo endpoints listed
+under Data Sent, for the city you chose, and send nothing new. A Nominatim
+request happens only when you activate **use your location** and the browser
+returns a position.
 
 Removing the extension through the browser's extension manager removes its
 local extension storage according to the browser's normal extension-data

@@ -325,7 +325,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   right after it starts listening and on a return to the tab. A check (`checkArrival`) reads the
   whole sync area in one call and then the local flag, writes nothing, and `arrivalDecision` says:
   stay, look again after 300 ms (links in the grid the wizard opened over), wait up to 5 s (a grid
-  in parts, or the mark before its links), reload (a newer or unreadable meta; also no Settings
+  in parts, or the mark before its links), reload (a newer or unreadable meta; also no Edit grid
   item after the 5 s), or close and show the stored grid and city. After an arrival the local flag
   is set, the status chip says `Your grid is here, synced by Chrome.` for 8 seconds (in a hidden
   tab from the moment it is shown) and focus that was in the wizard goes to the grid container.
