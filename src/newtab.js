@@ -3304,7 +3304,7 @@ function quietUnreadableAlert() {
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
 // and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9),
-// and so has the settings window with its links (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+// and so has the settings window with its links and theme rows (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
 function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
@@ -5076,6 +5076,7 @@ if (favoritesRoot) {
   // A tab shown again refreshes due weather (retryWeather, automatic) and re-reads the grid (refreshDeskOnReturn); `online` refreshes the
   // weather only; registered once, no timers.
   document.addEventListener("visibilitychange", onTabVisibilityChange);
+  window.addEventListener("storage", theme.onStorage); // another tab of this browser has chosen
   window.addEventListener("online", onBrowserOnline);
   // Every new press starts clean, so a flag stranded by a lost release can never swallow the next click.
   window.addEventListener(
@@ -5368,6 +5369,7 @@ function onTabVisibilityChange() {
   if (document.visibilityState !== "visible") return;
   if (navigator.onLine !== false) void retryWeather({ automatic: true });
   void refreshDeskOnReturn();
+  void theme.refresh(); // in every state: no dialog, edit mode or drag holds it back
   if (onboardingWizardRoot) onSyncChanged();
   if (arrivalMessageWaits) showArrivalMessage();
 }

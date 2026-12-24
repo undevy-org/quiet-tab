@@ -19,13 +19,15 @@ export function applyTheme(root, theme) {
 export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeout, cancel = clearTimeout, onChange }) {
   let held = null; // the last known value; stands for the copy when localStorage is off
   let pressed = false; // chosen here and not yet compared with the synced value
+  let mine = null; // chosen here and not yet known to be saved
+  let theirs = null; // chosen in another tab, which saves it and tells of a failure
   let timer = null;
   let asked = 0;
   let answered = 0;
   let writing = false;
   let failed = false;
   const time = (value) => value?.at ?? 0;
-  const wins = (value) => time(value) > time(held) || (value !== null && time(value) === time(held) && value.theme !== held.theme);
+  const wins = (value) => time(value) > time(held) || (value !== null && time(value) === time(held) && value.theme !== held?.theme);
   const state = () => ({ theme: held?.theme ?? "system", failed });
 
   function readCopy() {
@@ -46,11 +48,12 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
       copy().setItem(THEME_KEY, `${value.theme} ${value.at}`);
     } catch { /* this page only */ }
     show();
+    return value;
   }
 
   // `due`: the reading before the write of a fresh choice; its rejection is a failed saving. No reading waits for another one or for a write.
   async function settle(due) {
-    const mine = ++asked;
+    const turn = ++asked;
     let raw;
     try {
       raw = (await sync.get(THEME_KEY))[THEME_KEY];
@@ -61,20 +64,23 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
       show();
       return;
     }
-    if (timer !== null || mine < answered) return; // a newer choice or answer
-    answered = mine;
+    if (timer !== null || turn < answered) return; // a newer choice or answer
+    answered = turn;
     readCopy(); // the copy of now, not of when it was asked
     const synced = parseTheme(raw);
     const fresh = pressed;
     pressed = false;
-    if (fresh && wins(synced) && synced.at > now()) take({ theme: held.theme, at: synced.at + 1 }); // from a wrong clock: the press is later
+    if (fresh && wins(synced) && synced.at > now()) mine = take({ theme: held.theme, at: synced.at + 1 }); // from a wrong clock: the press is later
     if (wins(synced)) take(synced);
-    else if (time(held) > time(synced) && (synced || raw === undefined || fresh || failed)) { // only a choice made here replaces an unknown value
+    else if (time(held) > time(synced) && (synced || raw === undefined || held === mine)) { // only a choice made here replaces an unknown value
       if (!writing) return write();
       pressed = fresh; // write() compares again
       return;
     }
-    failed = false;
+    if (synced) {
+      failed = false;
+      mine = null;
+    }
     show();
   }
 
@@ -82,10 +88,11 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
     const sent = held;
     writing = true;
     const saved = await sync.set({ [THEME_KEY]: `${sent.theme} ${sent.at}` }).then(() => true, () => false);
-    failed = !saved && (failed || held === sent);
+    failed = !saved && (failed || (held === sent && sent !== theirs));
+    if (saved && mine === sent) mine = null;
     writing = false;
     show();
-    if (held !== sent && (saved || pressed)) await settle(pressed);
+    if (held !== sent) await settle(pressed);
   }
 
   return {
@@ -101,7 +108,8 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
       const value = event.key === THEME_KEY ? parseTheme(event.newValue) : null;
       if (!value || value.at < time(held)) return;
       readCopy();
-      cancel(timer); // the other tab saves its choice and tells of a failure
+      theirs = held;
+      cancel(timer);
       timer = null;
       pressed = failed = false;
       show();
@@ -109,7 +117,7 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
     choose(theme) {
       if (theme === state().theme) return;
       readCopy();
-      take({ theme, at: Math.max(now(), time(held) + 1) });
+      mine = take({ theme, at: Math.max(now(), time(held) + 1) });
       pressed = true;
       cancel(timer);
       timer = wait(() => {

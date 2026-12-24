@@ -440,6 +440,22 @@ describe("a failed saving (decision 4, AS-THM-09)", () => {
     assert.deepEqual(page.theme.state, { theme: "light", failed: false });
   });
 
+  it("the choice of another tab, written here once more after a slow write of this one, is not told here when that fails", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    const first = page.gate("setGate");
+    await page.tick();
+    page.otherTab("light 1766563205000");
+    first();
+    const second = page.gate("setGate");
+    await page.settle();
+    page.failSet = true;
+    second();
+    await page.settle();
+    assert.equal(page.sets, 2);
+    assert.deepEqual(page.theme.state, { theme: "light", failed: false });
+  });
+
   it("the line goes also when a return has read the new choice of the other tab before its event came", async () => {
     const page = setup();
     page.failSet = true;
@@ -530,6 +546,36 @@ describe("broken values and a missing copy (AS-THM-12)", () => {
     await page.theme.refresh();
     assert.equal(page.sync[KEY], "dark 1766563200001");
     assert.equal(page.theme.state.failed, false);
+  });
+
+  it("(b) an unknown value that comes after a load could not save the copy, or after a saved choice, is not written over", async () => {
+    const load = setup({ copy: "dark 1766563200000" });
+    load.failSet = true;
+    await load.theme.refresh();
+    load.failSet = false;
+    const saved = setup();
+    saved.theme.choose("dark");
+    await saved.tick();
+    assert.equal(saved.sync[KEY], "dark 1766563200000");
+    const elsewhere = setup(); // another tab has saved the same choice
+    elsewhere.failSet = true;
+    elsewhere.theme.choose("dark");
+    await elsewhere.tick();
+    elsewhere.sync[KEY] = "dark 1766563200000";
+    await elsewhere.theme.refresh();
+    elsewhere.failSet = false;
+    for (const [page, failed] of [[load, true], [saved, false], [elsewhere, false]]) {
+      page.sync[KEY] = "sepia 1766563209999";
+      await page.theme.refresh();
+      assert.equal(page.sync[KEY], "sepia 1766563209999");
+      assert.deepEqual(page.theme.state, { theme: "dark", failed }, "the line stays while nothing has shown that it is not true");
+    }
+  });
+
+  it("(b) a value with the time 0 breaks nothing", async () => {
+    const page = setup({ synced: "light 0000000000000" });
+    await page.theme.refresh();
+    assert.equal(attribute(page), "light");
   });
 
   it("(c) without localStorage the synced value is taken when it is read, and a choice is synced", async () => {

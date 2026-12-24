@@ -24,6 +24,8 @@ body {
 /* R4: --cell-size, --grid-gap and --grid-pad are set on :root by newtab.js from gridMetrics(clientWidth); the
    gutter is always reserved so a scrollbar appearing never changes the width the column count is computed from. */
 /* Set by applyTheme (theme.js) while the theme changes. */
+html[data-theme-switch]::before,
+html[data-theme-switch]::after,
 html[data-theme-switch] *,
 html[data-theme-switch] *::before,
 html[data-theme-switch] *::after {

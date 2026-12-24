@@ -1976,7 +1976,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const { light: lightPart, dark } = themeBlocks(css);
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-backdrop:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#efece6"], "dark value");
@@ -2015,7 +2015,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("FBO pin 1: --icon-outline is transparent in the light :root and #46413a in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const { light: lightPart, dark } = themeBlocks(css);
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-outline:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#46413a"], "dark value");
@@ -2210,7 +2210,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("LLF pin 1: --letter-fill is rgb(0 0 0 / 6%) in the light :root and rgb(255 255 255 / 12%) in the dark media block, once each", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const { light: lightPart, dark } = themeBlocks(css);
+    const { rest: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--letter-fill:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["rgb(0 0 0 / 6%)"], "light value");
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
@@ -4530,7 +4530,11 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.equal(found.length, 1, "one rule of the fade");
     assert.equal(found[0].selector, "html[data-page-fade]::before, html[data-page-fade]::after, html[data-page-fade] body::before, html[data-page-fade] body::after");
     assert.match(found[0].body, /^transition:\s*opacity var\(--page-wallpaper-fade\);$/);
-    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector))) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
+    // a change of the theme turns the fade off, on these layers too (docs/app-theme.md decision 7)
+    const off = "html[data-theme-switch]::before, html[data-theme-switch]::after, html[data-theme-switch] *, html[data-theme-switch] *::before, html[data-theme-switch] *::after { transition: none !important; }";
+    const r0 = (x) => `${x.selector} { ${x.body} }`;
+    assert.equal(cssRulesOf(css).filter((x) => r0(x) === off).length, 1, "the rule that turns it off");
+    for (const r of cssRulesOf(css).filter((x) => /(html|body)(\[[^\]]*\])*::(before|after)/.test(x.selector) && !/page-fade/.test(x.selector) && r0(x) !== off)) assert.doesNotMatch(r.body, /transition|animation/, `${r.selector} { ${r.body} }`);
   });
 
   it("no rule of the four layers uses a filter, a backdrop filter, a blend mode, will-change, contain or a transform (AS-VLM-17)", async () => {
@@ -5406,9 +5410,10 @@ describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM
     assert.equal((code.match(/action-strip/g) ?? []).length, 2);
     assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
-    const built = (text) => (text.match(/"choice-row(?:__\w+)?"/g) ?? []).length;
-    assert.equal(built(code), 3);
-    assert.equal(built(topLevelFunction(code, "createAppearanceSection")), 3);
+    // the choice row: built by the section, found by its keyboard scroll there and by the guard of the first 300 ms
+    const others = ["createAppearanceSection", "guardDialogPresses"].reduce((text, name) => text.replace(topLevelFunction(code, name), ""), code);
+    assert.doesNotMatch(others, word("choice-row"), "newtab.js: choice-row outside the settings window");
+    assert.match(topLevelFunction(code, "createAppearanceSection"), /createNode\("label", "choice-row"\)/);
     assert.doesNotMatch(html, word("choice-row"));
     assert.doesNotMatch(code, word("icon-bar"));
     assert.doesNotMatch(html, word("icon-bar"));
