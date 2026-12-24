@@ -9,6 +9,9 @@
 > **Amended by `docs/vertical-center.md`** (run 66): the signed coordinate now covers `y` too (rows counted from the middle of the window).
 > Decisions 4 and 6: the search for a place (a new tile, a self-heal) starts at the top row of the grid, not at row 0. "Rows from the top"
 > (decision 10, the owner's "horizontally only") no longer holds.
+>
+> **Amended by `docs/late-links.md`** (run 72), decision 3: a link that comes from Chrome Sync after an edit is placed after the others, at its own cell or at
+> the free place nearest to it.
 
 > **Changed by run 50** (`docs/tab-return-refresh.md`): live sync (`chrome.storage.onChanged`) stays a Non-goal, but a tab that is shown again re-reads the grid once, heals a cleared storage through the same `healClearedDesk`, and leaves a `newer` or `invalid` meta alone.
 

@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/app-theme.md`** (run 73): the window has two sections, `Appearance` (the theme) and then `About`; Tab has one stop more; a choice of the theme is the one thing the window writes.
+
 Run №70 (`app-settings`), idea 6, the first of two plans. The second plan (the theme) is a later run.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new item id, `chrome:edit`; no field and no meta version changes.

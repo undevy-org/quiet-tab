@@ -69,6 +69,8 @@
   --shadow-tile-near: 0 1px 2px rgb(60 50 30 / 8%);
   --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 10%);
   --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
+  --shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), 0 0 0 3px var(--focus-ring); /* a neutral link just added, reduced motion: its resting layers, then the ring */
+  --added-keyframes: tile-added-lifted; /* the same with motion: the keyframes that list the layers (src/newtab.css) */
 
   /* The edge of a filled control (docs/visual-style-fill.md decisions 1 and 11): the 1px border stays in the geometry and is transparent, the fill tells the control from the card.
      prefers-contrast: more gives both edges a colour at the end of this file. The fields a person types in keep --border-control. */
@@ -269,8 +271,9 @@
   --shadow-status: var(--shadow-popover);
 }
 
+/* The dark tokens three times: for the system theme, for a chosen Dark, and for a chosen Light under a dark system with forced colors (docs/app-theme.md decision 6, R6); a test keeps the lists equal. `:where` keeps the weight of :root. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:where(:not([data-theme="light"])) {
     --color-bg: #151310;
     --color-surface: #25221d;
     --color-text: #f5f2ec;
@@ -288,6 +291,8 @@
     --shadow-thumb: none;
     --chip-fill-included-hover: #49453e; /* text on it at 8:1 or more */
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
+    --shadow-added: 0 0 0 3px var(--focus-ring);
+    --added-keyframes: tile-added;
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;
     --action-strip-image: linear-gradient(90deg,
@@ -322,6 +327,138 @@
     --tone-rain-3: #213a63;
     --tone-rain-4: #264476;
     --tone-rain-5: #2a4d85;
+  }
+}
+
+@media (forced-colors: none) {
+  :root:where([data-theme="dark"]) {
+    --color-bg: #151310;
+    --color-surface: #25221d;
+    --color-text: #f5f2ec;
+    --color-text-muted: #a9a297;
+    --color-border: #38342d;
+    --color-border-control: #8d867a;
+    --color-primary: #f5f2ec;
+    --color-primary-hover: #dcd8d0;
+    --color-on-primary: #151310;
+    --color-danger: #ff8f85;
+    --color-fill-soft: #2f2b25;
+    --color-fill-soft-strong: #3a362f;
+    --color-fill-quiet: #1e1b17;
+    --segment-thumb: #4b463d;
+    --shadow-thumb: none;
+    --chip-fill-included-hover: #49453e;
+    --shadow-tile: none;
+    --shadow-added: 0 0 0 3px var(--focus-ring);
+    --added-keyframes: tile-added;
+    --page-glow-strength: 0.147;
+    --page-grain-strength: 0.05;
+    --action-strip-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--page-glow-warm) 32%, var(--color-surface)),
+      color-mix(in srgb, var(--page-glow-peach) 32%, var(--color-surface)) 27%,
+      color-mix(in srgb, var(--page-glow-violet) 32%, var(--color-surface)) 54%,
+      var(--color-surface) 82%);
+    --page-wallpaper-strength: 0.4;
+    --page-wallpaper-grain-strength: 0.07;
+    --shadow-moment: none;
+    --icon-backdrop: #efece6;
+    --letter-fill: rgb(255 255 255 / 12%);
+    --icon-outline: #46413a;
+
+    --focus-ring: #f5f2ec;
+    --focus: rgb(255 255 255 / 28%);
+    --soft-ring: rgb(245 242 236 / 60%);
+
+    --tile-fill-lightness: 24%;
+    --tile-fill-saturation: 0.45;
+    --chip-fill-lightness: 30%;
+    --chip-fill-saturation: 0.4;
+
+    --tone-green: #26402a;
+    --tone-yellow: #4a4018;
+    --tone-orange: #4d3218;
+    --tone-red: #522622;
+    --tone-purple: #3b2a52;
+    --tone-maroon: #5c1f29;
+    --tone-rain-1: #1b2940;
+    --tone-rain-2: #1f3354;
+    --tone-rain-3: #213a63;
+    --tone-rain-4: #264476;
+    --tone-rain-5: #2a4d85;
+  }
+}
+
+/* Under forced colors the tokens go by the system, whatever is chosen: Chrome does not recolour a colour field or a selected row, and what they show of the theme must fit the palette of the system (R6). */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  :root:where([data-theme="light"]) {
+    --color-bg: #151310;
+    --color-surface: #25221d;
+    --color-text: #f5f2ec;
+    --color-text-muted: #a9a297;
+    --color-border: #38342d;
+    --color-border-control: #8d867a;
+    --color-primary: #f5f2ec;
+    --color-primary-hover: #dcd8d0;
+    --color-on-primary: #151310;
+    --color-danger: #ff8f85;
+    --color-fill-soft: #2f2b25;
+    --color-fill-soft-strong: #3a362f;
+    --color-fill-quiet: #1e1b17;
+    --segment-thumb: #4b463d;
+    --shadow-thumb: none;
+    --chip-fill-included-hover: #49453e;
+    --shadow-tile: none;
+    --shadow-added: 0 0 0 3px var(--focus-ring);
+    --added-keyframes: tile-added;
+    --page-glow-strength: 0.147;
+    --page-grain-strength: 0.05;
+    --action-strip-image: linear-gradient(90deg,
+      color-mix(in srgb, var(--page-glow-warm) 32%, var(--color-surface)),
+      color-mix(in srgb, var(--page-glow-peach) 32%, var(--color-surface)) 27%,
+      color-mix(in srgb, var(--page-glow-violet) 32%, var(--color-surface)) 54%,
+      var(--color-surface) 82%);
+    --page-wallpaper-strength: 0.4;
+    --page-wallpaper-grain-strength: 0.07;
+    --shadow-moment: none;
+    --icon-backdrop: #efece6;
+    --letter-fill: rgb(255 255 255 / 12%);
+    --icon-outline: #46413a;
+
+    --focus-ring: #f5f2ec;
+    --focus: rgb(255 255 255 / 28%);
+    --soft-ring: rgb(245 242 236 / 60%);
+
+    --tile-fill-lightness: 24%;
+    --tile-fill-saturation: 0.45;
+    --chip-fill-lightness: 30%;
+    --chip-fill-saturation: 0.4;
+
+    --tone-green: #26402a;
+    --tone-yellow: #4a4018;
+    --tone-orange: #4d3218;
+    --tone-red: #522622;
+    --tone-purple: #3b2a52;
+    --tone-maroon: #5c1f29;
+    --tone-rain-1: #1b2940;
+    --tone-rain-2: #1f3354;
+    --tone-rain-3: #213a63;
+    --tone-rain-4: #264476;
+    --tone-rain-5: #2a4d85;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The palette of the system wins: Chrome shades some of its colours by the scheme. */
+@media (forced-colors: active) {
+  :root[data-theme] {
+    color-scheme: light dark;
   }
 }
 

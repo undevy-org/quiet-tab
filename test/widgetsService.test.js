@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createWidgetsStore, createInitialWidgetsState, isWidgetsState } from "../src/widgetsStore.js";
+import {
+  WIDGETS_META_KEY,
+  createWidgetsStore,
+  createInitialWidgetsState,
+  isWidgetsState,
+  widgetItemStorageKey
+} from "../src/widgetsStore.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE } from "../src/widgetsShared.js";
+import { displayLayout } from "../src/desktopLayout.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
 import {
   LinkGoneError,
@@ -2469,5 +2476,139 @@ describe("widgetsService.tidy and undoTidy", () => {
       assert.equal(JSON.stringify(await area.get(null)), before);
       assert.equal(sets.length, 1);
     }
+  });
+});
+
+// docs/late-links.md: links that Chrome Sync has not brought yet are in the order without their items.
+describe("widgetsService: an edit does not erase what has not come yet (docs/late-links.md)", () => {
+  const WINDOW = { columns: 14, viewportRows: 9, rowOffset: 0 };
+  const link = (id, grid, extra = {}) => favorite({ id, url: `https://${id}.example.com/`, domain: `${id}.example.com`, label: id, grid, ...extra });
+  const chrome = (role, grid) => ({ id: `chrome:${role}`, type: "chrome", role, grid });
+  // stored cells: two system tiles in row 0, a, b, c next to each other in row 1
+  const TILES = [
+    metric("weather:uv", { grid: g(0, 0) }), chrome("edit", g(1, 0)), link("a", g(-1, 1)), link("b", g(0, 1)), link("c", g(1, 1))
+  ];
+  const ORDER = TILES.map((item) => item.id);
+
+  function harness(tiles, waiting) {
+    const keys = (items) => Object.fromEntries(items.map((item) => [widgetItemStorageKey(item.id), item]));
+    const area = createMemoryStorageArea({
+      [WIDGETS_META_KEY]: { version: 3, order: tiles.map((item) => item.id), createdAt: NOW, updatedAt: NOW },
+      ...keys(tiles.filter((item) => !waiting.includes(item.id)))
+    });
+    const removed = [];
+    const remove = area.remove;
+    area.remove = async (ids) => { removed.push(...[ids].flat()); return remove(ids); };
+    const store = createWidgetsStore(area, { now: () => NOW });
+    let n = 0;
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `new-${++n}`, defaultBackgroundColor: () => "#24292f" });
+    const come = (...ids) => area.set(keys(tiles.filter((item) => ids.includes(item.id))));
+    const meta = async () => (await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY];
+    return { area, service, store, removed, come, meta };
+  }
+  const shownAt = async (service) => Object.fromEntries(displayLayout((await service.getState()).items, 14));
+
+  // AS-LTL-01; the reproduction of the defect, edit by edit
+  const EDITS = {
+    rename: [(service) => service.updateFavorite("a", { label: "New" }, WINDOW), ORDER],
+    delete: [(service) => service.deleteFavorite("a", WINDOW), ORDER.filter((id) => id !== "a"), "a"],
+    move: [(service) => service.moveWidget("a", { x: 6, y: 2 }, WINDOW), ORDER],
+    resize: [(service) => service.updateFavorite("a", { h: 2 }, WINDOW), ORDER],
+    add: [(service) => service.addFavorite({ url: "https://new.example/" }, WINDOW), [...ORDER, "new-1"]],
+    "the links of the wizard": [(service) => service.addFavorites([{ url: "https://new.example/" }], WINDOW), [...ORDER, "new-1"]],
+    "hide a weather tile": [(service) => service.updateWeatherMetric("weather:uv", { enabled: false }, WINDOW), ORDER],
+    "a late colour": [
+      (service) => service.writeAutoAccent("a", { url: "https://a.example.com/", iconMode: "favicon", customIconUrl: null }, "#ff0000", WINDOW), ORDER
+    ],
+    "tidy up": [(service) => service.tidy(WINDOW), ORDER]
+  };
+  for (const [name, [edit, order, deleted]] of Object.entries(EDITS)) {
+    it(`${name}: b and c are kept and come back`, async () => {
+      const { service, removed, come, meta } = harness(TILES, ["b", "c"]);
+      await edit(service);
+      assert.deepEqual((await meta()).order, order);
+      assert.deepEqual((await meta()).late, [order.indexOf("b"), order.indexOf("c")]);
+      assert.deepEqual(removed, deleted ? [widgetItemStorageKey(deleted)] : []);
+      await come("b", "c");
+      assert.deepEqual((await service.getState()).items.map((item) => item.id), order);
+    });
+  }
+
+  // AS-LTL-02, 03
+  it("the place is taken: the edit stays, the late link stands next to it, and the next edit stores that place", async () => {
+    const { service, area, come, meta } = harness(TILES, ["b"]);
+    await service.moveWidget("a", { x: 7, y: 1 }, WINDOW);
+    await come("b");
+    const expected = { "weather:uv": g(7, 0), "chrome:edit": g(8, 0), a: g(7, 1), c: g(8, 1), b: g(6, 1) };
+    assert.deepEqual(await shownAt(service), expected);
+    await service.updateFavorite("c", { label: "New" }, WINDOW);
+    assert.deepEqual(await shownAt(service), expected);
+    assert.deepEqual((await area.get(widgetItemStorageKey("b")))[widgetItemStorageKey("b")].grid, g(-1, 1));
+    assert.equal(Object.hasOwn(await meta(), "late"), false);
+  });
+
+  it("a late link itself can be renamed and deleted", async () => {
+    const { service, area, removed, come, meta } = harness(TILES, ["b", "c"]);
+    await service.moveWidget("a", { x: 7, y: 1 }, WINDOW);
+    await come("b");
+    const seen = (await shownAt(service)).b;
+    await service.updateFavorite("b", { label: "New" }, WINDOW);
+    const { b } = Object.fromEntries((await service.getState()).items.map((item) => [item.id, item]));
+    assert.deepEqual([b.label, b.late, (await shownAt(service)).b], ["New", undefined, seen]);
+    assert.equal(Object.hasOwn((await area.get(widgetItemStorageKey("b")))[widgetItemStorageKey("b")], "late"), false);
+    await service.deleteFavorite("b", WINDOW);
+    assert.deepEqual(removed, [widgetItemStorageKey("b")]);
+    assert.deepEqual((await meta()).order, ORDER.filter((id) => id !== "b"));
+    assert.deepEqual((await meta()).late, [ORDER.length - 2]);
+  });
+
+  // AS-LTL-13
+  it("the links that have not come count towards the 200, the system tiles do not", async () => {
+    const links = Array.from({ length: MAX_FAVORITE_WIDGETS }, (_, i) => link(`f${i}`, g((i % 12) - 6, 1 + Math.floor(i / 12))));
+    const system = [chrome("edit", g(0, 0)), chrome("add", g(1, 0)), metric("weather:uv", { grid: g(2, 0) })];
+    const { service, meta, come } = harness([...system, ...links], ["chrome:add", "weather:uv", ...links.slice(0, 10).map((item) => item.id)]);
+    const before = await meta();
+    const message = { message: "You can save up to 200 links" };
+    await assert.rejects(service.addFavorite({ url: "https://new.example/" }, WINDOW), message);
+    await assert.rejects(service.addFavorites([{ url: "https://new.example/" }], WINDOW), message);
+    assert.deepEqual(await meta(), before);
+    await service.deleteFavorite("f50", WINDOW);
+    await assert.rejects(service.addFavorites([{ url: "https://new.example/" }, { url: "https://more.example/" }], WINDOW), message);
+    await service.addFavorite({ url: "https://new.example/" }, WINDOW);
+    await assert.rejects(service.addFavorite({ url: "https://more.example/" }, WINDOW), message);
+    await come("chrome:add", "weather:uv", ...links.slice(0, 10).map((item) => item.id));
+    const state = await service.getState();
+    assert.equal(state.items.filter((item) => item.type === "favorite").length, MAX_FAVORITE_WIDGETS);
+    assert.equal(state.items.length, MAX_FAVORITE_WIDGETS + 3);
+  });
+
+  // AS-LTL-05
+  it("undo of a tidy: works while a link is on its way, and is refused once it has come", async () => {
+    const messy = TILES.map((item) => (item.id === "a" ? { ...item, grid: g(-6, 4) } : item));
+    const { service, area, come, meta } = harness(messy, ["b"]);
+    const before = await area.get(null);
+    const first = await service.tidy(WINDOW);
+    assert.equal(first.outcome, "written");
+    assert.equal((await service.undoTidy(first.undo, WINDOW)).outcome, "written");
+    assert.deepEqual(await area.get(null), { ...before, [WIDGETS_META_KEY]: { ...before[WIDGETS_META_KEY], late: [3] } });
+
+    const second = await service.tidy(WINDOW);
+    await come("b");
+    const tidied = await area.get(null);
+    assert.equal((await service.undoTidy(second.undo, WINDOW)).outcome, "changed");
+    assert.deepEqual(await area.get(null), tidied);
+    assert.deepEqual((await meta()).order, ORDER);
+  });
+
+  it("undo gives a late link back the place where it was seen, not its stored cell", async () => {
+    const { service, come } = harness(TILES, ["b"]);
+    await service.moveWidget("a", { x: 7, y: 1 }, WINDOW);
+    await come("b");
+    const seen = await shownAt(service);
+    assert.deepEqual(seen.b, g(6, 1));
+    const { undo, outcome } = await service.tidy(WINDOW);
+    assert.equal(outcome, "written");
+    assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
+    assert.deepEqual(await shownAt(service), seen);
   });
 });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { themeBlocks } from "./themeBlocks.js";
 
 // The sample page, docs/design-system-sample.html, is generated from the four stylesheets by scripts/build-sample-page.mjs
 // (command: node scripts/build-sample-page.mjs). It shows every component of docs/design-system.md in both themes, side by side,
@@ -43,10 +44,7 @@ const customProperties = (body) => [...stripComments(body).matchAll(/(?:^|;)\s*(
 
 async function tokenSets() {
   const css = stripComments(await read("src/design-tokens.css"));
-  const light = customProperties(blockAfter(css, ":root"));
-  const darkMedia = blockAfter(css, "@media (prefers-color-scheme: dark)");
-  const dark = customProperties(blockAfter(darkMedia, ":root"));
-  return { light, dark };
+  return { light: customProperties(blockAfter(css, ":root")), dark: customProperties(themeBlocks(css).dark) };
 }
 
 // The two theme containers of the page: the markup of each, cut at the opening tags.
@@ -296,7 +294,7 @@ describe("sample page: the stylesheet reader stops on what it cannot read", asyn
   });
 
   it("translates the system theme and the root without leaving them behind", () => {
-    const css = translateCss("x.css", ":root { --x: 1 } @media (prefers-color-scheme: dark) { :root { --x: 2 } }");
+    const css = translateCss("x.css", ':root { --x: 1 } @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --x: 2 } }');
     assert.doesNotMatch(css, /prefers-color-scheme|:root/);
     assert.match(css, /\[data-sample-theme="dark"\]/);
   });
@@ -366,8 +364,8 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("says in its section note that four of the five have no consumer yet", async () => {
-    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other four yet/);
+  it("says in its section note that three of the five have no consumer yet", async () => {
+    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo, and the choice row the settings window; no screen of the product builds the other three yet/);
   });
 
   it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {

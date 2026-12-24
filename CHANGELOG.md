@@ -34,6 +34,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- The theme can be chosen (`docs/app-theme.md`): the settings window has a new first section, `Appearance`, with `System`, `Light` and `Dark`.
+  - A choice applies at once, without a fade, in every open tab of this browser. `System` is the default and follows the system as before.
+  - Chrome Sync brings the choice to your other devices: a tab there takes it when you return to it, a new tab when it opens. The later choice wins.
+  - The page is drawn in the chosen theme from its first frame: a copy of the choice is kept in this browser (`localStorage`).
+  - If the choice cannot be saved for the other devices, the theme stays here, a line under the rows says so, and the saving is tried again at the next opening of a tab or return to it.
+  - No new permission.
 - A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
   - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
   - When your grid arrives from Chrome Sync while the wizard is open, the wizard closes, the grid is shown and a line says `Your grid is here, synced by Chrome.`
@@ -43,7 +49,7 @@ weather are tiles in four sizes that you place yourself.
   - The system tiles are `Edit grid` (a grid icon, turns edit mode on and off), `Add` (was named `Add link`) and `Settings` (the gear, now
     opens the settings window). All three show their names in tooltips. Where an entry below says the Settings tile turns edit mode on, takes
     the focus or marks a cleared storage, it is now `Edit grid`.
-  - The window has one section, `About`: the version, the privacy policy, the source code and `Weather data by Open-Meteo`. It is closed by
+  - The window has a section `About`: the version, the privacy policy, the source code and `Weather data by Open-Meteo`. It is closed by
     the ×, Escape or the backdrop.
   - "Options" in the extension's menu opens a new tab with the window open (`options_ui`, `src/newtab.html?settings`).
   - A new grid has seven tiles in a row of nine cells, and the block of tiles and starter links after the first-run wizard has new shapes.
@@ -139,7 +145,7 @@ weather are tiles in four sizes that you place yourself.
     page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
     forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
     place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
-  - Five components are made ahead of any screen that uses them, with no consumer in the code yet, except the strip, which `Tidy up` uses: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+  - Five components are made ahead of any screen that uses them; two have one by now, the strip (`Tidy up`) and the choice row (the theme). They are: a choice row (`.choice-row`, a native radio in a labelled row), an icon
     bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
     page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
     yellow, the sizes and the markup contract.
@@ -312,6 +318,9 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own
+  cell or, if you have put something there, to the nearest free one. Until they come they count towards the limit of 200 links, so a nearly full grid can refuse
+  a new link while fewer than 200 are on the screen (`docs/late-links.md`). E2E: `dg-107-late-links.mjs`.
 - A colour sampled late from a favicon no longer overwrites a choice made in another tab: if the link was set to `None` or `Manual`, deleted or given another
   address or icon meanwhile, nothing is written and the tab shows what the other tab chose (it waits while a dialog or edit mode is open). E2E: `dg-99` groups g11, g12.
 - The text of the hidden `Custom icon` field no longer blocks Add or Save after `From site` or `Letter` is chosen, and its error goes when another Icon option is chosen; a new

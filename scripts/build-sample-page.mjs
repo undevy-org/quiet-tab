@@ -156,9 +156,15 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
+  { match: /^:root:where\(\[data-theme="(?:dark|light)"\]\)$/, reason: "the dark tokens for a chosen Dark, and for a chosen Light under a dark system with forced colors: the same list as the one of the system theme, which the dark container takes" },
+  { match: /^:root\[data-theme(?:="(?:light|dark)")?\]$/, reason: "color-scheme of a chosen theme; each container has its own" },
+  { match: /^html\[data-theme-switch\]/, reason: "turns the transitions off while the theme changes; nothing changes here" },
   { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
   { match: /^body:has\(/, reason: "hides the status chip and the strip while any dialog is in the document; here a dialog and a chip are shown side by side" }
 ];
+
+// The root of the dark tokens in the query of the system theme (docs/app-theme.md decision 6).
+const SYSTEM_DARK = ':root:where(:not([data-theme="light"]))';
 
 function twinOf(selector) {
   let twin = selector;
@@ -168,7 +174,7 @@ function twinOf(selector) {
 
 // One selector of a rule: the container mapping, the dark prefix, then the twin of its states.
 function translateSelector(selector, dark) {
-  let s = selector.replace(/:root\[data-cell="(\d+)"\]/g, '[data-sample-cell="$1"]'); // a sample of a grid cell: a wrapper that carries the attribute and the three metrics
+  let s = selector.replace(SYSTEM_DARK, ":root").replace(/:root\[data-cell="(\d+)"\]/g, '[data-sample-cell="$1"]'); // a sample of a grid cell: a wrapper that carries the attribute and the three metrics
   if (/^html::(before|after)$/.test(s)) s = s.replace("html", ".sample-screen");
   // The wallpaper of run 65 (docs/visual-language-moments.md decision 1): the attributes of <html> go to the frame; the layers of <body> go to the frame's own wall element, because
   // the glow already takes the frame's two pseudo-elements and both stand in the frame at once.
@@ -202,8 +208,11 @@ function translate(statements, { dark = false } = {}, dropped = []) {
     const { prelude, body } = node;
     if (/^@(?:media|supports|container)\b/.test(prelude)) {
       if (prelude.includes("prefers-color-scheme")) {
-        if (!/^@media \(prefers-color-scheme: dark\)$/.test(prelude)) throw new Error(`an unhandled query ${prelude}`);
-        out.push(...translate(body, { dark: true }, dropped));
+        const query = /^@media (\(forced-colors: active\) and )?\(prefers-color-scheme: dark\)$/.exec(prelude);
+        if (!query) throw new Error(`an unhandled query ${prelude}`);
+        const inner = translate(body, { dark: true }, dropped);
+        if (!query[1]) out.push(...inner);
+        else if (inner.length > 0) out.push({ prelude: "@media (forced-colors: active)", body: inner });
         continue;
       }
       const inner = translate(body, { dark }, dropped);
@@ -291,7 +300,7 @@ export function translateSheets(sheets) {
 export function readTokens(tokensCss) {
   const tree = parseCss(tokensCss);
   const rootBlock = tree.find((n) => n.prelude === ":root");
-  const darkBlock = tree.find((n) => n.prelude === "@media (prefers-color-scheme: dark)").body.find((n) => n.prelude === ":root");
+  const darkBlock = tree.find((n) => n.prelude === "@media (prefers-color-scheme: dark)").body.find((n) => n.prelude === SYSTEM_DARK);
   const customs = (block) => block.body.filter((d) => d.decl.startsWith("--")).map((d) => [d.decl.slice(0, d.decl.indexOf(":")), d.decl.slice(d.decl.indexOf(":") + 1).trim()]);
   const light = new Map(customs(rootBlock));
   const dark = new Map(customs(darkBlock));
@@ -628,11 +637,16 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
 
 const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
 
-function settingsDialog(c) {
+function settingsDialog(c, { failed = false } = {}) {
   const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
   const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
   const titleId = c.id("desktop-dialog-title");
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
+  const lineId = c.id("settings-theme-note");
+  const name = c.id("theme");
+  const themes = ["System", "Light", "Dark"].map((text) => choiceRow(name, { text: P(text), value: text.toLowerCase(), checked: text === "System" })).join("");
+  const line = failed ? esc(P("Couldn't save the theme for your other devices.")) : "";
+  const appearance = `<div class="settings-section"><h3 class="settings-section__title">${esc(P("Appearance"))}</h3><fieldset class="theme-rows" aria-describedby="${lineId}"><legend class="sr-only">${esc(P("Theme"))}</legend>${themes}</fieldset><p class="settings-note" id="${lineId}" role="status">${line}</p></div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
@@ -835,7 +849,7 @@ function chips(c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Five components drawn ahead, four with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// Five components drawn ahead, three with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
 // The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
 // the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
 
@@ -1160,7 +1174,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c)))]),
+    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true })))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
@@ -1443,7 +1457,7 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other four yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo, and the choice row the settings window; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
