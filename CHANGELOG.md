@@ -34,6 +34,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- A title and the text right under it read as one group (`docs/title-group-spacing.md`).
+  - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.
+  - The field or the list under the group stands 20px lower than it (it was 12px); the buttons of a confirm dialog stay 16px under the text, so these dialogs are 8px shorter.
+  - The first section of the settings window stands 20px under the title, as the sections do from each other.
 - The theme can be chosen (`docs/app-theme.md`): the settings window has a new first section, `Appearance`, with `System`, `Light` and `Dark`.
   - A choice applies at once, without a fade, in every open tab of this browser. `System` is the default and follows the system as before.
   - Chrome Sync brings the choice to your other devices: a tab there takes it when you return to it, a new tab when it opens. The later choice wins.
