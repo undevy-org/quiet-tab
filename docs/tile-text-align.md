@@ -8,7 +8,7 @@ Run №75 (`tile-text-align`), idea 1. The section "The rule of the stored align
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One optional field is added to a link item and to a weather item; an item without it is valid.
 
-Written on `main` at `2ec0a89`. Run №74 (`title-group-spacing`, `docs/title-group-spacing.md`) is merged before this one: it changes the distances under the titles of the windows, not the forms.
+Written on `main` at `2ec0a89` and checked again on `97aab46`, with run №74 (`title-group-spacing`, `docs/title-group-spacing.md`) merged: it changed the distances under the titles of the windows that have a subtitle; the three forms of this spec have none and are as they were.
 
 **The look of 2×1 and 2×2 links changes for everyone** (K13): they are centered now, the icon together with the text. This is the decision, not a regression.
 
@@ -111,12 +111,12 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
 
 ## Measured
 
-A prototype of this spec in Chromium on `2ec0a89`.
+A prototype of this spec in Chromium on `2ec0a89`. On `97aab46` it applies without a change, and the archive, the heights of the windows and the first item below were measured again: the same differences.
 
 - **What must not change.** A grid with the four weather tiles, 1×1 and 1×2 links and 2×1 links with a line that fills them, no alignment stored, 1280×800, 500×800 and 320×600 (cells 72, 64 and 56px), light and dark: 0 pixels differ from `2ec0a89` in all six pairs.
 - **Vertical places.** The top and the height of every icon, glyph and line in nine tiles of all sizes at 1280×800: the same as in `2ec0a89` at no field, `left` and `right`.
 - **The new default.** In a column of 2×1 links the icons no longer stand under each other: their left edge is where the length of the name puts it (12px for a name that fills the tile, 37px for `GitHub`, more for a shorter one).
-- **Archive.** `2ec0a89`: 272 790 bytes; prototype: 273 814. **+1 024 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
+- **Archive.** `97aab46`: 272 970 bytes; prototype: 273 994. **+1 024 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
 - **Height of the windows**, px:
 
   | Window | 1280×800 | 500×800 | 1280×600 | 320×600 (the label stands above) |
