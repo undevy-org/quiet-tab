@@ -148,6 +148,25 @@ function nearestFreeAround(occupied, w, h, columns, target) {
   }
 }
 
+// The free place nearest to `own` (docs/late-links.md decision 4): the least straight distance, then the nearer row, the row below, the column to
+// the right; never above the row `top`.
+function nearestTo(occupied, own, columns, top) {
+  const { w, h } = own;
+  let best = null;
+  let least = Infinity;
+  for (let d = 0; d * d < least; d += 1) {
+    for (const y of [own.y + d, own.y - d]) {
+      for (let x = columns - w; y >= top && x >= 0; x -= 1) {
+        const distance = (x - own.x) ** 2 + d * d;
+        if (distance >= least || !blockFree(occupied, x, y, w, h, columns)) continue;
+        best = { x, y, w, h };
+        least = distance;
+      }
+    }
+  }
+  return best;
+}
+
 // Size of an item: its valid grid, else the default size of its kind (a metric's defaultSize, else 1×1).
 export function sizeOf(item) {
   if (isValidGrid(item.grid)) return { w: item.grid.w, h: item.grid.h };
@@ -161,7 +180,8 @@ export function isOnGrid(item) {
 // Displayed columns, stored rows: a pure function of stored grids and C. Returns Map id -> {x,y,w,h}. Never persisted
 // by itself. `items` is in `order`; hidden metrics are ignored. An item is tried at its anchored cell (stored x + origin);
 // if that block is not free it takes the first free block scanning its own row from the nearest column that fits, then the
-// rows below from column 0. Items without a valid grid come last and take the new-tile rule from the top row of the placed ones.
+// rows below from column 0. Then the late links (`late`, docs/late-links.md decision 4), which move no other tile: those whose own cell is free,
+// then the rest, each to the nearest free place. Items without a valid grid come last and take the new-tile rule from the top row of the placed ones.
 export function displayLayout(items, columns) {
   const origin = originColumn(columns);
   const onGrid = items.map((item, index) => ({ item, index })).filter(({ item }) => isOnGrid(item));
@@ -171,18 +191,26 @@ export function displayLayout(items, columns) {
 
   const occupied = new Set();
   const layout = new Map();
-  for (const { item } of positioned) {
-    const { y, w, h } = item.grid;
-    const x = item.grid.x + origin;
-    const spot = blockFree(occupied, x, y, w, h, columns) ? { x, y, w, h } : firstFree(occupied, w, h, columns, y, clampStart(x, w, columns));
+  const place = (id, spot) => {
     mark(occupied, spot);
-    layout.set(item.id, spot);
+    layout.set(id, spot);
+  };
+  const displaced = [];
+  for (const late of [false, true]) {
+    for (const { item } of positioned) {
+      if ((item.late === true) !== late) continue;
+      const { y, w, h } = item.grid;
+      const x = item.grid.x + origin;
+      if (blockFree(occupied, x, y, w, h, columns)) place(item.id, { x, y, w, h });
+      else if (late && w <= columns) displaced.push([item.id, { x, y, w, h }]);
+      else place(item.id, firstFree(occupied, w, h, columns, y, clampStart(x, w, columns)));
+    }
   }
+  const top = topRow(layout);
+  for (const [id, own] of displaced) place(id, nearestTo(occupied, own, columns, top));
   for (const { item } of unplaced) {
     const { w, h } = sizeOf(item);
-    const spot = nearestFree(occupied, w, h, columns, topRow(layout));
-    mark(occupied, spot);
-    layout.set(item.id, spot);
+    place(item.id, nearestFree(occupied, w, h, columns, topRow(layout)));
   }
   return layout;
 }
