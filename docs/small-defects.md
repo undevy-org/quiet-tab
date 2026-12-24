@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/app-settings.md`** (run 70): decision 7: the announcement of edit mode is `Editing grid. Activate Edit grid to finish.`
+
 Run №64 (`small-defects`), backlog rows 185, 194, 200, 205, 206, 207, 208, 209, 210. Row 203 was checked together with them, does not reproduce and is dropped (Kier, 2026-12-18; Live measurement 6). The run goes before run №63 (the sample page of all components), so that the page shows the components as they look after these changes.
 
 > **Superseded in part (run 68, `docs/visual-style-fill.md` decisions 1, 2 and 5):** an included `On tile` chip has no edge at rest and an excluded one is filled, with muted text.

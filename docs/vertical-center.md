@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/app-settings.md`** (run 70): Terms: the default block has seven tiles, and its height `b` changes; see its decision 3.
+
 Run №66 (`vertical-center`), part A of the idea "a visible grid in edit mode and a vertically centered grid". Part B (the visible lattice and its switch) is a later run.
 
 > **Amended by `docs/tidy-up.md`** (run 69): decision 4: the row offset is also computed again after a tidy, and Undo puts back the offset held before it.

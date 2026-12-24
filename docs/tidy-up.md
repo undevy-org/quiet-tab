@@ -4,6 +4,9 @@
 
 `implemented`
 
+> **Amended by `docs/app-settings.md`** (run 70): every place that names the Settings tile as the way into and out of edit mode means `Edit grid`, and
+> the three examples with the system tiles change; see its decision 6.
+
 Run №69 (`tidy-up`), idea 8. It also brings the home of actions over the whole grid: the action panel of edit mode.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.
