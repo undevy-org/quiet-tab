@@ -686,8 +686,9 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     metric("weather:precipitation", { grid: g(3, 4, 2, 1) }),
     metric("weather:airQuality", { grid: g(5, 4, 2, 1) }),
     metric("weather:uv", { grid: g(7, 4) }),
-    { id: "chrome:settings", type: "chrome", role: "settings", grid: g(8, 4) },
-    { id: "chrome:add", type: "chrome", role: "add", grid: g(9, 4) }
+    { id: "chrome:edit", type: "chrome", role: "edit", grid: g(8, 4) },
+    { id: "chrome:add", type: "chrome", role: "add", grid: g(9, 4) },
+    { id: "chrome:settings", type: "chrome", role: "settings", grid: g(10, 4) }
   ];
 
   async function harness(items) {
@@ -715,22 +716,23 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
       "weather:temperature": { x: -2, y: -2, w: 1, h: 2 },
       "weather:precipitation": { x: -1, y: -2, w: 2, h: 1 },
       "weather:airQuality": { x: -1, y: -1, w: 2, h: 1 },
-      "weather:uv": { x: 0, y: 0, w: 1, h: 1 },
-      "chrome:settings": { x: 0, y: 1, w: 1, h: 1 },
-      "chrome:add": { x: 1, y: 1, w: 1, h: 1 },
-      "fav-1": { x: -2, y: 0, w: 2, h: 2 },
-      "fav-2": { x: 1, y: -2, w: 1, h: 2 },
-      "fav-3": { x: 1, y: 0, w: 1, h: 1 }
+      "weather:uv": { x: -1, y: 0, w: 1, h: 1 },
+      "chrome:edit": { x: -1, y: 1, w: 1, h: 1 },
+      "chrome:add": { x: 0, y: 1, w: 1, h: 1 },
+      "chrome:settings": { x: 1, y: 1, w: 1, h: 1 },
+      "fav-1": { x: 1, y: -2, w: 1, h: 2 },
+      "fav-2": { x: -2, y: 0, w: 1, h: 2 },
+      "fav-3": { x: 0, y: 0, w: 2, h: 1 }
     });
   });
 
-  it("fresh desk, k = 0: the system-only island is written (temperature 1×2), one set(), no ids", async () => {
+  it("fresh desk, k = 0: the system-only island is written (temperature 1×1), one set(), no ids", async () => {
     const { service, store, sets } = await harness(FRESH());
     assert.deepEqual(await service.addFavorites([], { columns: 12, island: { rows: 9 } }), []);
     assert.equal(sets.length, 1);
     const grids = storedGridsOf(await store.getState());
-    assert.deepEqual(grids["weather:temperature"], { x: -1, y: -1, w: 1, h: 2 });
-    assert.deepEqual(grids["chrome:add"], { x: 1, y: 1, w: 1, h: 1 });
+    assert.deepEqual(grids["weather:temperature"], { x: -1, y: -1, w: 1, h: 1 });
+    assert.deepEqual(grids["chrome:add"], { x: 0, y: 1, w: 1, h: 1 });
   });
 
   it("fresh desk keeps the added links as favorites with their data (island only moves grids)", async () => {
@@ -829,8 +831,8 @@ describe("addFavorites island (docs/post-onboarding-grid.md)", () => {
     const ids = await service.addFavorites([starter(1), starter(1)], { columns: 12, island: { rows: 9 } });
     assert.equal(ids.length, 1);
     const state = await store.getState();
-    assert.equal(state.items.length, 7);
-    assert.deepEqual(storedGridsOf(state)["weather:temperature"], { x: -1, y: -1, w: 1, h: 1 }, "k = 1 island: W = 3");
+    assert.equal(state.items.length, 8);
+    assert.deepEqual(storedGridsOf(state)["weather:temperature"], { x: -2, y: -1, w: 1, h: 2 }, "k = 1 island: W = 4");
   });
 
   it("more than 8 links: no island (AS-POG-17)", async () => {
@@ -2278,9 +2280,9 @@ describe("widgetsService.tidy and undoTidy", () => {
   const WINDOW = { columns: 14, viewportRows: 9 };
   const link = (id, grid, extra = {}) => favorite({ id, url: `https://${id}.example.com/`, domain: `${id}.example.com`, grid, ...extra });
   const chrome = (role, grid) => ({ id: `chrome:${role}`, type: "chrome", role, grid });
-  // reading order: a (2x1), Settings, Add, b; 5 cells, so W = 4 (C:R = 14:9), two rows from stored row -1
-  const messy = () => [link("b", g(6, 3)), chrome("settings", g(2, -1)), link("a", g(-7, -2, 2, 1)), chrome("add", g(-3, 1)), metric("weather:uv", { enabled: false, grid: g(5, 5) })];
-  const TIDY = { b: g(-2, 0), "chrome:settings": g(0, -1), a: g(-2, -1, 2, 1), "chrome:add": g(1, -1), "weather:uv": g(5, 5) };
+  // reading order: a (2x1), Edit grid, Add, b; 5 cells, so W = 4 (C:R = 14:9), two rows from stored row -1
+  const messy = () => [link("b", g(6, 3)), chrome("edit", g(2, -1)), link("a", g(-7, -2, 2, 1)), chrome("add", g(-3, 1)), metric("weather:uv", { enabled: false, grid: g(5, 5) })];
+  const TIDY = { b: g(-2, 0), "chrome:edit": g(0, -1), a: g(-2, -1, 2, 1), "chrome:add": g(1, -1), "weather:uv": g(5, 5) };
 
   async function harness(items) {
     const area = createMemoryStorageArea();
@@ -2315,8 +2317,8 @@ describe("widgetsService.tidy and undoTidy", () => {
   });
 
   it("a grid that only a narrow window shows compact is not tidy: the stored cells count (decision 8)", async () => {
-    // two columns: Add is stored far to the right and wraps next to Settings, so the window shows a tidy pair
-    const { service } = await harness([chrome("settings", g(-1, 0)), chrome("add", g(9, 0))]);
+    // two columns: Add is stored far to the right and wraps next to Edit grid, so the window shows a tidy pair
+    const { service } = await harness([chrome("edit", g(-1, 0)), chrome("add", g(9, 0))]);
     assert.equal((await service.tidy({ columns: 2, viewportRows: 1 })).outcome, "written");
   });
 
@@ -2386,10 +2388,11 @@ describe("widgetsService.tidy and undoTidy", () => {
     });
   }
 
-  it("200 links and the six own tiles: tidy and undo are one write each (AS-TDY-20)", async () => {
+  it("200 links and the seven own tiles: tidy and undo are one write each (AS-TDY-20)", async () => {
     const links = Array.from({ length: 200 }, (_, i) => link(`l${i}`, g(-6 + 2 * (i % 6), 3 * Math.floor(i / 6), 1 + (i % 2), 1 + (i % 3 === 0))));
     const own = ["temperature", "precipitation", "airQuality", "uv"].map((key, i) => metric(`weather:${key}`, { grid: g(i - 2, 200) }));
-    const { service, store, sets } = await harness([...links, ...own, chrome("settings", g(-1, 201)), chrome("add", g(0, 201))]);
+    const { service, store, sets } = await harness([...links, ...own, chrome("edit", g(-1, 201)), chrome("add", g(0, 201)), chrome("settings", g(1, 201))]);
+    assert.equal((await store.getState()).items.length, 207);
     const before = storedGridsOf(await store.getState());
     const { outcome, undo } = await service.tidy(WINDOW);
     assert.deepEqual([outcome, sets.length], ["written", 1]);
@@ -2399,13 +2402,13 @@ describe("widgetsService.tidy and undoTidy", () => {
   });
 
   it("a tile that had no valid stored cell comes back to the cell it was shown in", async () => {
-    const { area, service } = await harness([chrome("settings", g(-3, 0)), chrome("add", g(2, 0)), link("a", g(5, 5))]);
+    const { area, service } = await harness([chrome("edit", g(-3, 0)), chrome("add", g(2, 0)), link("a", g(5, 5))]);
     const { grid: _grid, ...bare } = link("a");
     await area.set({ "quietTabWidget:a": bare });
     const { undo } = await service.tidy(WINDOW);
     const { state } = await service.undoTidy(undo, WINDOW);
     // the new-tile rule: the first row of the grid, nearest to the center line, a tie to the right
-    assert.deepEqual(storedGridsOf(state), { "chrome:settings": g(-3, 0), "chrome:add": g(2, 0), a: g(0, 0) });
+    assert.deepEqual(storedGridsOf(state), { "chrome:edit": g(-3, 0), "chrome:add": g(2, 0), a: g(0, 0) });
   });
 
   it("a cleared storage is neither packed nor compared (decision 8)", async () => {
@@ -2418,6 +2421,25 @@ describe("widgetsService.tidy and undoTidy", () => {
     }
     assert.equal(sets.length, 1);
     assert.deepEqual(await area.get(null), {});
+  });
+
+  it("without chrome:edit the storage counts as cleared, although Add and Settings are there (docs/app-settings.md decision 2)", async () => {
+    const { area, service, sets } = await harness([...messy(), chrome("settings", g(4, 4))]);
+    const { undo } = await service.tidy(WINDOW);
+    await area.remove("quietTabWidget:chrome:edit");
+    const before = JSON.stringify(await area.get(null));
+    for (const answer of [await service.tidy(WINDOW), await service.undoTidy(undo, WINDOW)]) assert.equal(answer.outcome, "cleared");
+    assert.equal(sets.length, 1);
+    assert.equal(JSON.stringify(await area.get(null)), before);
+  });
+
+  it("without Settings alone the storage is not cleared: tidy and undo work (docs/app-settings.md decision 2)", async () => {
+    const { service, store } = await harness(messy());
+    const before = storedGridsOf(await store.getState());
+    const { outcome, undo } = await service.tidy(WINDOW);
+    assert.equal(outcome, "written");
+    assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
+    assert.deepEqual(storedGridsOf(await store.getState()), before);
   });
 
   it("a failed write rejects and leaves the grid; a second try works; the snapshot survives a failed undo (AS-TDY-12)", async () => {

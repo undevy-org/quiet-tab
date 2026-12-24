@@ -5,17 +5,17 @@ import { CHROME_IDS, DEFAULT_ENTRY_ORDER, defaultSize, firstPlacementRow, isVali
 export const MAX_ISLAND_LINKS = 8;
 
 // § Island table, normative. Rows top to bottom, characters left to right. T temperature, P precipitation, Q air quality,
-// U UV, S Settings, + Add, digits = link j (the j-th added starter). Each symbol covers one solid rectangle.
+// U UV, E Edit grid, + Add, S Settings, digits = link j (the j-th added starter). Each symbol covers one solid rectangle.
 const ISLAND_ROWS = [
-  ["TPP", "TQQ", "US+"],
-  ["TPP", "QQU", "1S+"],
-  ["TPP1", "QQU1", "22S+"],
-  ["TPP2", "TQQ2", "11U3", "11S+"],
-  ["TPP3", "QQU4", "1122", "11S+"],
-  ["TPP4", "QQU5", "1122", "33S+"],
-  ["TPPQQ", "U1144", "61122", "53322", "533S+"],
-  ["TPPQQ", "U1122", "51122", "33446", "337S+"],
-  ["TPP1", "QQU2", "3456", "78S+"]
+  ["TPP", "QQU", "E+S"],
+  ["TPP1", "TQQ1", "UE+S"],
+  ["TPP1", "QQU1", "2E+S"],
+  ["TPP1", "TQQ1", "2U33", "2E+S"],
+  ["TPP1", "QQU1", "2233", "4E+S"],
+  ["TPP1", "QQU1", "2234", "5E+S"],
+  ["TPP11", "QQU11", "22334", "22334", "56E+S"],
+  ["TPP11", "QQU11", "22334", "22335", "67E+S"],
+  ["TPP11", "QQU11", "23456", "78E+S"]
 ];
 
 const SYSTEM_SYMBOL_IDS = {
@@ -23,8 +23,9 @@ const SYSTEM_SYMBOL_IDS = {
   P: "weather:precipitation",
   Q: "weather:airQuality",
   U: "weather:uv",
-  S: CHROME_IDS.settings,
-  "+": CHROME_IDS.add
+  E: CHROME_IDS.edit,
+  "+": CHROME_IDS.add,
+  S: CHROME_IDS.settings
 };
 
 // symbol -> its bounding rectangle; a symbol that does not fill its bounding box is a table bug and throws at load.
@@ -60,7 +61,7 @@ export const ISLANDS = Object.freeze(
 
 const SYSTEM_IDS = new Set(DEFAULT_ENTRY_ORDER);
 
-// Fresh desk (decision 3): no favorite, exactly the six system items, all with a valid grid and their default footprint, all
+// Fresh desk (decision 3): no favorite, exactly the seven system items, all with a valid grid and their default footprint, all
 // four metrics enabled, temperature the first metric in item order. Positions are not checked.
 export function isFreshDesk(items) {
   if (!Array.isArray(items) || items.length !== DEFAULT_ENTRY_ORDER.length) return false;

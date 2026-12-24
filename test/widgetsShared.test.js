@@ -31,8 +31,8 @@ describe("widgetsShared", () => {
   it("caps favorites at 200 and leaves room for the 4 weather metrics and 2 chrome tiles in the total", () => {
     assert.equal(MAX_FAVORITE_WIDGETS, 200);
     assert.equal(MAX_WEATHER_METRIC_WIDGETS, 4);
-    assert.equal(MAX_CHROME_WIDGETS, 2);
-    assert.equal(MAX_WIDGETS, 200 + 4 + 2);
+    assert.equal(MAX_CHROME_WIDGETS, 3);
+    assert.equal(MAX_WIDGETS, 200 + 4 + 3);
   });
 
   it("names the extension-wide mutation lock", () => {

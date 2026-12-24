@@ -54,12 +54,12 @@ describe("v3 schema (the desktop grid schema since v2; x signed from the center 
     assert.equal(isWidgetsState(state([fav("a")])), false); // strict: writes need a grid
     assert.equal(isWidgetsState(state([chrome("add", g(0, 0, 2, 1))])), false);
   });
-  it("caps at 206 = 200 + 4 + 2", () => {
-    assert.equal(MAX_WIDGETS, 206);
+  it("caps at 207 = 200 + 4 + 3", () => {
+    assert.equal(MAX_WIDGETS, 207);
     const favs = Array.from({ length: 200 }, (_, i) => fav(`f${i}`, { grid: g(i % 12, Math.floor(i / 12)) }));
     const rest = [
       ...["temperature", "precipitation", "airQuality", "uv"].map((k, i) => metric(`weather:${k}`, { grid: g(i, 20) })),
-      chrome("settings", g(0, 21)), chrome("add", g(1, 21))
+      chrome("edit", g(0, 21)), chrome("add", g(1, 21)), chrome("settings", g(2, 21))
     ];
     assert.equal(isWidgetsState(state([...favs, ...rest])), true);
     assert.equal(isWidgetsState(state([...favs, fav("extra", { grid: g(0, 30) }), ...rest])), false);
@@ -99,12 +99,12 @@ describe("store reads (spec § Reading grid)", () => {
 });
 
 describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", () => {
-  it("fresh install writes the six default grids as one block around the center, stored -4..3 (AS-CG-01)", async () => {
+  it("fresh install writes the seven default grids as one block around the center, stored -4..4 (AS-CG-01)", async () => {
     const area = createMemoryStorageArea();
     await ensureWidgetsLayout(area);
     assert.deepEqual(await gridsOf(area), {
       "weather:temperature": g(-4, 0), "weather:precipitation": g(-3, 0, 2, 1), "weather:airQuality": g(-1, 0, 2, 1),
-      "weather:uv": g(1, 0), "chrome:settings": g(2, 0), "chrome:add": g(3, 0)
+      "weather:uv": g(1, 0), "chrome:edit": g(2, 0), "chrome:add": g(3, 0), "chrome:settings": g(4, 0)
     });
     assert.equal(inspectWidgetsMeta(await area.get(WIDGETS_META_KEY)), "valid");
     assert.equal((await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY].version, 3);
@@ -117,10 +117,10 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     assert.deepEqual(await area.get(null), before);
   });
   describe("with the first screen (docs/vertically-centered-defaults.md; AS-VC-01, 06, 14)", () => {
-    const SIX = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:settings", "chrome:add"];
+    const SIX = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:edit", "chrome:add", "chrome:settings"];
     const atRow = (y) => ({
       "weather:temperature": g(-4, y), "weather:precipitation": g(-3, y, 2, 1), "weather:airQuality": g(-1, y, 2, 1),
-      "weather:uv": g(1, y), "chrome:settings": g(2, y), "chrome:add": g(3, y)
+      "weather:uv": g(1, y), "chrome:edit": g(2, y), "chrome:add": g(3, y), "chrome:settings": g(4, y)
     });
     const recording = (area) => {
       const calls = [];
@@ -132,7 +132,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       return calls;
     };
 
-    it("a fresh install with { screen } writes y = Y0 for all six, x as before, one items set then the meta set", async () => {
+    it("a fresh install with { screen } writes y = Y0 for all seven, x as before, one items set then the meta set", async () => {
       for (const [screen, y] of [[{ rows: 9, columns: 14 }, 0], [{ rows: 8, columns: 14 }, -1], [{ rows: 1, columns: 14 }, 0], [{ rows: 10, columns: 6 }, -1], [{ rows: 9, columns: 4 }, -1]]) {
         const area = createMemoryStorageArea();
         const calls = recording(area);
@@ -150,7 +150,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     });
     it("a fresh install in a tall window writes the centered row, with no ceiling (AS-VCT-01)", async () => {
       for (const [screen, y] of [[{ rows: 7, columns: 14 }, 0], [{ rows: 10, columns: 14 }, -1], [{ rows: 11, columns: 14 }, 0], [{ rows: 13, columns: 14 }, 0], [{ rows: 17, columns: 14 }, 0], [{ rows: 19, columns: 14 }, 0], [{ rows: 26, columns: 14 }, -1], [{ rows: 17, columns: 30 }, 0],
-        [{ rows: 11, columns: 6 }, -1], [{ rows: 19, columns: 6 }, -1], [{ rows: 12, columns: 4 }, -1], [{ rows: 19, columns: 4 }, -1]]) {
+        [{ rows: 11, columns: 6 }, -1], [{ rows: 19, columns: 6 }, -1], [{ rows: 12, columns: 4 }, -2], [{ rows: 19, columns: 4 }, -1]]) {
         const area = createMemoryStorageArea();
         const result = await ensureWidgetsLayout(area, { screen });
         assert.deepEqual(result, { changed: true, meta: "missing" });
@@ -173,12 +173,12 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       assert.equal(kept[widgetItemStorageKey("weather:temperature")].enabled, false, "the hidden temperature stays hidden");
       assert.deepEqual(kept[widgetItemStorageKey("chrome:settings")].grid, g(5, 5), "Settings stays at its leftover cell");
     });
-    it("after resetUnreadableWidgets, ensureWidgetsLayout lays out the six defaults and reads no leftover item key (run 51, AS-UGR-19)", async () => {
+    it("after resetUnreadableWidgets, ensureWidgetsLayout lays out the seven defaults and reads no leftover item key (run 51, AS-UGR-19)", async () => {
       const area = leftovers();
       assert.deepEqual(await resetUnreadableWidgets(area), { reset: true, meta: "invalid" });
       assert.equal(inspectWidgetsMeta(await area.get(WIDGETS_META_KEY)), "missing");
       assert.deepEqual(await ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } }), { changed: true, meta: "missing" });
-      assert.deepEqual(await gridsOf(area), atRow(0), "the six defaults at the first-appearance row, none of the leftover cells");
+      assert.deepEqual(await gridsOf(area), atRow(0), "the seven defaults at the first-appearance row, none of the leftover cells");
       const stored = await area.get(null);
       assert.deepEqual(Object.keys(stored).sort(), [WIDGETS_META_KEY, "quietTabWeatherLocation", ...SIX.map(widgetItemStorageKey)].sort(), "no f0, and the city stays");
       assert.equal(stored[widgetItemStorageKey("weather:temperature")].enabled, true, "the default temperature, not the hidden leftover");
@@ -203,7 +203,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       assert.deepEqual(await gridsOf(area), atRow(0));
     });
     it("a partial missing set ignores the screen: the same result as without one (self-heal goes by the grid)", async () => {
-      const gone = [["chrome:settings"], ["chrome:add"], SIX.slice(0, 4), ["weather:uv", "chrome:add"], SIX.slice(0, 5)];
+      const gone = [["chrome:settings"], ["chrome:edit"], ["chrome:add"], SIX.slice(0, 4), ["weather:uv", "chrome:add"], SIX.slice(0, 5), SIX.slice(0, 6)];
       for (const missing of gone) {
         const run = async (options) => {
           const area = createMemoryStorageArea();
@@ -218,7 +218,7 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
         assert.deepEqual(await run({ screen: { rows: 9, columns: 14 } }), await run({}), missing.join());
       }
     });
-    it("all six absent next to links: the block takes the nearest free row of the centered one (the engine's row search)", async () => {
+    it("all seven absent next to links: the block takes the nearest free row of the centered one (the engine's row search)", async () => {
       const area = createMemoryStorageArea();
       await seedV3(area, [fav("a", { grid: g(-2, 0) }), fav("b", { grid: g(2, 0) })]);
       await ensureWidgetsLayout(area, { screen: { rows: 9, columns: 14 } });
@@ -242,10 +242,10 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
       assert.deepEqual(await gridsOf(area), atRow(-1));
     });
   });
-  it("one to five missing system tiles are put back from the top row of the grid, not from row 0 (docs/vertical-center.md)", async () => {
-    const SIX = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:settings", "chrome:add"];
-    const AT = { "weather:temperature": g(-4, -3), "weather:precipitation": g(-3, -3, 2, 1), "weather:airQuality": g(-1, -3, 2, 1), "weather:uv": g(1, -3), "chrome:settings": g(2, -3), "chrome:add": g(3, -3) };
-    for (const missing of [1, 2, 3, 4, 5]) {
+  it("one to six missing system tiles are put back from the top row of the grid, not from row 0 (docs/vertical-center.md)", async () => {
+    const SIX = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:edit", "chrome:add", "chrome:settings"];
+    const AT = { "weather:temperature": g(-4, -3), "weather:precipitation": g(-3, -3, 2, 1), "weather:airQuality": g(-1, -3, 2, 1), "weather:uv": g(1, -3), "chrome:edit": g(2, -3), "chrome:add": g(3, -3), "chrome:settings": g(4, -3) };
+    for (const missing of [1, 2, 3, 4, 5, 6]) {
       const area = createMemoryStorageArea();
       const kept = SIX.slice(missing);
       await seedV3(area, kept.map((id) => (id.startsWith("weather:") ? metric(id, { grid: AT[id] }) : chrome(id.slice(7), AT[id]))));
@@ -261,7 +261,8 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     await seedV3(area, [fav("a", { grid: g(-6, 0) }), ...["temperature", "precipitation", "airQuality", "uv"].map((k, i) => metric(`weather:${k}`, { grid: g(-5 + i * 2, 0, 2, 1) })), chrome("add", g(-6, 1))]);
     await ensureWidgetsLayout(area);
     const grids = await gridsOf(area);
-    assert.deepEqual(grids["chrome:settings"], g(3, 0)); // free reference columns 9..11: 9 is the nearest to 6
+    assert.deepEqual(grids["chrome:edit"], g(3, 0)); // free reference columns 9..11: the pair starts at 9
+    assert.deepEqual(grids["chrome:settings"], g(4, 0));
     assert.deepEqual(grids.a, g(-6, 0));
   });
   it("leaves newer and invalid metas alone (a v2 or v1 meta is invalid)", async () => {
@@ -278,8 +279,8 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
   it("self-heals listed but absent item: meta.order has id but item key missing", async () => {
     const area = createMemoryStorageArea();
     const now = NOW;
-    // reference columns: a 0, temperature 1, precipitation 2..3, air quality 4..5, UV 6, Add 7; stored = reference - 6
-    const items = [fav("a", { grid: g(-6, 0) }), metric("weather:temperature", { grid: g(-5, 0) }), metric("weather:precipitation", { grid: g(-4, 0, 2, 1) }), metric("weather:airQuality", { grid: g(-2, 0, 2, 1) }), metric("weather:uv", { grid: g(0, 0) }), chrome("add", g(1, 0))];
+    // reference columns: a 0, temperature 1, precipitation 2..3, air quality 4..5, UV 6, Edit grid 7, Add 8; stored = reference - 6
+    const items = [fav("a", { grid: g(-6, 0) }), metric("weather:temperature", { grid: g(-5, 0) }), metric("weather:precipitation", { grid: g(-4, 0, 2, 1) }), metric("weather:airQuality", { grid: g(-2, 0, 2, 1) }), metric("weather:uv", { grid: g(0, 0) }), chrome("edit", g(1, 0)), chrome("add", g(2, 0))];
     const meta = { version: 3, order: items.map((i) => i.id).concat([CHROME_IDS.settings]), createdAt: now, updatedAt: now };
     await area.set({ [WIDGETS_META_KEY]: meta, ...Object.fromEntries(items.map((i) => [widgetItemStorageKey(i.id), i])) });
     const gridsBefore = await gridsOf(area);
@@ -297,8 +298,8 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     const metaAfter = (await area.get([WIDGETS_META_KEY]))[WIDGETS_META_KEY];
     const gridsAfter = await gridsOf(area);
 
-    // Reference columns 0..7 are taken, so the nearest free cell to the center (6) is 8: stored 2
-    assert.deepEqual(gridsAfter["chrome:settings"], g(2, 0));
+    // Reference columns 0..8 are taken, so the nearest free cell to the center (6) is 9: stored 3
+    assert.deepEqual(gridsAfter["chrome:settings"], g(3, 0));
 
     // Meta.order unchanged (no duplicates added)
     assert.deepEqual(metaAfter.order, originalOrder);
@@ -318,27 +319,27 @@ describe("ensureWidgetsLayout (Defaults, AS-1, AS-35; centered since run 15)", (
     assert.equal(result2.changed, false);
     assert.deepEqual(await area.get(null), afterFirstCall);
   });
-  it("AS-CG-15: Settings comes back to the cell it was in, between UV and Add, with links on both sides", async () => {
+  it("AS-CG-15: Edit grid comes back to the cell it was in, between UV and Add, with links on both sides", async () => {
     const area = createMemoryStorageArea();
     const items = [
       fav("L1", { grid: g(4, 0) }), fav("L2", { grid: g(-5, 0) }),
       metric("weather:temperature", { grid: g(-4, 0) }), metric("weather:precipitation", { grid: g(-3, 0, 2, 1) }),
-      metric("weather:airQuality", { grid: g(-1, 0, 2, 1) }), metric("weather:uv", { grid: g(1, 0) }), chrome("add", g(3, 0))
+      metric("weather:airQuality", { grid: g(-1, 0, 2, 1) }), metric("weather:uv", { grid: g(1, 0) }), chrome("add", g(3, 0)), chrome("settings", g(4, 0))
     ];
     await area.set({
-      [WIDGETS_META_KEY]: { version: 3, order: [...items.map((i) => i.id), CHROME_IDS.settings], createdAt: NOW, updatedAt: NOW },
+      [WIDGETS_META_KEY]: { version: 3, order: [...items.map((i) => i.id), CHROME_IDS.edit], createdAt: NOW, updatedAt: NOW },
       ...Object.fromEntries(items.map((i) => [widgetItemStorageKey(i.id), i]))
     });
     const before = await gridsOf(area);
     await ensureWidgetsLayout(area, { now: () => "2026-10-06T00:00:00.000Z" });
     const after = await gridsOf(area);
-    assert.deepEqual(after["chrome:settings"], g(2, 0));
-    for (const id of Object.keys(before).filter((id) => id !== CHROME_IDS.settings)) assert.deepEqual(after[id], before[id], id);
+    assert.deepEqual(after["chrome:edit"], g(2, 0));
+    for (const id of Object.keys(before).filter((id) => id !== CHROME_IDS.edit)) assert.deepEqual(after[id], before[id], id);
     assert.equal((await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY].updatedAt, "2026-10-06T00:00:00.000Z");
   });
   it("AS-CG-09 b: the four missing metrics next to links and chrome tiles become one block in the first row with room", async () => {
     const area = createMemoryStorageArea();
-    await seedV3(area, [fav("f0", { grid: g(-1, 0) }), fav("f1", { grid: g(0, 0) }), chrome("settings", g(-1, 1)), chrome("add", g(0, 1))]);
+    await seedV3(area, [fav("f0", { grid: g(-1, 0) }), fav("f1", { grid: g(0, 0) }), chrome("edit", g(-1, 1)), chrome("add", g(0, 1)), chrome("settings", g(1, 1))]);
     await ensureWidgetsLayout(area);
     const grids = await gridsOf(area);
     assert.deepEqual([grids["weather:temperature"], grids["weather:precipitation"], grids["weather:airQuality"], grids["weather:uv"]], [g(-3, 2), g(-2, 2, 2, 1), g(0, 2, 2, 1), g(2, 2)]);
