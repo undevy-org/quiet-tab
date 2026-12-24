@@ -85,6 +85,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
    - A tile with a 1px border (a stale value) has these distances counted from inside the border, so 1px more.
    - A ring that stands in for the value while it loads stands where the value will.
    - The corner sign (retry, or the small ring) is in the right upper corner as today. At `Right` in a 1×2 and a 2×2 tile it is in the left upper corner, at the same distances. It never touches the glyph or the value.
+   - A tile drawn outside the grid (the picture of `docs/size-for-all.md`) looks the same: these rules, and those of decision 1, depend on the tile alone, not on the grid around it or on the id of the tile.
    - The city line keeps its ellipsis. A city that fills the line looks the same at every alignment.
    - The number is always whole. The end of the longest air quality unit is cut in the smallest cells (see Measured).
    - The accessible name and the description of the tile do not change.
@@ -115,7 +116,7 @@ A prototype of this spec in Chromium on `2ec0a89`.
 - **What must not change.** A grid with the four weather tiles, 1×1 and 1×2 links and 2×1 links with a line that fills them, no alignment stored, 1280×800, 500×800 and 320×600 (cells 72, 64 and 56px), light and dark: 0 pixels differ from `2ec0a89` in all six pairs.
 - **Vertical places.** The top and the height of every icon, glyph and line in nine tiles of all sizes at 1280×800: the same as in `2ec0a89` at no field, `left` and `right`.
 - **The new default.** In a column of 2×1 links the icons no longer stand under each other: their left edge is where the length of the name puts it (12px for a name that fills the tile, 37px for `GitHub`, more for a shorter one).
-- **Archive.** `2ec0a89`: 272 790 bytes; prototype: 273 761. **+971 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
+- **Archive.** `2ec0a89`: 272 790 bytes; prototype: 273 814. **+1 024 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
 - **Height of the windows**, px:
 
   | Window | 1280×800 | 500×800 | 1280×600 | 320×600 (the label stands above) |
