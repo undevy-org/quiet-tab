@@ -295,7 +295,7 @@ Unless said otherwise: 1280×800, the default browser font, both themes, reduced
 ### AS-SET-20 The package
 - Given: the built package.
 - When: it is measured.
-- Then: 44 files, at most 280 000 bytes, at most 7000 more than the base of this run; the manifest has `options_ui` of decision 9 and the same permissions as before.
+- Then: as many files as the base of this run (44 on `65bb154`; this run adds none), at most 280 000 bytes, at most 7000 more than that base; the manifest has `options_ui` of decision 9 and the same permissions as before.
 - Verified by: unit tests `test/buildZip.test.js` and the manifest test; the difference by `node scripts/build-zip.mjs` on both heads
 
 ## Affected earlier scenarios
