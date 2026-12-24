@@ -456,6 +456,46 @@ describe("a failed saving (decision 4, AS-THM-09)", () => {
     assert.deepEqual(page.theme.state, { theme: "light", failed: false });
   });
 
+  it("a slow write of the choice before does not take away the line of the choice after it", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    const open = page.gate("setGate");
+    await page.tick();
+    page.theme.choose("light");
+    page.failGet = true;
+    await page.tick();
+    open();
+    await page.settle();
+    assert.deepEqual(page.theme.state, { theme: "light", failed: true });
+    page.failGet = false;
+    await page.theme.refresh();
+    assert.deepEqual([page.theme.state.failed, page.sync[KEY]], [false, "light 1766563200001"]);
+  });
+
+  it("the choice of another tab that nobody has saved is told here when the saving at a return fails", async () => {
+    const page = setup();
+    page.otherTab("light 1766563205000");
+    page.failSet = true;
+    await page.theme.refresh();
+    assert.deepEqual(page.theme.state, { theme: "light", failed: true });
+  });
+
+  it("a choice made during a write is still a fresh one after it: it wins over a clock ahead", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    const first = page.gate("setGate");
+    await page.tick();
+    page.theme.choose("light");
+    await page.tick();
+    const second = page.gate("getGate");
+    first();
+    await page.settle();
+    page.sync[KEY] = "system 1766566800000";
+    second();
+    await page.settle();
+    assert.equal(page.sync[KEY], "light 1766566800001");
+  });
+
   it("the line goes also when a return has read the new choice of the other tab before its event came", async () => {
     const page = setup();
     page.failSet = true;

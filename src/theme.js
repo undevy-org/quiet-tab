@@ -88,7 +88,7 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
     const sent = held;
     writing = true;
     const saved = await sync.set({ [THEME_KEY]: `${sent.theme} ${sent.at}` }).then(() => true, () => false);
-    failed = !saved && (failed || (held === sent && sent !== theirs));
+    failed = saved ? failed && held !== sent : failed || (held === sent && sent !== theirs);
     if (saved && mine === sent) mine = null;
     writing = false;
     show();
@@ -100,6 +100,7 @@ export function createTheme({ root, copy, sync, now = Date.now, wait = setTimeou
       return state();
     },
     refresh() {
+      theirs = null;
       readCopy();
       show();
       return settle(false);
