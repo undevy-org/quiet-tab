@@ -60,7 +60,7 @@ The size of a tile is chosen in its own form. To make a grid of thirty links eve
 3. **The dialog.** A press opens the dialog `Size for all tiles`. From the top: the title in one tone; the row `Size` with the four options of the tile forms (`createSizeControl`, the same names, marks and behaviour in a narrow window); the text of decision 4; `Cancel` and the primary `Change sizes` with the icon of the panel button.
    - **Marked at first:** the size that most resizable tiles are shown at now. A tie goes to the first of 1×1, 1×2, 2×1, 2×2.
    - **The focus** is on the marked option. The Tab order is the group (one stop), `Cancel`, `Change sizes`. Enter on an option does nothing: only the button changes the grid.
-   - **Distances:** the title has no paragraph under it, so by `docs/title-group-spacing.md` it has the usual 12px under it. The text starts 12px under the row; its paragraphs stand 8px apart, as in `Tidy up the grid?`; 16px to the buttons.
+   - **Distances:** the title has no paragraph under it, so by `docs/title-group-spacing.md` it has the usual 12px under it. The text starts 12px under the row (the row, as in the tile forms, has 10px of its own above and below the control); its paragraphs stand 8px apart, as in `Tidy up the grid?`; 16px to the buttons.
    - In a window too low for it the dialog opens at its title, and the footer is always in view.
    - The guards of `Tidy up the grid?` hold here too: the second click of a double click on the panel button neither confirms, nor closes, nor chooses a size; after the dialog closes the second click on its button does nothing to what lies under it.
    - Cancel, Escape and the backdrop close it and write nothing. However it closes, the focus goes to `Size for all…`.
