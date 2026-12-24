@@ -496,6 +496,52 @@ describe("a failed saving (decision 4, AS-THM-09)", () => {
     assert.equal(page.sync[KEY], "light 1766566800001");
   });
 
+  it("a failed write of the choice before does not take away the line of the choice after it", async () => {
+    const page = setup();
+    const open = page.gate("setGate");
+    page.theme.choose("dark");
+    await page.tick();
+    page.failGet = page.failSet = true;
+    page.now = T + 1000;
+    page.theme.choose("light");
+    await page.tick();
+    assert.equal(page.theme.state.failed, true);
+    open();
+    await page.settle();
+    assert.deepEqual([page.theme.state, page.sync], [{ theme: "light", failed: true }, {}]);
+  });
+
+  it("a choice made during a write is told as not saved when the reading after that write is rejected", async () => {
+    const page = setup();
+    const open = page.gate("setGate");
+    page.theme.choose("dark");
+    await page.tick();
+    page.now = T + 1000;
+    page.theme.choose("light");
+    await page.tick();
+    page.failGet = true;
+    open();
+    await page.settle();
+    assert.deepEqual([page.theme.state, page.sync], [{ theme: "light", failed: true }, { [KEY]: `dark ${T}` }]);
+  });
+
+  it("after the event of another tab its choice is not a fresh one of this tab: a clock ahead wins over it", async () => {
+    const page = setup();
+    page.theme.choose("dark");
+    page.otherTab(`light ${T + 1000}`);
+    page.sync[KEY] = `system ${T + HOUR}`;
+    await page.theme.refresh();
+    assert.deepEqual([page.theme.state.theme, page.copy, page.sets], ["system", `system ${T + HOUR}`, 0]);
+  });
+
+  it("a choice is later than the one of another tab whose event has not come yet", async () => {
+    const page = setup();
+    await page.theme.refresh();
+    page.copy = `light ${T + 5000}`;
+    page.theme.choose("dark");
+    assert.equal(page.copy, `dark ${T + 5001}`);
+  });
+
   it("the line goes also when a return has read the new choice of the other tab before its event came", async () => {
     const page = setup();
     page.failSet = true;
