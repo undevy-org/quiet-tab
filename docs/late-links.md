@@ -41,7 +41,7 @@ A grid is stored as one list of ids, the **order**, and one key for every tile. 
 - R5. Links that have not come count towards the limit of 200 (decision 7). A mistake costs a refusal to add with fewer than 200 links on the screen; the opposite rule makes a grid of more than 200, which the extension reads as empty.
 - R6. `Undo` after `Tidy up` works while links are on their way, and says "can't be undone" if one came in between (decision 7). A mistake costs one lost `Undo`.
 - R7. Item keys that come before their order are not adopted (Accepted exceptions). A mistake costs an edit or two; adopting them would bring deleted links back.
-- R8. A late link that was shown away from its own cell can move once more when another late link comes for the cell it stands in (decision 4). A mistake costs one jump of a link nobody has touched yet; keeping it in place would need a write on every reading, on every device.
+- R8. A late link that was shown away from its own cell can move again each time another late link comes and takes the cell it stands in (decision 4). A mistake costs one jump of a link nobody has touched yet; keeping it in place would need a write on every reading, on every device.
 
 ## What Chrome Sync does
 
@@ -82,7 +82,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
    - First every late link whose own cell is free takes it.
    - Then each of the others goes to the nearest free place of its size. Nearest is the least straight distance between the cells; then the nearer row, then the row below, then the column to the right. It never goes above the first row of the grid, that is the top row of everything placed before this step.
    - A tile without a valid cell is placed after them, by the rule of today.
-   - No tile that was on the grid at the last edit changes its cell because of a late link. A late link that was shown away from its own cell is not settled until the next edit: if another late link comes and the cell is its own, that one takes it, and the first goes to its nearest free place again (R8). On the screen the grid as a whole keeps to `docs/vertical-center.md`: if the late link makes the grid taller or starts it higher, all of it can shift by whole rows, as for any tile that appears today. Every device computes the same place for the same number of columns.
+   - No tile that was on the grid at the last edit changes its cell because of a late link. A late link that was shown away from its own cell is not settled until the next edit: another late link that comes can take that cell, as its own or as its nearest free place, and then the first goes to its nearest free place again (R8). On the screen the grid as a whole keeps to `docs/vertical-center.md`: if the late link makes the grid taller or starts it higher, all of it can shift by whole rows, as for any tile that appears today. Every device computes the same place for the same number of columns.
    - The place is stored by the next edit, as for every tile; with it the link stops being late. Reading writes nothing.
 
 5. **What the person sees.** Nothing says that something is on its way or has come: no message, no empty place, no mark on the tile, and the page is not scrolled to it. A late link appears when the grid is read again: the next return to the tab, the next edit in this tab, or a reload (`docs/tab-return-refresh.md`). The focus and an open dialog behave as for any tile that appears this way today.
@@ -255,7 +255,7 @@ In the unit tests one case changes: `test/widgetsStore.test.js`, "removes the pe
 ## Review focus
 
 - **Scenarios and states:** no way to lose a link by an edit while it is on its way; no way for a deleted link to come back; the limit; an id that never comes; the end of `Finish`.
-- **Visual and layout:** no other tile changes its cell because of a late link; the place of the link is understandable near the taken cell, also in narrow windows; no jump and no scroll.
+- **Visual and layout:** no tile that was on the grid at the last edit changes its cell because of a late link; the place of the link is understandable near the taken cell, also in narrow windows; no jump and no scroll.
 - **Accessibility and texts:** silence is right here (K1); the focus stays; the refusal at 200 links with fewer on the screen.
 
 ## Accepted exceptions
