@@ -36,7 +36,7 @@ A grid is stored as one list of ids, the **order**, and one key for every tile. 
 **Ruling** (chosen by the author, not said by Kier; the cost of a mistake after each):
 - R1. "Deleted" is what this edit has seen and dropped; everything else in the order is "not here yet" (decision 1). A mistake costs a link that does not go away and has to be deleted again; the opposite rule costs lost links.
 - R2. The ids an edit was made without are remembered in the grid meta, so that every device gives the same answer to "whose place is it" (decision 3). A mistake costs one field of the meta; without the field a late link and a tile moved onto its cell cannot be told apart.
-- R3. There is no time limit: an id that never comes waits for ever (decision 6). A mistake costs one of the 200 places for each such id, which takes two devices edited at the same moment. A limit would cost links: no device can know that a key is lost and not merely late, and a date kept with the grid would be old on a new device that receives the grid today.
+- R3. There is no time limit: an id that never comes waits for ever (decision 6). A mistake costs one of the 200 places for each such id, which takes two devices edited at the same moment or a damaged key. A limit would cost links: no device can know that a key is lost and not merely late, and a date kept with the grid would be old on a new device that receives the grid today.
 - R4. A damaged key counts as a key that has not come (decision 2). A mistake costs an invisible key that stays in the storage; the opposite rule erases a tile that a newer version of the extension may have written on another device.
 - R5. Links that have not come count towards the limit of 200 (decision 7). A mistake costs a refusal to add with fewer than 200 links on the screen; the opposite rule makes a grid of more than 200, which the extension reads as empty.
 - R6. `Undo` after `Tidy up` works while links are on their way, and says "can't be undone" if one came in between (decision 7). A mistake costs one lost `Undo`.
@@ -84,7 +84,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
 
 5. **What the person sees.** Nothing says that something is on its way or has come: no message, no empty place, no mark on the tile, and the page is not scrolled to it. A late link appears when the grid is read again: the next return to the tab, the next edit in this tab, or a reload (`docs/tab-return-refresh.md`). The focus and an open dialog behave as for any tile that appears this way today.
 
-6. **An id that never comes** waits for ever. It is not shown and does nothing except take one of the 200 places. It goes when another device sends an order without it, or with `Reset grid`. There is no time limit (R3).
+6. **An id that never comes** waits for ever. It is not shown and does nothing except take one of the 200 places. It goes only if an order that never had it wins, or with `Reset grid`, which is offered only when the grid cannot be read. So in practice no action of the person removes it. There is no time limit (R3).
 
 7. **The other actions over the grid.**
    - **Limit of 200 links.** The links on the grid and the waiting links are counted together, for one link and for the links of the wizard. The text stays `You can save up to 200 links`. An edit that would still make the order longer than the largest grid (it can happen when an order comes in the middle of an edit) writes nothing and shows the error of a failed write.
@@ -109,7 +109,7 @@ No new or changed text.
 Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`, `b`, `c` in one row next to each other. "Not here" means: the id is in the order, its key is absent. "Comes" means: the key is written into the storage from another extension page, the way Chrome Sync would do it, and then the tab is returned to. "Kept" means: the id is at its place in the stored order and its key was not removed.
 
 ### AS-LTL-01 Every edit keeps the links that are not here
-- Given: `b` and `c` are not here.
+- Given: `b` and `c` are not here; the system tiles stand in a row above the links with free room in it, so an added or restored tile does not take the cell of `b` or `c`.
 - When: in separate profiles: `a` is renamed; `a` is deleted; `a` is moved to a free cell; `a` is made 2×1 away from the others; a link is added; a weather tile is hidden, then restored.
 - Then: `b` and `c` are kept after each. No key is removed except that of the deleted `a`. The grid shows what it shows today, no message.
 - When: `b` and `c` come.
@@ -223,8 +223,8 @@ Unless said otherwise: 1280×800, a saved grid of the system tiles and links `a`
 
 ### AS-LTL-18 Narrow and low windows
 - Given: windows of 500×800, 320×600 and 1280×600; `b` is not here.
-- When: `a` is moved onto the shown cell of `b`, or, where it cannot be dragged there, a link is added; `b` comes.
-- Then: no other tile has changed its cell (compared from the top tile of the grid, which may shift as a whole by decision 4), `b` is on the grid, no two tiles overlap, no horizontal scroll, `b` can be reached by scrolling.
+- When: `a` is moved onto the cell where `b` would be shown at this width, or, where it cannot be dragged there, a link is added; `b` comes.
+- Then: no other tile has changed its cell (compared from the top tile of the grid, `b` not counted; the grid may shift as a whole by decision 4), `b` is on the grid, no two tiles overlap, no horizontal scroll, `b` can be reached by scrolling.
 - Verified by: E2E `dg-107-late-links.mjs`
 
 ### AS-LTL-19 Reading changes nothing
@@ -260,7 +260,7 @@ In the unit tests one case changes: `test/widgetsStore.test.js`, "removes the pe
 - **Two devices edited at the same time.** The last written order wins as a whole, as today: a link added on one of them can be missing from it. If the losing order had deleted a link, the winning one can name an id without a key; it waits for ever (decision 6).
 - **An id without a key takes a place of the 200**, and near the limit the person sees `You can save up to 200 links` with fewer links on the screen. It takes a grid that is almost full and a conflict of two devices or a damaged key.
 - **An id without a key keeps the wizard closed** on a device where the wizard has not been finished: `docs/new-device-onboarding.md` counts any foreign id as a link. That person has a grid of their own, so this is right in all cases but the one where every link was deleted in a conflict.
-- **A system tile that is not here at the load** is made with its default state and place, and this is written, as today. A hidden weather tile can come back that way, and the tile can be put into the cell of a link that is on its way; then one of the two moves, by the rule of today for two tiles with one cell.
+- **A system tile that is not here at the load** is made with its default state and place, and this is written, as today. A hidden weather tile can come back that way, and the tile can be put into the cell of a link that is on its way; then one of the two moves, by the rule of today for two tiles with one cell. That write also sends the whole order as this device has it: like an edit on two devices at once, it can win over a newer one, or replace one that comes between its read and its write.
 - **A drop on a link that has come but is not shown yet** is refused with the message of today for a taken cell, and the link appears. The same happens today with any tile from another device.
 - **The same address twice.** A link added here while a link with the same address is on its way gives two links. Adding with `Add` allows it anyway; the wizard compares only with what is here.
 - **A few milliseconds are not covered.** Chrome has no transactions: an order that comes between the last read of an edit and its write is replaced by it, as today.
