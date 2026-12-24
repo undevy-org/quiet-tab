@@ -81,20 +81,21 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
    | In the storage | What happens |
    |---|---|
-   | a read failed, or there is no grid meta | nothing; the next event checks again |
+   | a read failed, or there is no grid meta and the local mark is not set | nothing; the next event checks again |
    | the meta is of a newer version or cannot be read | the page reloads and shows the screen it has for that case |
-   | the local mark is set, not by this wizard, and the storage does not hold another grid (another creation time) with links or the synced mark | another tab of this browser finished: everything of decision 7, but without the message and without writing a mark (R4) |
+   | the local mark is set, not by this wizard, and there is no grid meta or the storage does not hold another grid (another creation time) with links or the synced mark | another tab of this browser finished: everything of decision 7, but without the message and without writing a mark (R4) |
    | no links and no synced mark | nothing, the wizard stays (R3), also if the city or the system tiles have changed |
    | links or the synced mark, and the grid is not whole | wait (decision 6) |
    | the synced mark, and it is the same grid without links | wait (decision 6): the links may be on their way |
-   | links, and it is the same grid | one more check after 300 ms: another tab of this browser may be about to set the local mark. If nothing has changed, the grid is taken as arrived |
+   | links, and it is the same grid | one more check after 300 ms: another tab of this browser may be about to set the local mark. If it gives this line again, the grid is taken as arrived; any other line is followed as usual |
    | anything else | the grid has arrived (decision 7) |
 
    What the wizard writes itself changes nothing here: a saved city is neither a link nor a mark, own links do not count, and while `Finish` is writing no check runs (decision 9).
 
-6. **A grid in parts.** The wizard stays open and usable. The waiting ends when the next check gives another line of the table; for a mark without links that means that a link has appeared or that the grid is no longer the same one. After 5 seconds from its first check it ends in any case, and the grid is taken as it is then: tiles that come later appear at the next return to the tab or reload, if the grid has not been changed here before that (Accepted exceptions). If the key tile is still missing after 5 seconds, the page reloads instead, and the usual start makes up the missing system tiles. If the links and the mark disappear again meanwhile, the waiting ends and the wizard stays; the same if the check at the end of the 5 seconds cannot read the storage.
+6. **A grid in parts.** The wizard stays open and usable. The two lines that say wait are one waiting with one limit: passing from one to the other does not start it again. It ends when a check gives a line that does not say wait; for a mark without links that means that a link has appeared or that the grid is no longer the same one. After 5 seconds from its first check it ends in any case, and the grid is taken as it is then: tiles that come later appear at the next return to the tab or reload, if the grid has not been changed here before that (Accepted exceptions). If the key tile is still missing after 5 seconds, the page reloads instead, and the usual start makes up the missing system tiles; the message of decision 8 is not shown then. If the links and the mark disappear again meanwhile, the waiting ends and the wizard stays; the same if the check at the end of the 5 seconds cannot read the storage.
+   - **A city chosen on step 1 is not saved over the one that is coming.** When the answer to `Continue` is found, the check of decision 5 is made before the city is saved. While the grid is arriving step 1 stays busy as for the request itself, within its limit of 15 seconds. If the wizard closes or the page reloads, the city is not saved; in every other case, a failed read included, it is saved as today.
 
-7. **The change of screen.** The wizard closes from either step in the way it closes after `Finish`, with the same reveal of the grid. The page shows the stored grid placed for this window as at a load, and the stored city; the weather is loaded for it if a weather tile is shown. If no city is stored, the page has none, whatever was typed or saved here before. Suggestions, an error, a running city or location request go away with the wizard.
+7. **The change of screen.** The wizard closes from either step in the way it closes after `Finish`, with the same reveal of the grid. The page shows the stored grid placed for this window as at a load, and the stored city; the weather is loaded for it if a weather tile is shown. If no city is stored, the page has none, whatever was typed or saved here before. If the storage has no grid (another tab finished over a cleared one), the page keeps the tiles and the city it has. Suggestions, an error, a running city or location request go away with the wizard.
    - A city request that is still running writes nothing and shows nothing when an answer comes: neither the city, nor its forecast, nor an error. The same for a location request.
    - The local mark is set, silently, so the wizard does not come back on this device. The synced one is not written.
    - A message of a failed start (`Reload this tab…`) that waited behind the wizard is dropped: the grid is whole now.
@@ -102,8 +103,8 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 8. **The message.** `Your grid is here, synced by Chrome.` in the chip, neutral look, 8 seconds, at the place of every other message. It is announced once. In a hidden tab the time starts when the tab is shown. A later message replaces it as usual.
 
 9. **Finish and the arrival.**
-   - `Finish` first makes the check of decision 5. If the grid has arrived, nothing is written and decision 7 follows. If it is arriving, `Finish` stays busy until decision 6 ends; if that ends with the wizard staying, `Finish` goes on as if it had just been pressed.
-   - A narrower question is asked once more under the write lock: if the fresh order has a link that is not an own one, also one whose item has not arrived, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it. A former grid without links that comes at this last moment is not recognised here (Accepted exceptions). If a read fails in this repeated check, nothing is written to the grid, and the rest is as for a failed write today (`docs/post-onboarding-grid.md` decision 9):
+   - `Finish` first makes the check of decision 5. If it closes the wizard (the grid has arrived, or another tab has finished) or reloads the page, nothing is written and what was chosen here is lost. If it waits (decision 6, or the 300 ms), `Finish` stays busy until the waiting ends. If the wizard stays, a failed read included, `Finish` goes on and writes.
+   - A narrower question is asked once more under the write lock: if the fresh order has a link that is not an own one, also one whose item has not arrived, nothing is written and the check of decision 5 is made again, still busy. There is no error text for it. If the wizard stays after that check (the links have gone again), the write is tried once more; a second refusal counts as a failed write. A former grid without links that comes at this last moment is not recognised here (Accepted exceptions). If a read fails in this repeated check, nothing is written to the grid, and the rest is as for a failed write today (`docs/post-onboarding-grid.md` decision 9):
      - at least one link is chosen: the wizard stays, `Finish` is free again and `Couldn't add links. Try again.` is shown;
      - no link is chosen: there is no error, `Finish` goes on, sets the marks and closes the wizard.
    - When `Finish` has succeeded, the wizard closes, and the page shows the grid and the city that are stored at that moment, not the ones it remembers. If that grid has links that are not own ones, the message of decision 8 is shown and the focus follows decision 10. If this read fails, the page keeps what it has, and the stored grid appears at the next return to the tab or reload. The same with no link chosen, if the storage has no grid meta or no key tile at that moment (it was cleared under the wizard, or a grid has come in part): the page keeps the tiles and the city it has, as today. With links chosen a cleared storage is made up as today (`docs/stale-tab-closeout.md`). If the meta turns out to be of a newer version or unreadable, the page reloads as in decision 5; it never draws an empty grid for it.
@@ -111,7 +112,7 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
    - Escape and a press outside the card on step 2 are `Finish`, so all of this holds for them.
    - Data that comes after the wizard has closed: K7.
 
-10. **Focus and stray presses.** If the focus was in the wizard, it goes to the grid container without scrolling and without a visible ring; the next Tab goes to the first tile. Space, Enter or letters pressed there open nothing and change nothing. If the focus was outside the page, as in the address bar, it is not touched. A pointer press meant for a button of the wizard does not reach the tile that appears under it: the 300 ms guard of today covers this close too.
+10. **Focus and stray presses.** If the focus has been in the wizard at any moment (a pressed `Finish` loses it while it is busy), it goes to the grid container without scrolling and without a visible ring; the next Tab goes to the first tile. Space, Enter or letters pressed there open nothing and change nothing. If the focus was outside the page, as in the address bar, it is not touched. A pointer press meant for a button of the wizard does not reach the tile that appears under it: the 300 ms guard of today covers this close too.
 
 11. **Limits.** This run adds at most 4000 bytes to the package (the limit is 280 000 since run №69) and at most one file in `src/`. No new permission. The privacy page and the store disclosure name the new synced mark.
 
@@ -173,7 +174,8 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 ### AS-NDO-08 The grid arrives on step 1
 - Given: step 1, `Lis` typed in the city field, suggestions shown.
 - When: the former grid and city arrive.
-- Then: within 1 second the wizard and the suggestions are gone, the three links and the system tiles stand at their stored places, the weather is of the stored city, the message is in the chip for 8 seconds in the neutral look. The storage is what arrived plus nothing. The next tab opens without the wizard.
+- Then: within 1 second the wizard and the suggestions are gone, the three links and the system tiles stand at their stored places, the weather is of the stored city, the message is in the chip for 8 seconds in the neutral look. The storage is what arrived plus nothing. The next tab opens without the wizard. The text of the chip is set once.
+- And: with reduced motion off no frame between the wizard and the grid shows a grid without the three links. If the start of the page could not add a system tile, its message (`Reload this tab…`) does not appear after the grid has arrived.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`
 
 ### AS-NDO-09 The grid arrives on step 2
@@ -199,6 +201,7 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 - Given: the wizard is open.
 - When: first the meta with three links and one item arrive, a second later the other items.
 - Then: the wizard stays until the last item, then closes with all three links and the message. If the items never come, the wizard closes 5 seconds after the first part and shows what is there. If the key tile never comes, the page reloads and shows a grid with all system tiles and no wizard. When the mark alone comes to the same grid and the links a second later, the wizard waits for the links; when they never come, it closes after 5 seconds with the message.
+- And: with the first part and the former city in the storage, `Continue` with another city is pressed and its answer comes: the stored city stays the former one, step 1 is busy, and after the last item the wizard closes with the former city. When the first part is taken away instead, the typed city is saved and step 2 opens.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`; unit tests of the check
 
 ### AS-NDO-13 Arrival between the first read and the listener
@@ -230,7 +233,7 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 ### AS-NDO-17 Two tabs of one browser
 - Given: the wizard is open in two tabs.
 - When: in the first one a city is saved and `Finish` pressed with links; in another profile without links.
-- Then: the second tab closes its wizard and shows the same grid, the same city and its weather, without the message. When the former grid arrives instead, both close and both show the message, also when the second tab looks only after the first one has set the local mark.
+- Then: the second tab closes its wizard and shows the same grid, the same city and its weather, without the message. When the former grid arrives instead, both close and both show the message, also when the second tab looks only after the first one has set the local mark. When the storage was cleared and the first tab finishes without links, the second one closes too, without the message, and keeps its tiles.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`
 
 ### AS-NDO-18 A city or location request is running
@@ -278,7 +281,7 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 ### AS-NDO-25 The listener lives as long as the wizard
 - Given: a tab where the wizard never opened, and a tab where it was finished.
 - When: another device adds a link.
-- Then: neither page changes until the tab is hidden and shown. `src/` has one place that starts listening and one that stops.
+- Then: neither page changes until the tab is hidden and shown. `src/` has one place that starts listening and one that stops. After run №70 the same holds for a tab opened by `?settings`: no wizard and no listener.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`; source test
 
 ### AS-NDO-26 The package
@@ -311,15 +314,15 @@ This list comes from a search on `main` after run №68; the search is repeated 
 
 ## Accepted exceptions
 
-- **A few milliseconds are not covered.** Chrome has no transactions: if the data arrives between the last read and the write of `Finish`, the write goes on top of it and up to the other devices. Every other change of the grid has the same gap today. The lock and the second check make it as small as it can be.
+- **A few milliseconds are not covered.** Chrome has no transactions: if the data arrives between the last read and the write of `Finish`, the write goes on top of it and up to the other devices, and the links that have just arrived are deleted there too. Every other change of the grid has the same gap today. The lock and the second check make it as small as it can be.
 - **A former grid without links that comes at the last moment is changed.** The question under the write lock is only about links. A grid with the synced mark and no links that comes after the first check of `Finish` and before its write gets the starter links chosen here; with none chosen, a grid still in its default places gets the starting block. No message is shown. This is an exception to K4: the arrival has to fall into the moment of the write, and nobody's link is lost.
 - **Two devices that are both new** and finish the wizard before Chrome connects them: the later arrival replaces the other one (row 44 of the backlog, accepted 2026-10-15). This spec does not change it.
 - **A grid changed before all of it has come loses the rest.** The code reads only the items that are there; the first change of the grid made here (a link added, moved or removed) writes the order without the others and deletes their keys, and this goes to the other devices. Today the same happens after any load in the middle of a sync. After the 5 seconds of decision 6 the page shows such a grid, so a person who changes it at once can lose links. The waiting makes it rare; the run does not remove it and records it as a finding.
 - **The mark can be lost.** If the wizard was finished without links before the first sync, and what arrives has neither links nor the mark, the merge deletes the synced mark. This device remembers it locally; a third device may show the wizard.
-- **Another tab whose local mark failed** is taken for another device after 300 ms, and the message is shown although nothing came from Chrome Sync.
-- **The grid that arrives after `Finish`** appears without a word at the next return (K7). The line on step 1 has said that it will.
+- **Another tab of this browser can be taken for another device** when its local mark failed, or when it finished with links over a storage that had been cleared (the grid is made again and has a new creation time): the message is shown although nothing came from Chrome Sync.
+- **The grid that arrives after `Finish`** appears without a word at the next return (K7). The line on step 1 has said that it will. A return reads the grid and not the city (`docs/tab-return-refresh.md`, Accepted exceptions): until a reload or the next weather refresh that page shows the weather of the city chosen in the wizard, or the hint tile; every new tab shows the former city. The same for a city that comes after the rest of the grid.
 - **The reload after 5 seconds without the key tile** lets the usual start write the missing system tiles, and this goes to the other devices: a weather tile hidden there can come back. It needs a grid of which the other device has sent only a part for 5 seconds; every load has the same effect today.
-- **A new person** reads one line that is not for them.
+- **A new person** reads one line that is not for them. For a person whose Chrome does not sync, the line promises a grid that will not come; the text is Kier's (K5).
 - **Not verified on two devices.** The section about Chrome Sync comes from its sources. The person who accepts the run is asked to try it with two profiles of one account.
 
 ## Non-goals
