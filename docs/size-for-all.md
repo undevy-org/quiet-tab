@@ -181,7 +181,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Measured
 
-A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75.
+A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. The two prototypes were also run together, for the alignment.
 
 | Window | Font | Card, h | Picture, h | Sideways scroll | Moves when another size is chosen |
 |---|---|---|---|---|---|
@@ -198,8 +198,9 @@ A prototype of this spec on `main` `2ec0a89`, Chromium, 12 links of mixed sizes,
 - With an icon served with `no-store`, the opening and the four choices made no request, not even for that icon. An image that never came was a letter.
 - 200 links: no task longer than 50ms at the opening and at the choices.
 - With reduced motion no transition ran; without it the tiles moved.
+- With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 277 503 bytes against 272 790, that is 4713 more. The share of decision 9 is this plus about a quarter for what review adds.
+- The package: 277 557 bytes against 272 790, that is 4767 more. The share of decision 9 is this plus about a quarter for what review adds.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
