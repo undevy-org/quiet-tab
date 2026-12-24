@@ -165,4 +165,21 @@ describe("widgetsService.addFavorites with ownIds (the wizard over an arriving g
     await assert.rejects(service.addFavorites([input], { ...OPTIONS, ownIds: [] }), /read failed/);
     assert.deepEqual(writes, []);
   });
+
+  // docs/late-links.md decisions 1, 8 (AS-LTL-14): what comes after the question of Finish, before its write reads the order.
+  it("a foreign link that comes after the question stays in the order, and its key is not removed", async () => {
+    for (const withItem of [true, false]) {
+      const { service, area, store, writes, addToOrder } = await harness();
+      const getOrder = store.getOrder.bind(store);
+      store.getOrder = async () => {
+        const order = await getOrder();
+        await addToOrder(link("foreign"), { withItem });
+        return order;
+      };
+      assert.deepEqual(await service.addFavorites([input], { ...OPTIONS, ownIds: [] }), ["own-1"]);
+      assert.deepEqual((await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY].order, [...SYSTEM, "foreign", "own-1"]);
+      assert.deepEqual(writes, ["set"]);
+      assert.equal(Object.hasOwn(await area.get("quietTabWidget:foreign"), "quietTabWidget:foreign"), withItem);
+    }
+  });
 });

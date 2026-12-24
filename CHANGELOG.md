@@ -312,6 +312,9 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own
+  cell or, if you have put something there, to the nearest free one. Until they come they count towards the limit of 200 links, so a nearly full grid can refuse
+  a new link while fewer than 200 are on the screen (`docs/late-links.md`). E2E: `dg-107-late-links.mjs`.
 - A colour sampled late from a favicon no longer overwrites a choice made in another tab: if the link was set to `None` or `Manual`, deleted or given another
   address or icon meanwhile, nothing is written and the tab shows what the other tab chose (it waits while a dialog or edit mode is open). E2E: `dg-99` groups g11, g12.
 - The text of the hidden `Custom icon` field no longer blocks Add or Save after `From site` or `Letter` is chosen, and its error goes when another Icon option is chosen; a new

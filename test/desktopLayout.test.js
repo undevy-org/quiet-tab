@@ -1188,3 +1188,85 @@ describe("tidy up: the packing (decisions 4, 5, 7)", () => {
     assert.equal(engine.isTidy([{ ...tidy[0], grid: null }, tidy[1]], 14, 9), false);
   });
 });
+
+// docs/late-links.md decision 4. Cells are displayed cells; the expected ones are worked out by hand from the rule.
+describe("displayLayout: late links (AS-LTL-02, 03)", () => {
+  // `tiles` and `late`: [id, x, y, w, h] at `columns`, in the order of the list, the late ones first (so that the order of the list alone never helps).
+  function check(columns, tiles, late, expected) {
+    const make = ([id, x, y, w = 1, h = 1]) => favAt(columns)(id, g(x, y, w, h));
+    const others = tiles.map(make);
+    const layout = displayLayout([...late.map((tile) => ({ ...make(tile), late: true })), ...others], columns);
+    const alone = displayLayout(others, columns);
+    for (const [id, spot] of alone) assert.deepEqual(layout.get(id), spot, `${id} has not moved`);
+    assert.deepEqual(Object.fromEntries(late.map(([id]) => [id, layout.get(id)])), expected);
+  }
+  const top = ["top", 0, 0];
+
+  it("a free own cell is kept", () => {
+    check(14, [top, ["a", 5, 3]], [["b", 6, 3]], { b: g(6, 3) });
+  });
+  it("the same distance in the row and above or below: the row wins; left and right: the right one", () => {
+    check(14, [top, ["a", 5, 3]], [["b", 5, 3]], { b: g(6, 3) });
+    check(6, [top, ["a", 2, 3]], [["b", 2, 3]], { b: g(3, 3) });
+    check(4, [top, ["a", 1, 3]], [["b", 1, 3]], { b: g(2, 3) });
+  });
+  it("the same distance above and below: the row below", () => {
+    check(14, [top, ["l", 4, 3], ["a", 5, 3], ["r", 6, 3]], [["b", 5, 3]], { b: g(5, 4) });
+    check(4, [top, ["l", 0, 3], ["a", 1, 3], ["r", 2, 3]], [["b", 1, 3]], { b: g(1, 4) });
+  });
+  it("the straight distance counts, not the rows: a cell two rows up is nearer than one three columns away", () => {
+    const wall = [1, 2, 3, 4, 5].flatMap((x) => [3, 4, 5].map((y) => [`w${x}${y}`, x + 2, y]));
+    check(14, [top, ...wall], [["b", 5, 4]], { b: g(5, 6) });
+    const low = [1, 2, 3, 4, 5].flatMap((x) => [3, 4, 5, 6, 7].map((y) => [`w${x}${y}`, x + 2, y]));
+    check(14, [top, ...low], [["b", 5, 4]], { b: g(5, 2) });
+  });
+  it("never above the first row of the grid", () => {
+    check(14, [["l", 4, 0], ["a", 5, 0], ["r", 6, 0], ["d", 5, 1]], [["b", 5, 0]], { b: g(6, 1) });
+    // a late link in its own free cell counts as placed: it sets the first row for the next ones
+    check(14, [["l", 4, 0], ["a", 5, 0], ["r", 6, 0], ["d", 5, 1]], [["b", 5, 0], ["o", 9, -1]], { b: g(5, -1), o: g(9, -1) });
+  });
+  it("a 2x2 link takes the nearest block of its size", () => {
+    check(14, [top, ["a", 5, 3]], [["b", 4, 2, 2, 2]], { b: g(3, 2, 2, 2) });
+    check(4, [top, ["a", 1, 3]], [["b", 0, 2, 2, 2]], { b: g(0, 1, 2, 2) });
+  });
+  it("two late links of one cell go in the order of the list", () => {
+    check(14, [top], [["q", 8, 3], ["p", 8, 3]], { q: g(8, 3), p: g(9, 3) });
+    check(14, [top, ["a", 5, 3]], [["q", 5, 3], ["p", 5, 3]], { q: g(6, 3), p: g(4, 3) });
+    check(4, [top, ["a", 1, 3]], [["q", 1, 3], ["p", 1, 3]], { q: g(2, 3), p: g(0, 3) });
+  });
+  it("a late link with a free own cell is not pushed out by a displaced one", () => {
+    check(14, [top, ["a", 5, 3]], [["d", 5, 3], ["o", 6, 3]], { d: g(4, 3), o: g(6, 3) });
+    check(6, [top, ["a", 2, 3]], [["d", 2, 3], ["o", 3, 3]], { d: g(1, 3), o: g(3, 3) });
+  });
+  it("two portions: c comes for the cell where b stands, and b goes to its next nearest one", () => {
+    check(14, [top, ["a", 5, 3]], [["b", 5, 3]], { b: g(6, 3) });
+    check(14, [top, ["a", 5, 3]], [["b", 5, 3], ["c", 6, 3]], { b: g(4, 3), c: g(6, 3) });
+    check(4, [top, ["a", 1, 3]], [["b", 1, 3], ["c", 2, 3]], { b: g(0, 3), c: g(2, 3) });
+  });
+  it("displaced links go by rows from the top, not by the list", () => {
+    const tiles = [["a", 5, 3], ["a1", 4, 3], ["a2", 6, 3], ["a3", 5, 2], ["b", 5, 5], ["b1", 4, 5], ["b2", 6, 5], ["b3", 5, 6]];
+    check(14, [top, ...tiles], [["low", 5, 5], ["high", 5, 3]], { high: g(5, 4), low: g(6, 6) });
+  });
+  it("a cell outside a narrow window: the nearest place inside", () => {
+    check(4, [top], [["b", 7, 1]], { b: g(3, 1) });
+    check(4, [top, ["a", 3, 1]], [["b", 7, 1]], { b: g(3, 2) });
+    check(6, [top], [["b", 5, 2, 2, 1]], { b: g(4, 2, 2, 1) });
+  });
+  it("a tile without a cell is placed after the late links", () => {
+    const layout = displayLayout([fav("n"), favAt(6)("a", g(0, 0)), { ...favAt(6)("b", g(3, 0)), late: true }], 6);
+    assert.deepEqual(plain(layout), { a: g(0, 0), b: g(3, 0), n: g(2, 0) });
+  });
+  it("200 links, 40 of them late: no overlap, the others stand where they stood", () => {
+    const items = Array.from({ length: 200 }, (_, i) => ({
+      ...fav(`f${i}`, g((i % 12) - 6, Math.floor(i / 12), i % 7 === 0 ? 2 : 1, i % 11 === 0 ? 2 : 1)), ...(i % 5 === 0 && { late: true })
+    }));
+    for (const columns of [14, 6, 4]) {
+      const layout = displayLayout(items, columns);
+      assert.equal(layout.size, 200);
+      const cells = [...layout.values()].flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`));
+      assert.equal(new Set(cells).size, cells.length, `${columns}: no overlap`);
+      assert.ok([...layout.values()].every(({ x, w }) => x >= 0 && x + w <= columns));
+      for (const [id, spot] of displayLayout(items.filter((item) => !item.late), columns)) assert.deepEqual(layout.get(id), spot, `${columns}: ${id}`);
+    }
+  });
+});

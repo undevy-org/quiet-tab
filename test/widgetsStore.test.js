@@ -235,7 +235,8 @@ describe("widgetsStore", () => {
     const itemB = placed({ id: "fav-b", url: "https://b.example/", domain: "b.example" }, 1);
 
     await store.setState(currentState([itemA, itemB]));
-    await store.setState(currentState([itemA]));
+    // docs/late-links.md decision 1: the write is told what the edit has seen
+    await store.setState(currentState([itemA]), ["fav-a", "fav-b"]);
 
     assert.deepEqual(await storageArea.get(widgetItemStorageKey("fav-b")), {});
     const loaded = await store.getState();
@@ -811,5 +812,213 @@ describe("the three system tiles (docs/app-settings.md)", () => {
     const result = await ensureWidgetsLayout(area);
     assert.deepEqual(result, { changed: true, meta: "valid" });
     assert.deepEqual((await area.get(key))[key], { id: "chrome:settings", type: "chrome", role: "settings", grid: cell(4, 0) });
+  });
+});
+
+// docs/late-links.md: an id of the order whose item is absent or cannot be read waits; an edit removes only what it has seen.
+describe("widgetsStore: tiles that have not come yet (docs/late-links.md)", () => {
+  const LATER = "2026-07-08T10:00:00.000Z";
+  const ITEMS = ["a", "b", "c"].map((id, i) => placed({ id }, i));
+  const [a, b, c] = ITEMS;
+  const key = widgetItemStorageKey;
+  const metaWith = (order, extra = {}) => ({ version: 3, order, createdAt: NOW, updatedAt: NOW, ...extra });
+  const metaIn = async (area) => (await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY];
+
+  // The order names `order`; only the items of `here` are stored. `calls` records what the store asks of the area.
+  function area(order, here, metaExtra = {}) {
+    const memory = createMemoryStorageArea({
+      [WIDGETS_META_KEY]: metaWith(order, metaExtra),
+      ...Object.fromEntries(here.map((item) => [key(item.id), item]))
+    });
+    const calls = [];
+    const wrapped = {
+      get: memory.get,
+      async set(values) {
+        calls.push(["set", Object.keys(values)]);
+        return memory.set(values);
+      },
+      async remove(keys) {
+        calls.push(["remove", [keys].flat()]);
+        return memory.remove(keys);
+      }
+    };
+    return { memory, area: wrapped, calls, store: createWidgetsStore(wrapped, { now: () => NOW }) };
+  }
+
+  it("getState names the ids that wait, and only when there are some", async () => {
+    const some = await area(["a", "b", "c"], [a, c]).store.getState();
+    assert.deepEqual(some.items.map((item) => item.id), ["a", "c"]);
+    assert.deepEqual(some.waiting, ["b"]);
+    assert.equal(Object.hasOwn(await area(["a", "b", "c"], ITEMS).store.getState(), "waiting"), false);
+  });
+
+  it("an edit keeps the waiting ids at their places, writes only its own items and removes nothing", async () => {
+    const { store, area: stored, calls } = area(["b", "a", "c"], [a]);
+    const state = await store.getState();
+    const written = await store.setState({ ...state, items: [{ ...a, label: "New" }, placed({ id: "d" }, 5)], updatedAt: LATER }, ["a"]);
+    assert.deepEqual(await metaIn(stored), { version: 3, order: ["b", "a", "c", "d"], createdAt: NOW, updatedAt: LATER, late: [0, 2] });
+    assert.deepEqual(calls, [["set", [WIDGETS_META_KEY, key("a"), key("d")]]]);
+    assert.deepEqual(written.waiting, ["b", "c"]);
+    assert.deepEqual(written, await store.getState());
+  });
+
+  it("a deletion removes the one key it has seen, in one removal", async () => {
+    const { store, area: stored, calls } = area(["a", "b", "c"], [a, c]);
+    const state = await store.getState();
+    await store.setState({ ...state, items: [c] }, ["a", "c"]);
+    assert.deepEqual((await metaIn(stored)).order, ["b", "c"]);
+    assert.deepEqual((await metaIn(stored)).late, [0]);
+    assert.deepEqual(calls.map(([op]) => op), ["set", "remove"]);
+    assert.deepEqual(calls[1], ["remove", [key("a")]]);
+  });
+
+  it("without the seen ids nothing is taken for deleted", async () => {
+    const { store, area: stored, calls } = area(["a", "b"], [a, b]);
+    await store.setState(currentState([a]));
+    assert.deepEqual((await metaIn(stored)).order, ["a", "b"]);
+    assert.deepEqual(calls.map(([op]) => op), ["set"]);
+  });
+
+  // AS-LTL-08
+  it("an item that comes between the read and the write is kept with its key, and is late", async () => {
+    const { store, memory, area: stored, calls } = area(["a", "b", "c"], [a, c]);
+    const state = await store.getState();
+    await memory.set({ [key("b")]: b });
+    await store.setState({ ...state, items: [{ ...a, label: "New" }, c] }, ["a", "c"]);
+    assert.deepEqual((await metaIn(stored)).order, ["a", "b", "c"]);
+    assert.deepEqual((await stored.get(key("b")))[key("b")], b);
+    assert.deepEqual(calls.map(([op]) => op), ["set"]);
+    const after = await store.getState();
+    assert.deepEqual(after.items.map((item) => [item.id, item.late]), [["a", undefined], ["b", true], ["c", undefined]]);
+  });
+
+  it("an id that another device took out of the order does not come back, though its key is here", async () => {
+    const { store, memory, area: stored } = area(["a", "b", "c"], ITEMS);
+    await memory.set({ [WIDGETS_META_KEY]: metaWith(["a", "c"]) });
+    const state = await store.getState();
+    await store.setState(state, state.items.map((item) => item.id));
+    assert.deepEqual(await metaIn(stored), metaWith(["a", "c"]));
+    assert.deepEqual((await store.getState()).items.map((item) => item.id), ["a", "c"]);
+  });
+
+  it("an item that comes after an edit is late until the next edit made with it; the mark never reaches its key", async () => {
+    const { store, memory, area: stored } = area(["a", "b", "c"], [a, c]);
+    let state = await store.getState();
+    await store.setState(state, ["a", "c"]);
+    await memory.set({ [key("b")]: b });
+    state = await store.getState();
+    assert.deepEqual(state.items.map((item) => item.late), [undefined, true, undefined]);
+    assert.equal(Object.hasOwn(state, "waiting"), false);
+    const written = await store.setState(state, ["a", "b", "c"]);
+    assert.deepEqual(await metaIn(stored), metaWith(["a", "b", "c"]));
+    assert.deepEqual((await stored.get(key("b")))[key("b")], b);
+    assert.deepEqual(written, await store.getState());
+    assert.equal(written.items.some((item) => Object.hasOwn(item, "late")), false);
+  });
+
+  it("an item that comes before any edit is not late", async () => {
+    const { store, memory } = area(["a", "b"], [a]);
+    await store.getState();
+    await memory.set({ [key("b")]: b });
+    assert.deepEqual((await store.getState()).items, [a, b]);
+  });
+
+  // AS-LTL-10
+  it("a damaged key waits: its value is neither rewritten nor removed", async () => {
+    for (const bad of [{ id: "b", type: "favorite" }, "junk", null, { ...b, type: "future-kind" }, { ...b, id: "other" }]) {
+      const { store, area: stored, calls } = area(["a", "b"], [a]);
+      await stored.set({ [key("b")]: bad });
+      calls.length = 0;
+      const state = await store.getState();
+      assert.deepEqual(state.waiting, ["b"], JSON.stringify(bad));
+      await store.setState(state, ["a"]);
+      assert.deepEqual((await stored.get(key("b")))[key("b")], bad);
+      assert.deepEqual((await metaIn(stored)).order, ["a", "b"]);
+      assert.deepEqual(calls, [["set", [WIDGETS_META_KEY, key("a")]]]);
+    }
+  });
+
+  // Decision 2: readable one by one, but not a grid together (more than 200 links).
+  it("items that do not make a valid grid together all wait, and an edit keeps them", async () => {
+    const many = Array.from({ length: MAX_FAVORITE_WIDGETS + 1 }, (_, i) => placed({ id: `f${i}` }, i));
+    const ids = many.map((item) => item.id);
+    const { store, area: stored, calls } = area(ids, many);
+    const state = await store.getState();
+    assert.deepEqual(state, { version: 3, items: [], createdAt: NOW, updatedAt: NOW, waiting: ids });
+    await store.setState({ ...state, items: [a] }, []);
+    assert.deepEqual((await metaIn(stored)).order, [...ids, "a"]);
+    assert.deepEqual(calls, [["set", [WIDGETS_META_KEY, key("a")]]]);
+  });
+
+  // AS-LTL-09
+  it("a refused write leaves the storage as it was; the next one works", async () => {
+    const { store, memory, area: stored } = area(["a", "b"], [a]);
+    const before = await stored.get(null);
+    const set = stored.set;
+    stored.set = async () => { throw new Error("refused"); };
+    const state = await store.getState();
+    await assert.rejects(store.setState({ ...state, items: [{ ...a, label: "New" }] }, ["a"]), /Couldn't save this change to Chrome Sync/);
+    assert.deepEqual(await stored.get(null), before);
+    stored.set = set;
+    await store.setState({ ...state, items: [{ ...a, label: "New" }] }, ["a"]);
+    await memory.set({ [key("b")]: b });
+    assert.deepEqual((await store.getState()).items.map((item) => [item.id, item.label]), [["a", "New"], ["b", "Example"]]);
+  });
+
+  // AS-LTL-12
+  it("twenty edits in a row leave a waiting id at its place", async () => {
+    const { store, area: stored } = area(["a", "b", "c"], [a, c], { createdAt: "2025-07-07T10:00:00.000Z", updatedAt: "2025-07-07T10:00:00.000Z", late: [1] });
+    for (let i = 0; i < 20; i += 1) {
+      const state = await store.getState();
+      await store.setState({ ...state, items: state.items.map((item) => ({ ...item, label: `n${i}` })) }, ["a", "c"]);
+    }
+    const meta = await metaIn(stored);
+    assert.deepEqual([meta.order, meta.late], [["a", "b", "c"], [1]]);
+  });
+
+  // AS-LTL-20
+  it("a late of a wrong shape is ignored: the grid is read, the next edit writes a right one or none", async () => {
+    for (const late of ["1", { 0: 1 }, null, 1, [3], [-1], ["1"], [1.5], [null], [1, 99]]) {
+      const all = area(["a", "b", "c"], ITEMS, { late });
+      const state = await all.store.getState();
+      assert.deepEqual(state.items, ITEMS, JSON.stringify(late));
+      await all.store.setState(state, ["a", "b", "c"]);
+      assert.deepEqual(await metaIn(all.area), metaWith(["a", "b", "c"]));
+
+      const part = area(["a", "b", "c"], [a, c], { late });
+      await part.store.setState(await part.store.getState(), ["a", "c"]);
+      assert.deepEqual((await metaIn(part.area)).late, [1]);
+    }
+  });
+
+  it("an order that would be longer than the largest grid is refused before the write", async () => {
+    const ids = Array.from({ length: 207 }, (_, i) => `w${i}`);
+    const { store, area: stored, calls } = area(ids, []);
+    const before = await stored.get(null);
+    await assert.rejects(store.setState(currentState([a]), []), /Couldn't save this change to Chrome Sync/);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(await stored.get(null), before);
+  });
+
+  // AS-LTL-13: the ids have the length of the real ones (`createDefaultId`: the time and up to 12 characters).
+  it("the largest meta, with every link waiting, fits one key of Chrome Sync", async () => {
+    const links = Array.from({ length: MAX_FAVORITE_WIDGETS }, (_, i) => `fav-${Date.parse(NOW)}-${String(i).padStart(12, "x")}`);
+    const { store, area: stored } = area([...ENSURED_IDS, ...links], []);
+    await store.setState(currentState([]), []);
+    const meta = await metaIn(stored);
+    assert.equal(meta.order.length, 207);
+    assert.equal(meta.late.length, 207);
+    const bytes = new TextEncoder().encode(WIDGETS_META_KEY + JSON.stringify(meta)).length;
+    assert.ok(bytes < 8192, `${bytes} bytes`);
+  });
+
+  it("the self-heal keeps late, and its numbers still point at the same ids", async () => {
+    const { store, area: stored } = area(["a", "b", "c"], [a, c], { late: [1] });
+    await ensureWidgetsLayout(stored, { now: () => LATER });
+    const meta = await metaIn(stored);
+    assert.deepEqual(meta.order, ["a", "b", "c", ...ENSURED_IDS]);
+    assert.deepEqual(meta.late, [1]);
+    await stored.set({ [key("b")]: b });
+    assert.deepEqual((await store.getState()).items.filter((item) => item.late).map((item) => item.id), ["b"]);
   });
 });
