@@ -2846,15 +2846,15 @@ function createAppearanceSection() {
   }
   group.addEventListener("change", (event) => theme.choose(event.target.value));
   // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
-  let top = null;
-  group.addEventListener("click", ({ target }) => {
+  // Only that click on the button has a `detail`; the one of a key or of a program has 0.
+  let top = 0;
+  group.addEventListener("click", ({ target, detail }) => {
     const card = group.closest("[data-dialog]");
-    if (!target.matches("input")) top = target.closest(".choice-row") && card.scrollTop;
-    else if (top !== null) [card.scrollTop, top] = [top, null];
+    if (!target.matches("input")) top = card.scrollTop;
+    else if (detail) card.scrollTop = top;
   });
   // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
   group.addEventListener("keydown", (event) => {
-    top = null; // a press that chose nothing (a selection of the text) leaves no scroll to go back to
     if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
   });
   // The button is 1px high: the row comes into view whole.
