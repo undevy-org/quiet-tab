@@ -29,6 +29,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
+   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button.
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
    `Tidy up` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
@@ -687,7 +688,7 @@ The paragraph under the title of the city window (`.city-modal__description`) an
 
 ### Modal actions
 
-- Every dialog and the city modal ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
+- Every dialog and the city modal, except the settings window (it has nothing to save or confirm and is closed by its ×), ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button at an enlarged font instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8), `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
@@ -788,12 +789,12 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Settings | Close **36x36px**; rows of About at least **44px** |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
-except the city-modal-specific rules (clear inset, suggestions).
+except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button).
 
 ## Adding new UI
 
 1. Use existing classes from `controls.css` / `surfaces.css` before adding rules.
-2. New overlay controls must use `--control-height`, and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
+2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
 3. A new colour, radius, shadow layer, font family or icon stroke is a token in `design-tokens.css` with a row in this document, and the
    rule that uses it says `var(--...)`. `test/tokenOnly.test.js` reads every `src/*.css` except `design-tokens.css` (the list is a glob,
    pinned equal to the `<link>`s of `newtab.html` minus the tokens file) and fails on a hex colour, a colour function with only literal
@@ -814,7 +815,7 @@ except the city-modal-specific rules (clear inset, suggestions).
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge): the only line in a form. A control one does not type in is filled (`--color-fill-soft`) with a `--control-edge` edge.
 3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
