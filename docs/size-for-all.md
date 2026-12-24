@@ -179,7 +179,7 @@ A prototype of this spec on `main` `2ec0a89`, Chromium, 20 links of mixed sizes 
 
 - `Change sizes` and `Undo` brought every size back in each of the five windows.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 275 754 bytes against 272 790, that is 2964 more. The share of decision 9 is this plus half as much again for what review adds.
+- The package: 275 882 bytes against 272 790, that is 3092 more. The share of decision 9 is this plus half as much again for what review adds.
 - The empty cell of R3: 1200 packings for each size (five windows, 1 to 60 tiles, the system tiles first, in the middle, last or spread). An empty cell above the last band of tiles is there in 0 at 1×1 and 1×2; in 896 at 2×1, always one cell; in 897 at 2×2, up to five cells. With the system tiles last there is none.
 
 ## Acceptance scenarios
@@ -254,8 +254,8 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 
 ### AS-SFA-12 Two actions, one strip
 - Given: a messy grid.
-- When: `Tidy up` is confirmed, then `Size for all…` at 1×2 is confirmed within 10 seconds, then `Undo`; in another profile the two actions in the other order.
-- Then: the strip has the text of the last action that wrote; `Undo` brings back the grid that was there before that action, not the first one, and gives the focus to the button of that action. A dialog of the second action closed with Cancel leaves the first strip and its `Undo`.
+- When: `Tidy up` is confirmed, then `Size for all…` at 1×2 is confirmed within 10 seconds, then `Undo`; in another profile 1×2 is applied first and `Tidy up` is pressed within 10 seconds, then `Undo`.
+- Then: in the first the strip says `Sizes changed.`, `Undo` brings back the tidied grid, not the first one, and the focus is on `Size for all…`. In the second the grid is tidy already: no dialog, no write, the strip `Sizes changed.` stays for 10 full seconds more, and `Undo` brings back the messy grid. A dialog closed with Cancel leaves the strip and its `Undo`.
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-13 Alignment
