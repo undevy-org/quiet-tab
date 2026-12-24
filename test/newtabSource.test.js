@@ -1449,13 +1449,25 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(tile, /cell\.h === 2\) text\.appendChild/, "the old size-only rule for the host line is gone");
   });
 
-  it("centers the icon of a 2x1 tile with no text with one rule and adds none for 1x2 and 2x2 (docs/tile-text-options.md decision 3)", async () => {
-    const styles = await css();
-    const rules = [...styles.matchAll(/([^{}]*\[data-tile-text="none"\][^{}]*)\{([^}]*)\}/g)];
-    assert.equal(rules.length, 1, "one rule names data-tile-text");
-    assert.match(rules[0][1], /\.favorite-tile\[data-w="2"\]\[data-h="1"\]\[data-tile-text="none"\]/);
-    assert.match(rules[0][2], /justify-content:\s*center;/);
-    assert.match(styles, /\.favorite-tile\[data-w="2"\]\s*\{\s*justify-content:\s*flex-start;/, "the left alignment of a 2-wide tile with text is unchanged");
+  it("a link tile is centered by its own rule, a tile with no text needs none (docs/tile-text-align.md decision 1)", async () => {
+    const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = (selector) => [...styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((x) => x.trim() === selector)).map((m) => m[2]).join(";");
+    assert.doesNotMatch(styles, /data-tile-text/);
+    assert.match(rules(".favorite-tile"), /justify-content:\s*center;[\s\S]*text-align:\s*center;/);
+    for (const selector of ['.favorite-tile[data-w="2"]', '.favorite-tile[data-w="2"][data-h="2"]']) assert.doesNotMatch(rules(selector), /justify-content|align-items|text-align/, selector);
+    assert.match(rules(".favorite-tile__text"), /flex:\s*0 1 auto;/, "the pair of a 2x1 tile is as wide as its text");
+  });
+
+  it("marks left and right on both kinds of tiles through markTextAlign, not at 1x1; center has no rule, and no rule asks for the grid or the id (docs/tile-text-align.md)", async () => {
+    const code = await source();
+    assert.match(topLevelFunction(code, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
+    assert.match(topLevelFunction(code, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
+    assert.match(topLevelFunction(code, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
+    assert.equal(code.match(/dataset\.textAlign/g).length, 1);
+    const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((x) => x.includes("data-text-align"));
+    assert.ok(selectors.length >= 4, `${selectors.length} rules`);
+    for (const selector of selectors) assert.doesNotMatch(selector, /data-text-align="center"|data-widget-id|desktop-grid|#/, selector);
   });
 
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
@@ -5621,7 +5633,7 @@ describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
     const big = rule('.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji');
     assert.match(big, /width:\s*40px/);
     assert.match(big, /font-size:\s*34px/);
-    assert.match(big, /align-self:\s*center/);
+    assert.doesNotMatch(big, /align-self/, "the tile centers its icon, or puts it at the chosen side (docs/tile-text-align.md)");
   });
 });
 

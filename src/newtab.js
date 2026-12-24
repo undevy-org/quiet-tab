@@ -564,6 +564,11 @@ function createFavoriteIconNode(model, item) {
   return createFavoriteLetterNode(item, "letter");
 }
 
+// docs/tile-text-align.md decision 1: only left and right are marked, and never on a 1×1 tile (it is always centered and keeps the choice for a larger size).
+function markTextAlign(tile, item, cell) {
+  if ((cell.w > 1 || cell.h > 1) && item.textAlign && item.textAlign !== "center") tile.dataset.textAlign = item.textAlign;
+}
+
 // Spec § Tile content by size: the lines come from favoriteTileText (docs/tile-text-options.md decision 2); text only via text nodes.
 function createFavoriteTile(item, cell) {
   const button = createNode("button", "favorite-tile");
@@ -602,6 +607,7 @@ function createFavoriteTile(item, cell) {
   } else if (cell.w === 2 || cell.h === 2) {
     button.dataset.tileText = "none";
   }
+  markTextAlign(button, item, cell);
 
   button.disabled = favoritesBusy;
   button.setAttribute("aria-disabled", String(favoritesBusy));
@@ -2597,12 +2603,14 @@ function createWeatherMetricTile(item, cell, view) {
     tile.setAttribute("aria-label", model.label);
   }
   if (model.tone) tile.dataset.weatherTone = model.tone;
+  markTextAlign(tile, item, cell);
   if (model.stale) tile.dataset.stale = "true";
   if (model.busy) tile.setAttribute("aria-busy", "true");
 
   // Spec § Tile content by size: every size leads with the metric glyph (decorative; the name is the aria-label).
   const glyph = createNode("span", "weather-tile__glyph");
   glyph.setAttribute("aria-hidden", "true");
+  glyph.dataset.metric = weatherMetricKey(item.id); // the inner space of the drawing differs by metric (docs/tile-text-align.md)
   glyph.appendChild(createIconNode(METRIC_GLYPHS[weatherMetricKey(item.id)], { size: 16 }));
   tile.appendChild(glyph);
 
