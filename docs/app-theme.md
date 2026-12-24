@@ -11,7 +11,7 @@ Run №73 (`app-theme`), idea 6, the second of two plans. The first plan, the wi
 Its base is `main` after runs №70 and №71 (`docs/new-device-onboarding.md`). Both were specs without code when this one was written, so what it takes from them is named in "Leans on".
 
 Amends:
-- `docs/app-settings.md`: decision 7 (the order of Tab, "the window writes nothing"), decision 8 (About is the second section), AS-SET-05, AS-SET-07, AS-SET-17, AS-SET-20 and the first non-goal.
+- `docs/app-settings.md`: decision 7 (the order of Tab, "the window writes nothing", the look of a section: the rows of `Appearance` have an edge of their own and no list fill), decision 8 (About is the second section), AS-SET-05, AS-SET-07, AS-SET-17, AS-SET-20 and the first non-goal.
 - `docs/visual-language-foundation.md`, `docs/visual-language-moments.md` and `docs/design-system.md`: where they say that the dark theme is the system's, it is the system's or the chosen one; the choice row gets its first consumer.
 
 Visual reference: private repo `superpowers/mockups/2026-12-24-app-theme/`. This spec wins on conflict.
@@ -30,12 +30,10 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 |---|------|----------|----------------|
 | K1 | 2026-12-06 | The first version of the settings has the theme: System, Light, Dark. | decision 1 |
 | K2 | 2026-12-23 | A choice applies at once, without `Save` and `Cancel`. | decision 2 |
-| K3 | 2026-12-23 | The choice is shared by the devices (Chrome Sync). A copy in `localStorage` is read before the first drawing, so that the system theme does not flash. | decisions 3, 4 |
-| K4 | 2026-12-23 | An attribute on the root element turns the dark tokens on. | decision 6 |
-| K5 | 2026-12-23 | Three choice rows, in the section `Appearance` above `About`. | decision 1 |
-| K6 | 2026-12-24 | In the other open tabs of this computer the theme changes at once; on other devices, on return to the tab or in a new tab. | decision 5 |
-| K7 | 2026-12-24 | The switch is instant, without a fade. | decision 7 |
-| K8 | 2026-12-24 | If the choice could not be saved for the other devices, the theme stays on this computer, a quiet line stands under the rows, and the saving repeats by itself at the next opening of a tab or return to it. | decision 4 |
+| K3 | 2026-12-06 | The choice is shared by the devices (Chrome Sync). A copy in `localStorage` is read before the first drawing, so that the system theme does not flash. | decisions 3, 4 |
+| K4 | 2026-12-24 | In the other open tabs of this computer the theme changes at once; on other devices, on return to the tab or in a new tab. | decision 5 |
+| K5 | 2026-12-24 | The switch is instant, without a fade. | decision 7 |
+| K6 | 2026-12-24 | If the choice could not be saved for the other devices, the theme stays on this computer, a quiet line stands under the rows, and the saving repeats by itself at the next opening of a tab or return to it. | decision 4 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. `System` stays pure CSS: with no choice, or with `System` chosen, the root has no attribute and the media query decides. The other way, an attribute that a script always computes, would make the default theme of everybody depend on a script and on the event of a changed system theme. Cost: the dark values are written twice in the tokens file; a unit test holds the two lists equal.
@@ -45,6 +43,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 - R5. The first-run wizard has no choice of the theme. Cost: a person who wants it finds it in the settings.
 - R6. Under forced colors the palette of the system wins, whatever is chosen; the choice is stored and works again when they are off. Measured in Chromium 153: with forced colors on, the page with a chosen theme is equal, pixel for pixel, to the page without one. Cost: none seen.
 - R7. The name of the group is `Theme`, for screen readers only: the visible heading `Appearance` is that of the section. Cost: one string.
+- R8. The theme is an attribute on the root element (decision 6), and its rows are the choice rows of the design system, in a section `Appearance` above `About`. The choice row was made for this (idea 10), and run №70 left the place. Cost: moving a section or changing its rows is a small edit.
 
 ## Terms
 
@@ -57,21 +56,22 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 
 1. **The section `Appearance`.** The first section of the window, 20 px above `About`: the heading in the look of `About`, under it three rows `System`, `Light`, `Dark`, 8 px apart, one below another at every width. A row is the `.choice-row` of `docs/design-system.md` as it is: at least 48 px high, the text, a round mark at the end; the chosen row has a 2 px edge, bold text and a filled mark. There is no list fill under them, no icon and no explanation. The rows are native radio buttons of one group.
 
-2. **Choosing.** A press on a row, or an arrow key in the group, chooses it, and the whole page takes the theme at once: the grid, the window, its backdrop. The window stays open, the focus stays on the chosen row, nothing scrolls. A press on the chosen row does nothing and saves nothing.
+2. **Choosing.** A press on a row, or an arrow key in the group, chooses it, and the whole page takes the theme at once: the grid, the window, its backdrop. The window stays open, the focus stays on the chosen row. A press scrolls nothing; an arrow brings the whole chosen row into view if the card scrolls. A press on the chosen row does nothing and saves nothing.
    - The group is one stop of Tab, on its chosen row: the ×, the group, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The focus at opening stays on the ×.
-   - The rule of the window about double clicks covers the rows too: for 300 ms after the window opens, and for a click of a series that began outside the window, a pointer chooses nothing.
+   - The rule of the window about double clicks covers the rows too: for 300 ms after the window opens, and for any click of a series that is not the first, a pointer chooses nothing.
 
 3. **Before the first drawing.** The copy is read by a small script of its own, `src/themeBoot.js`, a classic script in the `<head>` before the style sheets: the content policy of extensions allows no script inside the page. It sets the attribute of decision 6 and does nothing else. If the copy cannot be read, the page starts as with `System`.
 
-4. **Storing.** The key is `quietTabTheme` in both places, and its value is one string: the choice in lower case, a space, the time of the choice in milliseconds, for example `dark 1766563200000`. Any other value is **unknown**.
+4. **Storing.** The key is `quietTabTheme` in both places, and its value is one string: the choice in lower case, a space, the time of the choice in milliseconds, 13 digits, for example `dark 1766563200000`: `^(system|light|dark) \d{13}$`. Any other value is **unknown**. Of two values the one with the later time is the later one; with equal times and different choices the synced one counts as the later, so that two devices cannot differ for good.
    - A choice writes the copy at once, before anything else, with a time later than any the page knows: the clock, or the known time plus one.
-   - The synced value is written 500 ms after the last change, one write at a time; if the choice changed during a write, one more write follows it. Just before a write of a fresh choice the synced value is read; if its time is not earlier, the choice takes that time plus one.
-   - **At a load and at a return to the tab** the synced value is read once and compared with the copy by time. A later synced value is taken: the copy and the page follow it. A later copy is a choice that has not been saved: it is written, unchanged. With equal times nothing is written. A synced value that is missing counts as the earliest; if there is no copy either, nothing is written. An unknown synced value is neither taken nor overwritten until the person chooses again.
+   - The synced value is written 500 ms after the last change, one write at a time; if the choice changed during a write, one more write follows it. What is written is always the copy as it is at the moment of the write, not what this tab chose: a choice made in another tab meanwhile is never undone. (Where the copy does not work, the last value the tab knows stands for it, here and below.)
+   - **Just before a write of a fresh choice** the synced value is read. If it is later than the copy, one of two things happened. Its time is not later than the clock of this computer: another device chose after the press, while the answer was on its way, and its value is taken, nothing is written. Its time is later than the clock: it comes from a device with a wrong clock, so the choice made here is the later one; it takes that time plus one and is written.
+   - **At a load and at a return to the tab** the synced value is read once and compared with the copy by time. A later synced value is taken: the copy and the page follow it. A later copy is a choice that has not been saved: it is written, unchanged. If the two are the same, nothing is written. A synced value that is missing counts as the earliest; if there is no copy either, nothing is written. An unknown synced value is neither taken nor overwritten until the person chooses another row.
    - A storage that never answers is not a failure: no line is shown, and the next load compares again.
    - So a repeated saving never overwrites a later choice of another device: that one is later, and it is taken here.
    - The comparison is made with the copy as it is when the answer comes, not as it was when it was asked. An answer that comes 12 seconds late cannot undo a choice made meanwhile, and one that never comes changes nothing.
    - The reading does not hold the grid up, and no dialog, edit mode, drag or write holds the reading up.
-   - **A failed saving** (the write, or the reading before the write of a fresh choice, is rejected, or there is no Chrome storage) leaves the theme as chosen. A reading at a load or at a return that is rejected is not one: nothing is known to be unsaved then, and the line stays as it was. Under the rows the line of Texts appears and is announced once; the focus does not move. It stays in this tab, also when the window is opened again, until a saving succeeds or a later synced value is taken; then it goes without a word. The next try is at the next load, return or choice, not on a timer.
+   - **A failed saving** (the write, or the reading before the write of a fresh choice, is rejected, or there is no Chrome storage) leaves the theme as chosen. A reading at a load or at a return that is rejected is not one: nothing is known to be unsaved then, and the line stays as it was. Under the rows the line of Texts appears and is announced once; the focus does not move. It stays in this tab, also when the window is opened again, until it is no longer true: a saving succeeds, a later synced value is taken, a reading finds the synced value equal to the copy (another tab saved it), or another tab makes a new choice, which that tab saves and answers for. Then it goes without a word. The next try is at the next load, return or choice, not on a timer.
    - If the copy cannot be written or read (`localStorage` is off), the choice still works in the tab and is synced; a new tab then starts with `System` and takes the theme when the synced value is read.
 
 5. **The other places.**
@@ -175,7 +175,8 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-09 The saving fails and recovers
 - Given: writes of the key are rejected; apart from it, the reads.
 - When: `Dark` is chosen; the window is closed and opened; the page is reloaded with the fault still there and the window opened; the fault goes and the tab is left and returned to.
-- Then: the page is dark all the time and dark from the first frame after the reload; the line of Texts stands under the rows after the choice and after the reopening, and after the reload too where the write is what fails; it is a polite status, and does not take the focus; after the return the synced value is `dark` with the time of the choice and the line is gone.
+- And: with writes rejected in this tab only, `Dark` is chosen here, a second tab is opened and saves it, and this tab is returned to; apart from it, `Light` is chosen in the second tab.
+- Then: the page is dark all the time and dark from the first frame after the reload; the line of Texts stands under the rows after the choice and after the reopening, and after the reload too where the write is what fails; it is a polite status, and does not take the focus; after the return the synced value is `dark` with the time of the choice and the line is gone. With the second tab the line here is gone too: after the return, and at once after the choice of `Light`.
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-10 A later choice elsewhere
@@ -185,13 +186,13 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 - Verified by: unit test `test/theme.test.js`; E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-11 A slow storage
-- Given: the synced value is `light`; its read is answered (a) after 12 seconds, (b) never; apart from it, (c) a write is answered after 12 seconds.
-- When: `Dark` is chosen before the answer; in (c) `Light` is chosen during the write.
-- Then: the page is dark at once and stays dark after the late answer; in (a) the synced value ends as `dark`; in (b) nothing else on the page waits: the grid is drawn, the window works; in (c) the page is light at once, and after the answer one more write makes the synced value `light`. The time is driven by the page's clock.
+- Given: the synced value is `light`; its read is answered (a) after 12 seconds, (b) never; apart from it, (c) a write is answered after 12 seconds; (d), (e) the read just before the write is answered after 12 seconds.
+- When: `Dark` is chosen before the answer; in (c) `Light` is chosen during the write; in (d) another tab, in (e) another device chooses `Light` 3 seconds after `Dark`, before the answer.
+- Then: the page is dark at once and stays dark after the late answer; in (a) the synced value ends as `dark`; in (b) nothing else on the page waits: the grid is drawn, the window works; in (c) the page is light at once, and after the answer one more write makes the synced value `light`; in (d) this page is light at once, in (e) after the answer, and in both the synced value ends as that `light` with its own time. The time is driven by the page's clock.
 - Verified by: unit test `test/theme.test.js`; E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-12 Broken values and a missing copy
-- Given: (a) the copy is `blue`, `dark`, `dark 12` or empty; (b) the synced value is a number, an object or `sepia 1766563200000`, with a good copy; (c) `localStorage` throws at every use; (d) the copy is there and the synced value is gone.
+- Given: (a) the copy is `blue`, `dark`, `dark 12` or empty; (b) the synced value is a number, an object or `sepia 1766563200000`, with the copy `light 1766563200000`; (c) `localStorage` throws at every use; (d) the copy is there and the synced value is gone.
 - When: the page is loaded; then `Dark` is chosen.
 - Then: no error in the console; at the load (a) follows the synced value or else the system, (b) keeps the copy and writes nothing, (c) takes the synced value once it is read, (d) keeps the copy and writes it back; after the choice the page is dark and the synced value is good in all four.
 - Verified by: unit test `test/theme.test.js`; E2E `dg-108-app-theme.mjs` for (b), (c), (d)
@@ -211,7 +212,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-15 What the browser draws, more contrast, forced colors
 - Given: the four pairs of a system theme and the other or the same chosen one.
 - When: the page is shown as usual, with `prefers-contrast: more` and with forced colors.
-- Then: `color-scheme` of the root is the chosen one, and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page and the window with a chosen theme are equal in pixels to those without a choice, but for the chosen row.
+- Then: `color-scheme` of the root is the chosen one, and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page and the window with a chosen theme are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-16 Narrow, low, large font
@@ -229,7 +230,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-18 One look by two ways
 - Given: the grid with every kind of tile, the window, Add link, the city window and the wizard.
 - When: each is shown under a dark system with `System`, and under a light system with `Dark`; then the light pair.
-- Then: the pictures of each pair are equal in pixels; a tile just added has the same ring and the same name of its animation in both ways of each theme, also with reduced motion.
+- Then: the pictures of each pair are equal in pixels, in the window outside the three rows of the theme (another row is chosen there); the colours of a chosen and of a not chosen row are equal by their computed styles; a tile just added has the same ring and the same name of its animation in both ways of each theme, also with reduced motion.
 - Verified by: E2E `dg-108-app-theme.mjs`; unit test that the two lists of dark tokens are equal
 
 ### AS-THM-19 The contrast of the section
