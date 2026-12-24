@@ -1022,3 +1022,46 @@ describe("widgetsStore: tiles that have not come yet (docs/late-links.md)", () =
     assert.deepEqual((await store.getState()).items.filter((item) => item.late).map((item) => item.id), ["b"]);
   });
 });
+
+describe("the stored alignment: textAlign (docs/tile-text-align.md, AS-TTA-14)", () => {
+  const BAD = ["middle", "", null, undefined, 0, "Left", "start", ["left"]];
+
+  it("left, center, right and no field are valid, for a link and for a weather tile", () => {
+    for (const value of ["left", "center", "right"]) {
+      assert.equal(isWidgetItem(favorite({ textAlign: value })), true, `a link, ${value}`);
+      assert.equal(isWidgetItem(metric("weather:uv", { textAlign: value })), true, `a metric, ${value}`);
+      assert.equal(isWidgetsState(currentState([placed({ textAlign: value }), metric("weather:uv", { textAlign: value, grid: cell(1, 0) })])), true, `a state, ${value}`);
+    }
+    assert.equal(isWidgetItem(favorite()), true);
+    assert.equal(isWidgetItem(metric()), true);
+  });
+
+  it("any other value makes the item malformed", () => {
+    for (const value of BAD) {
+      assert.equal(isWidgetItem(favorite({ textAlign: value })), false, `a link, ${JSON.stringify(value)}`);
+      assert.equal(isWidgetItem(metric("weather:uv", { textAlign: value })), false, `a metric, ${JSON.stringify(value)}`);
+    }
+  });
+
+  it("a write with a wrong value is refused and writes nothing; a read drops the item, keeps the others and its key", async () => {
+    const area = createMemoryStorageArea();
+    const store = createWidgetsStore(area, { now: () => NOW });
+    await assert.rejects(store.setState(currentState([placed({ textAlign: "middle" })])), { message: "Invalid grid state" });
+    assert.deepEqual(await area.get(null), {});
+    const good = placed({ id: "good", textAlign: "right" });
+    const bad = placed({ id: "bad", textAlign: "middle" }, 1);
+    await area.set({ [WIDGETS_META_KEY]: metaOf(["good", "bad"]), [widgetItemStorageKey("good")]: good, [widgetItemStorageKey("bad")]: bad });
+    assert.deepEqual((await store.getState()).items, [good]);
+    assert.deepEqual((await area.get(widgetItemStorageKey("bad")))[widgetItemStorageKey("bad")], bad);
+  });
+
+  it("the tiles of a first run have no field, and a stored one stays when a missing tile is appended", async () => {
+    const fresh = createMemoryStorageArea();
+    await ensureWidgetsLayout(fresh);
+    for (const [key, item] of Object.entries(await fresh.get(null))) assert.equal(Object.hasOwn(item, "textAlign"), false, key);
+    const area = createMemoryStorageArea();
+    await area.set({ [WIDGETS_META_KEY]: metaOf(["weather:uv"]), [widgetItemStorageKey("weather:uv")]: metric("weather:uv", { textAlign: "left", grid: cell(1, 0) }) });
+    await ensureWidgetsLayout(area);
+    assert.equal((await area.get(widgetItemStorageKey("weather:uv")))[widgetItemStorageKey("weather:uv")].textAlign, "left");
+  });
+});

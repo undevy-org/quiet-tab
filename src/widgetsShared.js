@@ -16,3 +16,5 @@ export const MAX_CHROME_WIDGETS = 3;
 // Total cap = favorites + the 4 system weather metrics + the 3 chrome tiles (200 + 4 + 3 = 207).
 export const MAX_WIDGETS = MAX_FAVORITE_WIDGETS + MAX_WEATHER_METRIC_WIDGETS + MAX_CHROME_WIDGETS;
 export const WIDGETS_MUTATION_LOCK_NAME = "quiet-tab:widgets-mutation";
+
+export const TEXT_ALIGNS = new Set(["left", "center", "right"]); // docs/tile-text-align.md; no field means center
