@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/title-group-spacing.md`** (run 74): `--title-margin-bottom` (12px) is the distance under a title without a subtitle. A subtitle stands 4px under its title, and the content 20px under the subtitle (16px to the buttons of a confirm dialog).
+
 ## Intake log
 
 | Date | Raw note (owner) | Verdict | Reference |

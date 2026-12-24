@@ -234,7 +234,9 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `--form-row-padding-y` | `10px` | Vertical padding per dialog form row (rows have no `border-top`) |
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
 | `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: its `margin-top` in the change-city window, the `padding-top` of the row in a dialog and in the first-run wizard (see Modal actions) |
-| `--title-margin-bottom` | `12px` | Space below modal titles (all modals) |
+| `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
+| `--title-group-gap` | `4px` | Between a modal title and the paragraph right under it, its subtitle (see Modal titles) |
+| `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window, and from the title to the first section in the settings window |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
@@ -628,7 +630,7 @@ Classes `.two-tone-title__lead` and `.two-tone-title__tail`.
 The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, Tidy up the grid?, both steps of the first-run wizard, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
 
 - Markup: the `h2` keeps its id and its classes and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
-- Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and its 12px bottom margin
+- Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and the bottom margin of every title with a subtitle (see [Modal titles](#surfaces))
 - The tail is a clamped box: `display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`, `overflow-wrap: anywhere` (computed `display` is `flow-root`, measured in Chromium 153). A long link name in the Delete dialog takes two lines at most and ends with an ellipsis, and a very long word never widens the card
 - The split: `Delete link?` and the link's name (`item.label`, else `item.domain`)
 - The dialog is taller by the one or two lines of the name, and by nothing else
@@ -654,7 +656,7 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 The paragraph under the title of the city window (`.city-modal__description`) and of wizard step 1 (`.onboarding-wizard__step-description`) is built by `createCityLocationDescription`: a words node, `span.city-location-group` and a node for the rest of the sentence (`Search for a city or `, the group, nothing; `Enter a city, `, the group, ` or skip for now.`). The group holds the link `use your location` and the first character after it (`.` or `,`) and is `white-space: nowrap`, so a line never holds that character alone and never starts with it. The link inside keeps `white-space: normal` and `max-width: calc(100% - 0.3em)` (the character is 0.27em wide), so the group never makes the dialog scroll sideways and a long link still wraps inside itself. Both paragraphs also wrap with `text-wrap: pretty` and keep `overflow-wrap: anywhere`. The three words nodes carry `data-city-location-words`: while the position is looked up they are hidden and the link alone is the line (`syncLocationLink`). `textContent` is the string the product always had. The price: in a city window of 318 to 321px at 16px the link starts the second line together with its `.`.
 
 Under this paragraph wizard step 1 has one more line, `p.onboarding-wizard__sync-note` (`Already use Quiet Tab? Your grid will appear when Chrome syncs it.`,
-`--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle; the distance to the field stays. It is the first child of the form, so the pinned button row can rise over it in a low card;
+`--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle and 20px above the city field: the third line of the group of the title (see [Modal titles](#surfaces)). It is the first child of the form; its first 16px are drawn above the form's top edge, where the pinned button row does not reach;
 a window up to `23em` or 288px high (the larger) does not show it. The city window does not have it
 (`docs/new-device-onboarding.md` decision 3).
 
@@ -756,7 +758,7 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, layer and centring of `.desktop-dialog`, no row of buttons.
 
 - **Head** (`.settings-head`): the title `Settings` in one tone and, at its right end, `.icon-button.settings-close` (**36x36px**, named `Close`) with the look of the clear button of the city field: no fill at rest, a muted icon; hover and focus take `--color-fill-soft-strong` and the full icon colour, focus also the 2px `--focus-overlay-ring`. When the card scrolls (`data-scrolls="true"`) the head is sticky at its top, on `--panel`, with a 1px `--border` line under it; `scroll-padding-top` keeps a focused row out from behind it.
-- **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its content, a list or the choice rows; sections stand 20px apart.
+- **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its content, a list or the choice rows; sections stand 20px apart, and the first one 20px under the title: the 8px that the head does not have are the margin of the section, so the pinned head stays as low as it is (58px at a 16px browser font).
 - **Appearance** (`docs/app-theme.md`), the first section: `fieldset.theme-rows` with the hidden legend `Theme` and three `.choice-row` (`System`, `Light`, `Dark`), at least **48px** high, 8px apart, on the card with an edge of their own and no list fill. Under them `.settings-note`, a polite status of `--font-size-sm` in `--color-text-muted` with 8px above it, empty and without height unless the last choice was not saved for the other devices.
 - **List** (`.settings-list`): one `--color-fill-soft` fill, radius `--radius-control`, a 1px `--control-edge` edge, 1px `--border` lines between the rows.
 - **Row** (`.settings-row`): at least **44px** high, `--font-size-md`, its text wraps. A link is the whole row, ends in a muted **16px** `externalLink` icon, has a hover of `--color-fill-soft-strong` (corners follow the list) and the 2px `--focus-overlay-ring`, and opens a new tab. A value (the version) stands at the end of its row in `--color-text-muted`.
@@ -777,7 +779,12 @@ The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, la
 paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
 an `h2` or a `p` and not inside a control of a fixed height (a button, a starter row), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
-Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
+Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph); in the settings window the 12px are the bottom padding of the head. Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
+
+**A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The subtitle is the `p` that directly
+follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. What continues the
+subtitle belongs to the group: the line about sync on wizard step 1, the further paragraphs of `Tidy up the grid?` (8px apart). Under the group: `--title-group-margin-bottom` (**20px**) to the field or
+the list in the city window and the wizard, `--modal-actions-margin-top` (**16px**) to the buttons in the four confirm dialogs.
 
 **The button row of the first-run wizard** (`.onboarding-wizard .city-modal__actions`: `Skip | Continue` on step 1, `Back | Finish` on step 2) takes the recipe of the link dialog's footer
 (`docs/small-defects.md` decision 1). A resting card is laid out as before (the row's bottom margin is the card's padding, taken into the row). While the card scrolls
@@ -830,7 +837,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`.
+1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; a field or a list under it stands `--title-group-margin-bottom` (20px) lower, the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
@@ -884,7 +891,7 @@ rhythm and `--line-height-body` (1.4) applies to `.status` and `.desktop-status`
 | AS-DS-1 | Overlay control height (Add link): every control 40px, the two footer buttons equal with an 8px gap | E2E `dg-41-control-metrics.mjs` | Unchanged |
 | AS-DS-2 | Overlay control height (city modal): field, rows, buttons 40px, clear 36px inset 2px | `dg-41` | Unchanged |
 | AS-DS-3 | Control corner radius (was 8px, popover 12px, cards 16px) | `dg-41` | 14px, 20px and 28px (Radius table) |
-| AS-DS-4 | Modal title spacing 12px | `dg-41` | Unchanged |
+| AS-DS-4 | Modal title spacing: 4px to a subtitle, 12px to a form without one | `dg-41`, `dg-109` | Run 74 |
 | AS-DS-5 | Stylesheet load order | `test/designSystem.test.js` | Unchanged |
 | AS-DS-6 | Focus and theme tokens unchanged | `test/focusTokens.test.js`, `dg-40-dialog-focus.mjs` | Unchanged |
 | AS-DS-7 | Narrow dialogs still fit (segmented 40px outer, option 38px, labels on one line at 320px) | `dg-39-dialog-narrow.mjs` | Unchanged; the option padding formula is in the segmented section |
