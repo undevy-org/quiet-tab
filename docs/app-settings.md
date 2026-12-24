@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №70 (`app-settings`), idea 6, the first of two plans. The second plan (the theme) is a later run.
 
