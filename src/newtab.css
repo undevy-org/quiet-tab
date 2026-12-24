@@ -111,8 +111,8 @@ html[data-page-moment] body::after {
   padding-bottom: calc(var(--grid-pad, 16px) + var(--status-reserve, 0px) + var(--action-room, 0px) + var(--drag-hold, 0px));
 }
 
-/* Focused only by the code (tabindex -1): there is nothing to press, so no ring. */
-.desktop:focus {
+/* After an arrived grid (hideOnboardingWizard): there is nothing to press. */
+.desktop[data-no-ring]:focus {
   outline: none;
 }
 

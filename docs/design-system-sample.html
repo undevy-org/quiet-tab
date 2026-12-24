@@ -1809,8 +1809,8 @@ input)[data-sample-state~="focus"] {
   padding: var(--grid-pad, 16px);
   padding-bottom: calc(var(--grid-pad, 16px) + var(--status-reserve, 0px) + var(--action-room, 0px) + var(--drag-hold, 0px));
 }
-.desktop:focus,
-.desktop[data-sample-state~="focus"] {
+.desktop[data-no-ring]:focus,
+.desktop[data-no-ring][data-sample-state~="focus"] {
   outline: none;
 }
 .desktop:has(> .desktop-grid[data-dragging="true"]) {

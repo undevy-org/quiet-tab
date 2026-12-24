@@ -2249,7 +2249,7 @@ function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   cityModalError = "";
   if (favoritesRoot) favoritesRoot.inert = false;
   if (arrived) {
-    if (focusWasInside) focusGridContainer();
+    if (focusWasInside) focusGridContainer({ ring: false });
   } else if (focusWasInside || completed) {
     pendingFocus = [SETTINGS_TILE_SELECTOR];
     // Finish closes the wizard while favoritesBusy, so this call returns at once and renderFavorites() applies the focus later: the
@@ -3762,8 +3762,9 @@ function leaveEditModeAfterFailedHeal() {
   announce("");
 }
 
-function focusGridContainer() {
+function focusGridContainer({ ring = true } = {}) {
   favoritesRoot?.setAttribute("tabindex", "-1");
+  favoritesRoot?.toggleAttribute("data-no-ring", !ring);
   favoritesRoot?.focus({ preventScroll: true });
 }
 

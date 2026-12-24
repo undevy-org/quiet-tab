@@ -777,7 +777,7 @@ describe("newtab onboarding wizard boot source", () => {
     assert.doesNotMatch(code, /\.isDismissed\(\)/);
     assert.match(
       boot.slice(0, firstRender),
-      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);\s*maybeShowOnboardingWizard\(flags\);/
+      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);\s*maybeShowOnboardingWizard\(flags\);[^{}]*takeStoredDesk\(await readStoredDesk\(\)\);\s*\}\s*\} catch \{/
     );
     // docs/new-device-onboarding.md decision 8: stopped only by another device's mark or links over a grid without links: one more read, also before the render
     const again = boot.indexOf("takeStoredDesk(await readStoredDesk());");
@@ -957,7 +957,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
     assert.match(finish, /let written = await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
-    assert.ok(finish.indexOf("await checkArrival()") < finish.indexOf("layOutFinishIsland("), "the storage is checked before anything is written");
+    assert.match(finish, /if \(\(await checkArrival\(\)\) === "gone"\) return;[^]*layOutFinishIsland\(/, "the storage is checked before anything is written");
     assert.match(island, /ownIds: onboardingOwnIds/, "a grid of another device refuses the write under the lock");
     assert.doesNotMatch(finish, /inputs\.length > 0 && widgetsService/, "the call also runs for zero links");
     assert.ok(finish.indexOf("layOutFinishIsland(inputs)") < finish.indexOf("markComplete()"), "island call before the completion flag");
@@ -1534,13 +1534,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(dismiss, /desktopStatus\?\.contains\(document\.activeElement\)/);
     assert.ok(dismiss.indexOf("contains(") < dismiss.indexOf('showDesktopStatus("")'), "focus is read before the chip is emptied");
     assert.match(dismiss, /if \(focusWasInside\) focusGridContainer\(\);/);
-    assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);\s*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
+    assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);[^}]*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
     // decision 3: the wizard heals after its starters are written and shows the kept outcome on both closing exits
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
     assert.match(island, /outcome = await healClearedDesk\(widgetsState\);/);
     assert.match(island, /onboardingHealOutcome = outcome;/);
-    assert.equal(finish.split("await closeFinishedWizard();").length - 1, 1, "one closing exit, also after the second failure of the flag");
+    assert.match(finish, /\} catch \{[^]*?showFinishError\(ONBOARDING_FINISH_ERRORS\.flag\);\s*return;\s*\}\s*\}\s*await closeFinishedWizard\(\);/, "one closing exit, also after the second failure of the flag");
     assert.match(fn(code, "closeFinishedWizard"), /closeOnboardingWizard\(\{ completed: true, arrived \}\);\s*showWizardHealOutcome\(\);/);
     const shown = fn(code, "showWizardHealOutcome");
     assert.match(shown, /leaveEditModeAfterFailedHeal\(\);\s*showLayoutRestoreFailure\(\);/);
