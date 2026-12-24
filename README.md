@@ -13,19 +13,22 @@ tiles — nothing else.
 
 ## Features
 
-- A full-window, macOS-style grid: links, weather tiles and two fixed
-  tiles (Settings and Add) sit on a 2D grid of 1×1, 2×1, 1×2 or 2×2 cells. The
+- A full-window, macOS-style grid: links, weather tiles and three fixed
+  tiles (Edit grid, Add and Settings) sit on a 2D grid of 1×1, 2×1, 1×2 or 2×2 cells. The
   number of columns follows the window (an even count, 2 or more); the tiles
   start in the middle of the window, a new tile joins the others (the first free
   cell from the top row of your grid down, nearest the middle), a narrower window
   repacks the tiles for display only, and widening it restores your arrangement
   around the middle.
-- Edit mode (turned on by the Settings tile; Settings again, Escape or a click
+- Edit mode (turned on by the Edit grid tile; Edit grid again, Escape or a click
   on the background turns it off): tiles jiggle, a − badge deletes a link or
   hides a weather tile, and any tile can be dragged to a free cell.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
+- The Settings tile opens a settings window over the grid with About: the
+  version, the privacy policy, the source code and the source of the weather
+  data. "Options" in the extension's menu opens a new tab with that window.
 - Opens saved links in the current tab.
 - Uses site favicons, or a letter, one emoji or a custom image in their place.
 - Shows current weather for a city you choose as tiles in the same grid:
@@ -43,7 +46,7 @@ tiles — nothing else.
 5. Select the repository directory.
 6. Open a new tab.
 
-The first launch shows the default tiles (weather, Settings, Add) and asks you
+The first launch shows the default tiles (weather, Edit grid, Add, Settings) and asks you
 to set a city for the weather tiles in a small dialog (you can close it and set
 a city later with the "Set a city" tile or from a weather tile's edit dialog).
 
@@ -70,9 +73,11 @@ Links and the chosen weather city are stored in `chrome.storage.sync`,
 so they follow you to any other Chromium browser signed into the same Google
 account with sync enabled and running this same extension — that's Chrome's
 own built-in sync, not a project-run service. Links are not Chrome
-bookmarks. A short-lived weather cache and a flag noting that you closed the
-first-run city prompt are stored in `chrome.storage.local`, on this browser
-profile only.
+bookmarks. A short-lived weather cache, a flag noting that you closed the
+first-run city prompt and a flag noting that you finished the first-run wizard
+are stored in `chrome.storage.local`, on this browser profile only. The last one
+has a copy in `chrome.storage.sync`, so your other devices do not show the wizard
+again.
 
 There is no remote content feed of any kind — no news, no analytics, no
 telemetry. See [Privacy](docs/privacy.md) for details. City names from

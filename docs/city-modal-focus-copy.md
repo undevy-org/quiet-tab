@@ -4,6 +4,8 @@
 
 `implemented` — revision 1 (2026-10-17, stage 0). Run №44 (`city-modal-focus-copy`), cluster "Модал города: фокус, объявления, тексты" of the roadmap (R44). Backlog 26, 39, 40, 41 (L2-03 only), 53, 54, 60 (V2-01 and V2-02 only), 98 and 99. The code facts under § Triage are a pre-measurement by reading `main` at `1e0eeab`; the executor's first step is to reproduce every item live on `origin/main` and record the result there (an item that does not reproduce is closed with a backlog line and its AS and tasks are dropped by a spec fix).
 
+> **Amended by `docs/app-settings.md`** (run 70): the words of the announcements that name the Settings tile; see its section Texts.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage shape does not change; the stored location keeps `{ version, name, country, latitude, longitude }`.
 
 Related: `docs/modal-overlay-design.md` (the city modal), `docs/use-my-location.md` (the location link), `docs/network-error.md` and `docs/city-error-ux.md` (city errors), `docs/onboarding-wizard.md`, `docs/onboarding-wizard-polish.md` (click guard; its Decision 1 is superseded in part by decision 9 below), `docs/weather-tile-retry.md` (Retry and "Weather updated"), `docs/stale-tab-closeout.md`, `src/newtab.js` (`changeCity`, `syncCityModal`, `hideCityModal`, `announce`, `syncWeatherDialogCity`, `createCityLocationDescription`, `syncLocationLink`, `buildOnboardingStep2`, `syncOnboardingWizardUi`, `armPostCloseClickGuard`), `src/weatherService.js` (`persistAndFetch`, `setCity`, `selectLocation`), `src/surfaces.css`.

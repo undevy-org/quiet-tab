@@ -109,7 +109,7 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       assert.match(rule.body, /outline-offset:\s*-1px;/);
     }
   });
-  it(".chrome-tile is the quiet fill, and the pressed Settings tile is the accent with its icon and edge in --color-on-accent (decision 9)", () => {
+  it(".chrome-tile is the quiet fill, and the pressed Edit grid tile is the accent with its icon and edge in --color-on-accent (decision 9)", () => {
     const chrome = all.find((r) => r.selector === ".chrome-tile" && /background:/.test(r.body));
     assert.match(chrome.body, /background:\s*var\(--color-fill-quiet\);/);
     assert.match(chrome.body, /color:\s*var\(--color-text\);/);

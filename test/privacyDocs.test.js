@@ -68,6 +68,20 @@ describe("privacy documentation (AS-UL-22)", () => {
   });
 });
 
+describe("the synced completion mark is documented (run 71)", () => {
+  it("docs/privacy.md names quietTabOnboardingComplete among the data in chrome.storage.sync", async () => {
+    const text = normalize(await readRepoFile("docs/privacy.md"));
+    const synced = text.slice(text.indexOf("in `chrome.storage.sync`:"), text.indexOf("## Background Activity"));
+    assert.match(synced, /quietTabOnboardingComplete/);
+    assert.match(text, /a hidden tab starts no request \(one exception:/i);
+  });
+
+  it("store/privacy-disclosure.md names the mark in the storage justification", async () => {
+    const text = normalize(await readRepoFile("store/privacy-disclosure.md"));
+    assert.match(text, /quietTabOnboardingComplete.{0,40}chrome\.storage\.sync/);
+  });
+});
+
 describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
   it("docs/privacy.md says the font is part of the package and is requested from nowhere", async () => {
     const text = normalize(await readRepoFile("docs/privacy.md"));

@@ -140,14 +140,14 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(!suppressDragClick \|\| event\.detail === 0\) return;/);
   });
 
-  it("guards the background click (primary button only, reset on cancel) and falls back to Settings for a vanished badge", async () => {
+  it("guards the background click (primary button only, reset on cancel) and falls back to Edit grid for a vanished badge", async () => {
     const code = await source();
     assert.match(code, /const isPrimaryPress = \(event\) => event\.button === 0 && event\.isPrimary;/);
     // The press that closed the Add menu never also exits edit mode (Task 10).
     // Run 57 (docs/wizard-trap-add-dblclick.md decision 3): a background press inside the post-close window does not start an exit either.
     assert.match(code, /backgroundPressed = desktopUi\.editMode && event !== addMenuDismissPress && !postCloseGuardActive\(\) && isPrimaryPress\(event\) && isBackground\(event\.target\);/);
     assert.match(code, /favoritesRoot\.addEventListener\("pointercancel", \(\) => \{\s*backgroundPressed = false;/);
-    assert.match(code, /\?\? \(target\.badge \? favoritesRoot\.querySelector\(SETTINGS_TILE_SELECTOR\) : null\)/);
+    assert.match(code, /\?\? \(target\.badge \? favoritesRoot\.querySelector\(EDIT_TILE_SELECTOR\) : null\)/);
   });
 
   it("drives the desktop UI from the pure desktopUiState module, not a mode string", async () => {
@@ -157,11 +157,11 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /favoritesMode/);
     assert.doesNotMatch(code, /favoritesUiState\.js/);
   });
-  it("wires edit mode: Settings aria-pressed, live-region announcements, background click, Escape through escapeLayer", async () => {
+  it("wires edit mode: Edit grid aria-pressed, live-region announcements, background click, Escape through escapeLayer", async () => {
     const code = await source();
     assert.match(code, /aria-pressed/);
     assert.match(code, /desktop-live/);
-    assert.match(code, /Editing grid\. Activate Settings to finish\./);
+    assert.match(code, /Editing grid\. Activate Edit grid to finish\./);
     assert.match(code, /Grid editing off/);
     assert.match(code, /function setEditMode\(on\)/);
     assert.match(code, /escapeLayer\(desktopUi, \{/);
@@ -342,7 +342,7 @@ describe("newtab favorites source", () => {
     const code = await source();
     assert.match(code, /from "\.\/icons\.js"/);
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
-    assert.match(code, /createIconNode\(settings \? "settings" : "plus", \{ size: 20 \}\)/);
+    assert.match(code, /createIconNode\(icon, \{ size: 20 \}\)/);
     assert.match(code, /createIconNode\("minus", \{ size: 12 \}\)/);
     assert.doesNotMatch(code, /tileSpan/);
     assert.doesNotMatch(code, /"⚙"/);
@@ -389,7 +389,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /DESKTOP_STATUS_MS = 8000/);
     assert.match(code, /if \(text !== "" && !persist\) desktopStatusTimer = setTimeout\(\(\) => showDesktopStatus\(""\), DESKTOP_STATUS_MS\);/);
     assert.match(code, /if \(favoritesBusy\) return false;\n  showDesktopStatus\(""\);/);
-    // Final review: a missing Settings/Add tile must keep its explanation until the next action (no 8 s clear).
+    // Final review: a missing system tile must keep its explanation until the next action (no 8 s clear).
     assert.match(code, /if \(widgetsEnsureFailed\) showDesktopStatus\(ENSURE_FAILED_MESSAGE, \{ persist: true \}\);/);
   });
 
@@ -585,8 +585,8 @@ describe("newtab city modal source", () => {
     const code = await source();
     const show = between(code, "function showCityModal(", "function hideCityModal(");
     assert.match(show, /if \(mode === "change"\) cityModalRoot\.querySelector\(CITY_INPUT_SELECTOR\)\?\.focus\(\);/);
-    assert.match(code, /pendingFocus = \[cityModalOpener, SETTINGS_TILE_SELECTOR\]\.filter\(Boolean\);/);
-    assert.match(code, /const SETTINGS_TILE_SELECTOR = '\[data-widget-id="chrome:settings"\]';/);
+    assert.match(code, /pendingFocus = \[cityModalOpener, EDIT_TILE_SELECTOR\]\.filter\(Boolean\);/);
+    assert.match(code, /const EDIT_TILE_SELECTOR = '\[data-widget-id="chrome:edit"\]';/);
     assert.match(code, /showCityModal\("change", HINT_TILE_SELECTOR\)/);
     assert.match(code, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
     assert.doesNotMatch(code, /CHANGE_CITY_SELECTOR/);
@@ -650,7 +650,7 @@ describe("newtab city modal source", () => {
     const code = await source();
     assert.match(code, /let onboardingWizardShownThisLoad = false;/);
     const auto = between(code, "function maybeShowOnboardingWizard(", "\n}\n");
-    assert.match(auto, /if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
+    assert.match(auto, /if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
     const show = between(code, "function showOnboardingWizard(", "\n}\n");
     assert.match(show, /onboardingWizardShownThisLoad = true;/);
     const cityShow = between(code, "function showCityModal(", "function hideCityModal(");
@@ -741,7 +741,7 @@ describe("newtab onboarding wizard boot source", () => {
   function bootstrap(code) {
     const start = code.indexOf("if (favoritesRoot) {\n  void (async () => {");
     assert.ok(start >= 0, "bootstrap start");
-    return code.slice(start, code.indexOf("})();", start));
+    return code.slice(start, code.indexOf("})()", start));
   }
 
   // docs/onboarding-wizard.md decision 1: ONE decision point, before the first render.
@@ -762,7 +762,7 @@ describe("newtab onboarding wizard boot source", () => {
     const stateRead = boot.indexOf("widgetsState = await widgetsService.getState();");
     const location = boot.indexOf("weatherLocationKnown = true;");
     const early = boot.indexOf("onboardingWizardPossible(promptLiveState())");
-    const flag = boot.indexOf("await readOnboardingLocalFlags(localStorageArea)");
+    const flag = boot.indexOf("await readOnboardingFlags(localStorageArea, syncStorageArea)");
     const call = boot.indexOf("maybeShowOnboardingWizard(flags);");
     const firstRender = boot.indexOf("\n    renderFavorites();\n", call);
     const status = boot.indexOf("if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });", firstRender);
@@ -773,19 +773,23 @@ describe("newtab onboarding wizard boot source", () => {
     assert.ok(status > firstRender, "render, then the ensure-failure status");
     // run 53 (docs/layers-weather-polish.md decision 10): the boot no longer starts the weather by a call of its own; the hook of the render does
     assert.equal(boot.includes("startWeather("), false, "the load at open starts from the hook of the first render, not from the boot");
-    assert.equal(boot.indexOf("readOnboardingLocalFlags", firstRender), -1, "no local boot read after the first render");
+    assert.equal(boot.indexOf("readOnboardingFlags", firstRender), -1, "no local boot read after the first render");
     assert.doesNotMatch(code, /\.isDismissed\(\)/);
     assert.match(
       boot.slice(0, firstRender),
-      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingLocalFlags\(localStorageArea\);\s*maybeShowOnboardingWizard\(flags\);\s*\}\s*\} catch \{/
+      /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);\s*maybeShowOnboardingWizard\(flags\);[^{}]*takeStoredDesk\(await readStoredDesk\(\)\);\s*\}\s*\} catch \{/
     );
+    // docs/new-device-onboarding.md decision 8: stopped only by another device's mark or links over a grid without links: one more read, also before the render
+    const again = boot.indexOf("takeStoredDesk(await readStoredDesk());");
+    assert.ok(again > call && again < firstRender, "the second look at the storage is between the decision and the first render");
+    assert.match(boot, /const finishedElsewhere = \(flags\.synced \|\| flags\.hasLinks\) && !flags\.dismissed && !flags\.complete;/);
   });
 
-  it("reads onboarding local flags through onboardingStore (capped, one get)", async () => {
+  it("reads onboarding local flags through onboardingStore (one limit, one get per area)", async () => {
     const code = await source();
-    assert.match(code, /import \{ createOnboardingStore, readOnboardingLocalFlags \} from "\.\/onboardingStore\.js";/);
+    assert.match(code, /import \{ ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
     const storeModule = await readFile(new URL("../src/onboardingStore.js", import.meta.url), "utf8");
-    assert.match(storeModule, /export async function readOnboardingLocalFlags/);
+    assert.match(storeModule, /export async function readOnboardingFlags/);
     assert.match(storeModule, /Promise\.race\(/);
     assert.match(storeModule, /LOCAL_BOOT_KEYS/);
   });
@@ -804,9 +808,9 @@ describe("newtab onboarding wizard boot source", () => {
     const auto = functionBody(code, "maybeShowOnboardingWizard");
     assert.match(
       auto,
-      /^function maybeShowOnboardingWizard\(\{ flagRead, dismissed, completeRead, complete \}\) \{\s*if \(onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
+      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
     );
-    assert.match(auto, /shouldShowOnboardingWizard\(\{/);
+    assert.match(auto, /shouldShowOnboardingWizard\(\{\s*\.\.\.promptLiveState\(\),\s*\.\.\.flags,/);
     const live = functionBody(code, "promptLiveState");
     for (const part of [
       "locationRead: weatherLocationKnown && !weatherLocationError",
@@ -883,9 +887,19 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(guardLine, /\.focus\(\)/);
   });
 
-  it("adds no storage change listener (tabs do not observe each other)", async () => {
+  it("listens to storage changes only while the wizard is open (docs/new-device-onboarding.md decision 4)", async () => {
     const code = await source();
-    assert.doesNotMatch(code, /onChanged/);
+    assert.equal(code.match(/onChanged/g)?.length, 2);
+    const show = functionBody(code, "showOnboardingWizard");
+    const listen = show.indexOf("syncStorageArea.onChanged?.addListener(onSyncChanged);");
+    assert.ok(listen > 0 && show.indexOf("void checkArrival();") > listen, "the listener, then the check for what came before it");
+    assert.match(functionBody(code, "hideOnboardingWizard"), /syncStorageArea\.onChanged\?\.removeListener\(onSyncChanged\);/);
+  });
+
+  it("tells a cleared storage by the Edit grid tile, in the check and in the take (docs/new-device-onboarding.md, docs/app-settings.md)", async () => {
+    const code = await source();
+    assert.match(functionBody(code, "checkArrival") + functionBody(code, "runArrivalChecks"), /keyTileId: EDIT_TILE_ID,/);
+    assert.match(functionBody(code, "takeStoredDesk"), /!itemIds\.includes\(EDIT_TILE_ID\)\) return false;/);
   });
 
   it("onboarding backdrop respects step-2 guard and ignores a second click after choose like the city modal", async () => {
@@ -948,7 +962,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
-    assert.match(finish, /await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
+    assert.match(finish, /let written = await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
+    assert.match(finish, /if \(\(await checkArrival\(\)\) === "gone"\) return;[^]*layOutFinishIsland\(/, "the storage is checked before anything is written");
+    assert.match(island, /ownIds: onboardingOwnIds/, "a grid of another device refuses the write under the lock");
     assert.doesNotMatch(finish, /inputs\.length > 0 && widgetsService/, "the call also runs for zero links");
     assert.ok(finish.indexOf("layOutFinishIsland(inputs)") < finish.indexOf("markComplete()"), "island call before the completion flag");
     assert.equal(island.split("addFavorites(").length, 2, "exactly one addFavorites call");
@@ -960,7 +976,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("Finish island: committed flag right after the call for k >= 1, none and no heal for k = 0", async () => {
     const island = fn(await source(), "layOutFinishIsland");
-    const k0Start = island.indexOf("if (inputs.length === 0) {");
+    const k0Start = island.indexOf("if (inputs.length === 0) return true;");
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const heal = island.indexOf("healClearedDesk(");
     const reread = island.indexOf("widgetsService.getState()", committed);
@@ -976,7 +992,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const tail = island.slice(committed);
     assert.match(tail, /try \{[\s\S]*widgetsService\.getState\(\)[\s\S]*healClearedDesk\([\s\S]*\} catch \{[\s\S]*outcome = \{ state: widgetsState, healed: false, failed: true \};/, "re-read and heal in a try, a catch gives the failed outcome");
-    assert.doesNotMatch(island, /addedIds === null/, "no unreachable null check: addFavorites always returns an array");
+    assert.match(island, /if \(addedIds === null\) return false;[^]*onboardingStartersCommitted = true;/, "a refused write commits nothing");
     assert.match(tail, /if \(outcome\.healed \|\| outcome\.failed\) onboardingHealOutcome = outcome;/, "the failed outcome is kept for the closing exits");
   });
 
@@ -988,7 +1004,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(restore, /onboardingWizardRoot\.contains\(active\)/, "not when the focus is already inside the wizard");
     assert.match(restore, /finish\.focus\(\)/);
     const finish = fn(code, "finishOnboardingWizard");
-    assert.equal(finish.split("restoreWizardFocusAfterFinishError();").length - 1, 2, "after the add error and after the completion-flag error");
+    assert.equal(finish.split("showFinishError(").length - 1, 2, "the add error and the completion-flag error");
+    assert.match(fn(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);/);
   });
 
   it("pins the 56px label fit of link tiles (backlog 78)", async () => {
@@ -1011,12 +1028,56 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(code, /favoritesRoot\.dataset\.edit = String\(desktopUi\.editMode\);/);
   });
 
-  it("names the chrome tiles Settings (with aria-pressed) and Add link, and the badges Delete / Hide", async () => {
-    const chrome = fn(await source(), "createChromeTile");
-    assert.match(chrome, /settings \? "Settings" : "Add link"/);
-    assert.match(chrome, /if \(settings\) button\.setAttribute\("aria-pressed", String\(desktopUi\.editMode\)\);/);
+  it("names the system tiles Edit grid (with aria-pressed), Add and Settings, the tooltip with the name, and the badges Delete / Hide", async () => {
+    const code = await source();
+    assert.match(code, /const CHROME_TILES = \{ edit: \["Edit grid", "grid3x3"\], add: \["Add", "plus"\], settings: \["Settings", "settings"\] \};/);
+    const chrome = fn(code, "createChromeTile");
+    assert.match(chrome, /button\.dataset\.tooltipTrigger = "";/);
+    assert.equal(chrome.match(/aria-pressed/g).length, 1, "only Edit grid is a toggle");
+    assert.match(chrome, /button\.dataset\.tooltipLabel = label;\s*button\.setAttribute\("aria-label", label\);/);
+    assert.match(chrome, /if \(item\.role === "edit"\) button\.setAttribute\("aria-pressed", String\(desktopUi\.editMode\)\);/);
     const badge = fn(await source(), "createRemoveBadge");
     assert.match(badge, /hidden \? `Hide \$\{label\}` : `Delete \$\{label\}`/);
+  });
+
+  it("leaving edit mode and losing the strip put the focus on Edit grid, without its tooltip (docs/app-settings.md decision 2)", async () => {
+    const code = await source();
+    assert.match(fn(code, "setEditMode"), /else if \(leavesPanel\) focusWidgetTarget\(\[EDIT_TILE_ID\], \{ preventScroll: true \}\);/);
+    assert.match(fn(code, "applyPendingFocus"), /suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;\s*try \{\s*target\.focus/);
+  });
+
+  it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
+    const code = await source();
+    assert.match(code, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
+    const about = fn(code, "createAboutRows");
+    assert.match(about, /link\.target = "_blank";\s*link\.rel = "noopener noreferrer";/);
+    assert.match(about, /" \(opens in a new tab\)"/);
+    assert.match(about, /const version = chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;\s*if \(version\)/);
+    assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
+    const open = fn(code, "openDesktopDialog");
+    assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\]"\)/);
+    assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
+  });
+
+  it("the second door: every end of the boot opens the window, the wizard never opens in that load, a close cleans the address (docs/app-settings.md decision 9)", async () => {
+    const code = await source();
+    assert.match(code, /const openedAsOptions = location\.search === "\?settings";/);
+    // One place after the whole boot, so also after its first branch: without chrome.storage there is no widgetsService (AS-SET-12).
+    assert.match(code, /if \(!widgetsService\) \{\s*favoritesError = "Chrome APIs for the grid are unavailable\.";\s*renderFavorites\(\);\s*return;/);
+    assert.match(code, /\n  \}\)\(\)\.then\(\(\) => \{\s*(?:\/\/[^\n]*\s*)*if \(openedAsOptions\) openSettings\(\);\s*\}\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /if \(wasSettings\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
+  });
+
+  it("the switch of edit mode is chrome:edit; no SETTINGS_TILE name is left in src/ (docs/app-settings.md R1)", async () => {
+    const code = await source();
+    assert.match(code, /const EDIT_TILE_ID = "chrome:edit";/);
+    assert.match(code, /closest\('\[data-chrome-role="edit"\]'\)\) \{\s*if \(widgetsState && !widgetsNewer\) setEditMode\(!desktopUi\.editMode\);/);
+    const dir = new URL("../src/", import.meta.url);
+    for (const file of (await readdir(dir)).filter((name) => name.endsWith(".js"))) {
+      assert.doesNotMatch(await readFile(new URL(file, dir), "utf8"), /SETTINGS_TILE/, file);
+    }
   });
 
   it("names a link tile Open <label> in normal mode and Edit <label> in edit mode; text only via text nodes", async () => {
@@ -1202,7 +1263,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "hideWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: false \}, \{ columns \}\)/);
     assert.match(fn(code, "restoreWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: true \}, \{ columns \}\)/);
     assert.match(fn(code, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
-    assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), SETTINGS_TILE_ID\]/);
+    assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), EDIT_TILE_ID\]/);
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
     assert.match(fn(code, "createCityHintTile"), /if \(!desktopUi\.editMode\) button\.dataset\.favoriteAction = "set-city";/);
     // closeDesktopDialog takes a widget id, an { id, badge } target or a list; the weather dialog falls back to its metric.
@@ -1301,7 +1362,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     assert.match(fn(code, "fillAddMenu"), /addMenuRoot\.setAttribute\("aria-label", kind === "add" \? "Add" : "Add weather tile"\);/);
     const chrome = fn(code, "createChromeTile");
-    assert.match(chrome, /else if \(desktopUi\.editMode && hiddenMetrics\(\)\.length > 0\) \{\s*button\.setAttribute\("aria-haspopup", "menu"\);/);
+    assert.match(chrome, /else if \(item\.role === "add" && desktopUi\.editMode && hiddenMetrics\(\)\.length > 0\) \{\s*button\.setAttribute\("aria-haspopup", "menu"\);/);
     assert.match(chrome, /button\.setAttribute\("aria-expanded", String\(addMenuRoot !== null\)\);/);
     assert.match(fn(code, "closeAddMenu"), /syncAddTileExpanded\(\);/);
     assert.match(fn(code, "activateAddTile"), /syncAddTileExpanded\(\);\s*fillAddMenu\("add"\);/);
@@ -1369,10 +1430,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(gridCss, /\.desktop-grid > \.tile-remove\[hidden\] \{ display: none; \}/);
   });
 
-  it("never uses innerHTML in newtab.js and adds no chrome.storage.onChanged listener", async () => {
-    const code = await source();
-    assert.doesNotMatch(code, /innerHTML/);
-    assert.doesNotMatch(code, /chrome\.storage\.onChanged|storage\.onChanged/);
+  it("never uses innerHTML in newtab.js", async () => {
+    assert.doesNotMatch(await source(), /innerHTML/);
   });
 
   it("pins the 1×2 link tile (docs/tile-size-1x2.md)", async () => {
@@ -1460,15 +1519,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(recover, /finishFavoritesAction\(generation, \(\) => \{\s*releaseDeferredRowOffset\(\);\s*if \(fresh\) \{\s*noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(recover, /fresh = outcome\.state;/);
     assert.match(recover, /const outcome = await healClearedDesk\(fresh\);/);
-    assert.match(recover, /if \(outcome\.healed\) neighbours = \[SETTINGS_TILE_ID\];/);
+    assert.match(recover, /if \(outcome\.healed\) neighbours = \[EDIT_TILE_ID\];/);
     assert.match(recover, /closeDesktopDialog\(\{ restoreFocusTo: neighbours, reveal: true \}\)/);
     // run 59 (decision 3): the reset notice only where it is true; a silent heal (an ensure retry of this tab) shows the gone-link message as when nothing was healed
     assert.match(recover, /if \(outcome\.healed && notice === "reset"\) showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*else \{\s*if \(outcome\.healed\) applySilentHeal\(\);[^\n]*\n\s*showDesktopStatus\(error\.message\);\s*\}/);
     assert.ok(recover.indexOf("healClearedDesk(") < recover.indexOf("finishFavoritesAction("), "healed before the one render");
     assert.doesNotMatch(recover, /announce\(/); // the alert status announces it once
-    // the heal helper (docs/stale-tab-recovery-followups.md decision 1): only without Settings, guarded against null, always re-reads, never throws
+    // the heal helper (docs/stale-tab-recovery-followups.md decision 1): only without Edit grid, guarded against null, always re-reads, never throws
     const heal = fn(code, "healClearedDesk");
-    assert.match(heal, /if \(!state \|\| state\.items\.some\(\(item\) => item\.id === SETTINGS_TILE_ID\)\) return \{ state, healed: false, failed: false \};/);
+    assert.match(heal, /if \(!state \|\| state\.items\.some\(\(item\) => item\.id === EDIT_TILE_ID\)\) return \{ state, healed: false, failed: false \};/);
     assert.match(heal, /await ensureWidgetsLayout\(syncStorageArea, \{ screen: firstScreen\(\) \}\);\s*result = await widgetsService\.getState\(\);/);
     assert.doesNotMatch(heal, /\.changed/); // the re-read does not depend on `changed` (another tab may have healed in between)
     assert.match(heal, /\} catch \{\s*\/\/ keep what we have/);
@@ -1479,10 +1538,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(leave, /cancelDrag\(\);\s*closeAddMenu\(\);\s*hideTooltip\(\);\s*announce\(""\);/);
     assert.doesNotMatch(leave, /setEditMode\(/);
     const failure = fn(code, "showLayoutRestoreFailure");
-    assert.match(failure, /setAttribute\("tabindex", "-1"\)/);
-    assert.match(failure, /focus\(\{ preventScroll: true \}\)/);
+    assert.match(failure, /focusGridContainer\(\);/);
     assert.match(failure, /showDesktopStatus\(LAYOUT_RESTORE_FAILED_MESSAGE, \{ persist: true \}\)/);
-    assert.ok(failure.indexOf("focus(") < failure.indexOf("showDesktopStatus("));
+    assert.ok(failure.indexOf("focusGridContainer(") < failure.indexOf("showDesktopStatus("));
     // docs/stale-tab-closeout.md decision 1: the Reload button (a real button, textContent) after the text, the chip is dismissable
     assert.match(failure, /createNode\("button", "button desktop-status__reload", "Reload"\)/);
     assert.match(failure, /reload\.type = "button";/);
@@ -1500,8 +1558,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.ok(run.indexOf("finishFavoritesAction(generation") < run.indexOf("showLayoutRestoreFailure()"), "the failure message after the render");
     assert.match(code, /const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab\.";/);
     assert.match(code, /const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid\. Reload this tab\.";/);
-    // the Add link handler speaks "Link added" only when Settings is there (after a failed heal the alert speaks)
-    assert.match(code, /if \(widgetsState\?\.items\.some\(\(entry\) => entry\.id === SETTINGS_TILE_ID\)\) announce\("Link added"\);/);
+    // the Add link handler speaks "Link added" only when Edit grid is there (after a failed heal the alert speaks)
+    assert.match(code, /if \(widgetsState\?\.items\.some\(\(entry\) => entry\.id === EDIT_TILE_ID\)\) announce\("Link added"\);/);
     const styles = await css();
     assert.match(styles, /\.desktop\[tabindex="-1"\]:focus \{\s*outline: none;\s*\}/);
   });
@@ -1523,13 +1581,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const dismiss = fn(code, "dismissLayoutFailureChip");
     assert.match(dismiss, /desktopStatus\?\.contains\(document\.activeElement\)/);
     assert.ok(dismiss.indexOf("contains(") < dismiss.indexOf('showDesktopStatus("")'), "focus is read before the chip is emptied");
-    assert.match(dismiss, /favoritesRoot\.focus\(\{ preventScroll: true \}\)/);
+    assert.match(dismiss, /if \(focusWasInside\) focusGridContainer\(\);/);
+    assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);[^}]*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
     // decision 3: the wizard heals after its starters are written and shows the kept outcome on both closing exits
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
     assert.match(island, /outcome = await healClearedDesk\(widgetsState\);/);
     assert.match(island, /onboardingHealOutcome = outcome;/);
-    assert.equal(finish.split("showWizardHealOutcome();").length - 1, 2);
+    assert.match(finish, /\} catch \{[^]*?showFinishError\(ONBOARDING_FINISH_ERRORS\.flag\);\s*return;\s*\}\s*\}\s*await closeFinishedWizard\(\);/, "one closing exit, also after the second failure of the flag");
+    assert.match(fn(code, "closeFinishedWizard"), /closeOnboardingWizard\(\{ completed: true, arrived \}\);\s*showWizardHealOutcome\(\);/);
     const shown = fn(code, "showWizardHealOutcome");
     assert.match(shown, /leaveEditModeAfterFailedHeal\(\);\s*showLayoutRestoreFailure\(\);/);
     assert.match(shown, /showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\)/);
@@ -1537,8 +1597,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const drop = fn(code, "dropCityClearedElsewhere");
     assert.match(drop, /await weatherLocationStore\.getLocation\(\)/);
     assert.match(drop, /\} catch \{\s*return;\s*\}\s*if \(stored\) return;/);
-    assert.match(drop, /weatherResult = \{ status: "no-location", location: null, data: null, error: null \};/);
-    assert.match(drop, /weatherGeneration \+= 1;[\s\S]*weatherRetryToken \+= 1;/);
+    assert.match(drop, /if \(stored\) return;\s*forgetWeather\(\);/);
+    // no result and no city, with the city known to be read: effectiveWeatherResult answers no-location
+    assert.match(fn(code, "forgetWeather"), /weatherGeneration \+= 1;\s*weatherRetryToken \+= 1;[\s\S]*weatherResult = null;\s*weatherLocation = null;/);
+    assert.match(fn(code, "effectiveWeatherResult"), /if \(weatherLocationKnown && !weatherLocation\) return \{ status: "no-location"/);
     assert.match(fn(code, "healClearedDesk"), /if \(healed\) await dropCityClearedElsewhere\(\);/);
   });
 
@@ -1578,9 +1640,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("pins the edge rules: one hover rule with the disabled, aria-disabled and stale exclusions, no hover rule for the hint or the retry tile, none for a stale tile (decision 3, Ruling 11)", async () => {
     const styles = await css();
     assert.match(styles, /\.weather-tile:not\(\[data-stale="true"\]\):hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(:focus-visible\),\s*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--tile-edge\);/);
-    // the pressed Settings tile keeps its --color-on-accent edge under the pointer (the hover rule is more specific than the pressed edge and excludes it), also in the reduced-motion rule
+    // the pressed Edit grid tile keeps its --color-on-accent edge under the pointer (the hover rule is more specific than the pressed edge and excludes it), also in the reduced-motion rule
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.chrome-tile:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\[aria-pressed="true"\]\):not\(:focus-visible\) \{\s*outline-color: var\(--edit-outline, currentColor\);/);
-    // reduced motion, edit mode: the dashed outline of the pressed Settings tile is inside the border box in --color-on-accent (outside it would sit on the page, the colour of --color-on-accent in the dark theme)
+    // reduced motion, edit mode: the dashed outline of the pressed Edit grid tile is inside the border box in --color-on-accent (outside it would sit on the page, the colour of --color-on-accent in the dark theme)
     assert.match(styles, /\.desktop\[data-edit="true"\] \.desktop-grid > \.chrome-tile\[aria-pressed="true"\]:not\(:focus-visible\) \{\s*outline-color: var\(--color-on-accent\);\s*outline-offset: -6px;\s*\}/);
     assert.doesNotMatch(styles, /\.weather-tile--retry\[data-retry="ready"\]:hover/); // the border colour change of the retry tile is gone
     assert.doesNotMatch(styles, /\.city-hint-tile:hover/);
@@ -2392,7 +2454,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   it("AS-OWP-05: the preventScroll flag travels on the pendingFocus value and only the wizard close sets it", async () => {
     const code = await source();
     const hideWizard = functionText(code, "hideOnboardingWizard");
-    assert.match(hideWizard, /pendingFocus = \[SETTINGS_TILE_SELECTOR\];\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;/);
+    assert.match(hideWizard, /pendingFocus = \[EDIT_TILE_SELECTOR\];\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;/);
     assert.doesNotMatch(functionText(code, "hideCityModal"), /preventScroll/);
     const apply = functionText(code, "applyPendingFocus");
     assert.match(apply, /const selectors = pendingFocus;\s*const preventScroll = selectors\.preventScroll === true;\s*pendingFocus = null;/);
@@ -2810,9 +2872,12 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.equal(modal.split("isStale").length - 1 >= 4, true, "both calls hand their isStale (parameter and option)");
     const wizard = code.slice(code.indexOf("function attachOnboardingWizardListeners("), code.indexOf("function hideOnboardingWizard("));
     assert.ok(wizard.length > 100, "wizard listeners found");
-    assert.doesNotMatch(wizard, /persist:|isStale/);
-    assert.match(wizard, /changeCity\(\s*\(\) =>\s*weatherService\.selectLocation\(\{[^}]*\}\),\s*\{ onSuccess: goToOnboardingStep2 \}\s*\)/);
-    assert.match(wizard, /changeCity\(\(\) => weatherService\.setCity\(cityName\), \{ onSuccess: goToOnboardingStep2 \}\)/);
+    assert.doesNotMatch(wizard, /persist:/);
+    // docs/new-device-onboarding.md decision 6: the city is saved after a check for an arriving grid, and not by an attempt that the arrival has cancelled
+    assert.match(wizard, /changeCity\(\s*\(isStale\) =>\s*weatherService\.selectLocation\(\s*\{[^}]*\},\s*\{ isStale, beforeSave: checkArrival \}\s*\),\s*\{ onSuccess: goToOnboardingStep2 \}\s*\)/);
+    assert.match(wizard, /changeCity\(\(isStale\) => weatherService\.setCity\(cityName, \{ isStale, beforeSave: checkArrival \}\), \{ onSuccess: goToOnboardingStep2 \}\)/);
+    const change = topLevelFunction(await strippedSource(), "changeCity");
+    assert.equal(change.split("if (cityAttempt !== attempt) return;").length - 1, 3, "a cancelled attempt changes nothing: neither its answer, nor its error, nor the end of it");
   });
 
   it("AS-CMF-08: changeCity owns a stale flag: it hands isStale to the run and marks it stale on timeout and on a new attempt", async () => {
@@ -3016,7 +3081,7 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     const code = await strippedSource();
     const trap = topLevelFunction(code, "tabTrapFocusables");
     // Run 57 (docs/wizard-trap-add-dblclick.md decision 1): the locked starter list joins the selector; the option exclusion stays.
-    assert.match(trap, /querySelectorAll\(['"]input, button:not\(\[role="option"\]\), \[data-starters-locked="true"\]['"]\)/, "options are not trap candidates");
+    assert.match(trap, /querySelectorAll\(['"]input, a\[href\], button:not\(\[role="option"\]\), \[data-starters-locked="true"\]['"]\)/, "options are not trap candidates");
   });
 
   it("AS-WTA-01/04: the locked starter list is the one part added to the trap candidates; the disabled, hidden and inert filter stays", async () => {
@@ -3024,7 +3089,7 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     const trap = topLevelFunction(code, "tabTrapFocusables");
     const selector = trap.match(/querySelectorAll\('([^']*)'\)/);
     assert.ok(selector, "the candidate selector is a single-quoted literal");
-    assert.equal(selector[1], 'input, button:not([role="option"]), [data-starters-locked="true"]', "exactly the old selector plus the locked list, no tabindex selector");
+    assert.equal(selector[1], 'input, a[href], button:not([role="option"]), [data-starters-locked="true"]', "exactly the old selector plus the links of the settings window and the locked list, no tabindex selector");
     assert.match(trap, /if \(el\.disabled \|\| el\.hidden\) return false;/);
     assert.match(trap, /if \(node\.inert \|\| node\.hidden\) return false;/);
   });
@@ -3242,9 +3307,9 @@ describe("typography and copy source pins (run 49)", () => {
     assert.doesNotMatch(code, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/);
   });
 
-  it("only the hint tile and showTooltipFor know the tooltip label: the weather tiles are unchanged (decision 6)", async () => {
+  it("only the hint tile, the system tiles and showTooltipFor know the tooltip label: the weather tiles are unchanged (decision 6)", async () => {
     let code = stripComments(await source()); // a comment that names the label elsewhere is no use of it
-    for (const name of ["createCityHintTile", "showTooltipFor"]) code = code.replace(topLevelFunction(code, name), "");
+    for (const name of ["createCityHintTile", "createChromeTile", "showTooltipFor"]) code = code.replace(topLevelFunction(code, name), "");
     assert.doesNotMatch(code, /tooltipLabel|data-tooltip-label/);
   });
 });
@@ -3265,7 +3330,8 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
       if (!name.endsWith(".js")) continue;
       const code = stripComments(text);
       assert.doesNotMatch(code, /setInterval\(/, name);
-      assert.doesNotMatch(code, /onChanged/, name);
+      // docs/new-device-onboarding.md decision 4: one listener, there only while the wizard is open
+      assert.equal((code.match(/onChanged/g) ?? []).length, name === "newtab.js" ? 2 : 0, name);
       assert.doesNotMatch(code, /"pageshow"/, name);
       assert.doesNotMatch(code, /addEventListener\("focus"/, name);
       assert.doesNotMatch(code, /document\.hidden/, name);
@@ -3404,7 +3470,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.match(apply, /widgetsState = fresh;\s*renderFavorites\(\);/);
   });
 
-  it("the heal is the existing helper, under the busy lock, after the decision; focus goes to Settings; the messages are the existing two", async () => {
+  it("the heal is the existing helper, under the busy lock, after the decision; focus goes to Edit grid; the messages are the existing two", async () => {
     const heal = await strippedFn("healReadDesk");
     assert.equal(heal.split("healClearedDesk(").length - 1, 1);
     const start = heal.indexOf("startFavoritesAction({ render: false })");
@@ -3414,7 +3480,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.ok(start > -1 && start < call && call < leave && leave < finish, "locked, healed, layers left, then the one render");
     assert.match(heal, /widgetsState = outcome\.state;/);
     assert.match(heal, /if \(outcome\.failed\) \{\s*showLayoutRestoreFailure\(\);\s*return;\s*\}/);
-    assert.match(heal, /if \(focused\) focusWidgetTarget\(\[SETTINGS_TILE_ID\], \{ preventScroll: true \}\);/, "focus moves to Settings only if a tile had it");
+    assert.match(heal, /if \(focused\) focusWidgetTarget\(\[EDIT_TILE_ID\], \{ preventScroll: true \}\);/, "focus moves to Edit grid only if a tile had it");
     assert.match(heal, /showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\)/);
     assert.ok(finish < heal.indexOf("focusWidgetTarget("), "focus after the render");
   });
@@ -4029,12 +4095,12 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.ok(fn.indexOf("const healed =") < fn.indexOf("widgetsEnsureFailed = false;"), "after healed is known");
   });
 
-  it("decision 3 and L0-28, run 64 decision 6: the one helper reads the focus BEFORE the change, runs it, then puts the focus on Settings without scrolling; the silent branch spends the flag and hides any persistent chip through it", async () => {
+  it("decision 3 and L0-28, run 64 decision 6: the one helper reads the focus BEFORE the change, runs it, then puts the focus on Edit grid without scrolling; the silent branch spends the flag and hides any persistent chip through it", async () => {
     const all = await code();
     const helper = topLevelFunction(all, "changeStatusKeepFocus");
     const read = helper.indexOf("const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));");
     const change = helper.indexOf("change();");
-    const focus = helper.indexOf("focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });");
+    const focus = helper.indexOf("focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });");
     assert.ok(read !== -1 && change !== -1 && focus !== -1, "all three statements exist");
     assert.ok(read < change && change < focus, "read the focus, change the chip, then move the focus");
     assert.match(helper, /if \(focusWasInStatus\) focusWidgetTarget/, "only a focus that was inside the chip moves");
@@ -4044,7 +4110,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.doesNotMatch(silent, /focusWidgetTarget|document\.activeElement/, "no second copy of the focus logic");
   });
 
-  it("run 64 decision 6 (row 185): a healthy re-read hides the Reload chip AFTER applyReadDesk (Settings is drawn; an equal state returns early and the chip still goes), by the chip flag alone, with its focus kept", async () => {
+  it("run 64 decision 6 (row 185): a healthy re-read hides the Reload chip AFTER applyReadDesk (Edit grid is drawn; an equal state returns early and the chip still goes), by the chip flag alone, with its focus kept", async () => {
     const all = await code();
     const reread = topLevelFunction(all, "refreshDeskOnReturn");
     const apply = reread.indexOf("applyReadDesk(fresh);");
@@ -4058,14 +4124,15 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.ok(loud.indexOf("showLayoutRestoreFailure();") < loud.indexOf("changeStatusKeepFocus("), "a failed heal returns before: the chip stays as on the base");
   });
 
-  it("decision 3, 154 (4): a healthy re-read with the six system tiles spends the flag and hides the ensure chip BEFORE the equal-state check of applyReadDesk", async () => {
+  it("decision 3, 154 (4): a healthy re-read with every default tile spends the flag and hides the ensure chip BEFORE the equal-state check of applyReadDesk", async () => {
     const all = await code();
     const reread = topLevelFunction(all, "refreshDeskOnReturn");
     const clear = reread.indexOf("clearEnsureChipOnHealthyRead(fresh);");
     const apply = reread.indexOf("applyReadDesk(fresh);");
     assert.ok(clear !== -1 && clear < apply, "the clear precedes applyReadDesk (which returns on an equal state)");
     const fn = topLevelFunction(all, "clearEnsureChipOnHealthyRead");
-    assert.match(fn, /if \(!hasEverySystemTile\(fresh\.items\)\) return;\s*widgetsEnsureFailed = false;\s*if \(desktopStatusPersistent && desktopStatus\?\.textContent === ENSURE_FAILED_MESSAGE\) showDesktopStatus\(""\);/);
+    assert.match(fn, /if \(!hasEverySystemTile\(fresh\.items\)\) return;\s*widgetsEnsureFailed = false;\s*if \(ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(all, /const ensureFailureShown = \(\) => desktopStatusPersistent && desktopStatus\?\.textContent === ENSURE_FAILED_MESSAGE;/);
     assert.doesNotMatch(applyReadDeskText(all), /widgetsEnsureFailed|hasEverySystemTile/, "applyReadDesk itself is untouched");
   });
 
@@ -4521,8 +4588,8 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.match(topLevelFunction(code, "showOnboardingWizard"), /syncPageMoment\(\)/);
     // the wizard is removed first and both closing paths draw the grid afterwards, so the moment is chosen by that render and never by the hide itself
     assert.doesNotMatch(topLevelFunction(code, "hideOnboardingWizard"), /syncPageMoment\(/);
-    const closing = [...code.matchAll(/hideOnboardingWizard\(\{ completed: true \}\);[^]*?renderFavorites\(\);/g)];
-    assert.equal(closing.length, 2, "both closing paths of the wizard render the grid right after hiding it");
+    assert.match(topLevelFunction(code, "closeOnboardingWizard"), /hideOnboardingWizard\(options\);\s*setFavoritesBusy\(false\);\s*renderFavorites\(\);/, "the grid is rendered right after the hide");
+    assert.equal(code.split("hideOnboardingWizard(").length - 1, 2, "the definition and closeOnboardingWizard: there is no other way to close it");
   });
 
   it("the moment is never chosen from the screens of a newer version and of a failed read, and the first state of the page is taken without the fade attribute", async () => {
@@ -5120,8 +5187,7 @@ describe("wizard button row pinned to the card (run 64, decision 1)", () => {
     const code = stripComments(await source());
     assert.match(topLevelFunction(code, "focusLocationLinkAfterError"), /focusLocationLink\(\);\s*if \(onboardingWizardRoot\) showWizardError\(\);/, "focus first, then the scroll");
     assert.equal((code.match(/focusLocationLinkAfterError\(\);/g) ?? []).length, 3, "the three failed `use your location` paths");
-    const finish = topLevelFunction(code, "finishOnboardingWizard");
-    assert.equal((finish.match(/restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/g) ?? []).length, 2, "both failed Finish paths: focus, then the scroll");
+    assert.match(topLevelFunction(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/, "both failed Finish paths: focus, then the scroll");
     assert.match(topLevelFunction(code, "goToOnboardingStep2"), /\.focus\(\);\s*if \(onboardingFinishError\) showWizardError\(\);/, "step 2 opens with a kept error in view");
     assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardOnResize\(\);/);
     assert.doesNotMatch(topLevelFunction(code, "syncCityModal"), /showWizardError/);
@@ -5395,16 +5461,17 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
   it("asks for a new offset only at the moments of decision 4", async () => {
     const all = await code();
     // load (the declaration), a re-read that moves tiles, a heal, onboarding Finish, a resize, the end of a drop write that a resize crossed;
-    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window
+    // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window;
+    // since run 71 the grid of another device that the page takes whole
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 9);
-    for (const name of ["noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 10);
+    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
     assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
     assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
-    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);\s*rowOffsetStale = true;/);
+    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);[^]*throw new Error\("refused"\);\s*\}\s*rowOffsetStale = true;/);
   });
 
   it("compares the tiles of a re-read state with the shown ones: id, cell and size for the current columns", async () => {
