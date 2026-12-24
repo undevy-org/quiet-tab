@@ -234,7 +234,9 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `--form-row-padding-y` | `10px` | Vertical padding per dialog form row (rows have no `border-top`) |
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
 | `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: its `margin-top` in the change-city window, the `padding-top` of the row in a dialog and in the first-run wizard (see Modal actions) |
-| `--title-margin-bottom` | `12px` | Space below modal titles (all modals) |
+| `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
+| `--title-group-gap` | `4px` | Between a modal title and the paragraph right under it, its subtitle (see Modal titles) |
+| `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window, and from the title to the first section in the settings window |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
