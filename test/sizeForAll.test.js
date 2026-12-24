@@ -222,6 +222,11 @@ describe("sizeForAllText: the caption (decision 5)", () => {
     assert.equal(say(stack(fav("a", "2x2"), metric("weather:uv", "2x2")), "2x1").told, "Names are shown, addresses and the city are hidden.");
   });
 
+  it("shown and hidden: Names and addresses are shown, the city is hidden.", () => {
+    // 2×1: the link without a name shows its address, the other one its name as it does now
+    assert.equal(say(stack(fav("a", "1x2", address), fav("b", "2x1"), metric("weather:uv", "2x2")), "2x1").told, "Names and addresses are shown, the city is hidden.");
+  });
+
   it("AS-SFA-07: 24 links and the system tiles, the page scrolls only at 2×2", () => {
     const items = stack(chrome("chrome:edit"), chrome("chrome:add"), chrome("chrome:settings"),
       ...Array.from({ length: 24 }, (_, i) => fav(`f${i}`, "1x1")), hiddenMetric("weather:uv", "1x1"));

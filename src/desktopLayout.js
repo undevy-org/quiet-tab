@@ -386,7 +386,7 @@ export function tidyLayout(items, columns, rows, size = null) {
   const tiles = [...displayLayout(items, columns)].sort(([, a], [, b]) => a.y - b.y || a.x - b.x)
     .map(([id, cell]) => [id, resized.has(id) ? size : cell]);
   const width = tidyWidth(tiles.reduce((sum, [, { w, h }]) => sum + w * h, 0), columns, rows);
-  const cells = packSizes(tiles.map(([, size]) => size), width);
+  const cells = packSizes(tiles.map(([, cell]) => cell), width);
   const top = firstPlacementRow(rows, Math.max(...cells.map((cell) => cell.y + cell.h)));
   return new Map(tiles.map(([id], i) => [id, toStored({ ...cells[i], y: cells[i].y + top }, width)]));
 }

@@ -2546,7 +2546,9 @@ describe("widgetsService.tidy and undoTidy", () => {
   it("the default tiles go to 2x2 and back to 1x1 (AS-SFA-03)", async () => {
     const { service } = await harness(defaults(DEFAULT_1X1));
     const cellsOf = (state) => state.items.map((item) => item.grid);
-    assert.deepEqual(cellsOf((await service.tidy(sized("2x2"))).state), DEFAULT_2X2);
+    assert.equal((await service.tidy(sized("2x1"))).resized, true, "only the width");
+    const large = await service.tidy(sized("2x2"));
+    assert.deepEqual([large.resized, cellsOf(large.state)], [true, DEFAULT_2X2], "only the height");
     const back = await service.tidy(sized("1x1"));
     assert.deepEqual([back.resized, cellsOf(back.state)], [true, DEFAULT_1X1]);
   });
@@ -2749,5 +2751,17 @@ describe("widgetsService: an edit does not erase what has not come yet (docs/lat
     assert.equal(outcome, "written");
     assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
     assert.deepEqual(await shownAt(service), seen);
+  });
+
+  it("a late link takes the size of all, and undo gives it back its size and the place where it was seen (docs/size-for-all.md)", async () => {
+    const { service, come } = harness(TILES, ["b"]);
+    await service.moveWidget("a", { x: 7, y: 1 }, WINDOW);
+    await come("b");
+    const seen = await shownAt(service);
+    const { undo, state } = await service.tidy({ ...WINDOW, size: { w: 2, h: 2 } });
+    const { w, h } = state.items.find(({ id }) => id === "b").grid;
+    assert.deepEqual([w, h], [2, 2]);
+    assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
+    assert.deepEqual([await shownAt(service), seen.b], [seen, g(6, 1)]);
   });
 });
