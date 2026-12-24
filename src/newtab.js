@@ -4877,8 +4877,6 @@ function finishFavoritesAction(generation, applyResult) {
   renderFavorites();
 }
 
-void theme.refresh(); // nothing waits for it
-
 if (favoritesRoot) {
   void (async () => {
     if (!widgetsService) {
@@ -4966,6 +4964,7 @@ if (favoritesRoot) {
     // Every branch above has drawn its screen: a grid, or why there is none (docs/app-settings.md decision 9).
     if (openedAsOptions) openSettings();
   });
+  void theme.refresh(); // after the first read of the grid is asked; nothing waits for it
 
   // Normal mode: a link tile opens its URL, the hint tile opens the city modal. A click on the background does
   // nothing. The three system tiles come first, in both modes.

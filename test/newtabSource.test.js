@@ -5662,10 +5662,9 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
 describe("the theme on the page", () => {
   const code = async () => stripComments(await source());
 
-  it("is read before the grid, and nothing waits for it", async () => {
+  it("is read in the same task as the grid, after the grid has asked, and nothing waits for it", async () => {
     const text = await code();
-    const at = text.indexOf("void theme.refresh();");
-    assert.ok(at > 0 && at < text.indexOf("if (!widgetsService) {"), "before the boot");
+    assert.match(text, /if \(openedAsOptions\) openSettings\(\);\s*\}\);\s*void theme\.refresh\(\);/);
     assert.doesNotMatch(text, /await theme\./);
   });
 
