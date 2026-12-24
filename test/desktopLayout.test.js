@@ -1227,17 +1227,21 @@ describe("displayLayout: late links (AS-LTL-02, 03)", () => {
   });
   it("a 2x2 link takes the nearest block of its size", () => {
     check(14, [top, ["a", 5, 3]], [["b", 4, 2, 2, 2]], { b: g(3, 2, 2, 2) });
+    check(4, [top, ["a", 1, 3]], [["b", 0, 2, 2, 2]], { b: g(0, 1, 2, 2) });
   });
   it("two late links of one cell go in the order of the list", () => {
     check(14, [top], [["q", 8, 3], ["p", 8, 3]], { q: g(8, 3), p: g(9, 3) });
     check(14, [top, ["a", 5, 3]], [["q", 5, 3], ["p", 5, 3]], { q: g(6, 3), p: g(4, 3) });
+    check(4, [top, ["a", 1, 3]], [["q", 1, 3], ["p", 1, 3]], { q: g(2, 3), p: g(0, 3) });
   });
   it("a late link with a free own cell is not pushed out by a displaced one", () => {
     check(14, [top, ["a", 5, 3]], [["d", 5, 3], ["o", 6, 3]], { d: g(4, 3), o: g(6, 3) });
+    check(6, [top, ["a", 2, 3]], [["d", 2, 3], ["o", 3, 3]], { d: g(1, 3), o: g(3, 3) });
   });
   it("two portions: c comes for the cell where b stands, and b goes to its next nearest one", () => {
     check(14, [top, ["a", 5, 3]], [["b", 5, 3]], { b: g(6, 3) });
     check(14, [top, ["a", 5, 3]], [["b", 5, 3], ["c", 6, 3]], { b: g(4, 3), c: g(6, 3) });
+    check(4, [top, ["a", 1, 3]], [["b", 1, 3], ["c", 2, 3]], { b: g(0, 3), c: g(2, 3) });
   });
   it("displaced links go by rows from the top, not by the list", () => {
     const tiles = [["a", 5, 3], ["a1", 4, 3], ["a2", 6, 3], ["a3", 5, 2], ["b", 5, 5], ["b1", 4, 5], ["b2", 6, 5], ["b3", 5, 6]];

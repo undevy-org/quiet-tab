@@ -304,7 +304,8 @@ export function createWidgetsStore(
     },
 
     // `seen`: the ids of the items this edit has read. Only they can be removed; any other id of the stored order that `state` has no item for
-    // waits: it keeps its place and its key is not touched (docs/late-links.md decision 1). Returns what a getState after it returns.
+    // waits: it keeps its place and its key is not touched (docs/late-links.md decision 1). Returns the written state; what comes during
+    // the write is seen by the next read.
     async setState(state, seen = []) {
       if (!isWidgetsState(state)) {
         throw new Error("Invalid grid state");

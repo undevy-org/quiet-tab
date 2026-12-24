@@ -154,7 +154,7 @@ function nearestTo(occupied, own, columns, top) {
   const { w, h } = own;
   let best = null;
   let least = Infinity;
-  for (let d = 0; d * d < least; d += 1) {
+  for (let d = Math.max(0, top - own.y); d * d < least; d += 1) {
     for (const y of [own.y + d, own.y - d]) {
       for (let x = columns - w; y >= top && x >= 0; x -= 1) {
         const distance = (x - own.x) ** 2 + d * d;
@@ -202,7 +202,7 @@ export function displayLayout(items, columns) {
       const { y, w, h } = item.grid;
       const x = item.grid.x + origin;
       if (blockFree(occupied, x, y, w, h, columns)) place(item.id, { x, y, w, h });
-      else if (late && w <= columns) displaced.push([item.id, { x, y, w, h }]);
+      else if (late) displaced.push([item.id, { x, y, w, h }]);
       else place(item.id, firstFree(occupied, w, h, columns, y, clampStart(x, w, columns)));
     }
   }
