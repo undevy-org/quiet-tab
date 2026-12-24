@@ -92,7 +92,7 @@ Read in the Chromium sources (`main`, December 2026). **Not verified on two devi
    - **`Undo` of a tidy** works as before while links are waiting, and they go on waiting. If one has come since the tidy, the grid has changed: nothing is written and the message of `docs/tidy-up.md` decision 10 is shown. For a late link that stood away from its stored cell before the tidy, `Undo` gives back the place where it was seen.
    - **Deleting** has no `Undo` today; nothing changes.
    - **`Reset grid`** on the unreadable screen erases the meta and every tile key, waiting ones too, as today. It is the one action that says it erases everything.
-   - **A cleared storage** (no meta) has no waiting ids; its healing is unchanged. If a part of a grid comes without the Settings tile, `Tidy up` does nothing, as today.
+   - **A cleared storage** (no meta) has no waiting ids; its healing is unchanged. If a part of a grid comes without the `Edit grid` tile (`docs/app-settings.md`), `Tidy up` does nothing, as today.
    - **A deletion on another device** comes as an order without the id. The id is not in the order, so it does not wait, and an edit here does not bring it back, even if its key is still here.
    - **Writes.** One write per edit, as today, and one removal only when something is deleted.
 
