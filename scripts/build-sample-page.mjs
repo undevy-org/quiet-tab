@@ -611,11 +611,12 @@ function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
 }
 
+// `body`: one text, or the list of the Tidy up dialog, which has a paragraph for each and no error slot (buildDialogContent).
 function confirmDialog(c, { title, body, action, scrolls = false }) {
   const titleId = c.id("desktop-dialog-title");
-  const bodyId = c.id("desktop-dialog-body");
+  const texts = [body].flat().map((text) => ({ text, id: c.id("desktop-dialog-body") }));
   const t = title.replace(/^<h2 /, `<h2 id="${titleId}" `);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${bodyId}"${scrolls ? ' data-scrolls="true"' : ""}>${t}<p class="desktop-dialog__body" id="${bodyId}">${esc(body)}</p>${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
 // The Emoji row of createFavoriteForm: the field and the hint of macOS under it; invalid: the error is described before the hint (showDialogError).
@@ -626,11 +627,13 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
 }
 
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
+const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
+
 function settingsDialog(c) {
   const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
   const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
   const titleId = c.id("desktop-dialog-title");
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2><button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}">${icon("x")}</button></div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
 function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
@@ -779,12 +782,13 @@ function fields(c) {
 }
 
 function iconButtons(c) {
-  const clear = (opts = {}) => `<button type="button" class="icon-button"${A({ "aria-label": P("Clear city"), disabled: opts.disabled })}${S(opts.state)}>${icon("x")}</button>`;
-  return row(c, "Clear button of the city field", () => [
-    fig(c, "rest", inCityCard(clear())),
-    fig(c, "focus", inCityCard(clear({ state: "focus" }))),
-    fig(c, "disabled", inCityCard(clear({ disabled: true })))
-  ]);
+  // The clear button stands inside its field (position: absolute against .weather-form__field).
+  const clear = (state) => inCityCard(`<div class="weather-form__field">${textInput({ value: "Tbilisi", aria: P("City") })}<button type="button" class="icon-button weather-form__clear"${A({ "aria-label": P("Clear city") })}${S(state)}>${icon("x")}</button></div>`);
+  const close = (state) => inDialog(`<div style="width:240px"><div class="settings-head"><h2 class="desktop-dialog__title">${esc(P("Settings"))}</h2>${closeButton(state)}</div></div>`);
+  return [
+    row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]),
+    row(c, "Close button of the settings window (the same look)", () => [fig(c, "rest", close("")), fig(c, "hover", close("hover")), fig(c, "focus", close("focus"))])
+  ].join("");
 }
 
 function colorInput(c) {
@@ -1135,6 +1139,14 @@ function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
   const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
   const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const tidy = confirmDialog(c, {
+    title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
+    body: [
+      P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."),
+      P("The grid changes on all your devices. You will have about 10 seconds to undo it.")
+    ],
+    action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
+  });
   const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
@@ -1153,7 +1165,8 @@ function dialogs(c) {
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
-      fig(c, "Reset grid (danger)", dialogStage(reset))
+      fig(c, "Reset grid (danger)", dialogStage(reset)),
+      fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
     ]),
     row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
     row(c, "Change city window (city modal)", () => [
