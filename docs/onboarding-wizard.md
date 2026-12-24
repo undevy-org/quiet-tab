@@ -19,6 +19,10 @@ Owner decisions (2026-10-07):
 
 Terms: **the wizard** = the first-run overlay that replaces today's first-run city modal. **Step 1** = city. **Step 2** = starter link picker. **Complete** = the wizard will not auto-open again on later loads (local flag, decision 8).
 
+> **Amended by `docs/new-device-onboarding.md`** (run 71): decision 1 (no wizard over a grid with links or after it was finished on another
+> device), decision 8 (the completion flag has a second copy, `quietTabOnboardingComplete` in `chrome.storage.sync`), decision 9 (a reload
+> does not always bring the wizard back; an open wizard closes when the grid arrives) and the non-goal "New sync fields".
+
 ## Intake log
 
 | Date | Raw note (owner) | Verdict | Reference |
@@ -79,7 +83,7 @@ Full UI pipeline: spec review, spec gate, plan in notes, E2E-first implementatio
 - Change-mode city modal layout or copy.
 - Onboarding for users who hid every metric (no prompt today, unchanged).
 - Replacing Add link / edit flows; importing bookmarks from browser.
-- New sync fields for onboarding progress across devices (local complete flag only).
+- New sync fields for onboarding progress across devices (local complete flag only). Amended by `docs/new-device-onboarding.md` (run 71): one synced mark of completion.
 - **Data compatibility: not required.**
 
 ## Accepted exceptions

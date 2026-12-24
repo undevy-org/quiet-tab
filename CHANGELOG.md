@@ -34,6 +34,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
+  - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
+  - When your grid arrives from Chrome Sync while the wizard is open, the wizard closes, the grid is shown and a line says `Your grid is here, synced by Chrome.`
+    `Finish` and `Continue` do not write over links or a city that have arrived.
+  - Step 1 has a new line: `Already use Quiet Tab? Your grid will appear when Chrome syncs it.`
 - Fill instead of lines (`docs/visual-style-fill.md`): in the dialogs, the city window and the first-run wizard a line at rest stays only on the fields you type in.
   - The secondary and danger buttons, the segmented controls, the `On tile` chips, the city field and the starter links are told by a quiet fill. The selected
     segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more

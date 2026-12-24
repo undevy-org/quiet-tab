@@ -183,7 +183,7 @@ are not.
 | `--font-family` | `"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | `body`. Onest first; the platform fonts behind it draw only the scripts Onest has no glyphs for (Greek, Arabic, CJK) |
 | `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (counts, fields), except the weather values |
 | `--font-numeric-weather` | `normal` | `font-variant-numeric` of `.weather-tile__values`: the values of all four weather tiles are set with ordinary digits (see Typography) |
-| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint |
+| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint, the sync line of wizard step 1 |
 | `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, starter labels, tooltip |
 | `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu and suggestion rows), status, dialog body, page status line |
 | `--font-size-title` | `1.125rem` (18px) | Modal titles |
@@ -636,6 +636,10 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 ### The description of the city window (`.city-location-group`)
 
 The paragraph under the title of the city window (`.city-modal__description`) and of wizard step 1 (`.onboarding-wizard__step-description`) is built by `createCityLocationDescription`: a words node, `span.city-location-group` and a node for the rest of the sentence (`Search for a city or `, the group, nothing; `Enter a city, `, the group, ` or skip for now.`). The group holds the link `use your location` and the first character after it (`.` or `,`) and is `white-space: nowrap`, so a line never holds that character alone and never starts with it. The link inside keeps `white-space: normal` and `max-width: calc(100% - 0.3em)` (the character is 0.27em wide), so the group never makes the dialog scroll sideways and a long link still wraps inside itself. Both paragraphs also wrap with `text-wrap: pretty` and keep `overflow-wrap: anywhere`. The three words nodes carry `data-city-location-words`: while the position is looked up they are hidden and the link alone is the line (`syncLocationLink`). `textContent` is the string the product always had. The price: in a city window of 318 to 321px at 16px the link starts the second line together with its `.`.
+
+Under this paragraph wizard step 1 has one more line, `p.onboarding-wizard__sync-note` (`Already use Quiet Tab? Your grid will appear when Chrome syncs it.`,
+`--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle; the distance to the field stays. The city window does not have it
+(`docs/new-device-onboarding.md` decision 3).
 
 ### `.favorite-color-input`
 

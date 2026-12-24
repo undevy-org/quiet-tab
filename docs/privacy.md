@@ -42,7 +42,8 @@ browser profile only:
 
 - a short-lived weather forecast cache;
 - one flag recording that you closed the first-run city prompt on this device
-  (it holds no personal data and is not synced).
+  (it holds no personal data and is not synced);
+- one flag recording that the first-run wizard is finished on this device.
 
 The extension stores the following in `chrome.storage.sync`:
 
@@ -55,7 +56,10 @@ The extension stores the following in `chrome.storage.sync`:
 - tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
-- creation and update timestamps.
+- creation and update timestamps;
+- one mark recording that you have finished the first-run wizard
+  (`quietTabOnboardingComplete`, the value `true`; it holds no personal data), so that another
+  device of yours does not show the wizard again.
 
 `chrome.storage.sync` is Chrome's own built-in sync feature, not a
 project-run service: if the browser is signed into a Google account with
@@ -70,17 +74,19 @@ locally, just without cross-device propagation.
 
 There is no background polling and no scheduled network activity: nothing is
 polled or repeated on a timer, and once a tab has loaded, a hidden tab starts no
-request. A weather request happens only while at least one weather tile is
-shown, and then only in these cases: a new tab opens with a chosen city and no
-saved weather for it from the last 30 minutes; you come back to a tab that is
-already open and its weather failed to load or is 30 minutes old or more; the
-browser reports that the network is back while the tab is visible and its
-weather is in that state; a weather tile is shown again and its weather is
-missing, failed to load, or is 30 minutes old or more; you press a weather tile
-to try again; you explicitly change the city. These
-requests go to the same Open-Meteo endpoints listed under Data Sent, for the
-city you chose, and send nothing new. A Nominatim request happens only when you
-activate **use your location** and the browser returns a position.
+request (one exception: your grid and city arrive from another device while the
+first-run wizard is open in that tab). A weather request happens only while at
+least one weather tile is shown, and then only in these cases: a new tab opens
+with a chosen city and no saved weather for it from the last 30 minutes; you
+come back to a tab that is already open and its weather failed to load or is 30
+minutes old or more; the browser reports that the network is back while the tab
+is visible and its weather is in that state; a weather tile is shown again and
+its weather is missing, failed to load, or is 30 minutes old or more; you press
+a weather tile to try again; you explicitly change the city; your grid and city
+arrive from another device while the first-run wizard is open. These requests go
+to the same Open-Meteo endpoints listed under Data Sent, for the city you chose,
+and send nothing new. A Nominatim request happens only when you activate **use
+your location** and the browser returns a position.
 
 Removing the extension through the browser's extension manager removes its
 local extension storage according to the browser's normal extension-data

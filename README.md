@@ -70,9 +70,11 @@ Links and the chosen weather city are stored in `chrome.storage.sync`,
 so they follow you to any other Chromium browser signed into the same Google
 account with sync enabled and running this same extension — that's Chrome's
 own built-in sync, not a project-run service. Links are not Chrome
-bookmarks. A short-lived weather cache and a flag noting that you closed the
-first-run city prompt are stored in `chrome.storage.local`, on this browser
-profile only.
+bookmarks. A short-lived weather cache, a flag noting that you closed the
+first-run city prompt and a flag noting that you finished the first-run wizard
+are stored in `chrome.storage.local`, on this browser profile only. The last one
+has a copy in `chrome.storage.sync`, so your other devices do not show the wizard
+again.
 
 There is no remote content feed of any kind — no news, no analytics, no
 telemetry. See [Privacy](docs/privacy.md) for details. City names from

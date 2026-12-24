@@ -18,6 +18,9 @@ Terms: **k** = number of starter links added on Finish. **j** = 1…k, the rank 
 
 Related: `docs/onboarding-wizard.md` (Finish), `docs/vertically-centered-defaults.md` (`centeredDefaultRow`), `docs/centered-grid.md` (stored frame), `src/desktopLayout.js`, `src/widgetsService.js` (`addFavorites`).
 
+> **Amended by `docs/new-device-onboarding.md`** (run 71, decision 9): Finish adds no links to a grid that has links the wizard did not add;
+> that grid is shown instead. Decision 9 here also covers a write refused for this reason.
+
 ## Intake log
 
 | Date | Raw note (owner) | Verdict | Reference |
