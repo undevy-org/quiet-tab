@@ -173,6 +173,9 @@ export function sizeOf(item) {
   return item.type === "weather-metric" ? { ...defaultSize(item.id) } : { w: 1, h: 1 };
 }
 
+// Links and weather tiles have a size of their own; Edit grid, Add and Settings are always 1×1.
+export const isResizable = (item) => item.type === "favorite" || item.type === "weather-metric";
+
 export function isOnGrid(item) {
   return item.type !== "weather-metric" || item.enabled === true;
 }
@@ -376,9 +379,12 @@ export function packSizes(sizes, width) {
   return out;
 }
 
-// The tidy grid of the tiles shown at `columns`: Map id -> STORED cell, centered, its top on the first-placement row.
-export function tidyLayout(items, columns, rows) {
-  const tiles = [...displayLayout(items, columns)].sort(([, a], [, b]) => a.y - b.y || a.x - b.x);
+// The tidy grid of the tiles shown at `columns`: Map id -> STORED cell, centered, its top on the first-placement row. With `size`, every link and
+// weather tile takes it (docs/size-for-all.md decision 6): the order is read first, so a tile that grows does not push its neighbour.
+export function tidyLayout(items, columns, rows, size = null) {
+  const resized = new Set(size ? items.filter(isResizable).map(({ id }) => id) : []);
+  const tiles = [...displayLayout(items, columns)].sort(([, a], [, b]) => a.y - b.y || a.x - b.x)
+    .map(([id, cell]) => [id, resized.has(id) ? size : cell]);
   const width = tidyWidth(tiles.reduce((sum, [, { w, h }]) => sum + w * h, 0), columns, rows);
   const cells = packSizes(tiles.map(([, size]) => size), width);
   const top = firstPlacementRow(rows, Math.max(...cells.map((cell) => cell.y + cell.h)));
@@ -388,7 +394,7 @@ export function tidyLayout(items, columns, rows) {
 export const sameGrid = (a, b) => ["x", "y", "w", "h"].every((key) => a?.[key] === b?.[key]);
 
 // Every tile on the grid is stored in its cell of the packing.
-export function isTidy(items, columns, rows) {
-  const tidy = tidyLayout(items, columns, rows);
+export function isTidy(items, columns, rows, size = null) {
+  const tidy = tidyLayout(items, columns, rows, size);
   return items.every((item) => !tidy.has(item.id) || sameGrid(item.grid, tidy.get(item.id)));
 }
