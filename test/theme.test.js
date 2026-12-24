@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import vm from "node:vm";
 import { applyTheme, createTheme, parseTheme } from "../src/theme.js";
 
 // docs/app-theme.md decisions 4, 5 and 7; AS-THM-08, 10, 11, 12. The expected strings are written out, not taken from the module.
@@ -468,7 +470,7 @@ describe("a failed saving (decision 4, AS-THM-09)", () => {
   it("no Chrome storage at all: a choice works and is told as not saved; a load tells nothing", async () => {
     const root = { dataset: {}, offsetHeight: 0 };
     let due = null;
-    const theme = createTheme({ root, copy: () => ({ getItem: () => null, setItem() {} }), sync: undefined, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {} });
+    const theme = createTheme({ root, copy: () => ({ getItem: () => null, setItem() {} }), sync: undefined, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {}, onChange() {} });
     await theme.refresh();
     assert.deepEqual(theme.state, { theme: "system", failed: false });
     theme.choose("dark");
@@ -545,7 +547,7 @@ describe("broken values and a missing copy (AS-THM-12)", () => {
     const root = { dataset: {}, offsetHeight: 0 };
     const synced = {};
     let due = null;
-    const theme = createTheme({ root, copy: () => ({ getItem: () => "light 1766563100000", setItem() { throw new Error("full"); } }), sync: { get: async () => ({ ...synced }), set: async (items) => { Object.assign(synced, items); } }, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {} });
+    const theme = createTheme({ root, copy: () => ({ getItem: () => "light 1766563100000", setItem() { throw new Error("full"); } }), sync: { get: async () => ({ ...synced }), set: async (items) => { Object.assign(synced, items); } }, now: () => T, wait: (fn) => { due = fn; return 1; }, cancel() {}, onChange() {} });
     theme.choose("dark");
     due();
     for (let i = 0; i < 9; i += 1) await Promise.resolve();
@@ -579,5 +581,28 @@ describe("broken values and a missing copy (AS-THM-12)", () => {
     }
     assert.equal(page.shown.length, told);
     assert.equal(page.sets, 0);
+  });
+});
+
+describe("themeBoot.js: the theme before the first drawing (decision 6, AS-THM-02)", () => {
+  const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8");
+  const boot = async (localStorage) => {
+    const documentElement = { dataset: {} };
+    vm.runInNewContext(await read("themeBoot.js"), Object.defineProperty({ document: { documentElement } }, "localStorage", { get: localStorage }));
+    return { ...documentElement.dataset };
+  };
+
+  it("sets the attribute for the copy of Light or Dark, and for nothing else", async () => {
+    const holding = (value) => () => ({ getItem: (key) => (key === KEY ? value : null) });
+    assert.deepEqual(await boot(holding("dark 1766563200000")), { theme: "dark" });
+    assert.deepEqual(await boot(holding("light 1766563200000")), { theme: "light" });
+    for (const value of [null, "", "system 1766563200000", "blue", "dark", "dark 12", "sepia 1766563200000"]) assert.deepEqual(await boot(holding(value)), {}, JSON.stringify(value));
+    assert.deepEqual(await boot(() => { throw new Error("off"); }), {});
+  });
+
+  it("is a classic script in <head> before every style sheet, neither deferred nor asynchronous", async () => {
+    const html = await read("newtab.html");
+    const at = html.indexOf('<script src="./themeBoot.js"></script>');
+    assert.ok(at > html.indexOf("<head>") && at < html.indexOf('rel="stylesheet"'), "its place");
   });
 });

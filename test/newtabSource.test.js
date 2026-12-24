@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
 import vm from "node:vm";
+import { themeBlocks } from "./themeBlocks.js";
 
 const NEWTAB_SOURCE = new URL("../src/newtab.js", import.meta.url);
 
@@ -76,8 +77,7 @@ describe("newtab favorites source", () => {
       return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     };
     const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-    const light = tokens.slice(0, tokens.indexOf("@media (prefers-color-scheme: dark)"));
-    const dark = tokens.slice(tokens.indexOf("@media (prefers-color-scheme: dark)"));
+    const { light, dark } = themeBlocks(tokens);
     for (const block of [light, dark]) {
       const bg = block.match(/--color-bg: (#[0-9a-f]{6});/)[1];
       const danger = block.match(/--color-danger: (#[0-9a-f]{6});/)[1];
@@ -1976,8 +1976,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { light: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-backdrop:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#efece6"], "dark value");
@@ -2016,8 +2015,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("FBO pin 1: --icon-outline is transparent in the light :root and #46413a in the dark media block", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { light: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--icon-outline:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["transparent"], "light value");
     assert.deepEqual(decl(dark), ["#46413a"], "dark value");
@@ -2212,8 +2210,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("LLF pin 1: --letter-fill is rgb(0 0 0 / 6%) in the light :root and rgb(255 255 255 / 12%) in the dark media block, once each", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const dark = mediaBlock(css, "@media (prefers-color-scheme: dark)", "design-tokens.css");
-    const lightPart = css.replace(dark, "");
+    const { light: lightPart, dark } = themeBlocks(css);
     const decl = (text) => [...text.matchAll(/--letter-fill:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["rgb(0 0 0 / 6%)"], "light value");
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
@@ -2639,12 +2636,12 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const EDIT = ".desktop[data-edit=\"true\"] .desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
     const names = rules.filter((r) => r.selector === NEUTRAL || r.selector === EDIT).map((r) => `${r.selector === NEUTRAL ? "normal" : "edit"}: ${r.body}`);
     assert.deepEqual(names, [
-      "normal: animation-name: tile-added-lifted;",
-      "edit: animation-name: tile-jiggle, tile-added-lifted;",
-      "normal: animation-name: tile-added;",
-      "edit: animation-name: tile-jiggle, tile-added;"
-    ], "light first, then the dark media block");
-    assert.ok(motion.indexOf("@media (prefers-color-scheme: dark)") > motion.indexOf("tile-added-lifted"), "the dark override comes after the light rule");
+      "normal: animation-name: var(--added-keyframes);",
+      "edit: animation-name: tile-jiggle, var(--added-keyframes);"
+    ]);
+    const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
+    assert.match(light, /--added-keyframes: tile-added-lifted;/);
+    assert.match(dark, /--added-keyframes: tile-added;/);
     const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
     assert.match(plain.body, /animation: tile-added 2000ms linear forwards;/, "a filled tile keeps the ring-alone keyframes");
   });
@@ -2706,12 +2703,10 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.match(all[0].body, /animation: none;/);
     assert.match(all[0].body, /box-shadow: 0 0 0 3px var\(--focus-ring\);/, "the ring alone for a filled tile");
     const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
-    assert.equal(neutral.length, 2, "a neutral tile: the light rule, then the dark override");
-    assert.ok(neutral[0].body.includes(LAYER_NEAR) && neutral[0].body.includes(LAYER_FAR) && neutral[0].body.includes(RING), "light: the two layers and the ring");
-    assert.ok(!/rgba?\(/.test(neutral[0].body), "no colour literal: the layers are tokens (Ruling 13)");
-    assert.ok(neutral[0].body.indexOf(LAYER_FAR) < neutral[0].body.indexOf("0 0 0 3px"), "the ring layer comes last");
-    assert.equal(neutral[1].body, "box-shadow: 0 0 0 3px var(--focus-ring);", "dark: the ring alone");
-    assert.ok(hit.block.text.indexOf("@media (prefers-color-scheme: dark)") > hit.block.text.indexOf(LAYER_NEAR), "the dark override follows the light rule");
+    assert.deepEqual(neutral.map((r) => r.body), ["box-shadow: var(--shadow-added);"], "a neutral tile: the list of its theme");
+    const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
+    assert.ok(light.includes(`--shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), ${RING};`), "light: the two layers, and the ring last");
+    assert.ok(dark.includes(`--shadow-added: ${RING};`), "dark: the ring alone");
     assert.ok(hit.rules.every((r) => !/var\(--shadow-tile\)/.test(r.body)), "no var(--shadow-tile) in a list");
     assert.equal(hit.block.start > hoverAt, true, "placed after the hover / focus-visible rule");
   });

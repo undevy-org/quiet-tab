@@ -269,6 +269,8 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 8%)` | The near layer of a neutral tile's resting shadow |
 | `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 10%)` | The far layer |
 | `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
+| `--shadow-added` | the two layers and `0 0 0 3px var(--focus-ring)` in light, the ring alone in dark | A neutral link just added, with reduced motion |
+| `--added-keyframes` | `tile-added-lifted` in light, `tile-added` in dark | The same with motion: the name of the keyframes |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
 | `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first-run wizard card on the wallpaper |

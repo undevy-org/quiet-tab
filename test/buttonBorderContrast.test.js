@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { themeBlocks } from "./themeBlocks.js";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const [tokenCss, controlsCss, surfacesCss, newtabCss, designSystem, borderDoc, changelog] = await Promise.all([
@@ -27,8 +28,7 @@ function rules(css) {
 }
 const decl = (rule, prop) => rule.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim().replace(/\s+/g, " ");
 
-const light = tokenCss.slice(tokenCss.indexOf(":root {"), tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
-const dark = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
+const { light, dark } = themeBlocks(tokenCss);
 
 describe("AS-BB-01: .button keeps a 1px border whose colour is --control-edge (docs/visual-style-fill.md decisions 1 and 11); primary keeps its own", () => {
   const controlRules = rules(controlsCss);

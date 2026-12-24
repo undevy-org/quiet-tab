@@ -156,9 +156,15 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
+  { match: /^:root:where\(\[data-theme="dark"\]\)$/, reason: "the dark tokens for a chosen Dark: the same list as the one of the system theme, which the dark container takes" },
+  { match: /^:root\[data-theme="(?:light|dark)"\]$/, reason: "color-scheme of a chosen theme; each container has its own" },
+  { match: /^html\[data-theme-switch\] /, reason: "turns the transitions off while the theme changes; nothing changes here" },
   { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
   { match: /^body:has\(/, reason: "hides the status chip and the strip while any dialog is in the document; here a dialog and a chip are shown side by side" }
 ];
+
+// The root of the dark tokens in the query of the system theme (docs/app-theme.md decision 6).
+const SYSTEM_DARK = ':root:where(:not([data-theme="light"]))';
 
 function twinOf(selector) {
   let twin = selector;
@@ -168,7 +174,7 @@ function twinOf(selector) {
 
 // One selector of a rule: the container mapping, the dark prefix, then the twin of its states.
 function translateSelector(selector, dark) {
-  let s = selector.replace(/:root\[data-cell="(\d+)"\]/g, '[data-sample-cell="$1"]'); // a sample of a grid cell: a wrapper that carries the attribute and the three metrics
+  let s = selector.replace(SYSTEM_DARK, ":root").replace(/:root\[data-cell="(\d+)"\]/g, '[data-sample-cell="$1"]'); // a sample of a grid cell: a wrapper that carries the attribute and the three metrics
   if (/^html::(before|after)$/.test(s)) s = s.replace("html", ".sample-screen");
   // The wallpaper of run 65 (docs/visual-language-moments.md decision 1): the attributes of <html> go to the frame; the layers of <body> go to the frame's own wall element, because
   // the glow already takes the frame's two pseudo-elements and both stand in the frame at once.
@@ -291,7 +297,7 @@ export function translateSheets(sheets) {
 export function readTokens(tokensCss) {
   const tree = parseCss(tokensCss);
   const rootBlock = tree.find((n) => n.prelude === ":root");
-  const darkBlock = tree.find((n) => n.prelude === "@media (prefers-color-scheme: dark)").body.find((n) => n.prelude === ":root");
+  const darkBlock = tree.find((n) => n.prelude === "@media (prefers-color-scheme: dark)").body.find((n) => n.prelude === SYSTEM_DARK);
   const customs = (block) => block.body.filter((d) => d.decl.startsWith("--")).map((d) => [d.decl.slice(0, d.decl.indexOf(":")), d.decl.slice(d.decl.indexOf(":") + 1).trim()]);
   const light = new Map(customs(rootBlock));
   const dark = new Map(customs(darkBlock));

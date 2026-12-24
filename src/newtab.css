@@ -23,6 +23,13 @@ body {
 
 /* R4: --cell-size, --grid-gap and --grid-pad are set on :root by newtab.js from gridMetrics(clientWidth); the
    gutter is always reserved so a scrollbar appearing never changes the width the column count is computed from. */
+/* Set by applyTheme (theme.js) while the theme changes. */
+html[data-theme-switch] *,
+html[data-theme-switch] *::before,
+html[data-theme-switch] *::after {
+  transition: none !important;
+}
+
 html {
   scrollbar-gutter: stable;
   /* docs/layers-low-window.md decision 12: room under the status chip while it exists (written by newtab.js from the chip's
@@ -238,25 +245,15 @@ html[data-page-moment] body::after {
   animation-delay: -0.14s, var(--added-delay);
 }
 
-/* A neutral link tile in the light theme takes the keyframes that list the resting layers; the dark theme and a filled tile keep the ring alone.
+/* A neutral link tile takes the keyframes of its theme (--added-keyframes: in the light one they list the resting layers); a filled tile keeps the ring alone.
    Only where motion is allowed: the reduced-motion rules below set `animation: none` with a weaker selector. */
 @media (prefers-reduced-motion: no-preference) {
   .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-    animation-name: tile-added-lifted;
+    animation-name: var(--added-keyframes);
   }
 
   .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-    animation-name: tile-jiggle, tile-added-lifted;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-      animation-name: tile-added;
-    }
-
-    .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-      animation-name: tile-jiggle, tile-added;
-    }
+    animation-name: tile-jiggle, var(--added-keyframes);
   }
 }
 
@@ -668,8 +665,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 }
 
 /* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The same two sets of
-   shadow lists as the keyframes (decision 13): a neutral tile in the light theme lists the layers of --shadow-tile and the ring, the dark theme and a
-   filled tile the ring alone. */
+   shadow lists as the keyframes (decision 13): a neutral tile takes the list of its theme (--shadow-added), a filled tile the ring alone. */
 @media (prefers-reduced-motion: reduce) {
   .desktop-grid > .favorite-tile[data-just-added] {
     animation: none;
@@ -677,16 +673,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   }
 
   .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-    box-shadow:
-      var(--shadow-tile-near),
-      var(--shadow-tile-far),
-      0 0 0 3px var(--focus-ring);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-      box-shadow: 0 0 0 3px var(--focus-ring);
-    }
+    box-shadow: var(--shadow-added);
   }
 }
 

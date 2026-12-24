@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { themeBlocks } from "./themeBlocks.js";
 
 const read = (name) => readFile(new URL(`../${name}`, import.meta.url), "utf8");
 const [tokenCss, controlsCss, surfacesCss, newtabCss, designSystem, changelog] = await Promise.all([
@@ -25,8 +26,7 @@ const over = ([r, g, b, a], [br, bg, bb]) => [r * a + br * (1 - a), g * a + bg *
 const ratio = (x, y) => { const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p); return (hi + 0.05) / (lo + 0.05); };
 
 describe("placeholder color tokens (AS-PH-01)", () => {
-  const light = tokenCss.slice(tokenCss.indexOf(":root {"), tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
-  const dark = tokenCss.slice(tokenCss.indexOf("@media (prefers-color-scheme: dark)"));
+  const { light, dark } = themeBlocks(tokenCss);
   for (const [label, scope] of [["light", light], ["dark", dark]]) {
     const muted = rgba(token(scope, "--color-text-muted"));
     for (const bgToken of ["--color-surface", "--color-fill-soft", "--color-fill-soft-strong"]) {
