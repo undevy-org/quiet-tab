@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_ENTRY_ORDER } from "../src/desktopLayout.js";
 import { ISLANDS, MAX_ISLAND_LINKS, isFreshDesk, islandPlacements } from "../src/onboardingLayout.js";
 
-// INDEPENDENT literal copy of docs/post-onboarding-grid.md § Island table (do not import the rows from the module).
+// INDEPENDENT literal copy of the table in docs/app-settings.md decision 4 (do not import the rows from the module).
 const TABLE = [
-  { k: 0, W: 3, H: 3, temp: "1x2", links: [], rows: ["TPP", "TQQ", "US+"] },
-  { k: 1, W: 3, H: 3, temp: "1x1", links: ["1x1"], rows: ["TPP", "QQU", "1S+"] },
-  { k: 2, W: 4, H: 3, temp: "1x1", links: ["1x2", "2x1"], rows: ["TPP1", "QQU1", "22S+"] },
-  { k: 3, W: 4, H: 4, temp: "1x2", links: ["2x2", "1x2", "1x1"], rows: ["TPP2", "TQQ2", "11U3", "11S+"] },
-  { k: 4, W: 4, H: 4, temp: "1x1", links: ["2x2", "2x1", "1x1", "1x1"], rows: ["TPP3", "QQU4", "1122", "11S+"] },
-  { k: 5, W: 4, H: 4, temp: "1x1", links: ["2x1", "2x1", "2x1", "1x1", "1x1"], rows: ["TPP4", "QQU5", "1122", "33S+"] },
-  { k: 6, W: 5, H: 5, temp: "1x1", links: ["2x2", "2x2", "2x2", "2x1", "1x2", "1x1"], rows: ["TPPQQ", "U1144", "61122", "53322", "533S+"] },
-  { k: 7, W: 5, H: 5, temp: "1x1", links: ["2x2", "2x2", "2x2", "2x1", "1x1", "1x1", "1x1"], rows: ["TPPQQ", "U1122", "51122", "33446", "337S+"] },
-  { k: 8, W: 4, H: 4, temp: "1x1", links: Array(8).fill("1x1"), rows: ["TPP1", "QQU2", "3456", "78S+"] }
+  { k: 0, W: 3, H: 3, temp: "1x1", links: [], rows: ["TPP", "QQU", "E+S"] },
+  { k: 1, W: 4, H: 3, temp: "1x2", links: ["1x2"], rows: ["TPP1", "TQQ1", "UE+S"] },
+  { k: 2, W: 4, H: 3, temp: "1x1", links: ["1x2", "1x1"], rows: ["TPP1", "QQU1", "2E+S"] },
+  { k: 3, W: 4, H: 4, temp: "1x2", links: ["1x2", "1x2", "2x1"], rows: ["TPP1", "TQQ1", "2U33", "2E+S"] },
+  { k: 4, W: 4, H: 4, temp: "1x1", links: ["1x2", "2x1", "2x1", "1x1"], rows: ["TPP1", "QQU1", "2233", "4E+S"] },
+  { k: 5, W: 4, H: 4, temp: "1x1", links: ["1x2", "2x1", "1x1", "1x1", "1x1"], rows: ["TPP1", "QQU1", "2234", "5E+S"] },
+  { k: 6, W: 5, H: 5, temp: "1x1", links: ["2x2", "2x2", "2x2", "1x2", "1x1", "1x1"], rows: ["TPP11", "QQU11", "22334", "22334", "56E+S"] },
+  { k: 7, W: 5, H: 5, temp: "1x1", links: ["2x2", "2x2", "2x2", "1x1", "1x1", "1x1", "1x1"], rows: ["TPP11", "QQU11", "22334", "22335", "67E+S"] },
+  { k: 8, W: 5, H: 4, temp: "1x1", links: ["2x2", ...Array(7).fill("1x1")], rows: ["TPP11", "QQU11", "23456", "78E+S"] }
+];
+const SEVEN = [
+  "weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv",
+  "chrome:edit", "chrome:add", "chrome:settings"
 ];
 
 // Test-local reading of an ASCII island: symbol -> bounding box and cell count (independent of the module's parser).
@@ -30,7 +33,7 @@ const sizeOfBox = (b) => `${b.x1 - b.x0 + 1}x${b.y1 - b.y0 + 1}`;
 const area = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
 const keyYX = (b) => b.y0 * 100 + b.x0;
 
-describe("island table (docs/post-onboarding-grid.md § Island table)", () => {
+describe("island table (docs/app-settings.md decision 4)", () => {
   it("the module table equals the spec literal for k = 0…8", () => {
     assert.equal(ISLANDS.length, 9);
     assert.equal(MAX_ISLAND_LINKS, 8);
@@ -63,10 +66,13 @@ describe("island table (docs/post-onboarding-grid.md § Island table)", () => {
         assert.equal(sizeOfBox(bx.get("U")), "1x1");
       });
 
-      it("R2 chrome corner: Settings at (W-2, H-1), Add at (W-1, H-1), both 1x1", () => {
-        const s = bx.get("S"); const a = bx.get("+");
-        assert.deepEqual([s.x0, s.y0, sizeOfBox(s)], [row.W - 2, row.H - 1, "1x1"]);
-        assert.deepEqual([a.x0, a.y0, sizeOfBox(a)], [row.W - 1, row.H - 1, "1x1"]);
+      it("R2 chrome corner: E, + and S are the last three cells of the last row, each 1x1", () => {
+        ["E", "+", "S"].forEach((symbol, i) => {
+          const b = bx.get(symbol);
+          assert.deepEqual([b.x0, b.y0, sizeOfBox(b)], [row.W - 3 + i, row.H - 1, "1x1"], symbol);
+        });
+        // the module's own table, not only the literal copy above
+        assert.equal(ISLANDS[row.k].rows.at(-1).slice(-3), "E+S");
       });
 
       it("R3 weather block: temperature at (0,0), metrics edge-connected, read T P Q U by (y, x)", () => {
@@ -128,12 +134,13 @@ describe("islandPlacements", () => {
       "weather:temperature": { x: -2, y: -2, w: 1, h: 2 },
       "weather:precipitation": { x: -1, y: -2, w: 2, h: 1 },
       "weather:airQuality": { x: -1, y: -1, w: 2, h: 1 },
-      "weather:uv": { x: 0, y: 0, w: 1, h: 1 },
-      "chrome:settings": { x: 0, y: 1, w: 1, h: 1 },
-      "chrome:add": { x: 1, y: 1, w: 1, h: 1 },
-      "fav-1": { x: -2, y: 0, w: 2, h: 2 },
-      "fav-2": { x: 1, y: -2, w: 1, h: 2 },
-      "fav-3": { x: 1, y: 0, w: 1, h: 1 }
+      "weather:uv": { x: -1, y: 0, w: 1, h: 1 },
+      "chrome:edit": { x: -1, y: 1, w: 1, h: 1 },
+      "chrome:add": { x: 0, y: 1, w: 1, h: 1 },
+      "chrome:settings": { x: 1, y: 1, w: 1, h: 1 },
+      "fav-1": { x: 1, y: -2, w: 1, h: 2 },
+      "fav-2": { x: -2, y: 0, w: 1, h: 2 },
+      "fav-3": { x: 0, y: 0, w: 2, h: 1 }
     });
   });
 
@@ -166,11 +173,12 @@ describe("islandPlacements", () => {
     assert.equal(islandPlacements({ k: 3, linkIds: ids(3), rows: 26, columns: 14 }).get("weather:temperature").y, -2);
     assert.equal(islandPlacements({ k: 6, linkIds: ids(6), rows: 26, columns: 14 }).get("weather:temperature").y, -3);
   });
-  it("an island written at 9 rows or more stands inside the first screen with Settings and Add in its last row", () => {
+  it("an island written at 9 rows or more stands inside the first screen with Edit grid, Add and Settings in its last row", () => {
     for (const row of TABLE) {
       for (const rows of [9, 10, 13, 15, 17, 26]) {
         const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows, columns: 14 });
         const last = Math.max(...[...map.values()].map((cell) => cell.y + cell.h - 1));
+        assert.equal(map.get("chrome:edit").y, last, `k=${row.k} rows=${rows} Edit grid in the last row`);
         assert.equal(map.get("chrome:settings").y, last, `k=${row.k} rows=${rows} Settings in the last row`);
         assert.equal(map.get("chrome:add").y, last, `k=${row.k} rows=${rows} Add in the last row`);
         assert.equal(last + Math.floor(rows / 2), SHOWN_ROW[rows][row.H - 3] + row.H - 1, `k=${row.k} rows=${rows} shown last row`);
@@ -179,10 +187,10 @@ describe("islandPlacements", () => {
     }
   });
 
-  it("every member covered once for every k (ids = 6 system + k links, no overlap, inside W×H)", () => {
+  it("every member covered once for every k (ids = 7 system + k links, no overlap, inside W×H)", () => {
     for (const row of TABLE) {
       const map = islandPlacements({ k: row.k, linkIds: ids(row.k), rows: 9, columns: 14 });
-      assert.equal(map.size, 6 + row.k);
+      assert.equal(map.size, 7 + row.k);
       const dx = -Math.floor(row.W / 2); const dy = dyOf(9, row.H);
       const covered = new Set();
       for (const g of map.values()) {
@@ -239,7 +247,7 @@ describe("islandPlacements", () => {
 
 describe("isFreshDesk", () => {
   const grid = (id) => (id.startsWith("weather:") ? { x: 0, y: 0, w: id.endsWith("precipitation") || id.endsWith("airQuality") ? 2 : 1, h: 1 } : { x: 0, y: 0, w: 1, h: 1 });
-  const fresh = () => DEFAULT_ENTRY_ORDER.map((id) =>
+  const fresh = () => SEVEN.map((id) =>
     id.startsWith("weather:")
       ? { id, type: "weather-metric", enabled: true, grid: grid(id) }
       : { id, type: "chrome", role: id.split(":")[1], grid: grid(id) });
@@ -247,8 +255,13 @@ describe("isFreshDesk", () => {
   const without = (items, id) => items.filter((item) => item.id !== id);
   const patch = (items, id, extra) => items.map((item) => (item.id === id ? { ...item, ...extra } : item));
 
-  it("true for the six default items", () => {
+  it("true for the seven default items", () => {
+    assert.equal(fresh().length, 7);
     assert.equal(isFreshDesk(fresh()), true);
+  });
+
+  it("false without chrome:edit", () => {
+    assert.equal(isFreshDesk(without(fresh(), "chrome:edit")), false);
   });
 
   it("true although the positions were arranged by hand (accepted, decision 3)", () => {
@@ -260,12 +273,12 @@ describe("isFreshDesk", () => {
     assert.equal(isFreshDesk([...fresh(), favorite()]), false);
   });
 
-  it("false when a system item is missing (each of the six)", () => {
-    for (const id of DEFAULT_ENTRY_ORDER) assert.equal(isFreshDesk(without(fresh(), id)), false, id);
+  it("false when a system item is missing (each of the seven)", () => {
+    for (const id of SEVEN) assert.equal(isFreshDesk(without(fresh(), id)), false, id);
   });
 
   it("false when a metric is hidden", () => {
-    for (const id of DEFAULT_ENTRY_ORDER.filter((x) => x.startsWith("weather:"))) {
+    for (const id of SEVEN.filter((x) => x.startsWith("weather:"))) {
       assert.equal(isFreshDesk(patch(fresh(), id, { enabled: false })), false, id);
     }
   });
@@ -288,7 +301,7 @@ describe("isFreshDesk", () => {
     assert.equal(isFreshDesk([p, t, ...rest]), false);
   });
 
-  it("false for a foreign or duplicate id among six items, a null item, a wrong type, enabled not true", () => {
+  it("false for a foreign or duplicate id among seven items, a null item, a wrong type, enabled not true", () => {
     assert.equal(isFreshDesk([...without(fresh(), "chrome:add"), favorite()]), false);
     assert.equal(isFreshDesk([...without(fresh(), "chrome:add"), { ...fresh()[0] }]), false, "duplicate id");
     assert.equal(isFreshDesk([...without(fresh(), "chrome:add"), null]), false);

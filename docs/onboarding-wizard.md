@@ -19,6 +19,10 @@ Owner decisions (2026-10-07):
 
 Terms: **the wizard** = the first-run overlay that replaces today's first-run city modal. **Step 1** = city. **Step 2** = starter link picker. **Complete** = the wizard will not auto-open again on later loads (local flag, decision 8).
 
+> **Amended by `docs/new-device-onboarding.md`** (run 71): decision 1 (no wizard over a grid with links or after it was finished on another
+> device), decision 8 (the completion flag has a second copy, `quietTabOnboardingComplete` in `chrome.storage.sync`), decision 9 (a reload
+> does not always bring the wizard back; an open wizard closes when the grid arrives) and the non-goal "New sync fields".
+
 ## Intake log
 
 | Date | Raw note (owner) | Verdict | Reference |
@@ -79,14 +83,14 @@ Full UI pipeline: spec review, spec gate, plan in notes, E2E-first implementatio
 - Change-mode city modal layout or copy.
 - Onboarding for users who hid every metric (no prompt today, unchanged).
 - Replacing Add link / edit flows; importing bookmarks from browser.
-- New sync fields for onboarding progress across devices (local complete flag only).
+- New sync fields for onboarding progress across devices (local complete flag only). Amended by `docs/new-device-onboarding.md` (run 71): one synced mark of completion.
 - **Data compatibility: not required.**
 
 ## Accepted exceptions
 
 - **Escape/backdrop on step 1 = Skip** (decision 6): users cannot one-click "never show again" without reaching Finish; they may still get the hint tile if they skip city.
 - **Starter list is fixed English labels** (product copy in English).
-- **Zero links on Finish** leaves only system tiles (owner approved); they form the k = 0 island (3×3, temperature 1×2).
+- **Zero links on Finish** leaves only system tiles (owner approved); they form the k = 0 island (3×3, temperature 1×1 since run 70).
 - **Escape on step 2 = Finish** (owner approved): no separate cancel on step 2.
 - **Continue/Finish icons** (`arrowRight`, `check`, `arrowLeft`) are new footer chrome for this wizard only.
 - **Starter row click target:** implementation uses a wrapping `<label>` (whole row toggles). The development mockup uses a `button` preview where only the 22×22 checkbox toggles; **ship label semantics**; the row layout is `docs/onboarding-starter-rows.md`.
@@ -266,7 +270,7 @@ Common setup: E2E harness 1280×800, fresh profile, `autoPrompt: true`, weather 
 ### AS-OB-29 Skip then Finish without city leaves hint tile
 - Given: step 1, Skip to step 2; all starters unchecked.
 - When: Finish.
-- Then: complete flag true; hint weather tile still shown (no city) at 1×2 in the temperature cell of the k = 0 island; desk revealed per `docs/first-run-empty-desk.md`.
+- Then: complete flag true; hint weather tile still shown (no city) at 1×1 in the temperature cell of the k = 0 island; desk revealed per `docs/first-run-empty-desk.md`.
 - Verified by: E2E `dg-60` group 28.
 
 ### AS-OB-30 New starters land as a valid island without overlap

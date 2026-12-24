@@ -34,6 +34,20 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
+  - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
+  - When your grid arrives from Chrome Sync while the wizard is open, the wizard closes, the grid is shown and a line says `Your grid is here, synced by Chrome.`
+    `Finish` and `Continue` do not write over links or a city that have arrived.
+  - Step 1 has a new line: `Already use Quiet Tab? Your grid will appear when Chrome syncs it.`
+- Settings window and a third system tile (`docs/app-settings.md`).
+  - The system tiles are `Edit grid` (a grid icon, turns edit mode on and off), `Add` (was named `Add link`) and `Settings` (the gear, now
+    opens the settings window). All three show their names in tooltips. Where an entry below says the Settings tile turns edit mode on, takes
+    the focus or marks a cleared storage, it is now `Edit grid`.
+  - The window has one section, `About`: the version, the privacy policy, the source code and `Weather data by Open-Meteo`. It is closed by
+    the ×, Escape or the backdrop.
+  - "Options" in the extension's menu opens a new tab with the window open (`options_ui`, `src/newtab.html?settings`).
+  - A new grid has seven tiles in a row of nine cells, and the block of tiles and starter links after the first-run wizard has new shapes.
+    The limits are 3 system tiles and 207 tiles. No migration; no new permission.
 - Fill instead of lines (`docs/visual-style-fill.md`): in the dialogs, the city window and the first-run wizard a line at rest stays only on the fields you type in.
   - The secondary and danger buttons, the segmented controls, the `On tile` chips, the city field and the starter links are told by a quiet fill. The selected
     segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
@@ -71,7 +85,7 @@ weather are tiles in four sizes that you place yourself.
     button of the dialog is the only filled one; a chip under the pointer is a little darker.
   - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.
   - The refresh glyph of a weather tile during the pause between two attempts keeps 3:1 contrast against every tile tone (it was below that on the strongest rain tone in the light theme): it has the opacity of every disabled control.
-  - One word, grid: `Editing grid. Activate Settings to finish.`, `Grid editing off`, `Your grid was reset in another tab.` and `Couldn't restore your grid. Reload this tab.`
+  - One word, grid: `Editing grid. Activate Edit grid to finish.`, `Grid editing off`, `Your grid was reset in another tab.` and `Couldn't restore your grid. Reload this tab.`
     replace the four strings that said layout.
   - One verb, delete: the badge of a link is `Delete <name>` and the confirmation says `This deletes the link from your grid.`
 - Visual language, part 1 (`docs/visual-language-foundation.md`): the colours and shapes of the grid and of the dialogs.
@@ -87,7 +101,7 @@ weather are tiles in four sizes that you place yourself.
     chip shown while the icon is being checked is the same circle.
   - Weather tiles are a solid soft fill by the scale (a muted shade in the dark theme), with no border and no gradient; a tile with no tone is a
     neutral card.
-  - Settings and Add are quieter than links: a fill a little darker than the page, no shadow. The Settings tile while edit mode is on is a
+  - The system tiles are quieter than links: a fill a little darker than the page, no shadow. The Edit grid tile while edit mode is on is a
     yellow accent.
   - Radii follow the role: dialogs 28 px, menus and suggestion lists 20 px, fields and buttons 14 px, the status line 20 px; a tile has one
     radius that follows the cell (15, 17 or 19 px) for every tile size. Tiles, dialogs, menus and the drop highlight have a squircle corner
@@ -110,7 +124,7 @@ weather are tiles in four sizes that you place yourself.
   - The stroke of an icon is a token (`--icon-stroke`, 2; `--icon-stroke-lg`, 1.5 for an icon created at 20 px or more, so the Settings and
     Add tiles are a little lighter).
 - Visual language, part 4 (`docs/visual-language-moments.md`): the bright background.
-  - The first-run wizard, the unreadable grid and the empty grid (only the Settings and Add tiles) stand on the full-colour background of the
+  - The first-run wizard, the unreadable grid and the empty grid (only the system tiles) stand on the full-colour background of the
     four glow hues instead of the weak glow. It fades in and out in 400 ms when the moment changes (not on load, and not with reduced motion),
     and is off with more contrast asked for by the system and under forced colors. The wizard's window has a soft shadow instead of the dark
     veil and its edge; every other dialog keeps its veil. The message of the unreadable grid is written in the text colour, not in red.
@@ -486,11 +500,11 @@ weather are tiles in four sizes that you place yourself.
 ### Added
 
 - A full-window, macOS-style desktop grid replaces the favorites toolbar: links,
-  weather tiles and two fixed tiles (Settings and Add) sit on a 2D grid of
+  weather tiles and three fixed tiles (Edit grid, Add and Settings) sit on a 2D grid of
   1×1, 2×1 or 2×2 cells. The number of columns follows the window (2 or more, no upper limit) and a
   narrower window repacks the tiles for display only; widening it restores your
   arrangement.
-- Edit mode: the Settings tile turns it on (Settings again, Escape or a click on
+- Edit mode: the Edit grid tile turns it on (Edit grid again, Escape or a click on
   the background turns it off). The tiles jiggle, a − badge deletes a link (with a
   confirmation) or hides a weather tile, and any tile can be dragged to a free cell
   with a drop highlight (an occupied or out-of-range cell is rejected and the tile

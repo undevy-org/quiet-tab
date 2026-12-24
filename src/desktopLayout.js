@@ -6,7 +6,7 @@
 // rows of either frame; `maxDropRow`, `canPlace` and the pointer helpers take displayed rows.
 export const MIN_COLUMNS = 2;
 export const REFERENCE_COLUMNS = 12;
-export const CHROME_IDS = { settings: "chrome:settings", add: "chrome:add" };
+export const CHROME_IDS = { edit: "chrome:edit", add: "chrome:add", settings: "chrome:settings" };
 
 const METRICS = [
   { maxWidth: 360, cell: 56, gap: 6, pad: 8 },
@@ -259,20 +259,24 @@ const DEFAULT_METRIC_SIZES = {
 };
 export const DEFAULT_ENTRY_ORDER = [
   "weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv",
-  CHROME_IDS.settings, CHROME_IDS.add
+  CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings
 ];
 
 export function defaultSize(id) {
   return DEFAULT_METRIC_SIZES[id] ?? { w: 1, h: 1 };
 }
 
-// Displayed height of the six default tiles at `columns` (decision 3): taken from `displayLayout`, never from a table.
+// Stored column where a block of `width` cells starts on an empty grid: the one `placeMissing` gives it (a tie goes to the right).
+const defaultStart = (width) =>
+  nearestFree(new Set(), width, 1, REFERENCE_COLUMNS, 0).x - originColumn(REFERENCE_COLUMNS);
+
+// Displayed height of the seven default tiles at `columns` (decision 3): taken from `displayLayout`, never from a table.
 export function defaultBlockRows(columns) {
   let y = 0;
   const items = DEFAULT_ENTRY_ORDER.map((id) => ({ id, grid: { x: 0, y: 0, ...defaultSize(id) } }));
   // stored frame: lay the block out as placeMissing does (one row, nearest to the center of the 12 reference columns)
   const width = items.reduce((sum, item) => sum + item.grid.w, 0);
-  let x = Math.floor((REFERENCE_COLUMNS - width) / 2) - originColumn(REFERENCE_COLUMNS);
+  let x = defaultStart(width);
   for (const item of items) {
     item.grid.x = x;
     x += item.grid.w;
@@ -288,8 +292,8 @@ const validScreen = (screen) =>
 // Defaults / ensure (decision 6), in the STORED frame both ways: the missing ids (in DEFAULT_ENTRY_ORDER) are laid out as ONE
 // contiguous row block (so the weather tiles stay together and in order) at the position nearest to the center of the 12
 // reference columns (ties to the right). `existing` holds items with their stored grids; only those on the grid with a valid
-// grid occupy cells. All six missing: the nearest free row to the first-placement row of `screen` = { rows, columns } (integers,
-// rows >= 1, columns >= 2), without one to row 0, above first. 1..5 (self-heal): from the top row of the existing tiles down.
+// grid occupy cells. All seven missing: the nearest free row to the first-placement row of `screen` = { rows, columns } (integers,
+// rows >= 1, columns >= 2), without one to row 0, above first. 1..6 (self-heal): from the top row of the existing tiles down.
 export function placeMissing(missingIds, existing, screen) {
   const ids = DEFAULT_ENTRY_ORDER.filter((entry) => missingIds.includes(entry));
   const out = new Map();

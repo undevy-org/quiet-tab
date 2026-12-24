@@ -136,7 +136,7 @@ function isWeatherMetricItem(value) {
   );
 }
 
-const CHROME_ROLE_BY_ID = { [CHROME_IDS.settings]: "settings", [CHROME_IDS.add]: "add" };
+const CHROME_ROLE_BY_ID = { [CHROME_IDS.edit]: "edit", [CHROME_IDS.add]: "add", [CHROME_IDS.settings]: "settings" };
 
 function isChromeItem(value) {
   return (
@@ -272,6 +272,11 @@ export function createWidgetsStore(
   return {
     assertWritable,
 
+    // Also the ids whose item cannot be read yet (getState leaves those out).
+    async getOrder() {
+      return (await readMeta(storageArea))?.order ?? [];
+    },
+
     // Items may lack `grid` (unplaced); callers lay them out with displayLayout. Order is `meta.order`.
     async getState() {
       const meta = await readMeta(storageArea);
@@ -336,14 +341,14 @@ export function createWidgetsStore(
 // Lays out any missing weather metric and chrome tile as one contiguous block nearest the center of 12 reference columns.
 // Writes only for a `valid` (v3) or `missing` meta; `newer` and `invalid` (a v1 or v2 meta included) are left alone.
 // Item keys are written before the meta; idempotent.
-// Optional `screen` = { rows, columns } (the first screen of this boot, `newtab.js` `firstScreen()`): when ALL six system items are
+// Optional `screen` = { rows, columns } (the first screen of this boot, `newtab.js` `firstScreen()`): when ALL seven system items are
 // absent (the first appearance), the block takes the first-placement row of it (docs/vertical-center.md, centered, stored from the middle
 // row); `placeMissing` validates it. No / an invalid `screen` means stored row 0; a partial self-heal starts at the grid's top row.
 // `y` is never recomputed later.
 // ---------------------------------------------------------------------------
-export const ENSURED_IDS = [...WEATHER_METRIC_IDS, CHROME_IDS.settings, CHROME_IDS.add];
+export const ENSURED_IDS = [...WEATHER_METRIC_IDS, CHROME_IDS.edit, CHROME_IDS.add, CHROME_IDS.settings];
 
-// A state that has an item for each of the six system ids (docs/backlog-closeout.md decision 3, 154 (4)): what a healthy re-read looks like after
+// A state that has an item for each of the seven system ids (docs/backlog-closeout.md decision 3, 154 (4)): what a healthy re-read looks like after
 // a failed ensure. It counts the PRESENCE of an item with the id, as `ensureWidgetsLayout` does with `readable(id) === null` (a metric the user hid,
 // `enabled: false`, is present), and a repeated id counts once.
 export function hasEverySystemTile(items) {

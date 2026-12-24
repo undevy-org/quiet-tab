@@ -60,7 +60,8 @@ import {
   step2GuardActive
 } from "./onboardingWizard.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
-import { createOnboardingStore, readOnboardingLocalFlags } from "./onboardingStore.js";
+import { ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags } from "./onboardingStore.js";
+import { ARRIVAL_RECHECK_MS, ARRIVAL_WAIT_MS, arrivalDecision, hasLinks, snapshotArea } from "./onboardingSync.js";
 import { createWeatherCacheStore, createWeatherLocationStore, createWeatherPromptStore } from "./weatherStore.js";
 import { describeWeatherMetric } from "./weatherTiles.js";
 import {
@@ -116,7 +117,7 @@ function writeStatusReserve(height) {
 }
 
 // Page-level status line (role="alert"), text only. It clears after 8 s or at the next action. `persist` skips the
-// 8 s clear (the ensure failure: a Settings/Add tile may be missing, so its explanation stays until the next action).
+// 8 s clear (the ensure failure: an Edit grid, Add or Settings tile may be missing, so its explanation stays until the next action).
 // `tone: "info"` is the neutral look (a reset notice); every other call is the danger look, set on each call so it never sticks.
 // docs/layers-weather-polish.md decision 2: a non-empty text writes the reserve at once (a forced layout), so a caller that reveals something right
 // after showing the chip reads the reserve of the chip it shows; the observer below writes the same value one tick later. The hide path writes
@@ -134,6 +135,8 @@ function showDesktopStatus(text, { persist = false, tone = "error" } = {}) {
   if (text !== "") writeStatusReserve(desktopStatus.getBoundingClientRect().height); // the observer's border-box height, so both writes agree to the pixel (offsetHeight rounds)
   if (text !== "" && !persist) desktopStatusTimer = setTimeout(() => showDesktopStatus(""), DESKTOP_STATUS_MS);
 }
+
+const ensureFailureShown = () => desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE;
 
 if (desktopStatus && typeof ResizeObserver === "function") {
   new ResizeObserver((entries) => {
@@ -225,7 +228,7 @@ function hideTooltipIfVisible() {
   return true;
 }
 
-// The boxes of every other tile of the grid (a link, a weather tile, Settings, Add, the hint tile), for the tooltip that covers one of them.
+// The boxes of every other tile of the grid (a link, a weather tile, a system tile, the hint tile), for the tooltip that covers one of them.
 function otherTileBoxes(trigger) {
   return [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])]
     .filter((tile) => tile !== trigger)
@@ -1819,18 +1822,20 @@ function showCityModal(mode, openerSelector) {
   return true;
 }
 
+// A request still running when the code tears its layer down must not persist or leave the busy state behind: its finally block no longer owns it.
+function cancelCityAttempt() {
+  if (!cityAttempt) return false;
+  cityAttempt.stale = true;
+  cityAttempt = null;
+  weatherBusy = false;
+  weatherChanging = false;
+  return true;
+}
+
 function hideCityModal() {
   if (!cityModalRoot) return;
   const mode = cityModalMode(weatherUi);
-  const runningAttempt = cityAttempt;
-  if (runningAttempt) {
-    // A request still running when the modal is torn down (a code teardown; the UI cannot close a busy modal) must not persist,
-    // and must not leave the busy state behind: its finally block no longer owns it.
-    runningAttempt.stale = true;
-    cityAttempt = null;
-    weatherBusy = false;
-    weatherChanging = false;
-  }
+  const attemptCancelled = cancelCityAttempt();
   teardownLocationLookup();
   activeCityForm?.cancelPending();
   activeCityForm?.dispose?.();
@@ -1839,7 +1844,7 @@ function hideCityModal() {
   cityModalRoot.remove();
   cityModalRoot = null;
   armPostCloseClickGuard();
-  revealDesk(); // before focus is restored: Settings must be visible when applyPendingFocus runs
+  revealDesk(); // before focus is restored: Edit grid must be visible when applyPendingFocus runs
   weatherUi = closeCityModalState(weatherUi);
   cityModalError = "";
   cityModalHadFocus = false;
@@ -1849,9 +1854,9 @@ function hideCityModal() {
     syncWeatherDialogCity();
   } else if (favoritesRoot) favoritesRoot.inert = false;
   gridBar.inert = Boolean(desktopDialogRoot);
-  if (runningAttempt) renderFavorites(); // the tiles leave their loading state
+  if (attemptCancelled) renderFavorites();
   if (mode === "change") {
-    pendingFocus = [cityModalOpener, SETTINGS_TILE_SELECTOR].filter(Boolean);
+    pendingFocus = [cityModalOpener, EDIT_TILE_SELECTOR].filter(Boolean);
     applyPendingFocus();
   }
   cityModalOpener = null;
@@ -1860,7 +1865,7 @@ function hideCityModal() {
 }
 
 // Success of a change-mode city request: the caller, not hideCityModal, picks the focus target and speaks.
-// From the hint tile the hint is gone by now: focus goes to the tile of the hint's metric (Settings when it has none).
+// From the hint tile the hint is gone by now: focus goes to the tile of the hint's metric (Edit grid when it has none).
 function finishCityChange() {
   if (!cityModalRoot) return;
   if (cityModalHintMetricId && cityModalOpener === HINT_TILE_SELECTOR) {
@@ -1921,14 +1926,11 @@ function promptLiveState() {
 }
 
 // The one decision point of the page load, taken before the first grid render (docs/onboarding-wizard.md decision 1).
-function maybeShowOnboardingWizard({ flagRead, dismissed, completeRead, complete }) {
-  if (onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
+function maybeShowOnboardingWizard(flags) {
+  if (openedAsOptions || onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
   const show = shouldShowOnboardingWizard({
     ...promptLiveState(),
-    flagRead,
-    dismissed,
-    completeRead,
-    complete,
+    ...flags,
     wizardShownThisLoad: onboardingWizardShownThisLoad
   });
   if (show) showOnboardingWizard();
@@ -2112,7 +2114,9 @@ function buildOnboardingWizard() {
   title1.dataset.onboardingStepTitle = "";
   title1.tabIndex = -1;
   const description1 = createCityLocationDescription("onboarding");
+  const syncNote = createNode("p", "onboarding-wizard__sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it.");
   step1.append(title1, description1, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
+  step1.lastChild.prepend(syncNote); // in the form: its pinned row rises no higher than its top
   const step2 = buildOnboardingStep2();
   dialog.append(progress, step1, step2);
   root.append(backdrop, dialog);
@@ -2207,24 +2211,25 @@ function attachOnboardingWizardListeners(root) {
     const picked = activeCityForm?.chosen();
     if (picked) {
       changeCity(
-        () =>
-          weatherService.selectLocation({
-            name: picked.name,
-            country: picked.country,
-            latitude: picked.latitude,
-            longitude: picked.longitude
-          }),
+        (isStale) =>
+          weatherService.selectLocation(
+            { name: picked.name, country: picked.country, latitude: picked.latitude, longitude: picked.longitude },
+            { isStale, beforeSave: checkArrival }
+          ),
         { onSuccess: goToOnboardingStep2 }
       );
       return;
     }
-    changeCity(() => weatherService.setCity(cityName), { onSuccess: goToOnboardingStep2 });
+    // checkArrival: not over the city of a grid that is arriving (docs/new-device-onboarding.md decision 6)
+    changeCity((isStale) => weatherService.setCity(cityName, { isStale, beforeSave: checkArrival }), { onSuccess: goToOnboardingStep2 });
   });
 }
 
-function hideOnboardingWizard({ completed = false } = {}) {
+// `arrived`: the shown grid is another device's, and the next key of a person who was typing must not press a tile.
+function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   if (!onboardingWizardRoot) return;
   const focusWasInside = onboardingWizardHadFocus || onboardingWizardRoot.contains(document.activeElement);
+  syncStorageArea.onChanged?.removeListener(onSyncChanged);
   teardownLocationLookup();
   activeCityForm?.cancelPending();
   activeCityForm?.dispose?.();
@@ -2234,6 +2239,7 @@ function hideOnboardingWizard({ completed = false } = {}) {
   wizardScrollObserver = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
+  arrivalWake?.();
   armPostCloseClickGuard();
   onboardingStep = 1;
   onboardingStep2EnteredAt = 0;
@@ -2244,8 +2250,10 @@ function hideOnboardingWizard({ completed = false } = {}) {
   weatherUi = closeCityModalState(weatherUi);
   cityModalError = "";
   if (favoritesRoot) favoritesRoot.inert = false;
-  if (focusWasInside || completed) {
-    pendingFocus = [SETTINGS_TILE_SELECTOR];
+  if (arrived) {
+    if (focusWasInside) focusGridContainer({ ring: false });
+  } else if (focusWasInside || completed) {
+    pendingFocus = [EDIT_TILE_SELECTOR];
     // Finish closes the wizard while favoritesBusy, so this call returns at once and renderFavorites() applies the focus later: the
     // flag rides on the pending value, a later assignment of pendingFocus drops it (docs/onboarding-wizard-polish.md decision 2).
     pendingFocus.preventScroll = true;
@@ -2279,32 +2287,26 @@ function restoreWizardFocusAfterFinishError() {
 }
 
 // The one Finish widgets call, also for zero links: on a fresh desk that fits it lays the system tiles and the new links out as the
-// island (docs/post-onboarding-grid.md). columns, rows and freshness are read now, not at load. Returns the added ids or null.
+// island (docs/post-onboarding-grid.md). columns, rows and freshness are read now, not at load. False: refused, the storage has another device's links.
 async function layOutFinishIsland(inputs) {
   let addedIds;
   try {
     addedIds = await widgetsService.addFavorites(inputs, {
       columns: currentColumns(),
-      island: { rows: viewportRows(document.documentElement.clientHeight, viewportWidth()) }
+      island: { rows: viewportRows(document.documentElement.clientHeight, viewportWidth()) },
+      ownIds: onboardingOwnIds
     });
   } catch (error) {
     // k = 0: the layout is cosmetic and nothing was selected, so Finish goes on (decision 9); k >= 1 keeps the inline error
     if (inputs.length >= 1) throw error;
-    return null;
+    return true;
   }
-  if (inputs.length === 0) {
-    // k = 0: no heal (a wiped storage must stay unwritten, dg-71 AS-STC-03). Take the re-read only if it still has Settings
-    // (the island was written); a cleared storage keeps today's in-memory state. A failing read is swallowed like the call.
-    try {
-      const state = await widgetsService.getState();
-      if (state.items.some((item) => item.id === SETTINGS_TILE_ID)) widgetsState = state;
-    } catch {
-      // keep the previous state
-    }
-    return null;
-  }
+  if (addedIds === null) return false;
+  // k = 0: no heal (a wiped storage must stay unwritten, dg-71 AS-STC-03)
+  if (inputs.length === 0) return true;
   // the links are written: a failing re-read or heal must not make a retry add them again (decision 9)
   onboardingStartersCommitted = true;
+  onboardingOwnIds.push(...addedIds);
   let outcome;
   try {
     widgetsState = await widgetsService.getState();
@@ -2316,16 +2318,48 @@ async function layOutFinishIsland(inputs) {
     // instead of the add error (a retry would not add anything: committed) and a stale desk without it (backlog 76)
     outcome = { state: widgetsState, healed: false, failed: true };
   }
+  if (outcome.healed) arrivalCreatedAt = widgetsState.createdAt;
   if (outcome.healed || outcome.failed) onboardingHealOutcome = outcome;
   for (const id of addedIds) {
     const item = widgetsState.items.find((row) => row.id === id);
     if (item?.backgroundColorSource === "auto") void refreshAutoAccent(id);
   }
-  return addedIds;
+  return true;
 }
 
-// Finish on step 2: one widgets call (also for zero links) that lays the island out on a fresh desk (docs/post-onboarding-grid.md), then the
-// completion flag. Zero links: a failed call is swallowed and nothing is healed or marked committed; with links the failure shows inline.
+// The wizard stays with the error; no check ran while Finish was writing, so one runs now.
+function showFinishError(text) {
+  onboardingFinishError = text;
+  setFavoritesBusy(false);
+  syncOnboardingWizardUi();
+  renderFavorites();
+  restoreWizardFocusAfterFinishError();
+  showWizardError();
+  arrivalHeld = false;
+  void checkArrival();
+}
+
+// The end of Finish shows the grid and the city that are stored now.
+async function closeFinishedWizard() {
+  const desk = onboardingHealOutcome?.failed ? null : await readStoredDesk();
+  if (desk?.metaKind === "newer" || desk?.metaKind === "invalid") {
+    location.reload();
+    return;
+  }
+  const arrived = desk !== null && takeStoredDesk(desk) && hasLinks(desk.order, onboardingOwnIds);
+  void markOnboardingSynced(syncStorageArea);
+  closeOnboardingWizard({ completed: true, arrived });
+  showWizardHealOutcome();
+  if (arrived) showArrivalMessage();
+}
+
+function closeOnboardingWizard(options) {
+  hideOnboardingWizard(options);
+  setFavoritesBusy(false); // after the hide: Finish closes the wizard while busy
+  renderFavorites();
+}
+
+// Finish on step 2: the check for an arrived grid, the one widgets call, the completion flag, the close.
 async function finishOnboardingWizard() {
   if (!onboardingWizardRoot || onboardingStep !== 2 || favoritesBusy) return;
   onboardingFinishError = "";
@@ -2335,48 +2369,157 @@ async function finishOnboardingWizard() {
     if (box instanceof HTMLInputElement) onboardingStarterChecks[i] = box.checked;
   }
   const inputs = checkedStarterInputs(onboardingStarterChecks);
-  const generation = startFavoritesAction({ render: false });
+  startFavoritesAction({ render: false });
   syncOnboardingWizardUi();
   try {
+    if ((await checkArrival()) === "gone") return;
+    arrivalHeld = true;
     if (!onboardingStartersCommitted && widgetsService) {
-      await layOutFinishIsland(inputs);
+      let written = await layOutFinishIsland(inputs);
+      if (!written) {
+        // refused under the lock: the check again, and one more try if the links have gone
+        arrivalHeld = false;
+        const outcome = await checkArrival();
+        if (outcome === "gone") return;
+        arrivalHeld = true;
+        if (outcome === "stay") written = await layOutFinishIsland(inputs);
+        if (!written && inputs.length >= 1) throw new Error("refused");
+      }
       rowOffsetStale = true;
     }
-    if (onboardingStore) {
-      try {
-        await onboardingStore.markComplete();
-        onboardingFlagWriteFailedOnce = false;
-      } catch {
-        if (onboardingFlagWriteFailedOnce) {
-          hideOnboardingWizard({ completed: true });
-          finishFavoritesAction(generation, () => {});
-          renderFavorites();
-          showWizardHealOutcome();
-          return;
-        }
+    try {
+      await onboardingStore.markComplete();
+    } catch {
+      if (!onboardingFlagWriteFailedOnce) {
         onboardingFlagWriteFailedOnce = true;
-        onboardingFinishError = ONBOARDING_FINISH_ERRORS.flag;
-        finishFavoritesAction(generation, () => {});
-        syncOnboardingWizardUi();
-        renderFavorites();
-        restoreWizardFocusAfterFinishError();
-        showWizardError();
+        showFinishError(ONBOARDING_FINISH_ERRORS.flag);
         return;
       }
     }
-    hideOnboardingWizard({ completed: true });
-    finishFavoritesAction(generation, () => {});
-    renderFavorites();
-    showWizardHealOutcome();
+    await closeFinishedWizard();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    onboardingFinishError = onboardingFinishErrorForAddFailure(message);
-    finishFavoritesAction(generation, () => {});
-    syncOnboardingWizardUi();
-    renderFavorites();
-    restoreWizardFocusAfterFinishError();
-    showWizardError();
+    showFinishError(onboardingFinishErrorForAddFailure(error));
   }
+}
+
+// The grid that Chrome Sync brings while the wizard is open (docs/new-device-onboarding.md decisions 4 to 10).
+let arrivalCreatedAt = null; // of the grid the wizard was opened over
+let onboardingOwnIds = []; // the links this wizard has written
+let arrivalHeld = false; // Finish is writing: no check runs
+let arrivalAgain = false; // the storage changed while a check ran
+let arrivalWake = null; // ends the pause of a check that waits
+let arrivalRun = null;
+let arrivalMessageWaits = false; // for the tab to be shown
+
+// The whole area in one read is one moment of it; then the local mark: a tab that finishes writes the grid first.
+async function readStoredDesk() {
+  try {
+    const values = await syncStorageArea.get(null);
+    const area = snapshotArea(values);
+    const metaKind = inspectWidgetsMeta(values);
+    const state = await createWidgetsStore(area).getState();
+    return {
+      metaKind,
+      state,
+      order: metaKind === "valid" ? values[WIDGETS_META_KEY].order : [],
+      itemIds: state.items.map((item) => item.id),
+      city: await createWeatherLocationStore(area).getLocation(),
+      syncedMark: values[ONBOARDING_SYNCED_KEY] === true,
+      localMark: await onboardingStore.isComplete()
+    };
+  } catch {
+    return { metaKind: "failed" };
+  }
+}
+
+// The page takes the grid and the city of one read; the caller renders. False: no grid to show, nothing is touched.
+function takeStoredDesk({ metaKind, itemIds, state, city }) {
+  if (metaKind !== "valid" || !itemIds.includes(EDIT_TILE_ID)) return false;
+  clearEnsureChipOnHealthyRead(state);
+  widgetsState = state;
+  rowOffsetStale = true;
+  if (!isSameValue(city, weatherLocation)) {
+    forgetWeather();
+    weatherLocation = city;
+    weatherTileShown = false;
+    weatherOpenLoadStarted = false;
+  }
+  return true;
+}
+
+const onSyncChanged = () => {
+  if (!arrivalHeld) void checkArrival();
+};
+
+// "stay", "failed" (no read, the wizard stays) or "gone" (closed or reloading). One runs at a time; calls meanwhile make one more and get its answer.
+function checkArrival() {
+  arrivalAgain = true;
+  arrivalWake?.();
+  arrivalRun ??= runArrivalChecks().finally(() => {
+    arrivalRun = null;
+  });
+  return arrivalRun;
+}
+
+async function runArrivalChecks() {
+  let waitFrom = 0;
+  let recheckFrom = 0;
+  while (onboardingWizardRoot) {
+    arrivalAgain = false;
+    const desk = await readStoredDesk();
+    if (!onboardingWizardRoot) break;
+    const now = performance.now();
+    const decision = arrivalDecision({
+      ...desk,
+      keyTileId: EDIT_TILE_ID,
+      ownIds: onboardingOwnIds,
+      sameGrid: desk.state?.createdAt === arrivalCreatedAt,
+      waited: waitFrom > 0 && now - waitFrom >= ARRIVAL_WAIT_MS,
+      rechecked: recheckFrom > 0 && now - recheckFrom >= ARRIVAL_RECHECK_MS
+    });
+    if (decision === "reload") {
+      cancelCityAttempt();
+      arrivalHeld = true;
+      location.reload();
+      break;
+    }
+    if (decision === "adopt" || decision === "close-quietly") {
+      showArrivedDesk(desk, { quiet: decision === "close-quietly" });
+      break;
+    }
+    waitFrom = decision === "wait" ? waitFrom || now : 0;
+    recheckFrom = decision === "recheck" ? recheckFrom || now : 0;
+    if (arrivalAgain) continue;
+    if (decision === "stay") return desk.metaKind === "failed" ? "failed" : "stay";
+    await arrivalPause(waitFrom ? waitFrom + ARRIVAL_WAIT_MS - now : recheckFrom + ARRIVAL_RECHECK_MS - now);
+  }
+  return "gone";
+}
+
+function arrivalPause(ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => arrivalWake?.(), ms);
+    arrivalWake = () => {
+      clearTimeout(timer);
+      arrivalWake = null;
+      resolve();
+    };
+  });
+}
+
+// Decision 7. `quiet`: another tab of this browser has finished.
+function showArrivedDesk(desk, { quiet }) {
+  cancelCityAttempt();
+  takeStoredDesk(desk);
+  closeOnboardingWizard({ arrived: true });
+  if (quiet) return;
+  showArrivalMessage();
+  onboardingStore.markComplete().catch(() => {}); // the synced mark is not ours to write
+}
+
+function showArrivalMessage() {
+  arrivalMessageWaits = document.visibilityState !== "visible";
+  if (!arrivalMessageWaits) showDesktopStatus("Your grid is here, synced by Chrome.", { tone: "info" });
 }
 
 function showOnboardingWizard() {
@@ -2388,6 +2531,9 @@ function showOnboardingWizard() {
   onboardingFinishError = "";
   onboardingStartersCommitted = false;
   onboardingFlagWriteFailedOnce = false;
+  onboardingOwnIds = [];
+  arrivalHeld = false;
+  arrivalCreatedAt = widgetsState?.createdAt ?? null;
   cityModalError = "";
   clearPostCloseClickGuard();
   let root = null;
@@ -2413,6 +2559,8 @@ function showOnboardingWizard() {
   if (favoritesRoot) favoritesRoot.inert = true;
   syncOnboardingWizardUi();
   watchWizardScrolls(root);
+  syncStorageArea.onChanged?.addListener(onSyncChanged);
+  void checkArrival();
   return true;
 }
 
@@ -2522,20 +2670,25 @@ function createCityHintTile(cell, item) {
   return button;
 }
 
-function createChromeTile(item, cell) {
-  const settings = item.role === "settings";
+// The three system tiles (docs/app-settings.md decisions 1 and 5): role -> the name, which is the tooltip too, and the icon.
+const CHROME_TILES = { edit: ["Edit grid", "grid3x3"], add: ["Add", "plus"], settings: ["Settings", "settings"] };
+
+function createChromeTile(item) {
+  const [label, icon] = CHROME_TILES[item.role];
   const button = createNode("button", "chrome-tile");
   button.type = "button";
   button.dataset.widgetId = item.id;
   button.dataset.chromeRole = item.role;
-  button.setAttribute("aria-label", settings ? "Settings" : "Add link");
-  if (settings) button.setAttribute("aria-pressed", String(desktopUi.editMode));
-  else if (desktopUi.editMode && hiddenMetrics().length > 0) {
+  button.dataset.tooltipTrigger = "";
+  button.dataset.tooltipLabel = label;
+  button.setAttribute("aria-label", label);
+  if (item.role === "edit") button.setAttribute("aria-pressed", String(desktopUi.editMode));
+  else if (item.role === "add" && desktopUi.editMode && hiddenMetrics().length > 0) {
     button.setAttribute("aria-haspopup", "menu"); // spec § Add menu: it opens the Add menu instead of the dialog
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  button.appendChild(createIconNode(settings ? "settings" : "plus", { size: 20 }));
+  button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
 
@@ -2626,6 +2779,52 @@ function createDialogCancel() {
   return cancel;
 }
 
+// The window of the Settings tile (docs/app-settings.md decisions 7 to 9).
+const ABOUT_LINKS = [
+  ["Privacy policy", "https://github.com/undevy-org/quiet-tab/blob/main/docs/privacy.md"],
+  ["Source code", "https://github.com/undevy-org/quiet-tab"],
+  ["Weather data by Open-Meteo", "https://open-meteo.com/"]
+];
+// This load came through "Options" (options_ui in the manifest): it opens the window and never the first-run wizard, also after the window is closed.
+const openedAsOptions = location.search === "?settings";
+
+function openSettings() {
+  openDesktopDialog({ kind: "settings" }, { opener: { id: GEAR_TILE_ID, badge: false } });
+}
+
+function createSettingsSection(name, rows) {
+  const section = createNode("div", "settings-section");
+  const heading = createNode("h3", "settings-section__title", name);
+  heading.id = `settings-${name.toLowerCase()}`;
+  const list = createNode("ul", "settings-list");
+  list.setAttribute("aria-labelledby", heading.id);
+  for (const row of rows) {
+    const item = createNode("li", null);
+    item.append(row);
+    list.append(item);
+  }
+  section.append(heading, list);
+  return section;
+}
+
+function createAboutRows() {
+  const rows = ABOUT_LINKS.map(([text, url]) => {
+    const link = createNode("a", "settings-row", text);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.append(createNode("span", "sr-only", " (opens in a new tab)"), createIconNode("externalLink", { size: 16 }));
+    return link;
+  });
+  const version = chromeApi?.runtime?.getManifest?.().version;
+  if (version) {
+    const row = createNode("div", "settings-row", "Version");
+    row.append(createNode("span", "settings-row__value", version));
+    rows.unshift(row);
+  }
+  return rows;
+}
+
 // One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
 function buildDialogContent(root, dialog) {
   const title = createNode("h2", "desktop-dialog__title");
@@ -2645,14 +2844,14 @@ function buildDialogContent(root, dialog) {
           { dialogRoot: root }
         ).then((ok) => {
           if (ok) {
-            if (widgetsState?.items.some((entry) => entry.id === SETTINGS_TILE_ID)) announce("Link added"); // not after a failed heal: the alert speaks
+            if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) announce("Link added"); // not after a failed heal: the alert speaks
             closeDesktopDialog();
             // The new link is the LAST favorite the stored result has and the state before did not (set difference; a new item is
             // always appended, so a link another tab added in between is an earlier one).
             const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));
             if (added) {
               void refreshAutoAccent(added.id);
-              if (widgetsState?.items.some((entry) => entry.id === SETTINGS_TILE_ID)) revealAddedTile(added.id); // not after a failed heal
+              if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) revealAddedTile(added.id); // not after a failed heal
             }
           }
         });
@@ -2723,6 +2922,18 @@ function buildDialogContent(root, dialog) {
       tidy.addEventListener("click", () => void confirmTidy());
       root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
       syncTidyDialog(root);
+      break;
+    }
+    case "settings": {
+      title.textContent = "Settings";
+      const head = createNode("div", "settings-head");
+      const close = createNode("button", "icon-button settings-close");
+      close.type = "button";
+      close.dataset.favoriteAction = "cancel"; // openDesktopDialog wires it as every Cancel
+      close.setAttribute("aria-label", "Close");
+      close.append(createIconNode("x"));
+      head.append(title, close);
+      root.append(head, createSettingsSection("About", createAboutRows()));
       break;
     }
     case "confirm-hide-weather": {
@@ -2828,7 +3039,7 @@ function syncWeatherDialogCity(root = desktopDialogRoot) {
   field.disabled = !weatherService;
 }
 
-// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
+// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider (or the head's, in the settings window). A ResizeObserver on the dialog and its form or section
 // covers every change of height: open, resize and zoom, the error slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of
 // padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
 function syncDialogScrolls(root) {
@@ -2842,8 +3053,7 @@ function watchDialogScrolls(root) {
   if (typeof ResizeObserver !== "function") return;
   desktopDialogScrollObserver = new ResizeObserver(sync);
   desktopDialogScrollObserver.observe(root);
-  const form = root.querySelector("form");
-  if (form) desktopDialogScrollObserver.observe(form);
+  for (const content of root.querySelectorAll("form, .settings-section")) desktopDialogScrollObserver.observe(content);
 }
 
 // decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
@@ -2932,7 +3142,8 @@ function followWizardOnResize() {
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
   closeAddMenu();
-  showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
+  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");
@@ -2956,10 +3167,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy") {
-    // docs/tidy-up.md decision 9: the second click of a slow double click on the panel's button lands on a button here or on the backdrop
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "settings") {
+    // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     guardDialogPresses(root);
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
+    backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // its press does not take the focus either
   }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
@@ -2996,6 +3208,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const wasTidyConfirm = desktopUi.dialog?.kind === "confirm-tidy";
+  const wasSettings = desktopUi.dialog?.kind === "settings";
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -3014,6 +3227,12 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     armPostCloseClickGuard();
     tidyButton.focus({ preventScroll: true });
   }
+  if (wasSettings) {
+    armPostCloseClickGuard();
+    if (openedAsOptions && location.search) history.replaceState(history.state, "", location.pathname); // a reload does not open the window again
+    // Without the tile (an unreadable grid) the focus goes to the button of that screen; the tile, when there is one, takes it below.
+    favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
+  }
   if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
   scheduleDeferredDeskRefresh();
 }
@@ -3030,12 +3249,13 @@ function quietUnreadableAlert() {
 // A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9),
+// and so has the settings window with its links (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
 function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button") !== null;
+    event.target.closest("button, a[href]") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();
@@ -3168,7 +3388,7 @@ function showTidyStrip(held, text) {
   writeActionRoom();
 }
 
-// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to the panel's button, outside edit mode to Settings.
+// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to the panel's button, outside edit mode to Edit grid.
 function endTidyStrip() {
   if (!tidyStrip) return;
   clearTimeout(tidyStrip.timer);
@@ -3178,7 +3398,7 @@ function endTidyStrip() {
   writeActionRoom();
   if (!hadFocus) return;
   if (desktopUi.editMode) tidyButton.focus({ preventScroll: true });
-  else focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+  else focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
 }
 
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
@@ -3205,11 +3425,11 @@ function focusWidgetTarget(targets, { preventScroll = false, reveal = false } = 
 }
 
 // Spec § DOM order and focus: after a delete or hide, focus goes to the next tile in DOM order, else the previous,
-// else Settings — read from the displayed (y, x) order before the action.
+// else Edit grid — read from the displayed (y, x) order before the action.
 function neighborTargets(domId) {
   const ids = [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])].map((tile) => tile.dataset.widgetId);
   const index = ids.indexOf(domId);
-  return [...(index === -1 ? [] : [ids[index + 1], ids[index - 1]]), SETTINGS_TILE_ID].filter((id) => id && id !== domId);
+  return [...(index === -1 ? [] : [ids[index + 1], ids[index - 1]]), EDIT_TILE_ID].filter((id) => id && id !== domId);
 }
 
 // Delete confirm (spec § Write failures: a failure is reported in the page-level status line; the favorite stays).
@@ -3244,7 +3464,7 @@ async function restoreWeatherMetric(metricId) {
 }
 
 // Edit-mode taps (spec § Edit mode): − badges, link and weather tiles (the hint stands for its metric). Chrome tiles are
-// handled by the caller (Settings exits, Add opens the add flow) and never open an edit dialog.
+// handled by the caller (Edit grid exits, Add opens the add flow, Settings opens the window) and never open an edit dialog.
 function handleEditModeClick(target) {
   if (favoritesBusy || !widgetsService || !widgetsState || desktopDialogRoot) return;
   const badge = target.closest(".tile-remove");
@@ -3521,13 +3741,13 @@ const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read.";
 const RESET_FAILED_MESSAGE = "Couldn't reset your grid. Try again in a moment.";
 const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid. Reload this tab.";
 
-// The storage was cleared in another tab when a state has no Settings tile (docs/stale-tab-empty-state.md,
+// The storage was cleared in another tab when a state has no Edit grid tile (docs/stale-tab-empty-state.md,
 // docs/stale-tab-recovery-followups.md decision 1): heal it like a fresh install with `ensureWidgetsLayout` for the first screen of NOW
 // (the one exception to "first screen read once at boot") and read the state again, also when nothing was written (another tab
-// may have healed in between). `state` is the re-read result, else the input; `healed`: the final state has Settings; `failed`:
+// may have healed in between). `state` is the re-read result, else the input; `healed`: the final state has Edit grid; `failed`:
 // it has none (a failed write or read; a reload heals it). A null or a healthy input is returned untouched. Never throws.
 async function healClearedDesk(state) {
-  if (!state || state.items.some((item) => item.id === SETTINGS_TILE_ID)) return { state, healed: false, failed: false };
+  if (!state || state.items.some((item) => item.id === EDIT_TILE_ID)) return { state, healed: false, failed: false };
   let result = state;
   try {
     await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });
@@ -3535,7 +3755,7 @@ async function healClearedDesk(state) {
   } catch {
     // keep what we have: the grid stays as it is until a reload
   }
-  const healed = result.items.some((item) => item.id === SETTINGS_TILE_ID);
+  const healed = result.items.some((item) => item.id === EDIT_TILE_ID);
   // a heal that succeeded spends the failed-ensure flag whatever it says: the notice was read before it (`healNoticeFor`), and a flag left true would turn the next heal's honest reset message silent
   if (healed) widgetsEnsureFailed = false;
   if (healed) await dropCityClearedElsewhere();
@@ -3555,12 +3775,16 @@ async function dropCityClearedElsewhere() {
     return;
   }
   if (stored) return;
+  forgetWeather();
+}
+
+function forgetWeather() {
   weatherGeneration += 1;
   weatherRetryToken += 1;
   weatherUi = resetWeatherRetry(weatherUi);
   weatherLoadInFlight = false; // the drop supersedes an open load or attempt: its late answer is dropped and must not leave the shared flag set
   clearTimeout(weatherRetryTimer);
-  weatherResult = { status: "no-location", location: null, data: null, error: null };
+  weatherResult = null;
   weatherLocation = null;
   weatherLocationError = "";
 }
@@ -3572,12 +3796,12 @@ function healNoticeFor(shownState) {
   return healNotice({ ensureFailed: widgetsEnsureFailed, shownItems: shownState?.items ?? null });
 }
 
-// Runs `change` (it hides or replaces the status chip) and gives a focus that was inside the chip (on `Reload`) to the Settings tile without scrolling
+// Runs `change` (it hides or replaces the status chip) and gives a focus that was inside the chip (on `Reload`) to the Edit grid tile without scrolling
 // (docs/small-defects.md decision 6). The focus is read BEFORE `change`: hiding a focused element drops the focus to `body`.
 function changeStatusKeepFocus(change) {
   const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));
   change();
-  if (focusWasInStatus) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+  if (focusWasInStatus) focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
 }
 
 // The silent branch of a successful heal, the same at the three heal sites: the flag is spent and any persistent chip is hidden (the ensure chip, or the
@@ -3587,17 +3811,17 @@ function applySilentHeal() {
   changeStatusKeepFocus(() => { if (desktopStatusPersistent) showDesktopStatus(""); });
 }
 
-// A healthy re-read that has all six system tiles (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
+// A healthy re-read that has every default tile (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
 // elsewhere, so the flag is spent and the ensure chip (the persistent status with that text) is hidden. Called BEFORE applyReadDesk, which returns on
-// an equal state: an equal grid is not touched, the chip still goes. A state that has Settings but lacks another system tile leaves both: the claim
+// an equal state: an equal grid is not touched, the chip still goes. A state that has Edit grid but lacks another system tile leaves both: the claim
 // "couldn't add the tiles" is still true.
 function clearEnsureChipOnHealthyRead(fresh) {
   if (!hasEverySystemTile(fresh.items)) return;
   widgetsEnsureFailed = false;
-  if (desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE) showDesktopStatus("");
+  if (ensureFailureShown()) showDesktopStatus("");
 }
 
-// A failed heal leaves no Settings to leave edit mode with and nothing to act on: drop edit mode and every transient layer (not
+// A failed heal leaves no Edit grid to leave edit mode with and nothing to act on: drop edit mode and every transient layer (not
 // `setEditMode(false)`: it announces and clears the status), keep the live region quiet (the alert speaks once). Any open dialog is
 // closed first, without restoring focus (`#favorites` is inert while one is open and the opener tile does not exist).
 function leaveEditModeAfterFailedHeal() {
@@ -3609,12 +3833,15 @@ function leaveEditModeAfterFailedHeal() {
   announce("");
 }
 
+function focusGridContainer({ ring = true } = {}) {
+  favoritesRoot?.setAttribute("tabindex", "-1");
+  favoritesRoot?.toggleAttribute("data-no-ring", !ring);
+  favoritesRoot?.focus({ preventScroll: true });
+}
+
 // After the render of a failed heal: focus the desk container (never body) and say what to do, persistently.
 function showLayoutRestoreFailure() {
-  if (favoritesRoot) {
-    favoritesRoot.setAttribute("tabindex", "-1");
-    favoritesRoot.focus({ preventScroll: true });
-  }
+  focusGridContainer();
   showDesktopStatus(LAYOUT_RESTORE_FAILED_MESSAGE, { persist: true });
   if (!desktopStatus) return;
   const reload = createNode("button", "button desktop-status__reload", "Reload");
@@ -3628,22 +3855,19 @@ function showLayoutRestoreFailure() {
 function dismissLayoutFailureChip() {
   const focusWasInside = Boolean(desktopStatus?.contains(document.activeElement));
   showDesktopStatus("");
-  if (focusWasInside && favoritesRoot) {
-    favoritesRoot.setAttribute("tabindex", "-1");
-    favoritesRoot.focus({ preventScroll: true });
-  }
+  if (focusWasInside) focusGridContainer();
 }
 
 // A stale tab touched a link that another tab deleted (docs/stale-link-and-host-contrast.md decision 2). All under the busy
 // lock: forget a pending drop, note where focus should go (the DOM still has the tile), re-read storage, end the busy state with
 // one render from the fresh state, close the dialog or restore focus, say so in the alert status. Never throws.
-// The re-read writes nothing, except when it finds no Settings tile (`healClearedDesk`): the desk is healed, the message says the
-// grid was reset and focus goes to Settings (the neighbour list was read from the old DOM and would find a just-created tile
+// The re-read writes nothing, except when it finds no Edit grid tile (`healClearedDesk`): the desk is healed, the message says the
+// grid was reset and focus goes to Edit grid (the neighbour list was read from the old DOM and would find a just-created tile
 // first); a failed heal ends in `showLayoutRestoreFailure`.
 async function recoverFromGoneLink(generation, error) {
   pendingDrop = null;
   const notice = healNoticeFor(widgetsState);
-  let neighbours = error.id ? neighborTargets(error.id) : [SETTINGS_TILE_ID];
+  let neighbours = error.id ? neighborTargets(error.id) : [EDIT_TILE_ID];
   let fresh = null;
   try {
     fresh = await widgetsService.getState();
@@ -3652,7 +3876,7 @@ async function recoverFromGoneLink(generation, error) {
   }
   const outcome = await healClearedDesk(fresh);
   fresh = outcome.state;
-  if (outcome.healed) neighbours = [SETTINGS_TILE_ID];
+  if (outcome.healed) neighbours = [EDIT_TILE_ID];
   if (outcome.failed) leaveEditModeAfterFailedHeal();
   finishFavoritesAction(generation, () => {
     releaseDeferredRowOffset();
@@ -3700,7 +3924,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
   const notice = healNoticeFor(widgetsState);
   try {
     const next = await action(currentColumns());
-    // a state without Settings means the write landed in a storage another tab had cleared (an Add link): heal it, the new link stays
+    // a state without Edit grid means the write landed in a storage another tab had cleared (an Add link): heal it, the new link stays
     const outcome = await healClearedDesk(next);
     if (outcome.failed) leaveEditModeAfterFailedHeal();
     finishFavoritesAction(generation, () => {
@@ -3730,8 +3954,9 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
   }
 }
 
-const SETTINGS_TILE_SELECTOR = '[data-widget-id="chrome:settings"]';
-const SETTINGS_TILE_ID = "chrome:settings";
+const EDIT_TILE_SELECTOR = '[data-widget-id="chrome:edit"]';
+const EDIT_TILE_ID = "chrome:edit";
+const GEAR_TILE_ID = "chrome:settings"; // the tile that opens the settings window; the switch of edit mode is EDIT_TILE_ID
 
 // ---- the grid re-read on a return of the tab (docs/tab-return-refresh.md decisions 5 to 7) ------------------------------------------
 // The one pure decision (desktopUiState.deskRefreshDecision) for the state this tab shows now: skip, pending, again or apply.
@@ -3749,7 +3974,7 @@ function currentDeskDecision(startedFrom) {
 // Reads the widgets state from storage again and shows it, unless a layer is up (then it waits, see scheduleDeferredDeskRefresh). One re-read
 // at a time; a return that comes while one runs makes exactly one more after it. The reads take no lock and no timer; a failed read of any kind
 // (a rejection, or a synchronous throw of a lost extension context) ends it silently; a `newer` or `invalid` meta is left alone; an equal state
-// draws nothing; a state without Settings (another tab cleared the storage) is healed under the busy lock, which is the only write it makes.
+// draws nothing; a state without Edit grid (another tab cleared the storage) is healed under the busy lock, which is the only write it makes.
 async function refreshDeskOnReturn() {
   const startedFrom = widgetsState;
   const entry = currentDeskDecision(startedFrom);
@@ -3791,10 +4016,10 @@ async function refreshDeskOnReturn() {
       return;
     }
     if (next !== "apply") return;
-    if (fresh.items.some((item) => item.id === SETTINGS_TILE_ID)) {
+    if (fresh.items.some((item) => item.id === EDIT_TILE_ID)) {
       clearEnsureChipOnHealthyRead(fresh);
       applyReadDesk(fresh);
-      // docs/small-defects.md decision 6: after the render (Settings is drawn), also when the grid did not change
+      // docs/small-defects.md decision 6: after the render (Edit grid is drawn), also when the grid did not change
       if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));
     } else await healReadDesk(fresh);
   } finally {
@@ -3818,9 +4043,9 @@ function applyReadDesk(fresh) {
   if (neighbours && (!document.activeElement || document.activeElement === document.body)) focusWidgetTarget(neighbours, { preventScroll: true });
 }
 
-// A state without Settings: the heal of recoverFromGoneLink, under the busy lock, started only after the decision said apply. The messages are
+// A state without Edit grid: the heal of recoverFromGoneLink, under the busy lock, started only after the decision said apply. The messages are
 // the two that exist (the neutral reset notice, the persistent failed-heal chip). A tile that had focus is gone with the cleared storage: focus
-// goes to Settings, forced (a neighbour list read from the old DOM would find a just-created tile first).
+// goes to Edit grid, forced (a neighbour list read from the old DOM would find a just-created tile first).
 async function healReadDesk(state) {
   const focused = focusedWidgetId();
   const notice = healNoticeFor(widgetsState);
@@ -3839,7 +4064,7 @@ async function healReadDesk(state) {
     showLayoutRestoreFailure();
     return;
   }
-  if (focused) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+  if (focused) focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
   if (outcome.healed) {
     if (notice === "silent") applySilentHeal();
     else changeStatusKeepFocus(() => showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" }));
@@ -3898,15 +4123,15 @@ function focusedWidgetId() {
   return owner ? { id: owner.dataset.widgetId ?? owner.dataset.removeFor, badge: "removeFor" in owner.dataset } : null;
 }
 
-// A focused − badge disappears when edit mode exits: focus then falls back to the Settings tile, never to <body>.
+// A focused − badge disappears when edit mode exits: focus then falls back to the Edit grid tile, never to <body>.
 function restoreFocus(target) {
   if (!target || (document.activeElement && document.activeElement !== document.body)) return;
   const selector = target.badge ? `[data-remove-for="${CSS.escape(target.id)}"]` : `[data-widget-id="${CSS.escape(target.id)}"]`;
   suppressTooltipOnFocus = true;
   try {
-    const node = favoritesRoot.querySelector(selector) ?? (target.badge ? favoritesRoot.querySelector(SETTINGS_TILE_SELECTOR) : null);
+    const node = favoritesRoot.querySelector(selector) ?? (target.badge ? favoritesRoot.querySelector(EDIT_TILE_SELECTOR) : null);
     // the node was focused before the re-render replaced it: putting the focus back must not scroll the page (docs/onboarding-wizard-polish.md
-    // decision 2: a re-render right after Finish re-focused Settings and scrolled to it)
+    // decision 2: a re-render right after Finish re-focused Edit grid and scrolled to it)
     node?.focus({ preventScroll: true });
   } finally {
     suppressTooltipOnFocus = false;
@@ -3953,7 +4178,7 @@ function releaseDeferredRowOffset() {
 }
 
 // The page moment (docs/visual-language-moments.md decision 1): one function decides from what is drawn whether <html> carries data-page-moment and which one.
-// Precedence: the first-run wizard, the unreadable screen, the empty grid (only Settings and Add drawn). The newer-version message, a failed read and "nothing yet"
+// Precedence: the first-run wizard, the unreadable screen, the empty grid (only the three system tiles drawn). The newer-version message, a failed read and "nothing yet"
 // keep the ordinary page; "nothing yet" (no state and no error) is not a state at all and changes nothing. The first state of a load is applied at once; every
 // later CHANGE sets data-page-fade in the same step, which switches the 400 ms crossover of the four layers on for good (never removed). Edit mode, an open
 // dialog or a busy grid change nothing here: only the drawn tiles do.
@@ -4103,10 +4328,10 @@ function syncGridActions() {
   writeActionRoom();
 }
 
-// Edit mode has just started: a Settings tile that the panel or the strip covers is freed by the least scroll (decision 3).
+// Edit mode has just started: an Edit grid tile that the panel or the strip covers is freed by the least scroll (decision 3).
 // Its bottom comes from the layout, not from its rectangle, which the jiggle turns.
-function freeSettingsTile() {
-  const tile = favoritesRoot.querySelector(SETTINGS_TILE_SELECTOR);
+function freeEditTile() {
+  const tile = favoritesRoot.querySelector(EDIT_TILE_SELECTOR);
   if (!tile) return;
   const { left, right } = tile.getBoundingClientRect();
   const top = tile.parentElement.getBoundingClientRect().top + tile.offsetTop;
@@ -4203,7 +4428,7 @@ function holdActionRoom() {
   dragHoldPx += pageHoldHeight({ scrollY: window.scrollY, clientHeight, naturalHeight: scrollHeight - rootPx("--action-room") });
   favoritesRoot.style.setProperty("--drag-hold", `${dragHoldPx}px`);
 }
-// One-shot: the click that trails a started drag (same press) is swallowed, so Settings never toggles after a drag.
+// One-shot: the click that trails a started drag (same press) is swallowed, so Edit grid never toggles after a drag.
 let suppressDragClick = false;
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -4507,7 +4732,7 @@ function cancelDrag() {
 }
 
 function tabTrapFocusables(trapRoot) {
-  const controls = [...trapRoot.querySelectorAll('input, button:not([role="option"]), [data-starters-locked="true"]')].filter((el) => {
+  const controls = [...trapRoot.querySelectorAll('input, a[href], button:not([role="option"]), [data-starters-locked="true"]')].filter((el) => {
     if (el.disabled || el.hidden) return false;
     for (let node = el; node !== trapRoot; node = node.parentElement) {
       if (!node) return false;
@@ -4541,7 +4766,13 @@ function applyPendingFocus() {
   for (const selector of selectors) {
     const target = document.querySelector(selector); // an opener may live in a desktop dialog, outside the grid
     if (target instanceof HTMLElement && !target.matches(":disabled")) {
-      target.focus({ preventScroll });
+      // The switch of edit mode is the place of a focus that lost its own: it shows no tooltip (docs/app-settings.md decision 5), as after every other return.
+      suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;
+      try {
+        target.focus({ preventScroll });
+      } finally {
+        suppressTooltipOnFocus = false;
+      }
       return;
     }
   }
@@ -4557,11 +4788,11 @@ function setEditMode(on) {
   desktopUi = on ? enterEditMode(desktopUi) : exitEditMode(desktopUi);
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
-  announce(desktopUi.editMode ? "Editing grid. Activate Settings to finish." : "Grid editing off");
+  announce(desktopUi.editMode ? "Editing grid. Activate Edit grid to finish." : "Grid editing off");
   const leavesPanel = gridActions.contains(document.activeElement); // Escape on its button (docs/tidy-up.md decision 12)
   renderFavorites();
-  if (on) freeSettingsTile();
-  else if (leavesPanel) focusWidgetTarget([SETTINGS_TILE_ID], { preventScroll: true });
+  if (on) freeEditTile();
+  else if (leavesPanel) focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
 }
 
 function renderFavorites() {
@@ -4658,11 +4889,14 @@ if (favoritesRoot) {
     }
 
     // One decision point, before the first render: no tile is painted before the wizard when it opens (docs/onboarding-wizard.md).
-    // Local flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
+    // The flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
     try {
       if (onboardingWizardPossible(promptLiveState()) && localStorageArea) {
-        const flags = await readOnboardingLocalFlags(localStorageArea);
+        const flags = await readOnboardingFlags(localStorageArea, syncStorageArea);
         maybeShowOnboardingWizard(flags);
+        // Stopped only by what another device left, over a grid read without links: they may have come after that read.
+        const finishedElsewhere = (flags.synced || flags.hasLinks) && !flags.dismissed && !flags.complete;
+        if (finishedElsewhere && !hasLinks(widgetsState.items.map((item) => item.id))) takeStoredDesk(await readStoredDesk());
       }
     } catch {
       // the automatic wizard is best-effort; a failure must not surface as an unhandled rejection or block the render
@@ -4672,10 +4906,13 @@ if (favoritesRoot) {
     if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });
     // No call of startWeather here: the load at open starts from the hook of the render above (checkWeatherTileAppeared), and only when the
     // displayed state has a shown weather tile (docs/layers-weather-polish.md decision 10).
-  })();
+  })().then(() => {
+    // Every branch above has drawn its screen: a grid, or why there is none (docs/app-settings.md decision 9).
+    if (openedAsOptions) openSettings();
+  });
 
   // Normal mode: a link tile opens its URL, the hint tile opens the city modal. A click on the background does
-  // nothing. The chrome tiles (Settings, Add) render but are wired by the edit-mode and add-link tasks.
+  // nothing. The three system tiles come first, in both modes.
   function handleFavoritesClick(event) {
     if (!(event.target instanceof Element)) {
       return;
@@ -4686,8 +4923,14 @@ if (favoritesRoot) {
       return;
     }
 
-    if (event.target.closest('[data-chrome-role="settings"]')) {
+    if (event.target.closest('[data-chrome-role="edit"]')) {
       if (widgetsState && !widgetsNewer) setEditMode(!desktopUi.editMode);
+      return;
+    }
+
+    // Settings: the window, in both modes; like Add it waits for the end of a write.
+    if (event.target.closest('[data-chrome-role="settings"]')) {
+      if (!favoritesBusy) openSettings();
       return;
     }
 
@@ -5070,6 +5313,8 @@ function onTabVisibilityChange() {
   if (document.visibilityState !== "visible") return;
   if (navigator.onLine !== false) void retryWeather({ automatic: true });
   void refreshDeskOnReturn();
+  if (onboardingWizardRoot) onSyncChanged();
+  if (arrivalMessageWaits) showArrivalMessage();
 }
 
 // An `online` that arrives while the load at open or an attempt is in flight is remembered (one value, the current generation) BEFORE retryWeather is
@@ -5130,6 +5375,7 @@ function changeCity(run, { onSuccess = null } = {}) {
     let ok = false;
     try {
       const result = await withTimeout(run(isStale));
+      if (cityAttempt !== attempt) return; // superseded or torn down
       // Only a successful change makes an earlier in-flight boot load stale; a failed one leaves it valid.
       weatherGeneration += 1;
       weatherResult = result;
@@ -5141,6 +5387,7 @@ function changeCity(run, { onSuccess = null } = {}) {
       clearTimeout(weatherRetryTimer);
       ok = true;
     } catch (error) {
+      if (cityAttempt !== attempt) return;
       attempt.stale = true; // a timeout: a result that arrives later is dropped by the service
       cityModalError = weatherErrorMessage(error);
       cityModalErrorInvalid = error?.details?.kind === "notFound"; // a WeatherApiError keeps its kind in details; only an error about the typed city is invalid

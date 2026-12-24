@@ -58,6 +58,14 @@ describe("menu and dialog", () => {
     const s = openDialog(edit(), { kind: "confirm-hide-weather", id: "weather:uv" });
     assert.deepEqual(s.dialog, { kind: "confirm-hide-weather", id: "weather:uv" });
   });
+  it("the settings window opens in and outside edit mode, and closing it leaves the mode as it was (docs/app-settings.md decision 7)", () => {
+    for (const state of [createDesktopUiState(), edit()]) {
+      const open = openDialog(state, { kind: "settings" });
+      assert.equal(open.editMode, state.editMode);
+      assert.equal(escapeLayer(open, {}), "dialog");
+      assert.deepEqual(closeDialog(open), state);
+    }
+  });
   it("run 51: confirm-reset-grid is a dialog kind and opens without an id", () => {
     assert.ok(DIALOG_KINDS.has("confirm-reset-grid"));
     const s = openDialog(createDesktopUiState(), { kind: "confirm-reset-grid" }); // the screen has no edit mode
@@ -244,30 +252,31 @@ describe("deskRefreshDecision", () => {
 
 // ---- which message a heal of a cleared storage shows (docs/backlog-closeout.md decision 3, Ruling 3; AS-BC-07) --------------------------
 describe("healNotice", () => {
+  const edit = { id: "chrome:edit" };
   const settings = { id: "chrome:settings" };
   const add = { id: "chrome:add" };
   const link = { id: "fav-1" };
 
-  it("the ensure failed and the tab never showed Settings: the heal is the tab's own retry, silent", () => {
+  it("the ensure failed and the tab never showed Edit grid: the heal is the tab's own retry, silent", () => {
     assert.equal(healNotice({ ensureFailed: true, shownItems: [] }), "silent");
     assert.equal(healNotice({ ensureFailed: true, shownItems: [link] }), "silent");
   });
 
-  it("a partial desk that shows Add but no Settings heals silently too (Accepted exception 10)", () => {
-    assert.equal(healNotice({ ensureFailed: true, shownItems: [add, link] }), "silent");
+  it("a partial desk that shows Add and Settings but no Edit grid heals silently too (Accepted exception 10)", () => {
+    assert.equal(healNotice({ ensureFailed: true, shownItems: [add, settings, link] }), "silent");
   });
 
-  it("the ensure failed but the tab showed Settings: the storage was really cleared elsewhere, the message is true", () => {
-    assert.equal(healNotice({ ensureFailed: true, shownItems: [settings, add] }), "reset");
-    assert.equal(healNotice({ ensureFailed: true, shownItems: [link, settings] }), "reset");
+  it("the ensure failed but the tab showed Edit grid: the storage was really cleared elsewhere, the message is true", () => {
+    assert.equal(healNotice({ ensureFailed: true, shownItems: [edit, add] }), "reset");
+    assert.equal(healNotice({ ensureFailed: true, shownItems: [link, edit] }), "reset");
   });
 
-  it("no failed ensure: the message, with or without Settings in the shown state", () => {
-    assert.equal(healNotice({ ensureFailed: false, shownItems: [settings] }), "reset");
+  it("no failed ensure: the message, with or without Edit grid in the shown state", () => {
+    assert.equal(healNotice({ ensureFailed: false, shownItems: [edit] }), "reset");
     assert.equal(healNotice({ ensureFailed: false, shownItems: [] }), "reset");
   });
 
-  it("no shown state at all (null) counts as a state without Settings", () => {
+  it("no shown state at all (null) counts as a state without Edit grid", () => {
     assert.equal(healNotice({ ensureFailed: true, shownItems: null }), "silent");
     assert.equal(healNotice({ ensureFailed: false, shownItems: null }), "reset");
   });

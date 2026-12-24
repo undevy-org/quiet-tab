@@ -12,6 +12,9 @@
 
 Related: `docs/weather-tile-retry.md` (the retry attempt, `retryWeather`, `withTimeout`, pause, generation and token rules), `docs/weather-reliability.md` (boot timeout, cache guard, the age sentence), `docs/stale-tab-empty-state.md`, `docs/stale-tab-recovery-followups.md`, `docs/stale-tab-closeout.md` (the heal of a cleared storage and the `LinkGoneError` recovery, which stay), `docs/drag-scroll-target.md` and `docs/layers-low-window.md` (renders while a drag or a layer is up), `src/newtab.js` (`startWeather`, `retryWeather`, `effectiveWeatherResult`, `healClearedDesk`, `runDesktopMutation`, `renderDesktop`, `renderFavorites`, `escapeLayer` flags), `src/weatherUiState.js`, `src/desktopUiState.js`, `src/weatherService.js`, `src/widgetsStore.js`, `src/storeUtils.js`.
 
+> **Changed by run 71** (`docs/new-device-onboarding.md` decision 4): one exception to "no `storage.onChanged`": the page listens to the
+> `sync` area while the first-run wizard is open, and only then. A weather request for a city that arrives that way can start in a hidden tab.
+
 ## Terms
 
 - **Return**: a `visibilitychange` event on `document` when `document.visibilityState` is `"visible"` (the tab came to the front, the window was restored, the screen woke up).
@@ -295,7 +298,7 @@ Timing rule for the weather groups: pauses use 3.3 s, the boundary ages are set 
 ## Non-goals
 
 - Timers, periodic refresh, backoff, a "last updated" time, a refresh of the age sentence while the tab stays visible, a force refresh that bypasses a fresh cache (item 12, closed).
-- `chrome.storage.onChanged`, `pageshow`, `focus` and `blur` triggers, `Page Visibility` for background tabs (once a tab has loaded, a hidden tab starts no attempt), a refresh of a hidden tab.
+- `chrome.storage.onChanged`, `pageshow`, `focus` and `blur` triggers, `Page Visibility` for background tabs (once a tab has loaded, a hidden tab starts no attempt), a refresh of a hidden tab. Changed by run 71 (`docs/new-device-onboarding.md`): a listener exists while the first-run wizard is open.
 - Any change to tile faces, the retry control, the pause value, the 15 s guard, the 30 min cache rule, the classified texts, the age sentence, the heal helpers and their messages.
 - The unreadable-grid screen and Reset (run 51), Chrome Sync partial arrival, the weather-during-drag scroll nudge (backlog 134).
 - A new message or announcement for a re-read or an automatic attempt (Ruling in decision 3).

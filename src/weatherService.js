@@ -26,8 +26,13 @@ export function createWeatherService({
   geocodeCity = defaultGeocodeCity,
   now = () => Date.now()
 }) {
-  async function fetchAndCache(location) {
-    return cacheStore.setCache(buildCache(location, await fetchReading(location)));
+  async function fetchAndCache(location, isStale) {
+    const cacheValue = buildCache(location, await fetchReading(location));
+    return isStale?.() ? cacheValue : cacheStore.setCache(cacheValue);
+  }
+
+  function assertCurrent(isStale) {
+    if (isStale?.()) throw new Error("City request is no longer current");
   }
 
   // A rejected city write (a storage failure, or the store's own validation error) means "your city was not saved",
@@ -91,9 +96,7 @@ export function createWeatherService({
   async function persistAfterForecast(resolvedLocation, isStale) {
     const reading = await fetchReading(resolvedLocation);
 
-    if (typeof isStale === "function" && isStale()) {
-      throw new Error("City request is no longer current");
-    }
+    assertCurrent(isStale);
 
     const location = await saveLocation(resolvedLocation);
     const cacheValue = buildCache(location, reading);
@@ -112,14 +115,17 @@ export function createWeatherService({
     if (options && options.persist === "after-forecast") {
       return persistAfterForecast(resolvedLocation, options.isStale);
     }
-    return persistAndFetch(resolvedLocation);
+    return persistAndFetch(resolvedLocation, options);
   }
 
-  async function persistAndFetch(resolvedLocation) {
+  // `beforeSave` (the first-run wizard, docs/new-device-onboarding.md decision 6) is awaited once the city is known; a stale attempt saves nothing.
+  async function persistAndFetch(resolvedLocation, { isStale, beforeSave } = {}) {
+    await beforeSave?.();
+    assertCurrent(isStale);
     const location = await saveLocation(resolvedLocation);
 
     try {
-      const data = await fetchAndCache(location);
+      const data = await fetchAndCache(location, isStale);
       return { status: "ready", location, data, error: null };
     } catch (error) {
       return { status: "error", location, data: null, error: weatherErrorMessage(error) };

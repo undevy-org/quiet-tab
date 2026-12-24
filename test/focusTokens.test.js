@@ -74,7 +74,9 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
   const ruleFor = (selector) => rules.find((r) => r.selector === selector);
   // Shared base rules: a transparent outline for forced colors; each control type they cover has its own ring rule.
   const replacements = {
-    ".desktop-dialog :is(button, input):focus-visible": [
+    ".desktop-dialog :is(button, input, a):focus-visible": [
+      ".settings-close:focus-visible",
+      "a.settings-row:focus-visible",
       ".desktop-dialog .favorite-input:focus-visible",
       ".desktop-dialog .button:focus-visible",
       ".desktop-dialog .city-field:focus-visible",

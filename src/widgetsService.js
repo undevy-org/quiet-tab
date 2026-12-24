@@ -15,6 +15,7 @@ import {
 } from "./desktopLayout.js";
 import { MAX_FAVORITE_WIDGETS } from "./widgetsShared.js";
 import { isFreshDesk, islandPlacements } from "./onboardingLayout.js";
+import { hasLinks } from "./onboardingSync.js";
 import {
   BACKGROUND_COLOR_SOURCES,
   HEX_COLOR_VALIDATION_PATTERN,
@@ -351,8 +352,8 @@ function missingFavoriteError(items, id) {
   return items.some((item) => item.id === id) ? new Error("Link not found") : new LinkGoneError(id);
 }
 
-// A cleared storage reads as a state without the Settings tile (docs/tidy-up.md decision 8).
-const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.settings);
+// A cleared storage reads as a state without the Edit grid tile (docs/app-settings.md decision 2).
+const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.edit);
 
 // The stored tiles are still the ones the tidy wrote: the same set, cells, sizes and hidden state. Nothing else is compared.
 const sameTiles = (items, after) =>
@@ -374,6 +375,8 @@ export function createWidgetsService({
       await store.assertWritable();
       const columns = requireColumns(options);
       const stored = await store.getState();
+      // after the state: a link that comes between the two reads is seen
+      if (options.ownIds && hasLinks(await store.getOrder(), options.ownIds)) return null;
       const base = rebase(stored, columns);
       const updatedAt = now();
       const items = build({ base, stored: stored.items, columns, updatedAt });
@@ -391,11 +394,13 @@ export function createWidgetsService({
     // input.w / input.h (1 or 2, default 1×1). The new link takes the free block nearest to the center line.
     // options.island = { rows } (first-screen rows at call time) applies the post-onboarding island on a fresh desk that fits;
     // see src/onboardingLayout.js. One mutate: placeNew per row in order; skip URLs already on the grid (normalized); one MAX_FAVORITE_WIDGETS check.
+    // options.ownIds (Finish of the wizard, the ids it has added): with any other link in the stored order nothing is written and the answer is null
+    // (docs/new-device-onboarding.md decision 9).
     async addFavorites(inputs, options) {
       const list = Array.isArray(inputs) ? inputs : [];
       const addedIds = [];
       const island = options?.island ?? null;
-      await mutate(options, ({ base, columns, updatedAt }) => {
+      const written = await mutate(options, ({ base, columns, updatedAt }) => {
         // decided on the state BEFORE the adds (decision 3); only when the caller asks for the island
         const fresh = island != null && isFreshDesk(base.items);
         const existingUrls = new Set(
@@ -453,7 +458,7 @@ export function createWidgetsService({
         if (placements === null) return addedIds.length === 0 ? null : items;
         return items.map((item) => (placements.has(item.id) ? { ...item, grid: placements.get(item.id) } : item));
       });
-      return addedIds;
+      return written === null ? null : addedIds;
     },
 
     addFavorite(input, options) {
@@ -651,7 +656,7 @@ export function createWidgetsService({
     },
 
     // docs/tidy-up.md decision 8: packs the grid that is STORED, for `options.columns` and `options.viewportRows`. Returns { outcome, state,
-    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Settings tile): nothing is written.
+    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Edit grid tile): nothing is written.
     async tidy(options) {
       let outcome = "cleared";
       let undo = null;

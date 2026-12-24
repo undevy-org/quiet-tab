@@ -251,7 +251,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
   });
 
   it("decision 4: scroll-margin 5px on the controls of a desktop dialog (resting state, a literal)", async () => {
-    assert.ok(hasDecl(rulesFor(await read("surfaces.css"), ".desktop-dialog :is(button, input)"), "scroll-margin: 5px;"));
+    assert.ok(hasDecl(rulesFor(await read("surfaces.css"), ".desktop-dialog :is(button, input, a)"), "scroll-margin: 5px;"));
   });
 
   it("decision 13: .desktop-dialog scroll-padding-bottom is the footer's full box (gap + control + card padding)", async () => {

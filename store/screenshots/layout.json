@@ -1,6 +1,6 @@
 { "city": { "name": "Tbilisi", "country": "Georgia", "latitude": 41.7, "longitude": 44.8 },
   "weather": { "temperature": [1,2,2,2], "precipitation": [1,4,2,1], "airQuality": [1,5], "uv": [2,5] },
-  "settings": [11,6], "add": [12,6],
+  "edit": [10,6], "add": [11,6], "settings": [12,6],
   "links": [
     { "label": "GitHub", "url": "https://github.com/", "at": [3,2], "iconDark": "https://github.githubassets.com/favicons/favicon-dark.png" },
     { "label": "Slack", "url": "https://slack.com/", "at": [4,2] },
@@ -29,6 +29,6 @@
     { "label": "Stripe", "url": "https://stripe.com/", "at": [4,6] },
     { "label": "Duolingo", "url": "https://www.duolingo.com/", "at": [5,6,2,1] },
     { "label": "Dropbox", "url": "https://www.dropbox.com/", "at": [7,6] },
-    { "label": "Trello", "url": "https://trello.com/", "at": [8,6,2,1] },
-    { "label": "Discord", "url": "https://discord.com/", "at": [10,6] }
+    { "label": "Trello", "url": "https://trello.com/", "at": [8,6] },
+    { "label": "Discord", "url": "https://discord.com/", "at": [9,6] }
   ] }

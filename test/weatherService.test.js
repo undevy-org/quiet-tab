@@ -583,14 +583,13 @@ describe("createWeatherService", () => {
         assert.deepEqual(harness.log, ["setLocation", "setCache"]);
       });
 
-      it(`${name}: isStale without the persist option is ignored: the default path persists first even for a stale attempt`, async () => {
+      it(`${name}: a stale attempt without the persist option saves nothing either (the wizard, docs/new-device-onboarding.md decision 7)`, async () => {
         const harness = createRecordingHarness();
 
-        const result = await call(harness.service, { isStale: () => true });
+        await assert.rejects(call(harness.service, { isStale: () => true }), /no longer current/);
 
-        assert.equal(result.status, "ready");
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
-        assert.equal((await harness.realLocationStore.getLocation()).name, "Berlin");
+        assert.deepEqual(harness.log, []);
+        assert.equal(await harness.realLocationStore.getLocation(), null);
       });
 
       it(`${name}: a setCache failure after a good forecast keeps the location and still returns the result`, async () => {
@@ -625,6 +624,62 @@ describe("createWeatherService", () => {
         assert.deepEqual(ok.log, ["setLocation", "setCache"]);
       });
     }
+  });
+});
+
+// docs/new-device-onboarding.md decisions 6 and 7: the wizard asks the storage once more before its city is saved, and an attempt that the arriving grid
+// has cancelled writes nothing.
+describe("the wizard's city attempt: beforeSave and isStale without persist", () => {
+  const BERLIN = { name: "Berlin", country: "Germany", latitude: 52.52, longitude: 13.41 };
+
+  function harness({ geocodeCity = async () => BERLIN, fetchWeather = async () => WEATHER_READING } = {}) {
+    const log = [];
+    const logged = (name, store, method) => ({ ...store, [method]: async (value) => { log.push(name); return store[method](value); } });
+    const service = createWeatherService({
+      locationStore: logged("location", createWeatherLocationStore(createMemoryStorageArea()), "setLocation"),
+      cacheStore: logged("cache", createWeatherCacheStore(createMemoryStorageArea()), "setCache"),
+      fetchWeather: async (args) => { log.push("forecast"); return fetchWeather(args); },
+      fetchAirQuality: async () => AIR_READING,
+      geocodeCity,
+      now: () => 1_000_000
+    });
+    return { log, service };
+  }
+
+  const entries = [
+    ["setCity", (service, options) => service.setCity("Berlin", options)],
+    ["selectLocation", (service, options) => service.selectLocation(BERLIN, options)]
+  ];
+
+  for (const [name, call] of entries) {
+    it(`${name}: beforeSave is awaited before the city is saved, then everything is as today`, async () => {
+      const { log, service } = harness();
+      const result = await call(service, { isStale: () => false, beforeSave: async () => { await null; log.push("asked"); } });
+      assert.deepEqual(log, ["asked", "location", "forecast", "cache"]);
+      assert.equal(result.status, "ready");
+      assert.equal(result.location.name, "Berlin");
+    });
+
+    it(`${name}: an attempt cancelled while beforeSave waits saves nothing and asks for no forecast`, async () => {
+      const { log, service } = harness();
+      let stale = false;
+      await assert.rejects(call(service, { isStale: () => stale, beforeSave: async () => { stale = true; } }), /no longer current/);
+      assert.deepEqual(log, []);
+    });
+
+    it(`${name}: an attempt cancelled during the forecast does not write the cache`, async () => {
+      let stale = false;
+      const { log, service } = harness({ fetchWeather: async () => { stale = true; return WEATHER_READING; } });
+      await call(service, { isStale: () => stale });
+      assert.deepEqual(log, ["location", "forecast"]);
+    });
+  }
+
+  it("setCity: an attempt cancelled before the geocoder answers saves nothing", async () => {
+    let stale = false;
+    const { log, service } = harness({ geocodeCity: async () => { stale = true; return BERLIN; } });
+    await assert.rejects(service.setCity("Berlin", { isStale: () => stale }), /no longer current/);
+    assert.deepEqual(log, []);
   });
 });
 

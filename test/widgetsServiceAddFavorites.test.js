@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createWidgetsService } from "../src/widgetsService.js";
-import { createWidgetsStore } from "../src/widgetsStore.js";
+import { WIDGETS_META_KEY, createWidgetsStore, ensureWidgetsLayout, withWidgetsMutationLock } from "../src/widgetsStore.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
 
 const NOW = "2026-10-07T10:00:00.000Z";
@@ -74,5 +74,95 @@ describe("widgetsService.addFavorites", () => {
     assert.equal(items[0].emoji, "\u{2764}\u{FE0F}");
     assert.equal(Object.hasOwn(items[1], "emoji"), false);
     assert.equal(Object.hasOwn(items[2], "emoji"), false);
+  });
+});
+
+// docs/new-device-onboarding.md decision 9: the wizard's Finish passes the ids of its own links; any other link in the fresh order stops the write.
+describe("widgetsService.addFavorites with ownIds (the wizard over an arriving grid)", () => {
+  const SYSTEM = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:edit", "chrome:add", "chrome:settings"];
+  const link = (id) => ({
+    id, type: "favorite", url: `https://${id}.example/`, label: id, domain: `${id}.example`, iconMode: "favicon", customIconUrl: null,
+    backgroundColor: "#24292f", backgroundColorSource: "none", grid: { x: 0, y: 3, w: 1, h: 1 }, createdAt: NOW, updatedAt: NOW
+  });
+  const OPTIONS = { columns: 14, island: { rows: 9 } };
+  const input = { url: "https://new.example/", label: "New", w: 2, h: 1 };
+
+  async function harness() {
+    const area = createMemoryStorageArea();
+    await ensureWidgetsLayout(area, { now: () => NOW, screen: { rows: 9, columns: 14 } });
+    const writes = [];
+    for (const op of ["set", "remove"]) {
+      const original = area[op].bind(area);
+      area[op] = async (arg) => { writes.push(op); return original(arg); };
+    }
+    let n = 0;
+    const store = createWidgetsStore(area, { now: () => NOW });
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `own-${++n}`, defaultBackgroundColor: () => "#24292f" });
+    const addToOrder = async (item, { withItem = true } = {}) => {
+      const { [WIDGETS_META_KEY]: meta } = await area.get(WIDGETS_META_KEY);
+      await area.set({ [WIDGETS_META_KEY]: { ...meta, order: [...meta.order, item.id] }, ...(withItem ? { [`quietTabWidget:${item.id}`]: item } : {}) });
+      writes.length = 0;
+    };
+    return { area, store, service, writes, addToOrder };
+  }
+
+  it("writes as before when the grid holds system tiles only", async () => {
+    const { service, area } = await harness();
+    assert.deepEqual(await service.addFavorites([input], { ...OPTIONS, ownIds: [] }), ["own-1"]);
+    assert.deepEqual((await area.get(WIDGETS_META_KEY))[WIDGETS_META_KEY].order, [...SYSTEM, "own-1"]);
+  });
+
+  it("a foreign link in the fresh state: null, nothing written, also with no link chosen", async () => {
+    for (const inputs of [[input], []]) {
+      const { service, area, writes, addToOrder } = await harness();
+      await addToOrder(link("foreign"));
+      const before = await area.get(null);
+      assert.equal(await service.addFavorites(inputs, { ...OPTIONS, ownIds: [] }), null);
+      assert.deepEqual(writes, []);
+      assert.deepEqual(await area.get(null), before);
+    }
+  });
+
+  it("an id whose item has not arrived is a foreign link too", async () => {
+    const { service, writes, addToOrder } = await harness();
+    await addToOrder(link("late"), { withItem: false });
+    assert.equal(await service.addFavorites([input], { ...OPTIONS, ownIds: [] }), null);
+    assert.deepEqual(writes, []);
+  });
+
+  it("own links do not stop a retry, a foreign one next to them does", async () => {
+    const { service, addToOrder } = await harness();
+    const own = await service.addFavorites([input], { ...OPTIONS, ownIds: [] });
+    const more = { ...input, url: "https://more.example/" };
+    assert.deepEqual(await service.addFavorites([more], { ...OPTIONS, ownIds: own }), ["own-2"]);
+    await addToOrder(link("foreign"));
+    assert.equal(await service.addFavorites([more], { ...OPTIONS, ownIds: ["own-1", "own-2"] }), null);
+  });
+
+  it("the question is asked under the write lock: a grid that comes while the lock is waited for is seen", async () => {
+    const { service, writes, addToOrder } = await harness();
+    let release;
+    const held = withWidgetsMutationLock(() => new Promise((resolve) => { release = resolve; }));
+    const adding = service.addFavorites([input], { ...OPTIONS, ownIds: [] });
+    await new Promise((resolve) => setImmediate(resolve)); // everything that could run before the lock has run
+    await addToOrder(link("foreign"));
+    release();
+    await held;
+    assert.equal(await adding, null);
+    assert.deepEqual(writes, []);
+  });
+
+  it("without ownIds the order is not asked for (an ordinary add next to other links)", async () => {
+    const { service, addToOrder, store } = await harness();
+    await addToOrder(link("foreign"));
+    store.getOrder = () => assert.fail("no read of the order");
+    assert.deepEqual(await service.addFavorites([input], { columns: 14 }), ["own-1"]);
+  });
+
+  it("a failed read of the order rejects and writes nothing", async () => {
+    const { service, writes, store } = await harness();
+    store.getOrder = () => Promise.reject(new Error("read failed"));
+    await assert.rejects(service.addFavorites([input], { ...OPTIONS, ownIds: [] }), /read failed/);
+    assert.deepEqual(writes, []);
   });
 });

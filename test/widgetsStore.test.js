@@ -510,7 +510,7 @@ describe("resetUnreadableWidgets (run 51, AS-UGR-19)", () => {
   // the key literals are the persisted format on purpose (not built by the module under test); SYSTEM_IDS comes from the module's WEATHER_METRIC_IDS
   const META_KEY = "quietTabWidgetsMeta";
   const itemKey = (id) => `quietTabWidget:${id}`;
-  const SYSTEM_IDS = [...WEATHER_METRIC_IDS, "chrome:settings", "chrome:add"];
+  const SYSTEM_IDS = [...WEATHER_METRIC_IDS, "chrome:edit", "chrome:add", "chrome:settings"];
   const keysOf = async (area) => Object.keys(await area.get(null)).sort();
 
   // The area wrapped in a spy: every call with its argument. `failGet`, `failRemove` make the call reject (a remove rejects before it changes anything).
@@ -605,15 +605,15 @@ describe("resetUnreadableWidgets (run 51, AS-UGR-19)", () => {
     assert.deepEqual(await inner.get(null), unrelated);
   });
 
-  it("(g) an invalid meta with 206 item keys (200 links and the six system items): one remove of exactly the meta key and the 206 keys, one get", async () => {
+  it("(g) an invalid meta with 207 item keys (200 links and the seven system items): one remove of exactly the meta key and the 207 keys, one get", async () => {
     const seed = { [META_KEY]: { version: 3, order: "x", createdAt: NOW, updatedAt: NOW }, ...unrelated };
     const ids = [...Array.from({ length: 200 }, (_, i) => `link${i}`), ...SYSTEM_IDS];
     for (const id of ids) seed[itemKey(id)] = { id };
     const { area, inner, calls } = spied(seed);
     assert.deepEqual(await resetUnreadableWidgets(area), { reset: true, meta: "invalid" });
-    assert.equal(ids.length, 206);
+    assert.equal(ids.length, 207);
     assert.equal(removes(calls).length, 1);
-    assert.equal(removes(calls)[0].key.length, 207);
+    assert.equal(removes(calls)[0].key.length, 208);
     assert.deepEqual([...removes(calls)[0].key].sort(), [META_KEY, ...ids.map(itemKey)].sort());
     assert.equal(gets(calls).length, 1);
     assert.deepEqual(await inner.get(null), unrelated);
@@ -732,7 +732,7 @@ describe("tile text fields: showName, showLink, showCity (run 58)", () => {
     await ensureWidgetsLayout(area);
     const stored = await area.get(null);
     const tiles = Object.entries(stored).filter(([key]) => key.startsWith("quietTabWidget:"));
-    assert.equal(tiles.length, 6);
+    assert.equal(tiles.length, 7);
     for (const [key, item] of tiles) {
       for (const field of ["showName", "showLink", "showCity"]) {
         assert.equal(Object.hasOwn(item, field), false, `${key} has no ${field}`);
@@ -750,20 +750,20 @@ describe("tile text fields: showName, showLink, showCity (run 58)", () => {
 });
 
 describe("hasEverySystemTile (run 59, docs/backlog-closeout.md decision 3, AS-BC-08)", () => {
-  const six = () => ENSURED_IDS.map((id) => ({ id, type: id.startsWith("weather:") ? "weather-metric" : "chrome", enabled: true }));
+  const seven = () => ENSURED_IDS.map((id) => ({ id, type: id.startsWith("weather:") ? "weather-metric" : "chrome", enabled: true }));
 
-  it("ENSURED_IDS is the four metrics, Settings and Add (the one source of truth next to ensureWidgetsLayout)", () => {
-    assert.deepEqual([...ENSURED_IDS], [...WEATHER_METRIC_IDS, "chrome:settings", "chrome:add"]);
-    assert.equal(ENSURED_IDS.length, 6);
+  it("ENSURED_IDS is the four metrics, Edit grid, Add and Settings (the one source of truth next to ensureWidgetsLayout)", () => {
+    assert.deepEqual([...ENSURED_IDS], [...WEATHER_METRIC_IDS, "chrome:edit", "chrome:add", "chrome:settings"]);
+    assert.equal(ENSURED_IDS.length, 7);
   });
 
-  it("six system tiles: true; extra links do not matter", () => {
-    assert.equal(hasEverySystemTile(six()), true);
-    assert.equal(hasEverySystemTile([...six(), favorite()]), true);
+  it("seven system tiles: true; extra links do not matter", () => {
+    assert.equal(hasEverySystemTile(seven()), true);
+    assert.equal(hasEverySystemTile([...seven(), favorite()]), true);
   });
 
-  it("five of the six: false, whichever one is missing", () => {
-    for (const id of ENSURED_IDS) assert.equal(hasEverySystemTile(six().filter((item) => item.id !== id)), false, id);
+  it("six of the seven: false, whichever one is missing", () => {
+    for (const id of ENSURED_IDS) assert.equal(hasEverySystemTile(seven().filter((item) => item.id !== id)), false, id);
   });
 
   it("zero system tiles, an empty list, a list of links only: false", () => {
@@ -771,19 +771,45 @@ describe("hasEverySystemTile (run 59, docs/backlog-closeout.md decision 3, AS-BC
     assert.equal(hasEverySystemTile([favorite()]), false);
   });
 
-  it("duplicates are counted once: six items that repeat one id are not six tiles", () => {
-    const one = six()[0];
-    assert.equal(hasEverySystemTile([one, one, one, one, one, one]), false);
-    assert.equal(hasEverySystemTile([...six(), ...six()]), true);
+  it("duplicates are counted once: seven items that repeat one id are not seven tiles", () => {
+    const one = seven()[0];
+    assert.equal(hasEverySystemTile([one, one, one, one, one, one, one]), false);
+    assert.equal(hasEverySystemTile([...seven(), ...seven()]), true);
   });
 
   it("presence, not enabled: a metric the user hid (enabled: false) is present and counts", () => {
-    assert.equal(hasEverySystemTile(six().map((item) => (item.id === "weather:uv" ? { ...item, enabled: false } : item))), true);
+    assert.equal(hasEverySystemTile(seven().map((item) => (item.id === "weather:uv" ? { ...item, enabled: false } : item))), true);
   });
 
   it("anything that is not a list is not a healthy state", () => {
     assert.equal(hasEverySystemTile(null), false);
     assert.equal(hasEverySystemTile(undefined), false);
-    assert.equal(hasEverySystemTile({ length: 6 }), false);
+    assert.equal(hasEverySystemTile({ length: 7 }), false);
+  });
+});
+
+// docs/app-settings.md decisions 1, 2: the third system tile.
+describe("the three system tiles (docs/app-settings.md)", () => {
+  const three = () => [chromeAt("edit", cell(2, 0)), chromeAt("add", cell(3, 0)), chromeAt("settings", cell(4, 0))];
+
+  it("each id has its own role; a foreign role is refused", () => {
+    for (const item of three()) assert.equal(isWidgetItem(item), true, item.id);
+    assert.equal(isWidgetItem({ ...chromeAt("edit", cell(2, 0)), role: "settings" }), false);
+    assert.equal(isWidgetItem({ ...chromeAt("settings", cell(4, 0)), role: "edit" }), false);
+  });
+
+  it("a state may hold three system tiles and no fourth", () => {
+    assert.equal(isWidgetsState(currentState(three())), true);
+    assert.equal(isWidgetsState(currentState([...three(), chromeAt("add", cell(5, 0))])), false);
+  });
+
+  it("a stored grid without Settings is healed: the tile is written beside Add, and the state has edit mode's tile all along", async () => {
+    const area = createMemoryStorageArea();
+    await ensureWidgetsLayout(area);
+    const key = widgetItemStorageKey("chrome:settings");
+    await area.remove(key);
+    const result = await ensureWidgetsLayout(area);
+    assert.deepEqual(result, { changed: true, meta: "valid" });
+    assert.deepEqual((await area.get(key))[key], { id: "chrome:settings", type: "chrome", role: "settings", grid: cell(4, 0) });
   });
 });
