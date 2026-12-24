@@ -959,6 +959,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   margin-top: 20px;
 }
 
+/* The first section is as far from the title as two sections are from each other. The head keeps its own part of the distance, so the pinned one stays as low as it is. */
+.settings-head + .settings-section {
+  margin-top: calc(var(--title-group-margin-bottom) - var(--title-margin-bottom));
+}
+
 .settings-section__title {
   margin: 0 0 8px;
   color: var(--muted);

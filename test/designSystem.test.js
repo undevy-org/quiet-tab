@@ -134,6 +134,14 @@ describe("overlay control CSS (AS-DS-10)", () => {
     }
     assert.match(body(".onboarding-wizard__sync-note"), /margin: calc\(var\(--title-group-gap\) - var\(--title-group-margin-bottom\)\) 0 var\(--title-group-margin-bottom\);/);
   });
+
+  it("the first section of the settings window stands 20px under the title, and the head keeps its height (docs/title-group-spacing.md decision 5)", async () => {
+    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+    assert.match(body(".settings-head + .settings-section"), /margin-top: calc\(var\(--title-group-margin-bottom\) - var\(--title-margin-bottom\)\);/);
+    assert.match(body(".settings-head"), /padding: var\(--surface-modal-padding\) var\(--surface-modal-padding\) var\(--title-margin-bottom\);/);
+    assert.match(body('.desktop-dialog[data-dialog="settings"]'), /scroll-padding-top: calc\([^;]*\+ var\(--title-margin-bottom\)\);/);
+  });
 });
 
 // Run 49 (docs/typography-copy.md decisions 1 and 2, AS-TYP-01, AS-TYP-02): overlay text is 14 px at the default font size and
