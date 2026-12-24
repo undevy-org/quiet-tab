@@ -1,4 +1,4 @@
-import { withWidgetsMutationLock } from "./widgetsStore.js";
+import { ENSURED_IDS, withWidgetsMutationLock } from "./widgetsStore.js";
 import {
   CHROME_IDS,
   canPlace,
@@ -355,6 +355,10 @@ function missingFavoriteError(items, id) {
 // A cleared storage reads as a state without the Edit grid tile (docs/app-settings.md decision 2).
 const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.edit);
 
+// The links on the grid and the ones that have not come yet (docs/late-links.md decision 7).
+const linkCount = ({ items, waiting = [] }) =>
+  items.filter((item) => item.type === "favorite").length + waiting.filter((id) => !ENSURED_IDS.includes(id)).length;
+
 // The stored tiles are still the ones the tidy wrote: the same set, cells, sizes and hidden state. Nothing else is compared.
 const sameTiles = (items, after) =>
   items.length === after.size &&
@@ -416,8 +420,7 @@ export function createWidgetsService({
           existingUrls.add(normalizedUrl.url);
           pending.push({ payload, normalizedUrl });
         }
-        const favoriteCount = base.items.filter((item) => item.type === "favorite").length;
-        if (favoriteCount + pending.length > MAX_FAVORITE_WIDGETS) {
+        if (linkCount(base) + pending.length > MAX_FAVORITE_WIDGETS) {
           throw new Error(`You can save up to ${MAX_FAVORITE_WIDGETS} links`);
         }
         let items = base.items;
@@ -464,8 +467,7 @@ export function createWidgetsService({
     addFavorite(input, options) {
       const payload = inputObject(input);
       return mutate(options, ({ base, columns, updatedAt }) => {
-        const favoriteCount = base.items.filter((item) => item.type === "favorite").length;
-        if (favoriteCount >= MAX_FAVORITE_WIDGETS) {
+        if (linkCount(base) >= MAX_FAVORITE_WIDGETS) {
           throw new Error(`You can save up to ${MAX_FAVORITE_WIDGETS} links`);
         }
 
@@ -668,8 +670,9 @@ export function createWidgetsService({
         const cells = tidyLayout(stored, columns, options.viewportRows);
         const items = base.items.map((item) => ({ ...item, grid: cells.get(item.id) ?? item.grid }));
         undo = {
-          // `base` has the cells converted to these columns, so it only serves a tile without a valid stored cell
-          before: new Map(stored.map(({ id, grid }, i) => [id, isValidGrid(grid) ? grid : base.items[i].grid])),
+          // `base` has the cells converted to these columns, so it only serves a tile without a valid stored cell and a late link, whose stored
+          // cell may not be the one it was seen in (docs/late-links.md decision 7)
+          before: new Map(stored.map(({ id, grid, late }, i) => [id, isValidGrid(grid) && !late ? grid : base.items[i].grid])),
           after: new Map(items.map(({ id, grid, enabled }) => [id, { grid, enabled }]))
         };
         return items;
