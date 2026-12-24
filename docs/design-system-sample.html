@@ -2306,7 +2306,6 @@ button.weather-tile {
   max-width: 100%;
 }
 .favorite-tile[data-h="2"] .favorite-tile__text {
-  flex: 0 1 auto;
   width: 100%;
 }
 .favorite-tile__label,
@@ -2427,10 +2426,6 @@ button.weather-tile {
 .favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
   padding-top: 3px;
   font-size: 34px;
-}
-.favorite-tile[data-w="1"][data-h="2"] .favorite-tile__text {
-  flex: 0 1 auto;
-  width: 100%;
 }
 .favorite-tile[data-w="1"][data-h="2"] .favorite-tile__label {
   font-size: 11px;
@@ -2865,6 +2860,13 @@ button.weather-tile {
 .weather-tile[data-weather-tone="rain-5"] {
   background: var(--tone-rain-5);
 }
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
+  box-shadow: none;
+}
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
+  color: var(--color-text);
+}
 :is(.favorite-tile,
 .weather-tile)[data-text-align="left"] {
   --align-side: flex-start;
@@ -2924,13 +2926,6 @@ button.weather-tile {
 .weather-tile[data-text-align="right"][data-w="2"][data-h="2"] :is(.weather-tile__retry,
 .wait-ring--corner) {
   left: 6px;
-}
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
-  box-shadow: none;
-}
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
-  color: var(--color-text);
 }
 :where([data-sample-cell="64"]) .weather-tile__primary {
   font-size: var(--font-size-weather-primary-cell-64);

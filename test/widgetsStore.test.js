@@ -1064,4 +1064,14 @@ describe("the stored alignment: textAlign (docs/tile-text-align.md, AS-TTA-14)",
     await ensureWidgetsLayout(area);
     assert.equal((await area.get(widgetItemStorageKey("weather:uv")))[widgetItemStorageKey("weather:uv")].textAlign, "left");
   });
+
+  it("a weather tile with a wrong value is written anew without the field, as any broken weather tile", async () => {
+    const area = createMemoryStorageArea();
+    const key = widgetItemStorageKey("weather:uv");
+    await area.set({ [WIDGETS_META_KEY]: metaOf(["weather:uv"]), [key]: metric("weather:uv", { textAlign: "middle", grid: cell(1, 0) }) });
+    await ensureWidgetsLayout(area);
+    const { [key]: item } = await area.get(key);
+    assert.equal(isWidgetItem(item), true);
+    assert.equal(Object.hasOwn(item, "textAlign"), false);
+  });
 });

@@ -597,7 +597,7 @@ function createFavoriteTile(item, cell) {
   button.appendChild(createFavoriteIconNode(iconModel, item));
   // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
   // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
-  // and draws no line is marked, so its icon is centered (decision 3).
+  // and draws no line is marked.
   const lines = favoriteTileText(item, cell);
   if (lines.name || lines.host) {
     const text = createNode("span", "favorite-tile__text");
@@ -846,6 +846,7 @@ function createFavoriteForm(item) {
     ["showName", "Name", "Name on tile", isEdit ? item.showName !== false : true],
     ["showLink", "Link", "Link on tile", isEdit ? item.showLink !== false : true]
   ])));
+  rows.push(createTextAlignRow(item));
 
   const cancel = createIconButton("button", "Cancel", "x");
   cancel.type = "button";
@@ -860,7 +861,6 @@ function createFavoriteForm(item) {
   save.type = "submit";
   save.disabled = favoritesBusy;
 
-  rows.push(createTextAlignRow(item));
   footer.append(cancel, save);
 
   form.append(...rows, createDialogErrorSlot(), footer); // both branches carry the dialog's role=alert slot above the buttons

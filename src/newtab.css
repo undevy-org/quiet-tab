@@ -593,7 +593,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 }
 
 .favorite-tile[data-h="2"] .favorite-tile__text {
-  flex: 0 1 auto;
   width: 100%;
 }
 
@@ -749,11 +748,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 .favorite-tile[data-h="2"][data-w="2"] .favorite-emoji {
   padding-top: 3px;
   font-size: 34px;
-}
-
-.favorite-tile[data-w="1"][data-h="2"] .favorite-tile__text {
-  flex: 0 1 auto;
-  width: 100%;
 }
 
 .favorite-tile[data-w="1"][data-h="2"] .favorite-tile__label {
@@ -1267,6 +1261,17 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 .weather-tile[data-weather-tone="rain-4"] { background: var(--tone-rain-4); }
 .weather-tile[data-weather-tone="rain-5"] { background: var(--tone-rain-5); }
 
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
+  box-shadow: none;
+}
+
+/* docs/tile-size-followups.md decision 4: the muted city line and metric glyph fail WCAG contrast on a toned background
+   (rain-5 2.59:1; rain-2..4, orange, red, purple, maroon between 3.0 and 4.5), so a toned tile uses the full text color. */
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
+.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
+  color: var(--color-text);
+}
+
 /* The alignment (docs/tile-text-align.md decision 1): the icon and the text of a link or weather tile stand at one side together, only sideways. The attribute is on a
    tile only when the choice is left or right and the tile is larger than 1×1: centered is how every tile is drawn, and has no rule. */
 :is(.favorite-tile, .weather-tile)[data-text-align="left"] { --align-side: flex-start; text-align: left; }
@@ -1288,17 +1293,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 /* At the right the metric glyph stands in the corner of the refresh sign, so the sign and its ring take the left corner. */
 .weather-tile[data-text-align="right"][data-h="2"] :is(.weather-tile__retry, .wait-ring--corner) { right: auto; left: 4px; }
 .weather-tile[data-text-align="right"][data-w="2"][data-h="2"] :is(.weather-tile__retry, .wait-ring--corner) { left: 6px; }
-
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
-  box-shadow: none;
-}
-
-/* docs/tile-size-followups.md decision 4: the muted city line and metric glyph fail WCAG contrast on a toned background
-   (rain-5 2.59:1; rain-2..4, orange, red, purple, maroon between 3.0 and 4.5), so a toned tile uses the full text color. */
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__city,
-.weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) .weather-tile__glyph {
-  color: var(--color-text);
-}
 
 /* Weather type follows the cell size that newtab.js sets from gridMetrics (R4: :root[data-cell] next to --cell-size),
    never a viewport query, so it always agrees with the cell box (a classic scrollbar cannot split them). :where keeps
