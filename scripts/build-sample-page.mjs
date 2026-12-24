@@ -726,7 +726,7 @@ function starterRow({ row, checked, state = "", disabled = false }) {
 }
 
 const wizardProgress = (step) =>
-  `<div class="onboarding-wizard__progress" role="img" aria-label="${esc(P("Step ${n} of 2", { n: step }))}"><span class="onboarding-wizard__pill${step === 1 ? " onboarding-wizard__pill--active" : ""}"></span><span class="onboarding-wizard__pill${step === 2 ? " onboarding-wizard__pill--active" : ""}"></span></div>`;
+  `<div class="onboarding-wizard__progress" role="img" aria-label="${esc(P("Step ${n} of 2", { n: step }))}"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill${step === 2 ? " onboarding-wizard__pill--active" : ""}"></span></div>`;
 
 function wizard(c, step, { titleState = "", value = "" } = {}) {
   const t1 = c.id("onboarding-step1-title");
@@ -1225,7 +1225,7 @@ function starters(c) {
     ]),
     row(c, "Progress pills of the first-run wizard", () => [
       fig(c, "step 1", `<div class="onboarding-wizard__progress sample-pills"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill"></span></div>`),
-      fig(c, "step 2", `<div class="onboarding-wizard__progress sample-pills"><span class="onboarding-wizard__pill"></span><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span></div>`)
+      fig(c, "step 2", `<div class="onboarding-wizard__progress sample-pills"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span></div>`)
     ])
   ].join("");
 }

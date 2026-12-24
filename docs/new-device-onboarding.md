@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/title-group-spacing.md`** (run 74): the line of step 1 (decision 3) stays 4px under the subtitle; the city field is now 20px under the line.
+
 Run №71 (`new-device-onboarding`), idea 11.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new key in `chrome.storage.sync`, `quietTabOnboardingComplete`; no meta version changes.

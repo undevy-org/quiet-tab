@@ -120,8 +120,13 @@
   font-weight: var(--font-weight-title-tail);
 }
 
+/* The title and the paragraph right under it (the subtitle) are one group (docs/title-group-spacing.md decision 1): closer to each other than to what follows. */
+:is(.city-modal, .desktop-dialog) h2:has(+ p) {
+  margin-bottom: var(--title-group-gap);
+}
+
 .city-modal__description {
-  margin: 0 0 12px;
+  margin: 0 0 var(--title-group-margin-bottom);
   color: var(--muted);
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -311,15 +316,15 @@
 }
 
 .onboarding-wizard__step-description {
-  margin: 0 0 12px;
+  margin: 0 0 var(--title-group-margin-bottom);
   color: var(--muted);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
-/* 4px under the subtitle, whose distance to the field moves below this line. */
+/* The third line of the group: the distance of the subtitle to the field moves below this line. */
 .onboarding-wizard__sync-note {
-  margin: -8px 0 12px;
+  margin: calc(var(--title-group-gap) - var(--title-group-margin-bottom)) 0 var(--title-group-margin-bottom);
   color: var(--muted);
   font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
@@ -952,6 +957,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
 .settings-section + .settings-section {
   margin-top: 20px;
+}
+
+/* The first section is as far from the title as two sections are from each other. The head keeps its own part of the distance, so the pinned one stays as low as it is. */
+.settings-head + .settings-section {
+  margin-top: calc(var(--title-group-margin-bottom) - var(--title-margin-bottom));
 }
 
 .settings-section__title {
