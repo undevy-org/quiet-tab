@@ -6,6 +6,10 @@
 
 Run №65 (`visual-language-moments`), backlog row 193: stage 3, the last stage of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06 and his answers of 2026-12-21, below), with backlog row 190 (the composition of the marquee promo tile). Stage 1 is runs №60 and №61, stage 2 is runs №62 and №63.
 
+> **Superseded in part (run 68, `docs/visual-style-fill.md` decision 1):** the yellow button of the first-run wizard has its dark edge only with `prefers-contrast: more`; decision M8 (a 3:1 edge) now holds for the fields one types in.
+>
+> **Amended by `docs/tidy-up.md`** (run 69): decision 5 and Ruling 3: `.action-strip` has its first consumer, "Grid tidied." with Undo; the package limit is 280 000 bytes.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Nothing stored changes: no key, no field, no schema. Everything lives in CSS tokens and rules, in the markup that `src/newtab.js` builds, in one field of the pure weather model, in the sample page and in image files outside the package.
 
 Related: `docs/design-system.md` (updated by this run), `docs/visual-language-foundation.md`, `docs/visual-language-font-glow.md` (the glow, the grain and its ceiling), `docs/visual-language-controls.md` (buttons), `docs/small-defects.md` (the wizard's sticky row), `docs/onboarding-wizard.md`, `docs/first-run-empty-desk.md` (the veil and the reveal), `docs/unreadable-grid-reset.md`, `docs/weather-reliability.md`; code: `src/design-tokens.css`, `src/controls.css`, `src/surfaces.css`, `src/newtab.css`, `src/newtab.js`, `src/weatherTiles.js`, `scripts/build-sample-page.mjs`.
@@ -141,7 +145,7 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
 - `src/newtab.js`: the page moment and the attribute of the fade, the ring in the tile and its phase, the class of two buttons. `src/weatherTiles.js`: `primary: null`.
 - `scripts/build-sample-page.mjs`: the generator learns to translate `body::before`, `body::after`, `html[data-page-moment]` and `html[data-page-fade]` to the frame `.sample-screen` (no copy of the rules, Ruling 3); the window units of `--page-wallpaper-image` become units of the frame, as those of the glow do; its own markup of a weather tile and of the wizard follows the product (the ring for `primary: null`, no city line while waiting, `.button--accent` on Continue and Finish); the ring stands still on the page, as the retry glyph did.
 - `docs/design-system-sample.html`, `docs/design-system.md` (the principle of yellow, the page texture, the waiting tile, the buttons, the five components, the exceptions), `CHANGELOG.md`, `store/`, `docs/screenshot*.png`; tests in `test/`.
-- The package stays under 260 000 bytes (244 980 on `RUN65_BASE`).
+- The package stays under 280 000 bytes (244 980 on `RUN65_BASE`; the limit was 260 000 until `docs/tidy-up.md` decision 11).
 
 ## Acceptance scenarios
 
@@ -234,7 +238,7 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 ### AS-VLM-15 No screen uses the components yet
 - Given: `src/newtab.js`, `src/newtab.html`.
 - When: they are searched for the five class names.
-- Then: there is none; the package is under 260 000 bytes.
+- Then: there is none (since run 69 `src/newtab.js` has one, `action-strip`: `docs/tidy-up.md`); the package is under 280 000 bytes.
 - Verified by: `test/newtabSource.test.js`, `test/buildZip.test.js`.
 
 ### AS-VLM-16 The materials show the new product

@@ -34,6 +34,18 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Fill instead of lines (`docs/visual-style-fill.md`): in the dialogs, the city window and the first-run wizard a line at rest stays only on the fields you type in.
+  - The secondary and danger buttons, the segmented controls, the `On tile` chips, the city field and the starter links are told by a quiet fill. The selected
+    segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
+    contrast, the lines come back at 3:1.
+  - `Size` shows one solid shape of the tile's proportions beside the numbers.
+  - An included `On tile` chip has a check mark and no box; an excluded one has no mark and quieter text. A chip does not move when it is toggled.
+  - The city field of Edit weather ends in a chevron instead of the word `Change`, which stays in its accessible name.
+  - Only `Delete link?` keeps a second grey tone, for the link's name. Every other title is one text in one colour.
+  - The starter links stand in two columns of 48 px rows, all eight in view without scrolling; a very narrow window or a very large browser font has one column that scrolls.
+  - A focused text field shows the ring only and keeps its fill.
+  - Dialog cards, the city window and the wizard stand on whole pixels, so a text and an icon beside each other are level.
+  - New tokens: `--control-edge`, `--control-edge-selected`; `--segment-thumb-edge` is removed. No stored data and no words change. E2E: `dg-103-visual-style-fill.mjs`.
 - The grid is centered vertically too (`docs/vertical-center.md`): a tile's row is counted from the middle of the window. The first set of
   tiles stands in the middle of a window of any height; tiles you moved keep their distance from the middle. In a window too low for that the
   grid is moved back into view, at the top or at the bottom; a grid taller than the window starts at the top and scrolls down. A new link and
@@ -113,7 +125,7 @@ weather are tiles in four sizes that you place yourself.
     page clock, so a redraw in the middle of a wait does not set it back. With reduced motion the ring stands still; with more contrast and in
     forced colors it is one hue. The ring is decorative: the tile keeps its name, `aria-busy` and the description. The tile's size and the
     place of its other rows do not change. New tokens `--wait-ring-image` and `--wait-ring-mask`.
-  - Five components are made ahead of any screen that uses them, with no consumer in the code yet: a choice row (`.choice-row`, a native radio in a labelled row), an icon
+  - Five components are made ahead of any screen that uses them, with no consumer in the code yet, except the strip, which `Tidy up` uses: a choice row (`.choice-row`, a native radio in a labelled row), an icon
     bar (`.icon-bar`), a strip with an action (`.action-strip`), a tag (`.tag`, in three tones) and a counter pill (`.counter`). New token `--action-strip-image`. The sample
     page shows each in every state in both themes, the accent button, the waiting ring in three sizes and the wallpaper frames; `docs/design-system.md` has the principle of
     yellow, the sizes and the markup contract.
@@ -200,6 +212,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
+  one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
+  `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the
+  grid was changed meanwhile, in another tab too. While the panel is shown the page has room for it below the grid.
 - A unit test that forbids raw values in every stylesheet except the tokens file (`test/tokenOnly.test.js`): no hex or named colour, no
   literal radius, no written-out shadow blur, no font family of its own, no `stroke-width`, no remote address; six reviewed exceptions in an
   allowlist whose size is pinned. `test/designSystem.test.js` fails when a token of `design-tokens.css` is missing from

@@ -156,7 +156,8 @@ const STATE_TWINS = [
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
-  { match: /^body:has\(/, reason: "hides the status chip while any dialog is in the document; here a dialog and a chip are shown side by side" }
+  { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
+  { match: /^body:has\(/, reason: "hides the status chip and the strip while any dialog is in the document; here a dialog and a chip are shown side by side" }
 ];
 
 function twinOf(selector) {
@@ -199,7 +200,7 @@ function translate(statements, { dark = false } = {}, dropped = []) {
       continue;
     }
     const { prelude, body } = node;
-    if (prelude.startsWith("@media") || prelude.startsWith("@supports")) {
+    if (/^@(?:media|supports|container)\b/.test(prelude)) {
       if (prelude.includes("prefers-color-scheme")) {
         if (!/^@media \(prefers-color-scheme: dark\)$/.test(prelude)) throw new Error(`an unhandled query ${prelude}`);
         out.push(...translate(body, { dark: true }, dropped));
@@ -589,6 +590,9 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Dialogs and surfaces
 
+const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
+  `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
+
 function twoToneTitle(className, text, leadWords, { id = "", tabindex = false, state = "" } = {}) {
   const { lead, tail } = splitTwoToneTitle(text, leadWords);
   return `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}><span class="two-tone-title__lead">${esc(lead)}</span> <span class="two-tone-title__tail">${esc(tail)}</span></h2>`;
@@ -647,7 +651,7 @@ function editWeatherDialog(c) {
   const titleId = c.id("desktop-dialog-title");
   const valueId = c.id("city-field-value");
   const hintId = c.id("city-field-hint");
-  const cityRow = formRow(c, P("City"), (labelId) => `<button type="button" class="city-field" data-weather-action="open-city-modal" aria-labelledby="${labelId} ${valueId} ${hintId}"><span data-weather-dialog-city id="${valueId}">Tbilisi, Georgia</span><span class="city-field__hint" id="${hintId}">${esc(P("Change"))}</span></button>`);
+  const cityRow = formRow(c, P("City"), (labelId) => `<button type="button" class="city-field" data-weather-action="open-city-modal" aria-labelledby="${labelId} ${valueId} ${hintId}"><span data-weather-dialog-city id="${valueId}">Tbilisi, Georgia</span><span class="city-field__hint sr-only" id="${hintId}">${esc(P("Change"))}</span>${icon("chevronRight", { className: "city-field__chevron" })}</button>`);
   const rows = [
     cityRow,
     formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
@@ -705,10 +709,10 @@ function wizard(c, step, { titleState = "", value = "" } = {}) {
   const t2 = c.id("onboarding-step2-title");
   let body;
   if (step === 1) {
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}${cityForm(c, { mode: "onboarding", value })}</div>`;
   } else {
     const rows = starterRows().map((s) => starterRow(s)).join("");
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${twoToneTitle("onboarding-wizard__step-title", P("Add starter links"), 2, { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
+    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${plainTitle("onboarding-wizard__step-title", P("Add starter links"), { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
   }
   return `<div class="onboarding-wizard city-modal" id="${c.id("onboarding-wizard")}"><div class="city-modal__backdrop"></div><div class="city-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="${step === 1 ? t1 : t2}">${wizardProgress(step)}${body}</div></div>`;
 }
@@ -820,7 +824,7 @@ function chips(c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Five components drawn ahead, no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// Five components drawn ahead, four with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
 // The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
 // the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
 
@@ -880,13 +884,13 @@ function fiveComponents(c) {
 }
 
 function titles(c) {
-  return row(c, "Two-tone title", () => [
-    fig(c, "confirm: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
-    fig(c, "confirm: one lead word", inDialog(twoToneTitle("desktop-dialog__title", P("Reset grid?"), 1))),
+  return row(c, "Titles", () => [
+    fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
+    fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
     fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2))),
-    fig(c, "wizard step", inCityCard(twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4))),
+    fig(c, "wizard step", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?")))),
     fig(c, "city window title: focus", inCityCard(`<h2 class="city-modal__title" tabindex="-1" data-sample-state="focus">${esc(P("Change city"))}</h2>`)),
-    fig(c, "wizard step title: focus", inCityCard(twoToneTitle("onboarding-wizard__step-title", P("Where should we show weather?"), 4, { tabindex: true, state: "focus" })))
+    fig(c, "wizard step title: focus", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { tabindex: true, state: "focus" })))
   ]);
 }
 
@@ -919,7 +923,7 @@ function cityFields(c) {
     const v = c.id("city-field-value");
     const h = c.id("city-field-hint");
     const l = c.id("row-label");
-    return `<span class="favorite-form__row-label sr-only" id="${l}">${esc(P("City"))}</span><button type="button" class="city-field" data-weather-action="open-city-modal"${A({ disabled: opts.disabled })}${S(opts.state)} aria-labelledby="${l} ${v} ${h}"><span data-weather-dialog-city id="${v}"${empty ? " data-empty" : ""}>${esc(value)}</span>${empty ? `<span class="city-field__hint" id="${h}" hidden></span>` : `<span class="city-field__hint" id="${h}">${esc(P("Change"))}</span>`}</button>`;
+    return `<span class="favorite-form__row-label sr-only" id="${l}">${esc(P("City"))}</span><button type="button" class="city-field" data-weather-action="open-city-modal"${A({ disabled: opts.disabled })}${S(opts.state)} aria-labelledby="${l} ${v} ${h}"><span data-weather-dialog-city id="${v}"${empty ? " data-empty" : ""}>${esc(value)}</span>${empty ? `<span class="city-field__hint sr-only" id="${h}" hidden></span>` : `<span class="city-field__hint sr-only" id="${h}">${esc(P("Change"))}</span>`}${icon("chevronRight", { className: "city-field__chevron" })}</button>`;
   };
   return row(c, "City field (the City row of Edit weather)", () => [
     fig(c, "rest", inDialog(field("Tbilisi, Georgia", false))),
@@ -960,6 +964,12 @@ function statusChips(c) {
     fig(c, "failure with Reload", chip("", P("Couldn't restore your grid. Reload this tab."), reload(""))),
     fig(c, "Reload focus", chip("", P("Couldn't restore your grid. Reload this tab."), reload("focus")))
   ]);
+}
+
+// The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
+function actionPanel(c) {
+  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}</div></div>`;
+  return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
 }
 
 // The screen for a grid that cannot be read (renderDesktop): one line and one button in the place of the grid.
@@ -1112,9 +1122,9 @@ function tiles(c) {
 
 function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
-  const hide = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Hide temperature?"), 1), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Reset grid?"), 1), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
-  const scrolling = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Hide temperature?"), 1), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
+  const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
+  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
     row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
@@ -1128,7 +1138,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
-    row(c, "Confirm dialogs (two-tone title, body, footer)", () => [
+    row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
       fig(c, "Reset grid (danger)", dialogStage(reset))
@@ -1329,7 +1339,7 @@ const SAMPLE_CSS = `
 .sample-ctx { position: relative !important; inset: auto !important; top: auto !important; left: auto !important; transform: none !important; z-index: auto !important; display: block; width: auto; max-height: none; }
 .sample-ctx.city-modal { padding: 0; }
 .sample-ctx.desktop-dialog { box-sizing: border-box; min-width: min(320px, 100%); max-width: 100%; }
-.sample-ctx.city-modal > .city-modal__dialog { width: min(var(--surface-modal-max-width), 100%); }
+.sample-ctx.city-modal > .city-modal__dialog { top: auto; left: auto; transform: none; width: min(var(--surface-modal-max-width), 100%); }
 .sample-ctx--bare { background: transparent; }
 .sample-ctx--bare .weather-form__suggestions { position: static; width: 280px; }
 .sample-list { padding: 0; }
@@ -1337,7 +1347,8 @@ const SAMPLE_CSS = `
 .sample-stage--dialog { display: grid; place-items: center; padding: 24px 16px; min-width: min(468px, 100%); }
 .sample-stage--dialog .desktop-backdrop { position: absolute; }
 .sample-stage--dialog .desktop-dialog { position: relative; top: auto; left: auto; transform: none; max-height: none; }
-.sample-stage--modal .city-modal { position: relative; inset: auto; }
+.sample-stage--modal .city-modal { position: relative; inset: auto; align-items: center; justify-content: center; }
+.sample-stage--modal .city-modal__dialog { top: auto; left: auto; transform: none; }
 .sample-stage--list .city-modal { padding-bottom: 96px; }
 .sample-stage--scroll .city-modal__dialog--scroll { max-height: 360px; }
 .sample-stage--stacked { min-height: 420px; }
@@ -1353,6 +1364,7 @@ const SAMPLE_CSS = `
 .sample-anchor .sample-tilebox { padding: 0; }
 .sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
+.sample-fig .grid-bar { position: static; }
 .sample-starters { width: 340px; }
 .sample-pills { width: 200px; margin: 0; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
@@ -1405,14 +1417,15 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components with no consumer yet", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: no screen of the product builds them yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Two-tone title", "<code>.two-tone-title__lead</code>, <code>.two-tone-title__tail</code>.", () => titles(c)],
+    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other four yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
     ["location", "Location link", "<code>.city-location-group</code>, <code>.city-location-link</code>.", () => locationLink(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
+    ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
     ["tile", "Tiles", "Link, weather, Settings, Add and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],

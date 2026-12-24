@@ -366,8 +366,8 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("says in its section note that the five have no consumer yet", async () => {
-    assert.match(await page(), /no screen of the product builds them yet/);
+  it("says in its section note that four of the five have no consumer yet", async () => {
+    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other four yet/);
   });
 
   it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {
@@ -377,6 +377,16 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
       assert.ok(buttons.includes(">Accent (on the page)</h3>"), `${theme}: the row Accent`);
       assert.ok((buttons.match(/button--accent/g) ?? []).length >= 7, `${theme}: five states, the city window focus and the caption`);
       assert.match(buttons, /<code>\.button--accent<\/code>/);
+    }
+  });
+
+  it("lays the cards of the city window and the wizard in the flow of a frame without a height, so the centring of the product does not move them out of it", async () => {
+    const html = await page();
+    for (const selector of [".sample-stage--dialog .desktop-dialog", ".sample-stage--modal .city-modal__dialog", ".sample-ctx.city-modal > .city-modal__dialog"]) {
+      const at = html.lastIndexOf(`${selector} {`);
+      assert.ok(at > 0, `${selector} has a rule`);
+      const body = html.slice(at, html.indexOf("}", at));
+      assert.match(body, /top: auto; left: auto; transform: none;/, selector);
     }
   });
 

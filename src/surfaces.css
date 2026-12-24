@@ -56,6 +56,26 @@
   box-shadow: var(--shadow-modal);
 }
 
+/* Every card stands on whole pixels at any window size, or its texts and icons drift apart by up to a pixel (docs/visual-style-fill.md decision 13): the free
+   space of the flex box is halved, so the card takes its place by an offset and a shift, both rounded. The lines of its texts are whole too, or what stands
+   under a title is on a fraction again; a control keeps its own line height. */
+@supports (top: round(down, 50%, 1px)) {
+  .city-modal {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .city-modal__dialog {
+    top: round(down, 50%, 1px);
+    left: round(down, 50%, 1px);
+    transform: translate(round(-50%, 1px), round(-50%, 1px));
+  }
+}
+
+:is(.city-modal, .desktop-dialog) :is(h2, p) {
+  line-height: var(--line-height-whole);
+}
+
 /* Set by placePopover when the list is docked or the dialog alone does not fit the viewport (never in plain overlay mode, where the
    popover has to extend past the dialog's bottom edge). */
 .city-modal__dialog--scroll {
@@ -83,7 +103,7 @@
   font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
-/* The two tones of a confirm dialog's or a wizard step's title (docs/visual-language-controls.md decision 5), both at the size of the heading.
+/* The two tones of the title of the Delete dialog (docs/visual-style-fill.md decision 8), both at the size of the heading.
    Lead: the dark first part, in the title weight; the heading's own colour is kept. */
 .two-tone-title__lead {
   font-weight: var(--font-weight-title);
@@ -232,8 +252,8 @@
   outline-offset: 0;
 }
 
+/* A focused text field keeps its fill and its line: the ring alone says it (docs/visual-style-fill.md decision 10). */
 .city-modal .favorite-input:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -297,7 +317,7 @@
   text-wrap: pretty;
 }
 
-/* Locked list = keyboard scroll stop. The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the
+/* Locked list = keyboard stop, from which the arrows scroll the list (one column) or the card (two). The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the
    ring whole when focus scrolls the card: forced-colors outline 2px + 2px offset = 4px, plus one pixel for Chrome's integer scroll offsets
    (a literal, as in the city modal's rule); on the resting state because the scroll happens at the moment of focus. */
 .onboarding-wizard__starters[data-starters-locked="true"] {
@@ -311,15 +331,32 @@
   border-radius: var(--radius-control);
 }
 
+/* The starter links (docs/visual-style-fill.md decision 9): rows of 48 px with 8 px between them. One column shows 4.5 rows and scrolls, so the row cut in half
+   says that there are more; two columns show all eight and have no scroll of their own. */
 .onboarding-wizard__starters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--grid-gap);
-  max-height: calc(var(--cell-size) * 3.5 + var(--grid-gap) * 3);
+  --starter-row: 48px;
+  --starter-gap: 8px;
+  display: grid;
+  gap: var(--starter-gap);
+  max-height: calc(var(--starter-row) * 4.5 + var(--starter-gap) * 4);
   overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The step is the container whose width decides the columns. `em` is the step's own font, so a large browser font keeps one column; the px term keeps the longest
+   label whole at a small one (half of 280 px holds the icon, the check, the paddings and `ChatGPT`). */
+.onboarding-wizard__step[data-onboarding-step="2"] {
+  container-type: inline-size;
+}
+
+@container (min-width: 20em) and (min-width: 280px) {
+  .onboarding-wizard__starters {
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 .onboarding-wizard__step > .status--error {
@@ -366,8 +403,9 @@
 }
 
 /* `data-scrolls` is kept on the card by a ResizeObserver (newtab.js watchWizardScrolls). Only a scrolling card gets the sticky layer, the opaque panel and the
-   1px divider (a real border, it survives forced colors); the suggestion list (z-index 2) stays above the row. */
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__actions {
+   1px divider (a real border, it survives forced colors); the suggestion list (z-index 2) stays above the row. The scroll class is needed too: a list over a
+   card that does not scroll makes `data-scrolls` true, and a sticky offset is measured without the card's transform, so the row would climb over the field. */
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions {
   position: sticky;
   bottom: calc(-1 * var(--surface-modal-padding));
   z-index: 1;
@@ -379,12 +417,12 @@
 /* A shown error keeps 6px above the divider even at the end of the scroll: the spec wants at least 5px, and scrollTop is rounded to whole pixels, so a 5px reserve
    measured 4.62 to 4.92px. The 6px come out of the row's padding-top (16px - 7px, the 1px divider is in the row's own padding already), so the error stays 16px above
    the buttons (the rule of `.desktop-dialog__error`). Step 2 holds its error as the row's previous sibling; step 1 holds it in `.city-modal__feedback`. */
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .status--error:not([hidden]) {
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden]) {
   margin-bottom: 6px;
 }
 
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
-.onboarding-wizard .city-modal__dialog[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
+.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
   padding-top: calc(var(--modal-actions-margin-top) - 7px);
 }
 
@@ -392,7 +430,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: var(--cell-size);
+  height: var(--starter-row);
   cursor: pointer;
 }
 
@@ -421,9 +459,9 @@
   gap: 8px;
   height: 100%;
   padding: 0 10px;
-  border: var(--control-border-width) solid var(--border);
+  border: var(--control-border-width) solid var(--control-edge);
   border-radius: var(--radius-wizard-row);
-  background: var(--panel);
+  background: var(--soft-fill);
   pointer-events: none;
 }
 
@@ -450,6 +488,7 @@ img.onboarding-wizard__starter-icon {
   justify-content: center;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1; /* the inherited 17.4px put the letter 1.5px above the middle */
   background: var(--wizard-chip-fill);
 }
 
@@ -503,7 +542,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     center / 14px 14px no-repeat;
 }
 
-/* An unchecked row reads "off" without a grey block: the surface keeps the dialog colour, only the icon is greyed and
+/* An unchecked row reads "off" with the same fill as a checked one (docs/visual-style-fill.md decision 9): only the icon is greyed and
    faded; the muted label and the empty check carry the rest. The favicon fades to 0.4, the letter to 0.6 (the letter is
    the row's identity glyph and must stay >= 3:1 against its chip, docs/starter-rows-polish.md decision 2). The favicon's
    --icon-outline ring is dropped too (box-shadow: none below). */
@@ -532,11 +571,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
 /* Hover response only on a pointer that can hover; keyed on the enabled input (the real hit target, the surface has
    pointer-events: none, and label:hover is also true over a disabled input). Only the fill changes, so the inset focus
-   ring stays visible; the letter chip would vanish on the same fill and takes the stronger one. An unchecked letter is
+   ring stays visible; the letter chip is one step from the row at rest and stays one step from it here. An unchecked letter is
    already at opacity 0.6 here, so the stronger chip fill shows through that fade. */
 @media (hover: hover) {
   .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface {
-    background: var(--soft-fill);
+    background: var(--soft-fill-strong);
   }
 
   .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter {
@@ -621,6 +660,10 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  /* The same centre on whole pixels, see the rule of .city-modal__dialog; Chrome before 125 has no round() and keeps the three lines above. */
+  top: round(down, 50%, 1px);
+  left: round(down, 50%, 1px);
+  transform: translate(round(-50%, 1px), round(-50%, 1px));
   box-sizing: border-box;
   width: min(var(--surface-modal-max-width), calc(100vw - 2 * var(--viewport-margin)));
   max-height: calc(100vh - 2 * var(--viewport-margin));
@@ -728,7 +771,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 /* Size segments with a shape glyph (docs/tile-size-followups.md decision 3): the content box of an option is only 37-49 px between
-   401 and 451 px, so the segments get the narrow padding, no wrapping and glyph unit 4 px (4x4, 4x9, 9x4, 9x9) up to 451 px. This
+   401 and 451 px, so the segments get the narrow padding, no wrapping and a glyph unit of 5 px in a slot of 10 px up to 451 px (docs/visual-style-fill.md decision 4). This
    block stays at 451 px; the row stacking above has its own query (400 px at the default font size, 600 px at 150 %). */
 @media (max-width: 451px) {
   .desktop-dialog .segmented__option {
@@ -736,15 +779,21 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     white-space: nowrap;
   }
 
-  .segmented__glyph--size-1x1 { width: 4px; height: 4px; }
-  .segmented__glyph--size-1x2 { width: 4px; height: 9px; }
-  .segmented__glyph--size-2x1 { width: 9px; height: 4px; }
-  .segmented__glyph--size-2x2 { width: 9px; height: 9px; }
+  .segmented {
+    --glyph-long: clamp(6px, 34px - 1rem, 10px);
+  }
 
   /* A chip of the On tile row (docs/visual-language-controls.md decision 3): 8 px at the sides, and the label cannot wrap. */
   .desktop-dialog .chip {
     padding-inline: 8px;
     white-space: nowrap;
+  }
+}
+
+/* The four slots take 40 px of the Size group, and a window this narrow has no room for them beside the text at a browser font of 20 px and more. */
+@media (max-width: 300px) {
+  .segmented {
+    --glyph-long: 6px;
   }
 }
 
@@ -781,6 +830,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   margin: 8px 0 0;
   color: var(--danger);
   font-size: var(--font-size-md);
+  line-height: var(--line-height-whole);
   overflow-wrap: anywhere;
 }
 
@@ -803,7 +853,6 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 .desktop-dialog .favorite-input:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -849,7 +898,8 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   font-size: var(--font-size-md);
 }
 
-/* City-field (Edit weather, City row): a button that looks like .favorite-input and shows the value and a hint. */
+/* City-field (Edit weather, City row): a filled button of a field's size that shows the city and, with one, a chevron in a 36 px slot at its end (docs/visual-style-fill.md
+   decisions 6 and 7: a hint of what the whole field does, so it changes with the field). `Change` is read out only. */
 .city-field {
   display: flex;
   align-items: center;
@@ -857,15 +907,19 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   min-width: 0;
   box-sizing: border-box;
   min-height: var(--control-height);
-  padding: 0 var(--control-padding-x);
-  border: 1px solid var(--border-control);
+  padding: 0 2px 0 var(--control-padding-x);
+  border: 1px solid var(--control-edge);
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: var(--soft-fill);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
   gap: 8px;
+}
+
+.city-field:hover:not(:disabled) {
+  background: var(--soft-fill-strong);
 }
 
 .city-field:disabled {
@@ -885,14 +939,21 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   color: var(--muted);
 }
 
-.city-field__hint {
-  flex: none;
+.city-field__chevron {
+  width: 36px;
+  height: 36px;
   color: var(--muted);
-  font-size: var(--font-size-xs);
+}
+
+.city-field:hover:not(:disabled) .city-field__chevron {
+  color: var(--text);
+}
+
+.city-field > [data-empty] ~ .city-field__chevron {
+  display: none;
 }
 
 .desktop-dialog .city-field:focus-visible {
-  background: var(--soft-fill);
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
@@ -951,7 +1012,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   }
 }
 
-/* Two components drawn ahead (docs/visual-language-moments.md decision 5, Ruling 3): no screen of the product builds them yet. Each has a transparent edge, which forced colors draw as a system edge. */
+/* Two components drawn ahead (docs/visual-language-moments.md decision 5, Ruling 3). The strip has its screen, "Grid tidied." (docs/tidy-up.md decision 10); no screen builds the icon bar yet. Each has a transparent edge, which forced colors draw as a system edge. */
 
 /* The icon bar: a named group (role="group", aria-label) of 40px square buttons (an aria-label and aria-pressed each, each a Tab stop), 6px inside, on the panel with the popover's shadow.
    The pressed button is the accent with --color-on-accent (12.08:1) and a 1px edge of it, so the state does not hang on the accent against a light panel (1.54:1, Ruling 4). */
