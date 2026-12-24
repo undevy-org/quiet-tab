@@ -968,6 +968,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   color: var(--text);
   font-size: var(--font-size-md);
   overflow-wrap: anywhere;
+  text-wrap: balance; /* a name with a hyphen is not broken at it */
   text-decoration: none;
 }
 
