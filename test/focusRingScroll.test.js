@@ -38,13 +38,13 @@ describe("city modal focus ring when focus scrolls (scroll-margin)", () => {
     assert.deepEqual(inFocus.map((r) => r.selector), []);
   });
 
-  it("uses no scroll-snap anywhere in src/*.css, and scroll-padding only on html (the chip reserve) on .desktop-dialog (the sticky footer) and on the first-run wizard's card (the same, run 64)", async () => {
+  it("uses no scroll-snap anywhere in src/*.css, and scroll-padding only on html (the chip reserve) on .desktop-dialog (the sticky footer) and on the first-run wizard's card (the same, run 64), the settings window (its sticky head)", async () => {
     // Run 46 (docs/layers-low-window.md decisions 12 and 13) added the first two scroll-padding rules; run 64 (docs/small-defects.md decision 1) the third, for the wizard's card
     // only: the change-city window (`.city-modal__dialog` alone) still has none.
     for (const [name, css] of Object.entries(await allCss())) {
       assert.doesNotMatch(css, /scroll-snap/, name);
       for (const rule of rules(css).filter((r) => /scroll-padding/.test(r.body))) {
-        assert.ok(["html", ".desktop-dialog", ".onboarding-wizard .city-modal__dialog"].includes(rule.selector), `${name}: scroll-padding in ${rule.selector}`);
+        assert.ok(["html", ".desktop-dialog", ".onboarding-wizard .city-modal__dialog", '.desktop-dialog[data-dialog="settings"]'].includes(rule.selector), `${name}: scroll-padding in ${rule.selector}`);
       }
     }
   });

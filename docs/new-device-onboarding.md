@@ -8,7 +8,7 @@ Run №71 (`new-device-onboarding`), idea 11.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new key in `chrome.storage.sync`, `quietTabOnboardingComplete`; no meta version changes.
 
-Written as if `docs/visual-style-fill.md` (run №68) and `docs/tidy-up.md` (run №69) are merged. Run №70 (`app-settings`) goes in pair with this one: it adds a system tile, moves edit mode from Settings to it and opens its window by the address `?settings`. So nothing here names the number or the cells of the system tiles.
+Built on `docs/visual-style-fill.md` (run №68), `docs/tidy-up.md` (run №69) and `docs/app-settings.md` (run №70), which adds the system tile Edit grid, moves edit mode to it and opens the settings window by the address `?settings` (no wizard in such a tab). So nothing here names the number or the cells of the system tiles.
 
 Amends:
 - `docs/onboarding-wizard.md` decision 1 (when the wizard opens), decision 8 (the completion flag has a second copy), decision 9 (a reload does not always bring the wizard back) and the non-goal "New sync fields".
@@ -57,9 +57,9 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
 ## Terms
 
-- **System tiles**: the tiles the extension makes itself, by its one list of them in the code (Settings, Add, weather, and Edit after run №70). Every other id in the stored order is a **link**, also when the item behind it has not arrived yet.
+- **System tiles**: the tiles the extension makes itself, by its one list of them in the code (Edit grid, Add, Settings and the four weather tiles). Every other id in the stored order is a **link**, also when the item behind it has not arrived yet.
 - **Own links**: the links that this wizard itself has written. They count neither as a link in the check of decision 5 nor in the write of decision 9.
-- **The key tile**: the system tile whose absence means a cleared storage to the code: Settings, or Edit after run №70.
+- **The key tile**: the system tile whose absence means a cleared storage to the code: Edit grid (`chrome:edit`).
 - **The mark**: "the wizard is finished". Local: `quietTabOnboardingWizardComplete` in `chrome.storage.local`. Synced: `quietTabOnboardingComplete` in `chrome.storage.sync`. Only the value `true` counts.
 - **Whole grid**: every id of the stored order can be read, and the key tile is among them.
 - **The same grid**: the creation time in the stored meta is the one it had when the wizard opened. A grid made on another device has another one.

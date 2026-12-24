@@ -352,8 +352,8 @@ function missingFavoriteError(items, id) {
   return items.some((item) => item.id === id) ? new Error("Link not found") : new LinkGoneError(id);
 }
 
-// A cleared storage reads as a state without the Settings tile (docs/tidy-up.md decision 8).
-const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.settings);
+// A cleared storage reads as a state without the Edit grid tile (docs/app-settings.md decision 2).
+const isCleared = (items) => !items.some((item) => item.id === CHROME_IDS.edit);
 
 // The stored tiles are still the ones the tidy wrote: the same set, cells, sizes and hidden state. Nothing else is compared.
 const sameTiles = (items, after) =>
@@ -656,7 +656,7 @@ export function createWidgetsService({
     },
 
     // docs/tidy-up.md decision 8: packs the grid that is STORED, for `options.columns` and `options.viewportRows`. Returns { outcome, state,
-    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Settings tile): nothing is written.
+    // undo }: "written" with the snapshot for `undoTidy`; "tidy" (it was already) or "cleared" (no Edit grid tile): nothing is written.
     async tidy(options) {
       let outcome = "cleared";
       let undo = null;

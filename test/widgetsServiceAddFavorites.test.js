@@ -79,7 +79,7 @@ describe("widgetsService.addFavorites", () => {
 
 // docs/new-device-onboarding.md decision 9: the wizard's Finish passes the ids of its own links; any other link in the fresh order stops the write.
 describe("widgetsService.addFavorites with ownIds (the wizard over an arriving grid)", () => {
-  const SYSTEM = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:settings", "chrome:add"];
+  const SYSTEM = ["weather:temperature", "weather:precipitation", "weather:airQuality", "weather:uv", "chrome:edit", "chrome:add", "chrome:settings"];
   const link = (id) => ({
     id, type: "favorite", url: `https://${id}.example/`, label: id, domain: `${id}.example`, iconMode: "favicon", customIconUrl: null,
     backgroundColor: "#24292f", backgroundColorSource: "none", grid: { x: 0, y: 3, w: 1, h: 1 }, createdAt: NOW, updatedAt: NOW

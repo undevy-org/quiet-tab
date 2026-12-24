@@ -571,8 +571,8 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
 }
 
 function chromeTile(role, { state = "", pressed = false, x = 0, y = 0 } = {}) {
-  const settings = role === "settings";
-  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(settings ? P("Settings") : P("Add link"))}"${settings ? ` aria-pressed="${pressed}"` : ""} style="${place({ x, y, w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(settings ? "settings" : "plus", { size: 20 })}</button>`;
+  const [label, glyph] = { edit: [P("Edit grid"), "grid3x3"], add: [P("Add"), "plus"], settings: [P("Settings"), "settings"] }[role];
+  return `<button type="button" class="chrome-tile" data-widget-id="chrome:${role}" data-chrome-role="${role}" aria-label="${esc(label)}"${role === "edit" ? ` aria-pressed="${pressed}"` : ""} style="${place({ x, y, w: 1, h: 1 })}" data-w="1" data-h="1"${S(state)}>${icon(glyph, { size: 20 })}</button>`;
 }
 
 function hintTile(w, h, { state = "" } = {}) {
@@ -611,11 +611,12 @@ function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
 }
 
+// `body`: one text, or the list of the Tidy up dialog, which has a paragraph for each and no error slot (buildDialogContent).
 function confirmDialog(c, { title, body, action, scrolls = false }) {
   const titleId = c.id("desktop-dialog-title");
-  const bodyId = c.id("desktop-dialog-body");
+  const texts = [body].flat().map((text) => ({ text, id: c.id("desktop-dialog-body") }));
   const t = title.replace(/^<h2 /, `<h2 id="${titleId}" `);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${bodyId}"${scrolls ? ' data-scrolls="true"' : ""}>${t}<p class="desktop-dialog__body" id="${bodyId}">${esc(body)}</p>${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
 // The Emoji row of createFavoriteForm: the field and the hint of macOS under it; invalid: the error is described before the hint (showDialogError).
@@ -623,6 +624,15 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
   const hintId = c.id("favorite-form-emoji-hint");
   const field = (id) => textInput({ value, labelId: id, invalid: Boolean(errorId), describedBy: [errorId, hintId].filter(Boolean).join(" ") });
   return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
+}
+
+const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
+
+function settingsDialog(c) {
+  const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
+  const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
+  const titleId = c.id("desktop-dialog-title");
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div><div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
@@ -772,12 +782,13 @@ function fields(c) {
 }
 
 function iconButtons(c) {
-  const clear = (opts = {}) => `<button type="button" class="icon-button"${A({ "aria-label": P("Clear city"), disabled: opts.disabled })}${S(opts.state)}>${icon("x")}</button>`;
-  return row(c, "Clear button of the city field", () => [
-    fig(c, "rest", inCityCard(clear())),
-    fig(c, "focus", inCityCard(clear({ state: "focus" }))),
-    fig(c, "disabled", inCityCard(clear({ disabled: true })))
-  ]);
+  // The clear button stands inside its field (position: absolute against .weather-form__field).
+  const clear = (state) => inCityCard(`<div class="weather-form__field">${textInput({ value: "Tbilisi", aria: P("City") })}<button type="button" class="icon-button weather-form__clear"${A({ "aria-label": P("Clear city") })}${S(state)}>${icon("x")}</button></div>`);
+  const close = (state) => inDialog(`<div style="width:240px"><div class="settings-head"><h2 class="desktop-dialog__title">${esc(P("Settings"))}</h2>${closeButton(state)}</div></div>`);
+  return [
+    row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]),
+    row(c, "Close button of the settings window (the same look)", () => [fig(c, "rest", close("")), fig(c, "hover", close("hover")), fig(c, "focus", close("focus"))])
+  ].join("");
 }
 
 function colorInput(c) {
@@ -1076,19 +1087,23 @@ function tiles(c) {
 
   const chromeEdit = (role, state) => one(chromeTile(role, { state }), { w: 1, h: 1, edit: true });
   out.push(
-    row(c, "Settings and Add", () => [
-      fig(c, "Settings: rest", one(chromeTile("settings"), { w: 1, h: 1 })),
-      fig(c, "Settings: hover", one(chromeTile("settings", { state: "hover" }), { w: 1, h: 1 })),
-      fig(c, "Settings: focus", one(chromeTile("settings", { state: "focus" }), { w: 1, h: 1 })),
-      fig(c, "Settings: edit mode on (pressed)", one(chromeTile("settings", { pressed: true }), { w: 1, h: 1, edit: true })),
-      fig(c, "Settings: edit mode, hover", one(chromeTile("settings", { pressed: true, state: "hover" }), { w: 1, h: 1, edit: true })),
-      fig(c, "Settings: edit mode, focus (ring)", one(chromeTile("settings", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
+    row(c, "The system tiles: Edit grid, Add, Settings", () => [
+      fig(c, "Edit grid: rest", one(chromeTile("edit"), { w: 1, h: 1 })),
+      fig(c, "Edit grid: hover", one(chromeTile("edit", { state: "hover" }), { w: 1, h: 1 })),
+      fig(c, "Edit grid: focus", one(chromeTile("edit", { state: "focus" }), { w: 1, h: 1 })),
+      fig(c, "Edit grid: edit mode on (pressed)", one(chromeTile("edit", { pressed: true }), { w: 1, h: 1, edit: true })),
+      fig(c, "Edit grid: edit mode, hover", one(chromeTile("edit", { pressed: true, state: "hover" }), { w: 1, h: 1, edit: true })),
+      fig(c, "Edit grid: edit mode, focus (ring)", one(chromeTile("edit", { pressed: true, state: "focus" }), { w: 1, h: 1, edit: true })),
       fig(c, "Add: rest", one(chromeTile("add"), { w: 1, h: 1 })),
       fig(c, "Add: hover", one(chromeTile("add", { state: "hover" }), { w: 1, h: 1 })),
       fig(c, "Add: focus", one(chromeTile("add", { state: "focus" }), { w: 1, h: 1 })),
       fig(c, "Add: edit mode", chromeEdit("add", "")),
       fig(c, "Add: edit mode, hover", chromeEdit("add", "hover")),
-      fig(c, "Add: edit mode, focus (ring)", chromeEdit("add", "focus"))
+      fig(c, "Add: edit mode, focus (ring)", chromeEdit("add", "focus")),
+      fig(c, "Settings: rest", one(chromeTile("settings"), { w: 1, h: 1 })),
+      fig(c, "Settings: hover", one(chromeTile("settings", { state: "hover" }), { w: 1, h: 1 })),
+      fig(c, "Settings: focus", one(chromeTile("settings", { state: "focus" }), { w: 1, h: 1 })),
+      fig(c, "Settings: edit mode", chromeEdit("settings", ""))
     ])
   );
   out.push(
@@ -1124,6 +1139,14 @@ function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
   const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
   const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const tidy = confirmDialog(c, {
+    title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
+    body: [
+      P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."),
+      P("The grid changes on all your devices. You will have about 10 seconds to undo it.")
+    ],
+    action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
+  });
   const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
@@ -1137,11 +1160,13 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
+    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c)))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
-      fig(c, "Reset grid (danger)", dialogStage(reset))
+      fig(c, "Reset grid (danger)", dialogStage(reset)),
+      fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
     ]),
     row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
     row(c, "Change city window (city modal)", () => [
@@ -1238,12 +1263,13 @@ function pageFrames(c) {
     const tl =
       linkTile({ label: "Example", domain: "example.com", w: 2, h: 1 }) +
       linkTile({ label: "Notes", domain: "notes.example", w: 1, h: 1, filled: "#1f6feb" }).replace("--x:0;--y:0", "--x:2;--y:0") +
-      chromeTile("settings").replace("--x:0;--y:0", "--x:3;--y:0");
+      chromeTile("edit").replace("--x:0;--y:0", "--x:3;--y:0");
     const br =
       weatherTile(c, { metric: "temperature", w: 1, h: 1 }) +
       weatherTile(c, { metric: "precipitation", w: 1, h: 1 }).replace("--x:0;--y:0", "--x:1;--y:0") +
-      chromeTile("add").replace("--x:0;--y:0", "--x:2;--y:0");
-    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}><div class="sample-screen__wall"></div>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 3, 1)}</div>`;
+      chromeTile("add").replace("--x:0;--y:0", "--x:2;--y:0") +
+      chromeTile("settings").replace("--x:0;--y:0", "--x:3;--y:0");
+    return `<div class="sample-screen"${off ? ' style="--page-texture:0"' : ""}><div class="sample-screen__wall"></div>${corner("sample-corner--tl", tl, 4, 1)}${corner("sample-corner--br", br, 4, 1)}</div>`;
   };
   return row(
     c,
@@ -1259,16 +1285,16 @@ function wallpaperFrames(c) {
   const frame = (moment, inner) => `<div class="sample-screen" data-page-moment="${moment}"><div class="sample-screen__wall"></div>${inner}</div>`;
   const corner = (inner, w, h) => `<div class="sample-corner sample-corner--tl"><div class="desktop" data-edit="false"><div class="desktop-grid" style="--grid-columns:${w};--rows:${h}">${inner}</div></div></div>`;
   const unreadable = `<div class="grid-unreadable"><p class="status status--error status--full" role="alert" aria-live="assertive">${esc(P("Your grid couldn't be read."))}</p>${button(P("Reset grid"), { iconName: "refresh", attrs: { "data-grid-action": "reset" } })}</div>`;
-  const empty = chromeTile("settings") + chromeTile("add", { x: 1 });
+  const empty = chromeTile("edit") + chromeTile("add", { x: 1 }) + chromeTile("settings", { x: 2 });
   return row(
     c,
     "The page: the wallpaper of a moment (data-page-moment)",
     () => [
       fig(c, "wizard", frame("wizard", wizard(c, 1)), "sample-fig--wide"),
       fig(c, "unreadable grid", frame("unreadable", unreadable), "sample-fig--wide"),
-      fig(c, "empty grid", frame("empty", corner(empty, 2, 1)), "sample-fig--wide")
+      fig(c, "empty grid", frame("empty", corner(empty, 3, 1)), "sample-fig--wide")
     ],
-    { note: "The bright wallpaper stands behind the first-run wizard, the screen of an unreadable grid and a grid with only Settings and Add; the glow gives way to it. The frame draws it in its own units, so the hues fill it as they fill a 1280 by 800 window." }
+    { note: "The bright wallpaper stands behind the first-run wizard, the screen of an unreadable grid and a grid with only the three system tiles; the glow gives way to it. The frame draws it in its own units, so the hues fill it as they fill a 1280 by 800 window." }
   );
 }
 
@@ -1427,7 +1453,7 @@ function themeContainer(theme, registry, tokens) {
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
     ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
-    ["tile", "Tiles", "Link, weather, Settings, Add and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
+    ["tile", "Tiles", "Link, weather, the three system tiles and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],
     ["dialog", "Dialogs and windows", "<code>.desktop-dialog</code>, <code>.city-modal__dialog</code>, <code>.desktop-backdrop</code>.", () => dialogs(c)]
   ];

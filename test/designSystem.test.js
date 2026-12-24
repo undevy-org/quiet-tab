@@ -1021,7 +1021,7 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.ok(principle.length > 0, "principle 9");
     assert.match(principle, /first-run wizard/);
     assert.match(principle, /three places only/);
-    assert.match(principle, /pressed Settings tile/);
+    assert.match(principle, /pressed Edit grid tile/);
     assert.match(principle, /never the main button of another dialog/);
     assert.match(principle, /never a status/);
   });

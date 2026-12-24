@@ -29,14 +29,16 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
+   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button.
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
+   `Tidy up` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
 7. **Text stays readable on the glow.** The glow and the grain are weak by rule (a ceiling on the grain), and every text and edge ratio
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
    No build step: stylesheets are linked from `newtab.html` in dependency order.
 9. **Yellow is rare.** Yellow (`--color-accent`, `#f2ce3c`) stands in three places only: the first-run wizard (its two main buttons and the active pills of its strip), the
-   pressed Settings tile while edit mode is on, and, drawn ahead with no consumer yet, the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of
+   pressed Edit grid tile while edit mode is on, and, drawn ahead with no consumer yet, the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of
    another dialog, never a form field, a focus ring or a text colour, and never a status (a status is a tone: green, orange, red). The bright wallpaper of a moment is the same
    hues at full colour and stands behind three screens only (see [Page texture](#page-texture)).
 
@@ -77,8 +79,8 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
 | `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
-| `--color-fill-quiet` | Fill of the system tiles (Settings, Add) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
-| `--color-accent` | The pressed Settings tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
+| `--color-fill-quiet` | Fill of the system tiles (Edit grid, Add, Settings) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
+| `--color-accent` | The pressed Edit grid tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
 | `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
@@ -169,7 +171,7 @@ colors draw a system edge. They are told from the card by `--color-fill-soft` (1
 their text holds 4.5:1 on every fill and state). With `prefers-contrast: more` the edges come back at 3:1 or more. A new filled control takes
 these two tokens, never a colour of its own (`docs/visual-style-fill.md` decisions 1, 2 and 11).
 
-**Tiles have no border at rest.** A link, weather, Settings or Add tile is told from the page by its fill (and, for a neutral tile in the
+**Tiles have no border at rest.** A link, weather or system tile is told from the page by its fill (and, for a neutral tile in the
 light theme, a soft shadow). Its edge is a 1 px `outline` inside the border box, transparent at rest (so forced colors draw a system edge),
 `--tile-edge` while a pointer hovers the tile and on every tile in edit mode; keyboard focus keeps the 3 px ring. Only the hint tile and a
 stale weather tile have a standing edge (a dashed 1 px `border`, in `--color-border-control` and `--tile-edge`). Deliberate exception: the
@@ -249,7 +251,7 @@ Radius follows the role:
 | `--radius-control` | `14px` | Inputs, icon-button, city-field, list and menu rows, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
 | `--radius-popover` | `20px` | Add menu, geocode suggestion panel |
 | `--radius-modal` | `28px` | Link dialog and the other dialog cards, city modal card |
-| `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, Settings and Add, weather and hint tiles: one radius that follows the cell, the same for every tile size |
+| `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, system, weather and hint tiles: one radius that follows the cell, the same for every tile size |
 | `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
 | `--radius-status-chip` | `20px` | Fixed page status line `.desktop-status` |
 | `--radius-pill` | `999px` | A capsule: buttons, the segmented track and its thumb, the chips of the `On tile` row, the progress pills of the first-run wizard. The one token for "half the height" |
@@ -324,7 +326,7 @@ The glow and the grain, see [Page layers](#page-layers). `--page-texture` is the
 | `--page-wallpaper-image` | four radial gradients | same | The wallpaper: the four glow hues at full colour, `80vmax 70vmax at 0% 10%` (cool), `60vmax 50vmax at 30% -10%` (violet), `70vmax 60vmax at 100% 65%` (warm), `70vmax 46vmax at 62% 112%` (peach) |
 
 The wallpaper (docs/visual-language-moments.md decision 1) is the bright look of three moments: the first-run wizard, the unreadable screen and the empty grid
-(only Settings and Add). It is drawn by `body::before` and `body::after`, two more fixed, inert layers that are not drawn until `<html>` carries
+(only the three system tiles). It is drawn by `body::before` and `body::after`, two more fixed, inert layers that are not drawn until `<html>` carries
 `data-page-moment` (`wizard`, `unreadable` or `empty`, written by `syncPageMoment` in `src/newtab.js` from what is drawn). With the attribute the glow's two
 layers go to 0 and these two take `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each times `--page-texture`, so the switch and
 `prefers-contrast: more` still give the plain page. The first state of a load is drawn at once; the first later change sets `data-page-fade`, which turns on the
@@ -412,14 +414,14 @@ in edit mode; keyboard focus replaces it with the focus ring (no transition on t
 | Weather, with a tone | A solid `--tone-*` fill, no border, no shadow; every text and the glyph `--color-text` | `--tile-edge` |
 | Weather, stale (`data-stale="true"`) | Its fill (the tone or the card) and a dashed 1 px `border` in `--tile-edge` in every state; no outline | none (the dashed border is its edge) |
 | Weather, error (a retry tile, not stale) | As a neutral tile | `--tile-edge` in the `ready` phase only; none in `retrying` and `cooldown` (`aria-disabled="true"`) |
-| Settings, Add | `--color-fill-quiet`, no border, no shadow, the icon `--color-text` (20 px, so stroke `--icon-stroke-lg`) | `--tile-edge` |
-| Settings while edit mode is on (`aria-pressed="true"`) | `--color-accent`, the icon and the edge `--color-on-accent`; no hover edge | its own `--color-on-accent` edge |
+| Edit grid (`grid3x3`), Add (`plus`), Settings (`settings`, the gear) | `--color-fill-quiet`, no border, no shadow, the icon `--color-text` (20 px, so stroke `--icon-stroke-lg`) | `--tile-edge` |
+| Edit grid while edit mode is on (`aria-pressed="true"`) | `--color-accent`, the icon and the edge `--color-on-accent`; no hover edge | its own `--color-on-accent` edge |
 | Hint tile (`.city-hint-tile`) | `--color-fill-quiet` and a dashed 1 px `border` in `--color-border-control` in every state; no outline | none |
 
 The hint tile's edge is `--color-border-control`, not `--tile-edge`: it was measured at 3:1 or more against the glowing, grained page
 (`docs/visual-language-font-glow.md` AS-VLG-16), so it did not need to change.
 
-Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Settings
+Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Edit grid
 tile the dashed outline is drawn inside the tile (`outline-offset: -6px`, `--color-on-accent`), since outside it would sit on the page,
 which in the dark theme is the colour of `--color-on-accent`. The tile that was just added keeps its 3 px `--focus-ring` ring as one more
 `box-shadow` layer, in two sets of keyframes: a neutral tile in the light theme lists `--shadow-tile-near` and `--shadow-tile-far` first,
@@ -431,7 +433,7 @@ font. It is moved down as the letter is (`padding-top` 2px, 3px in the 40px cell
 more than 4px outside the cell is cut (`overflow: clip; overflow-clip-margin: 4px`), so a sign the system draws as several never covers the
 text of the tile (`docs/emoji-icon.md` decision 6).
 
-Accepted exception: the pressed Settings tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
+Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 
 The first-run wizard rows have `--radius-wizard-row`; the progress pills have `--radius-pill`.
 
@@ -474,6 +476,8 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Chip (the `On tile` row): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
+- A starter row of the first-run wizard (`.onboarding-wizard__starter`): an inner 2px `--focus-ring` shadow on the row surface, inside it because the list scrolls and would clip an outer ring; in forced colors a 2px `Highlight` outline at -2px offset.
+- The locked list of starter rows (`[data-starters-locked="true"]`, a keyboard stop): a solid 2px `--focus-ring` outline, offset 0, radius `--radius-control`.
 - Colour input (the `Manual color` row): the same soft ring as the other fields; it is not dimmed (the row is absent unless Manual is checked).
 - Desk reveal after the first-run city modal closes: `desk-reveal`, opacity 0 to 1, 200 ms `ease-out`, once, on the whole grid
   (`#favorites[data-reveal]`); none with reduced motion.
@@ -519,9 +523,9 @@ Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with 
 `newtab.css` sets `stroke-width: var(--icon-stroke)` (`2`), and `.icon--lg svg` sets `var(--icon-stroke-lg)` (`1.5`).
 
 **The rule goes by the size the icon is created with** (`LARGE_ICON_MIN = 20`), not by the size CSS draws it at: an icon created at 20 px or
-more gets the class `icon--lg` (the Settings and Add tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
+more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
 tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph), 12 and 14px (retry glyph,
-remove badge), 20px (Settings, Add). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
+remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
 
 **The plus of the Add tile is moved by half a pixel.** Created at 20px the plus is two straight lines through the middle of a 24 box with a stroke of 1.25px, so each line's centre falls on the boundary between two pixel rows and, at device scale 1, no pixel is fully dark (the plus measured 9.6:1 against 14.76:1 for the curved gear of Settings). One rule, `.chrome-tile[data-widget-id="chrome:add"] .icon svg { transform: translate(0.5px, 0.5px) }`, puts the line on whole pixels; no other icon is moved and the stroke rule by creation size is unchanged (a heavier stroke token was decided in advance and was not needed).
 
@@ -550,7 +554,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
   hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
   pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
-- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule.
+- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: `Tidy up` in the edit-mode panel and `Undo` in the strip (`.grid-bar .button:focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
@@ -625,9 +629,10 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 
 - **Hoverable** (WCAG 1.4.13). A tooltip the pointer opened is `pointer-events: auto` and stays open while the pointer is on the trigger, on the tooltip or on the bridge between them. The bridge is the tooltip's own `::before`, `--tooltip-gap` (8px, equal to the gap `placeTooltip` leaves) high, on the side that faces the trigger (`data-side`); there is no timer. It closes when the pointer leaves all three, on Escape, on a scroll of the document, a wheel or touch move, and on a resize. It never shows in edit mode or during a drag
 - **Owner.** `showTooltipFor(trigger, owner)` stores who opened the tooltip, `keyboard` (`:focus-visible` focus) or `pointer`, when it is shown; it is never worked out again later. A tooltip the keyboard owns stays while the focus stays, whatever the pointer does; it closes when the focus leaves the trigger
-- **Pass-through** (`data-passthrough`, `pointer-events: none`, as the tooltip always was): a tooltip the keyboard owns, so a press at its place goes to what is under it (the focused tile's tooltip can lie over the Settings tile); a tooltip the clamp left over its own trigger (`tooltipOverlapsTrigger`, a window too low for either side), where a hoverable tooltip would hide the tile it explains; a tooltip with less than the gap between it and the trigger over the trigger's width (`tooltipPassesThrough`, which includes the overlap test), where the bridge would lie on the trigger's edge and take its presses; and a tooltip whose box covers any other tile of the grid (`tooltipCoversTile`, given the boxes of the other tiles, touching an edge does not count), so a press goes to the tile under it, as on the base; the choice is made when the tooltip is shown and placed, and a pass-through pointer tooltip closes when the pointer leaves its trigger. Only a tooltip the pointer opened, that clears its trigger by the gap and covers no other tile is hoverable
+- **Pass-through** (`data-passthrough`, `pointer-events: none`, as the tooltip always was): a tooltip the keyboard owns, so a press at its place goes to what is under it (the focused tile's tooltip can lie over another tile); a tooltip the clamp left over its own trigger (`tooltipOverlapsTrigger`, a window too low for either side), where a hoverable tooltip would hide the tile it explains; a tooltip with less than the gap between it and the trigger over the trigger's width (`tooltipPassesThrough`, which includes the overlap test), where the bridge would lie on the trigger's edge and take its presses; and a tooltip whose box covers any other tile of the grid (`tooltipCoversTile`, given the boxes of the other tiles, touching an edge does not count), so a press goes to the tile under it, as on the base; the choice is made when the tooltip is shown and placed, and a pass-through pointer tooltip closes when the pointer leaves its trigger. Only a tooltip the pointer opened, that clears its trigger by the gap and covers no other tile is hoverable
+- The three system tiles show their names in this tooltip outside edit mode (`data-tooltip-label`); it repeats the accessible name, so it is not a description
 - The tooltip is not a control: a press on it does nothing (no drag, no dialog, no focus), its text can be selected, and it has no new role
-- Price (accepted): while a pointer's tooltip is open it covers a part of the tile above or below the trigger, and the trigger's hover edge is not drawn while the pointer is on the tooltip. In the 360 by 600 and 500 by 800 windows the tooltip of the weather tile covers the centre of the Settings tile; there the tooltip is pass-through, so a press on Settings enters edit mode at once, and the price is that the text of that tooltip cannot be pointed at or selected
+- Price (accepted): while a pointer's tooltip is open it covers a part of the tile above or below the trigger, and the trigger's hover edge is not drawn while the pointer is on the tooltip. In the 360 by 600 and 500 by 800 windows the tooltip of the weather tile covers the centre of the Edit grid tile; there the tooltip is pass-through, so a press on Edit grid enters edit mode at once, and the price is that the text of that tooltip cannot be pointed at or selected
 
 ### The Add menu (`.add-menu`)
 
@@ -688,7 +693,7 @@ a window up to `23em` high does not show it. The city window does not have it
 
 ### Modal actions
 
-- Every dialog and the city modal ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
+- Every dialog and the city modal, except the settings window (it has nothing to save or confirm and is closed by its ×), ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button at an enlarged font instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8), `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
@@ -734,6 +739,16 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 - `.desktop-dialog .favorite-form`: no outer border (the legacy `.favorite-form` box reset inside dialogs)
 - `.city-field`: the City row of Edit weather (see `.city-field`); the row is the first `.favorite-form__row` inside the form
 
+### The settings window (`.desktop-dialog[data-dialog="settings"]`)
+
+The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, layer and centring of `.desktop-dialog`, no row of buttons.
+
+- **Head** (`.settings-head`): the title `Settings` in one tone and, at its right end, `.icon-button.settings-close` (**36x36px**, named `Close`) with the look of the clear button of the city field: no fill at rest, a muted icon; hover and focus take `--color-fill-soft-strong` and the full icon colour, focus also the 2px `--focus-overlay-ring`. When the card scrolls (`data-scrolls="true"`) the head is sticky at its top, on `--panel`, with a 1px `--border` line under it; `scroll-padding-top` keeps a focused row out from behind it.
+- **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its list; sections stand 20px apart.
+- **List** (`.settings-list`): one `--color-fill-soft` fill, radius `--radius-control`, a 1px `--control-edge` edge, 1px `--border` lines between the rows.
+- **Row** (`.settings-row`): at least **44px** high, `--font-size-md`, its text wraps. A link is the whole row, ends in a muted **16px** `externalLink` icon, has a hover of `--color-fill-soft-strong` (corners follow the list) and the 2px `--focus-overlay-ring`, and opens a new tab. A value (the version) stands at the end of its row in `--color-text-muted`.
+- With `prefers-contrast: more` the list and the close button take the `--color-border-control` line (`--control-edge`); in forced colors their transparent borders and the lines between rows are drawn in system colours.
+
 ## Surfaces
 
 | Surface | Key rules |
@@ -776,14 +791,15 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); Cancel, Save (enabled when the size or the city label changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |
+| Settings | Close **36x36px**; rows of About at least **44px** |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
-except the city-modal-specific rules (clear inset, suggestions).
+except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button).
 
 ## Adding new UI
 
 1. Use existing classes from `controls.css` / `surfaces.css` before adding rules.
-2. New overlay controls must use `--control-height`, and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
+2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
 3. A new colour, radius, shadow layer, font family or icon stroke is a token in `design-tokens.css` with a row in this document, and the
    rule that uses it says `var(--...)`. `test/tokenOnly.test.js` reads every `src/*.css` except `design-tokens.css` (the list is a glob,
    pinned equal to the `<link>`s of `newtab.html` minus the tokens file) and fails on a hex colour, a colour function with only literal
@@ -804,7 +820,7 @@ except the city-modal-specific rules (clear inset, suggestions).
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`.
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge): the only line in a form. A control one does not type in is filled (`--color-fill-soft`) with a `--control-edge` edge.
 3. One choice out of several is a `.segmented` capsule track with a thumb. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. The footer is exactly two capsule `.button`s, 50/50: secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
@@ -836,7 +852,7 @@ except the city-modal-specific rules (clear inset, suggestions).
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
 | The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
-| The pressed icon of `.icon-bar` and the `.counter` | yellow outside the wizard | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); with the pressed Settings tile the principle "Yellow is rare" counts them as the only places beside the wizard, and a screen that builds them answers to this document |
+| The pressed icon of `.icon-bar` and the `.counter` | yellow outside the wizard | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); with the pressed Edit grid tile the principle "Yellow is rare" counts them as the only places beside the wizard, and a screen that builds them answers to this document |
 | The text on the strip's gradient | measured on the worst stop, not on the flat surface | The gradient is the strip's own background; the figures are in `--action-strip-image` |
 | A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 

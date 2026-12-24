@@ -4,8 +4,8 @@
 
 Quiet Tab is a Manifest V3 extension with no service worker. The new tab page
 (`src/newtab.js`) owns rendering directly. The page is one full-viewport,
-macOS-style desktop grid: links, the four weather tiles and two fixed "chrome"
-tiles (Settings and Add) are widgets placed on 2D cells (widgets store and
+macOS-style desktop grid: links, the four weather tiles and three fixed "chrome"
+tiles (Edit grid, Add and Settings) are widgets placed on 2D cells (widgets store and
 service); live weather data has its own small service/store pair. The widgets
 layout and the chosen weather city persist to `chrome.storage.sync`; the weather
 forecast cache and a per-device "city prompt dismissed" flag persist to
@@ -15,10 +15,10 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Settings and Add tiles), edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
-| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the six system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
+| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). Also `ENSURED_IDS` (the seven system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
 | `src/widgetsService.js` | Add/update/delete for links, `writeAutoAccent` (the colour sampled from a favicon or an emoji, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label), `moveWidget` (drop at a cell, `PlacementError` when the block is taken), `tidy` (every shown tile into one block, returned with what `undoTidy` needs) and `undoTidy` (the previous grids, only if the stored tiles are still the ones the tidy wrote). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
 | `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger), `tooltipCoversTile` (does it cover any other tile) and `tooltipPassesThrough` (must it be pass-through, by overlap, by a gap under 8px or by covering another tile). |
@@ -77,10 +77,10 @@ is sharded instead (layout version 3):
     `showCity: false` (stored only when `false`: a tall tile hides its city line; the
     city itself stays in its own key); the values come from the weather cache at
     render time;
-  - `chrome` — `{ id, type, role, grid }`, `chrome:settings` and `chrome:add`,
-    always 1×1. They can be moved but never deleted or hidden.
+  - `chrome`: `{ id, type, role, grid }`, `chrome:edit` (role `edit`),
+    `chrome:add` (`add`) and `chrome:settings` (`settings`), always 1×1. They can be moved but never deleted or hidden.
 
-Caps: 200 links, 4 metrics, 2 chrome tiles (206 widgets in all).
+Caps: 200 links, 4 metrics, 3 chrome tiles (207 widgets in all).
 
 **Reading a grid.** An item whose other fields are valid but whose `grid` is
 missing, malformed or out of range is kept and shown "unplaced": the read drops
@@ -92,8 +92,8 @@ out of the read state as before. Writing an invalid grid is rejected.
 middle of the window. Displayed column = stored `x` + origin; every write stores
 displayed − origin for the `C` it was computed at (`toStored`/`toDisplayed`). A
 fresh install therefore stores the default row at `x` −4..3 (temperature −4,
-precipitation −3..−2, air quality −1..0, UV 1, Settings 2, Add 3) and it is drawn
-in the middle at every width.
+precipitation −3..−2, air quality −1..0, UV 1, Edit grid 2, Add 3, Settings 4). The
+row is nine cells wide, so it stands half a cell to the right of the center line.
 
 Rows work the same way (`docs/vertical-center.md`). With `R` rows on the first
 screen (`viewportRows`), the origin row is `floor(R / 2)` and displayed row =
@@ -136,12 +136,12 @@ C/2|`, ties to the right). A resized tile keeps its cell when the block fits, el
 scans its own row from its own column to the right, then the rows below. The
 defaults and the self-heal (`placeMissing`, stored frame in and out, over 12
 reference columns) lay the missing tiles out as one contiguous row block, in the
-default order, at the position nearest to the center. When all six are absent the
+default order, at the position nearest to the center. When all seven are absent the
 block takes the first-placement rule: for a block of `h` rows (`defaultBlockRows`,
-the displayed height of the six tiles at the page's column count) in a window of
+the displayed height of the seven tiles at the page's column count) in a window of
 `R` rows its top is stored at `floor((R − h) / 2) − floor(R / 2)`, so it is
 centered in that window at any height (stored row 0 without a valid screen), and
-the free row nearest to that one is taken, above first. A self-heal of 1..5 tiles
+the free row nearest to that one is taken, above first. A self-heal of 1..6 tiles
 searches from the grid's top row down. A stored `y` is changed only by a later
 action on the tiles, never by the window.
 
@@ -166,12 +166,12 @@ mutation lock as every mutation:
 
 1. `ensureWidgetsLayout()`: adds any missing weather metric and chrome tile as one
    block (see Placement) with the default sizes (temperature 1×1, precipitation
-   2×1, air quality 2×1, UV 1×1, Settings and Add 1×1), item keys before the
+   2×1, air quality 2×1, UV 1×1, Edit grid, Add and Settings 1×1), item keys before the
    meta; idempotent. The call receives the first screen of this boot,
    `ensureWidgetsLayout(sync, { screen })` with `screen = { rows, columns }` from
    `firstScreen()` in `newtab.js`. On a fresh install this creates temperature
-   (−4,Y0), precipitation (−3,Y0), air quality (−1,Y0), UV (1,Y0), Settings
-   (2,Y0), Add (3,Y0), with `Y0` by the first-placement rule (see Placement; 0 at
+   (−4,Y0), precipitation (−3,Y0), air quality (−1,Y0), UV (1,Y0), Edit grid
+   (2,Y0), Add (3,Y0), Settings (4,Y0), with `Y0` by the first-placement rule (see Placement; 0 at
    1280×800, where `R` = 9 and the block is one row, shown in row 4). Without a valid
    `screen` `Y0` is 0; a partial self-heal starts at the grid's top row.
    It writes nothing for a newer or invalid meta. A write failure is non-fatal: the
@@ -336,7 +336,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   is hidden.
 - **Finish island.** Finish makes one `widgetsService.addFavorites(inputs, { columns, island: { rows } })`
   call (also with zero links) in `layOutFinishIsland` (`src/newtab.js`). On a fresh desk (no favorite, all
-  six system tiles at their default sizes, all metrics enabled, temperature first; `isFreshDesk`) that fits
+  seven system tiles at their default sizes, all metrics enabled, temperature first; `isFreshDesk`) that fits
   the window (`W <= columns`), the one `setState` writes the system tiles and the new links in the cells of
   the fixed island table (`src/onboardingLayout.js`, `islandPlacements`), centered with the stored `dx` and
   `dy` (the first-placement rule for the island's height `H`, `firstPlacementRow(rows, H)`);
@@ -402,7 +402,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
 - **Focus.** In change mode focus moves to the city field at once; the wizard step 1
   city field never takes focus by itself. Tab wraps inside the active step; while a
   city request runs on step 1 every control is disabled. On wizard completion, focus
-  returns to the Settings tile when the wizard had focus; change-mode close returns
+  returns to the Edit grid tile when the wizard had focus; change-mode close returns
   focus to the opener.
 - **Busy.** While a city request runs the modal ignores every closing gesture,
   and Escape does nothing at all (it does not close the dialog behind it).
@@ -412,9 +412,9 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
 Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 only), exposed on the DOM as `data-w` / `data-h`.
 
 - **Normal mode.** A link tile opens its URL; the hint tile opens the city modal;
-  Settings enters edit mode; Add opens the add-link dialog. A click on the
-  background does nothing.
-- **Edit mode** (Settings, `aria-pressed`): tiles jiggle (not with reduced
+  Edit grid enters edit mode; Add opens the add-link dialog; Settings opens the
+  settings window. A click on the background does nothing.
+- **Edit mode** (Edit grid, `aria-pressed`): tiles jiggle (not with reduced
   motion), links and weather tiles get a − badge (links: Delete link? confirm; weather:
   Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: URL, name,
   icon, color, size and the `On tile` switches for the name and the link; weather: city-field, city label and size), and any tile can be dragged.
@@ -426,7 +426,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   outline only when it is occupied). While dragging the grid is as high as that
   area needs, so a drop inside the window never scrolls. An occupied drop returns
   the tile and writes nothing. Escape, a viewport change, a pointer cancel, a
-  window blur, leaving the window or leaving edit mode cancels a drag. Settings, a
+  window blur, leaving the window or leaving edit mode cancels a drag. Edit grid, a
   background click or Escape leaves edit mode.
 - **Add.** In edit mode with at least one hidden metric, Add opens a menu
   (`role="menu"`, "Add link", "Add weather tile…" → one item per hidden metric);
@@ -464,17 +464,31 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   rows under it is cancelled.
 - **DOM order and focus.** Tiles are in `(y, x)` order of the displayed layout,
   each − badge right after its tile; after a delete or hide focus moves to the next
-  tile, else the previous, else Settings.
+  tile, else the previous, else Edit grid.
 - **Escape order** (one document handler): drag, tooltip, city suggestions, onboarding
   wizard, city modal, dialog, Add menu, edit mode, layout-failure chip.
+
+## Settings window and the second door
+
+The `Settings` tile (`chrome:settings`) opens a dialog of kind `settings` over the grid, in and outside edit mode: a head (the
+title `Settings` and a close button named `Close`) and the section `About` with four rows: `Version` (read from
+`chrome.runtime.getManifest()`), and the links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new
+tab. It writes nothing and makes no request. The focus starts on the close button; Tab goes round the button and the three links;
+the close button, Escape and the backdrop close it, the focus goes back to the Settings tile (on the unreadable-grid screen to
+`Reset grid`) and edit mode stays as it was. For 300 ms after it opens, and for any click of a series after the first, neither a
+link, the close button nor the backdrop answers a pointer, and after a pointer close the second click of a double click does
+nothing under it. A message of a failed start stays in place. The second door is `options_ui` in the manifest
+(`src/newtab.html?settings`, in a tab): a load by exactly this query opens the window after the first screen is drawn, also when
+there is no grid to draw, does not open the first-run wizard and writes no first-run flag; closing the window removes the query
+with `history.replaceState`. Spec: `docs/app-settings.md`.
 
 ## Tooltips
 
 One `#tooltip` element (`role="tooltip"`, `position: fixed`) lives on `body`,
-outside every scrolling container, and is shared by the weather tiles and the
-1×1 "Set a city" hint. In normal mode only, it shows on pointer hover and on
+outside every scrolling container, and is shared by the weather tiles, the
+1×1 "Set a city" hint and the three system tiles (their `data-tooltip-label` is their name). In normal mode only, it shows on pointer hover and on
 keyboard focus (`:focus-visible`), copies the text of the tile's hidden
-description node (`[data-tooltip-text]`) or, for the 1×1 hint, which has no text
+description node (`[data-tooltip-text]`) or, for the 1×1 hint and the system tiles, which have no text
 node, its `data-tooltip-label` (`docs/typography-copy.md` decision 6), and is
 placed by `placeTooltip`: above the tile when there is room, otherwise below,
 centered on the tile and clamped to an 8px margin inside the viewport. A tooltip the pointer opened is hoverable (WCAG 1.4.13): it stays open while the
@@ -497,7 +511,7 @@ with the Web Locks API using one extension-wide lock name. A promise-chain
 fallback provides deterministic behavior in environments without Web Locks
 and in Node.js tests.
 
-Apart from the open first-run wizard (see Onboarding wizard), an open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Settings is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Settings tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Settings; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without a Settings tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Settings tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Settings tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Settings tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
+Apart from the open first-run wizard (see Onboarding wizard), an open tab never listens to storage changes; it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Edit grid is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Edit grid tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Edit grid; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without an Edit grid tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Edit grid tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Edit grid tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Edit grid tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
 
 ## Stylesheets (new tab)
 
