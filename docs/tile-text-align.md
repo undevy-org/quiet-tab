@@ -8,7 +8,7 @@ Run №75 (`tile-text-align`), idea 1. The section "The rule of the stored align
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One optional field is added to a link item and to a weather item; an item without it is valid.
 
-Written on `main` at `2ec0a89` and checked again on `97aab46`, with run №74 (`title-group-spacing`, `docs/title-group-spacing.md`) merged: it changed the distances under the titles of the windows that have a subtitle; the three forms of this spec have none and are as they were.
+Written on `main` at `2ec0a89` and checked again on `97aab46`, with run №74 (`title-group-spacing`, `docs/title-group-spacing.md`) merged: it changed the distances under the titles of the windows that have a subtitle and in `Settings`; the three forms of this spec are as they were.
 
 **The look of 2×1 and 2×2 links changes for everyone** (K13): they are centered now, the icon together with the text. This is the decision, not a regression.
 
@@ -97,6 +97,8 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
 
    It is there at every size and also when the tile draws no text, and it is never disabled. The mark is on the stored alignment, or on `Center`. A change of `Size` or of `On tile` does not move it, and a press on the marked option means nothing. `createSizeControl` is not changed.
 
+   `Alignment` is one long word: from a browser font of 28px up it is wider than the 100px column of the labels. The label then takes the width of the word and its control starts further right (6px at 28px, 21px at 32px), so the word never runs under the control. The other labels stay in the column.
+
 4. **Save.**
    - `Add link` and `Edit link` send the alignment only when it differs from what the form opened with (`Center` in `Add link`).
    - `Edit weather`: `Save` is enabled when the size, the city label or the alignment differs from what the window opened with. Only what differs is sent.
@@ -116,7 +118,7 @@ A prototype of this spec in Chromium on `2ec0a89`. On `97aab46` it applies witho
 - **What must not change.** A grid with the four weather tiles, 1×1 and 1×2 links and 2×1 links with a line that fills them, no alignment stored, 1280×800, 500×800 and 320×600 (cells 72, 64 and 56px), light and dark: 0 pixels differ from `2ec0a89` in all six pairs.
 - **Vertical places.** The top and the height of every icon, glyph and line in nine tiles of all sizes at 1280×800: the same as in `2ec0a89` at no field, `left` and `right`.
 - **The new default.** In a column of 2×1 links the icons no longer stand under each other: their left edge is where the length of the name puts it (12px for a name that fills the tile, 37px for `GitHub`, more for a shorter one).
-- **Archive.** `97aab46`: 272 970 bytes; prototype: 273 994. **+1 024 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
+- **Archive.** `97aab46`: 272 970 bytes; prototype: 274 040. **+1 070 bytes**, no new files. The share of the run is **up to 2 000 bytes** of the limit of 300 000 (raised by run №74): the prototype and a reserve for what the reviews add.
 - **Height of the windows**, px:
 
   | Window | 1280×800 | 500×800 | 1280×600 | 320×600 (the label stands above) |
@@ -125,7 +127,7 @@ A prototype of this spec in Chromium on `2ec0a89`. On `97aab46` it applies witho
   | Edit link | 519 to 579 | 519 to 579 | 519 to 577, the window is 568 and scrolls | 684 to 769, scrolled before too |
   | Edit link, Emoji and Manual color | 662 to 722 | 662 to 722 | 660 to 720, scrolled before too | 894 to 979, scrolled before too |
 
-  The row is 60px high, 85px where the label stands above the control. `Alignment` fits the 100px column of the labels in one line.
+  The row is 60px high, 85px where the label stands above the control. `Alignment` in one line is 61px wide at a browser font of 16px, 91 at 24, 106 at 28 and 121 at 32, in a column of 100. With the rule of decision 3 the label and its control do not overlap and no option of the row is cut at 16, 20, 24, 28 and 32px, in windows 1280, 801, 500 and 320px wide.
 - **Weather values**, `-12°`, `100%` with `15:00`, `500` with `350.5 PM2.5`, `11`, each alignment, each size, cells 72, 64 and 56px. Everything fits its tile except the unit of the air quality value: at 2×2 it is cut by 4px at 64px and 18px at 56px at `Left`, by 0 and 8px at `Right` and at `Center`, as today; at 2×1 by 1px at 56px at every alignment, as today. A stale tile adds its 1px of border. The corner sign overlaps neither the value nor the glyph.
 - **The retry sign.** 576 stale weather tiles: every size and alignment, usual and largest values, windows 1280, 500 and 320 wide (cells 72, 64, 56px), root font 16 and 24px. The sign is inside its tile, the point of its center belongs to the tile, and it overlaps nothing. At `Right` the least gap to the value is 9.5, 5.9 and 3.3px at 2×1 (the group ends at the right edge, the sign stands above it), 26px at 1×2 and 2×2, where the sign is at the left; the glyph is 13px away or more in tiles higher or wider than 1×1. The root font changes nothing: the tiles are in pixels.
 - **Edit mode.** The round remove button covers a corner of the glyph of a 1×2 weather tile at `Left`: up to 4.7px of it in cells of 72 and 64px, 7.5px at 56px. It covers no other icon or glyph that it does not cover today. It never meets the retry sign or the small ring: a tile has neither in edit mode (576 stale tiles checked, no sign), and outside edit mode there is no remove button.
@@ -226,9 +228,9 @@ All widths are of the window; light and dark theme where a look is checked. "The
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-16 Low and narrow windows, a large font
-- Given: the three windows at 1280×600, 500×800 and 320×600, browser font 16 and 24.
+- Given: the three windows at 1280×600, 500×800 and 320×600, browser font 16, 24 and 32.
 - When: they are opened and scrolled to the end.
-- Then: every row can be reached, `Cancel` and `Save` stay in view as before, a focused option is not under the head or the foot. At 320px the label stands above the options. No text is cut and nothing scrolls sideways.
+- Then: every row can be reached, `Cancel` and `Save` stay in view as before, a focused option is not under the head or the foot. At 320px the label stands above the options. The label `Alignment` and its control do not overlap at any of the fonts, and none of the three options is cut. At 16 and 24 no text is cut and nothing scrolls sideways.
 - Verified by: E2E `dg-110-tile-text-align.mjs`; design review
 
 ### AS-TTA-17 Forced colors
