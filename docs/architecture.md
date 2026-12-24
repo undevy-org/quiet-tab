@@ -42,6 +42,39 @@ forecast cache and a per-device "city prompt dismissed" flag persist to
 | `src/mutationLock.js` | Serializes mutations with the Web Locks API, with a promise-chain fallback. |
 | `src/storeUtils.js` | Shared validation, cloning and value-equality (`isSameValue`) helpers. |
 
+## `src/newtab.js` map
+
+`newtab.js` is one 5000-line file with no modules inside it. Do not read it whole: find the area below, then `grep -n "function <name>" src/newtab.js` and read only that part. Areas are listed in file order; names are functions unless noted. Pure rules live in the other `src/` files (table above), so a rule change usually belongs there, and `newtab.js` only draws it.
+
+| Area | What it does | Key names |
+| --- | --- | --- |
+| Page status and announcer | The status line under the grid, its reserved room, the screen-reader announcer | `showDesktopStatus`, `announce`, `writeActionRoom`, `writeStatusReserve`, `createStatus`, `createNode` |
+| Tooltip layer | One shared tooltip: show, hide, scroll window, keyboard owner | `showTooltipFor`, `hideTooltip`, `hideTooltipIfVisible`, `openTooltipScrollWindow`, `tooltipTriggerOf` |
+| Wiring and page state | Storage areas, the store and service objects, all module-level `let` state (grid, weather, city modal, wizard), the post-close click guard | `hasStorageArea`, `armPostCloseClickGuard`, `postCloseGuardActive`, `effectiveWeatherResult`, `currentLocation` |
+| Link tile and icon | One link tile: favicon, emoji or letter icon, globe fallback, tile colour | `createFavoriteTile`, `createFavoriteIconNode`, `createFavoriteLetterNode`, `createFavoriteEmojiNode`, `attachDefaultFaviconCheck`, `resolveAutoBackgroundColor`, `refreshAutoAccent` |
+| Form controls | Shared form pieces of the link dialog, the city form and the wizard | `createFormRow`, `createSegmentedControl`, `createToggleGroup`, `createIconButton`, `createSizeControl`, `createDialogErrorSlot` |
+| Link form | The add and edit link form and reading it back | `createFavoriteForm`, `readFavoriteFormPayload`, `readSize`, `displayedSize` |
+| City form and city modal | City search with suggestions, the modal that wraps it, "use my location", focus rescue, show and hide | `createCityForm`, `buildCityModal`, `showCityModal`, `hideCityModal`, `syncCityModal`, `useMyLocation`, `attachCityModalListeners`, `finishCityChange` |
+| Reveal and first run | First paint reveal, deciding whether the wizard shows | `revealDesk`, `endReveal`, `promptLiveState`, `maybeShowOnboardingWizard` |
+| Onboarding wizard | The two-step first-run wizard: build, steps, listeners, finish and heal | `buildOnboardingWizard`, `buildOnboardingStep2`, `showOnboardingWizard`, `hideOnboardingWizard`, `finishOnboardingWizard`, `layOutFinishIsland`, `goToOnboardingStep1`, `goToOnboardingStep2`, `syncOnboardingWizardUi` |
+| Other tile builders | Weather metric tile, "Set a city" hint tile, Settings and Add tiles, the - badge, the wait ring | `createWeatherMetricTile`, `createCityHintTile`, `createChromeTile`, `createRemoveBadge`, `createWaitRing` |
+| New tile highlight | Scroll to and ring a link that was just added | `applyJustAdded`, `clearJustAdded`, `revealAddedTile`, `isSafelyInsideWindow` |
+| Desktop dialogs | Add link, edit link, delete confirm, hide weather, reset grid, tidy confirm: content, open and close, scroll watching, press guard | `buildDialogContent`, `openDesktopDialog`, `closeDesktopDialog`, `syncWeatherDialogCity`, `watchDialogScrolls`, `guardDialogPresses`, `resetGrid` |
+| Wizard scroll helpers | Keeping the wizard's controls visible while it scrolls or resizes | `wizardFocusTarget`, `revealWizardControl`, `revealWizardList`, `followWizardOnResize`, `showWizardError` |
+| Tidy up | The Tidy up button, its confirm, the undo strip | `pressTidy`, `confirmTidy`, `undoTidy`, `showTidyStrip`, `endTidyStrip`, `syncTidyDialog` |
+| Edit-mode actions | Click in edit mode, delete a link, hide and restore a weather metric, focus after a change | `handleEditModeClick`, `confirmDeleteFavorite`, `hideWeatherMetric`, `restoreWeatherMetric`, `focusWidgetTarget`, `neighborTargets` |
+| Add tile and Add menu | The Add tile, its two-level menu, placement and keys | `activateAddTile`, `fillAddMenu`, `placeAddMenu`, `closeAddMenu`, `onAddMenuKeydown`, `onAddMenuClick` |
+| Dialog errors | Showing a form error in a dialog and scrolling it into view | `showDialogError`, `clearDialogError`, `invalidFieldFor`, `scrollDialogErrorIntoView`, `followDialogErrorOnResize` |
+| Heal and mutations | Reset elsewhere, unreadable or newer grid, `runDesktopMutation`, the wrapper for link, metric and drag writes; a link gone | `runDesktopMutation`, `healClearedDesk`, `healReadDesk`, `applySilentHeal`, `recoverFromGoneLink`, `showLayoutRestoreFailure`, `dismissLayoutFailureChip` |
+| Return of the tab | Re-reading the grid when the tab is shown again | `refreshDeskOnReturn`, `currentDeskDecision`, `applyReadDesk`, `scheduleDeferredDeskRefresh` |
+| Grid render | Columns, metrics, the page row offset, `renderDesktop` (the one place that rebuilds the grid), jiggle, focus restore | `renderDesktop`, `renderFavorites`, `applyGridMetrics`, `currentColumns`, `viewportWidth`, `placeTile`, `shownRows`, `syncPageMoment`, `restoreFocus`, `applyPendingFocus`, `syncGridActions` |
+| Pointer drag | Edit-mode drag: start, move, autoscroll, drop highlight, commit, return, cancel | `beginPointerDrag`, `onDragPointerMove`, `autoscrollFrame`, `updateDragTarget`, `drawDropHighlight`, `onDragPointerUp`, `commitDrop`, `returnDraggedTile`, `cancelDrag` |
+| Edit mode and busy state | Entering and leaving edit mode, the Tab trap, the favorites busy flag | `setEditMode`, `tabTrapFocusables`, `setFavoritesBusy`, `startFavoritesAction`, `finishFavoritesAction` |
+| Startup and global listeners | The first read and first render (an async function run at once inside `if (favoritesRoot)`), then click, pointer, Escape and Tab listeners | `handleFavoritesClick`, `onTabVisibilityChange`, `onBrowserOnline` |
+| Weather loading | Starting the first weather read, retry and its cooldown, online replay, the 15 s timeout, saving a changed city | `startWeather`, `retryWeather`, `replayRememberedOnline`, `endWeatherRetryCooldown`, `withTimeout`, `changeCity`, `checkWeatherTileAppeared` |
+
+Where each kind of change lands: a new dialog is `buildDialogContent` plus `openDesktopDialog`; a new tile kind is a `create...Tile` builder plus a branch in `renderDesktop`; a link, metric or drag write goes through `runDesktopMutation`; rules for placing, drag limits or columns go to `desktopLayout.js`, not here.
+
 ## Widgets Storage
 
 Widgets sync across devices via `chrome.storage.sync`, which caps a single
