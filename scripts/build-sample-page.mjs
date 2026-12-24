@@ -157,7 +157,7 @@ const STATE_TWINS = [
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
 const DROPPED = [
   { match: /^:root:where\(\[data-theme="dark"\]\)$/, reason: "the dark tokens for a chosen Dark: the same list as the one of the system theme, which the dark container takes" },
-  { match: /^:root\[data-theme="(?:light|dark)"\]$/, reason: "color-scheme of a chosen theme; each container has its own" },
+  { match: /^:root\[data-theme(?:="(?:light|dark)")?\]$/, reason: "color-scheme of a chosen theme; each container has its own" },
   { match: /^html\[data-theme-switch\]/, reason: "turns the transitions off while the theme changes; nothing changes here" },
   { match: /^body:has\(\.desktop-grid/, reason: "hides the action panel while a tile is dragged; here a dragged tile and a panel are shown side by side" },
   { match: /^body:has\(/, reason: "hides the status chip and the strip while any dialog is in the document; here a dialog and a chip are shown side by side" }

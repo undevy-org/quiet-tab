@@ -5695,9 +5695,10 @@ describe("the theme on the page", () => {
     assert.match(await code(), /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
 
-  it("a press on a row keeps the scroll of the window: kept at the click on the row, put back at the browser's own click on the button; an arrow, which has only the second, moves nothing back", async () => {
+  it("a press on a row keeps the scroll of the window: kept at the click on the row, put back at the browser's own click on the button; a click beside the rows and a key leave nothing to go back to", async () => {
     const section = topLevelFunction(await code(), "createAppearanceSection").replace(/\s+/g, " ");
-    assert.ok(section.includes('if (!target.matches("input")) top = card.scrollTop; else if (top !== null) [card.scrollTop, top] = [top, null];'));
+    assert.ok(section.includes('if (!target.matches("input")) top = target.closest(".choice-row") && card.scrollTop; else if (top !== null) [card.scrollTop, top] = [top, null];'));
+    assert.match(section, /"keydown", \(event\) => \{ top = null;/);
   });
 
   it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {

@@ -84,7 +84,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 6. **What the theme is.** The attribute `data-theme` of `<html>`: `light`, `dark`, or absent for `System`.
    - The dark values work in two cases: the system is dark and `light` is not chosen; `dark` is chosen. The two blocks hold the same list of tokens with the same values and the same strength as `:root`, and stand before the block of `prefers-contrast: more`, so that more contrast changes either theme as it does today.
    - The two nested dark blocks of `src/newtab.css`, both about the ring of a tile just added, become two tokens. After that `src/design-tokens.css` is the only file that knows of themes.
-   - A chosen theme also sets `color-scheme` to that one scheme, so the scroll bars, the system colour window and the caret follow the choice and not the system.
+   - A chosen theme also sets `color-scheme` to that one scheme, so the scroll bars, the system colour window and the caret follow the choice and not the system. Under forced colors it sets none: Chrome shades some system colours by the scheme (R6).
    - With `System` every computed value of the page is what it was.
 
 7. **An instant switch.** The page is redrawn in one frame. Some edges have a transition of 160 ms today; for the moment of the switch all transitions are off, in every tab, and on again within the same task. Animations that are running, as in edit mode, go on. A change of the system theme under `System` is not touched.
@@ -214,7 +214,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-15 What the browser draws, more contrast, forced colors
 - Given: the four pairs of a system theme and the other or the same chosen one.
 - When: the page is shown as usual, with `prefers-contrast: more` and with forced colors.
-- Then: `color-scheme` of the root is the chosen one, and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page and the window with a chosen theme are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
+- Then: `color-scheme` of the root is the chosen one (under forced colors the one without a choice), and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page and the window with a chosen theme are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-16 Narrow, low, large font

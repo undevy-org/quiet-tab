@@ -2845,16 +2845,17 @@ function createAppearanceSection() {
     group.append(row);
   }
   group.addEventListener("change", (event) => theme.choose(event.target.value));
-  // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
-  group.addEventListener("keydown", (event) => {
-    if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
-  });
   // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
   let top = null;
   group.addEventListener("click", ({ target }) => {
     const card = group.closest("[data-dialog]");
-    if (!target.matches("input")) top = card.scrollTop;
+    if (!target.matches("input")) top = target.closest(".choice-row") && card.scrollTop;
     else if (top !== null) [card.scrollTop, top] = [top, null];
+  });
+  // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
+  group.addEventListener("keydown", (event) => {
+    top = null; // a press that chose nothing (a selection of the text) leaves no scroll to go back to
+    if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
   });
   // The button is 1px high: the row comes into view whole.
   group.addEventListener("focusin", (event) => {
