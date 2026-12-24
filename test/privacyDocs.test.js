@@ -82,6 +82,21 @@ describe("the synced completion mark is documented (run 71)", () => {
   });
 });
 
+describe("the theme is documented (run 73, AS-THM-20)", () => {
+  it("docs/privacy.md names quietTabTheme in both places: the copy in localStorage and the value in chrome.storage.sync", async () => {
+    const text = normalize(await readRepoFile("docs/privacy.md"));
+    const [local, synced] = [text.indexOf("## Data Stored"), text.indexOf("in `chrome.storage.sync`:")];
+    assert.match(text.slice(local, synced), /`localStorage`.{0,120}quietTabTheme/);
+    assert.match(text.slice(synced, text.indexOf("## Background Activity")), /quietTabTheme/);
+  });
+
+  it("store/privacy-disclosure.md names both places in the storage justification", async () => {
+    const text = normalize(await readRepoFile("store/privacy-disclosure.md"));
+    assert.match(text, /quietTabTheme.{0,30}chrome\.storage\.sync/);
+    assert.match(text, /copy of the theme.{0,40}`localStorage`/);
+  });
+});
+
 describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
   it("docs/privacy.md says the font is part of the package and is requested from nowhere", async () => {
     const text = normalize(await readRepoFile("docs/privacy.md"));

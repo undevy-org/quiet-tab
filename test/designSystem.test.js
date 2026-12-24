@@ -1015,14 +1015,15 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.match(principle, /never a status/);
   });
 
-  it("marks four of the five components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
+  it("marks three of the five components as having no consumer yet, names the consumers of the strip and of the choice row and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
-    const from = text.indexOf("### Five components, drawn ahead (four with no consumer yet)");
+    const from = text.indexOf("### Five components, drawn ahead (three with no consumer yet)");
     const section = text.slice(from, text.indexOf("### Form chrome"));
     assert.ok(from > 0 && section.length > 0, "the section");
     for (const name of ["`.choice-row`", "`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
     assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
-    assert.match(section, /The other four wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
+    assert.match(section, /The choice row has its own too: the three themes of the settings window/);
+    assert.match(section, /The other three wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
     for (const literal of ["**48px**", "**20px**", "**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`data-text`", "`.choice-row__label`", "`fieldset`", "`aria-pressed`"]) {
       assert.ok(section.includes(literal), literal);
     }

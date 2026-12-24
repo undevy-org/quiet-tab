@@ -45,6 +45,10 @@ browser profile only:
   (it holds no personal data and is not synced);
 - one flag recording that the first-run wizard is finished on this device.
 
+It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
+the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in
+that theme from the start.
+
 The extension stores the following in `chrome.storage.sync`:
 
 - the weather city you chose (its name, country, and your rounded coordinates
@@ -57,17 +61,19 @@ The extension stores the following in `chrome.storage.sync`:
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
 - creation and update timestamps;
+- the theme you chose in the settings (`quietTabTheme`: System, Light or Dark, and the time of the
+  choice); nothing is stored until you choose one;
 - one mark recording that you have finished the first-run wizard
   (`quietTabOnboardingComplete`, the value `true`; it holds no personal data), so that another
   device of yours does not show the wizard again.
 
 `chrome.storage.sync` is Chrome's own built-in sync feature, not a
 project-run service: if the browser is signed into a Google account with
-sync enabled, links and the chosen city follow the user to their other
+sync enabled, links, the chosen city and the theme follow the user to their other
 signed-in Chromium browsers running this same extension. There is no synchronization service,
 project backend, telemetry, or analytics endpoint operated by this
 extension — sync, when it happens, is entirely Chrome's own infrastructure.
-If sync is off or unavailable, links and the chosen city still work
+If sync is off or unavailable, links, the chosen city and the theme still work
 locally, just without cross-device propagation.
 
 ## Background Activity

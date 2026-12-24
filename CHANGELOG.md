@@ -34,6 +34,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- The theme can be chosen (`docs/app-theme.md`): the settings window has a new first section, `Appearance`, with `System`, `Light` and `Dark`.
+  - A choice applies at once, without a fade, in every open tab of this browser. `System` is the default and follows the system as before.
+  - Chrome Sync brings the choice to your other devices: a tab there takes it when you return to it, a new tab when it opens. The later choice wins.
+  - The page is drawn in the chosen theme from its first frame: a copy of the choice is kept in this browser (`localStorage`).
+  - If the choice cannot be saved for the other devices, the theme stays here, a line under the rows says so, and the saving is tried again at the next opening of a tab or return to it.
+  - No new permission.
 - A new device no longer repeats the first run (`docs/new-device-onboarding.md`).
   - The first-run wizard does not open over a grid that has links, or after it was finished on another device (a new mark in Chrome Sync).
   - When your grid arrives from Chrome Sync while the wizard is open, the wizard closes, the grid is shown and a line says `Your grid is here, synced by Chrome.`

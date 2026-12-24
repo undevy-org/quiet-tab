@@ -11,11 +11,13 @@ local weather tiles.
 
 ## Permission justification
 
-- `storage`: persists the user's links and the chosen weather city
-  (`chrome.storage.sync`) and a short-lived weather forecast cache
+- `storage`: persists the user's links, the chosen weather city and the chosen
+  theme (`quietTabTheme`) (`chrome.storage.sync`) and a short-lived weather forecast cache
   (`chrome.storage.local`); remembers that the first-run wizard is finished
   (`chrome.storage.local`, and the `quietTabOnboardingComplete` mark in
-  `chrome.storage.sync`, so another device of the user does not show it again).
+  `chrome.storage.sync`, so another device of the user does not show it again). A copy of the theme is
+  kept in the page's `localStorage`, so that a new tab is drawn in it from the
+  start.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:

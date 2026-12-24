@@ -46,13 +46,13 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 
 | File | Contents |
 |------|----------|
-| `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark |
+| `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark (the dark list stands twice, see Colour values) |
 | `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, city-field, colour input, list and menu rows |
 | `surfaces.css` | Modal shells, backdrops, popovers (Add menu, suggestions), the first-run wizard, the two-tone title, the busy cursor, the description of the city window, focus rings scoped to `.desktop-dialog` / `.city-modal` |
 | `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
 | `fonts/` | `onest-latin.woff2`, `onest-latin-ext.woff2`, `onest-cyrillic.woff2`, `onest-cyrillic-ext.woff2` and `OFL.txt` |
 
-Load order in `newtab.html`: tokens, controls, surfaces, newtab (pinned by `test/designSystem.test.js`). The page also preloads
+Load order in `newtab.html`: `themeBoot.js` (it sets a chosen theme before the first drawing), then tokens, controls, surfaces, newtab (pinned by `test/designSystem.test.js`). The page also preloads
 `fonts/onest-latin.woff2` from the package.
 
 ## Tokens
@@ -106,6 +106,10 @@ semantic names; old rules use them, new rules use the semantic names.
 ### Colour values, both themes
 
 Dark values are listed only where they differ from light; the dark theme is a warm near-black page with cards lighter than the page.
+
+The dark values work when the system is dark and `Light` is not chosen, and when `Dark` is chosen (`docs/app-theme.md`): `<html data-theme="light|dark">` is the choice,
+no attribute is `System`. So `design-tokens.css` holds the dark list twice, in the media query and under `[data-theme="dark"]`; `test/designSystem.test.js` fails when the two differ. A
+dark value lives only there: no other stylesheet asks for `prefers-color-scheme`. A change of the theme has no fade (`html[data-theme-switch]` in `newtab.css`).
 
 | Token | Light | Dark |
 |-------|-------|------|
@@ -718,12 +722,13 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
-### Five components, drawn ahead (four with no consumer yet)
+### Five components, drawn ahead (three with no consumer yet)
 
 `.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
 ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`).
-The other four wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
-here in words: a choice of what to do with a link that is already on the grid (the choice row), a bar that switches the weather metric a tile shows (the icon bar), the result
+The choice row has its own too: the three themes of the settings window (`docs/app-theme.md`).
+The other three wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
+here in words: a bar that switches the weather metric a tile shows (the icon bar), the result
 of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
 
 | Component | Size and shape | Tokens | Markup contract |
@@ -749,6 +754,7 @@ The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, la
 
 - **Head** (`.settings-head`): the title `Settings` in one tone and, at its right end, `.icon-button.settings-close` (**36x36px**, named `Close`) with the look of the clear button of the city field: no fill at rest, a muted icon; hover and focus take `--color-fill-soft-strong` and the full icon colour, focus also the 2px `--focus-overlay-ring`. When the card scrolls (`data-scrolls="true"`) the head is sticky at its top, on `--panel`, with a 1px `--border` line under it; `scroll-padding-top` keeps a focused row out from behind it.
 - **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its list; sections stand 20px apart.
+- **Appearance** (`docs/app-theme.md`), the first section: `fieldset.theme-rows` with the hidden legend `Theme` and three `.choice-row` (`System`, `Light`, `Dark`), at least **48px** high, 8px apart, on the card with an edge of their own and no list fill. Under them `.settings-note`, a polite status of `--font-size-sm` in `--color-text-muted` with 8px above it, empty and without height unless the last choice was not saved for the other devices.
 - **List** (`.settings-list`): one `--color-fill-soft` fill, radius `--radius-control`, a 1px `--control-edge` edge, 1px `--border` lines between the rows.
 - **Row** (`.settings-row`): at least **44px** high, `--font-size-md`, its text wraps. A link is the whole row, ends in a muted **16px** `externalLink` icon, has a hover of `--color-fill-soft-strong` (corners follow the list) and the 2px `--focus-overlay-ring`, and opens a new tab. A value (the version) stands at the end of its row in `--color-text-muted`.
 - With `prefers-contrast: more` the list and the close button take the `--color-border-control` line (`--control-edge`); in forced colors their transparent borders and the lines between rows are drawn in system colours.

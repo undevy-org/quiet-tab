@@ -26,8 +26,8 @@ tiles — nothing else.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
-- The Settings tile opens a settings window over the grid with About: the
-  version, the privacy policy, the source code and the source of the weather
+- The Settings tile opens a settings window over the grid with Appearance (the
+  theme: System, Light or Dark) and About: the version, the privacy policy, the source code and the source of the weather
   data. "Options" in the extension's menu opens a new tab with that window.
 - Opens saved links in the current tab.
 - Uses site favicons, or a letter, one emoji or a custom image in their place.
@@ -54,8 +54,8 @@ a city later with the "Set a city" tile or from a weather tile's edit dialog).
 
 The manifest requests only:
 
-- `storage` to persist your links and your chosen weather city via Chrome
-  Sync, and a short-lived weather cache and one prompt flag locally;
+- `storage` to persist your links, your chosen weather city and the theme via
+  Chrome Sync, and a short-lived weather cache and one prompt flag locally;
 - `favicon` to display site favicons on link tiles;
 - `declarativeNetRequestWithHostAccess` to set a `User-Agent` header that
   identifies Quiet Tab on requests to Nominatim, as the OpenStreetMap usage
