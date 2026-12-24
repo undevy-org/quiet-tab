@@ -16,6 +16,7 @@ Amends:
 - `docs/modal-overlay-design.md`: the row `--title-margin-bottom` and the row "Title bottom, first content top".
 - `docs/visual-language-controls.md`: the bottom margin of the titles; AS-VLC-01 and AS-VLC-09: the confirm dialogs are 8px shorter than their base there.
 - `docs/app-settings.md`: the distance from the title of the window to its first section.
+- `docs/visual-language-font-glow.md` and `docs/visual-language-moments.md`: the limit of the package, 300 000 bytes instead of 280 000 (Kier, 2026-12-24). It is not about the spacing: this run only carries the change; its own share is at most 600 bytes.
 
 Related: `docs/layers-low-window.md`, `docs/small-defects.md` decision 1, `docs/visual-style-fill.md` decision 13; code: `src/design-tokens.css`, `src/surfaces.css`.
 
