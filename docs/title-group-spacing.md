@@ -165,7 +165,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 
 1. In `Tidy up the grid?` the first paragraph is 4px from the title and 8px from the second paragraph. All of them are one group; the buttons are 16px away.
 2. On step 1 the visible distance from the subtitle to the line about sync (8px) is smaller than from the title to the subtitle (14px): the line is smaller text. The group is still separated from the field by 20px.
-3. The distances are in px and do not grow with the browser font. At font 24 the visible difference between inside and outside is smaller (3 to 7px), and the rule still holds. Larger browser fonts were not measured.
+3. The distances are in px and do not grow with the browser font. At font 24 the visible difference between inside and outside is smaller (2px on step 1, 3 to 10px in the other windows), and the rule still holds. Larger browser fonts were not measured.
 
 ## Non-goals
 
