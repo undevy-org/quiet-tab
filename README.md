@@ -69,7 +69,7 @@ The manifest requests only:
   (OpenStreetMap) when you tap **use your location** to fill the city field
   from the browser's position.
 
-Links and the chosen weather city are stored in `chrome.storage.sync`,
+Links, the chosen weather city and the theme are stored in `chrome.storage.sync`,
 so they follow you to any other Chromium browser signed into the same Google
 account with sync enabled and running this same extension — that's Chrome's
 own built-in sync, not a project-run service. Links are not Chrome

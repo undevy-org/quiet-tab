@@ -214,7 +214,7 @@ Unless said otherwise: 1280×800, the default browser font, reduced motion on, t
 ### AS-THM-15 What the browser draws, more contrast, forced colors
 - Given: the four pairs of a system theme and the other or the same chosen one.
 - When: the page is shown as usual, with `prefers-contrast: more` and with forced colors.
-- Then: `color-scheme` of the root is the chosen one (under forced colors the one without a choice), and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page and the window with a chosen theme are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
+- Then: `color-scheme` of the root is the chosen one (under forced colors the one without a choice), and the system colour `Canvas` resolves to that scheme; with more contrast the page has no texture and the control edges of the chosen theme; with forced colors the page, the settings window and the window of a link with its own colour are equal in pixels to those without a choice outside the three rows of the theme; the mark and the edge of the rows are checked by their computed styles.
 - Verified by: E2E `dg-108-app-theme.mjs`
 
 ### AS-THM-16 Narrow, low, large font
