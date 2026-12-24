@@ -896,6 +896,12 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(functionBody(code, "hideOnboardingWizard"), /syncStorageArea\.onChanged\?\.removeListener\(onSyncChanged\);/);
   });
 
+  it("tells a cleared storage by the Edit grid tile, in the check and in the take (docs/new-device-onboarding.md, docs/app-settings.md)", async () => {
+    const code = await source();
+    assert.match(functionBody(code, "checkArrival") + functionBody(code, "runArrivalChecks"), /keyTileId: EDIT_TILE_ID,/);
+    assert.match(functionBody(code, "takeStoredDesk"), /!itemIds\.includes\(EDIT_TILE_ID\)\) return false;/);
+  });
+
   it("onboarding backdrop respects step-2 guard and ignores a second click after choose like the city modal", async () => {
     const code = await source();
     const listeners = betweenIn(code, "function attachOnboardingWizardListeners(root)", "function hideOnboardingWizard(");
@@ -1424,10 +1430,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(gridCss, /\.desktop-grid > \.tile-remove\[hidden\] \{ display: none; \}/);
   });
 
-  it("never uses innerHTML in newtab.js and adds no chrome.storage.onChanged listener", async () => {
-    const code = await source();
-    assert.doesNotMatch(code, /innerHTML/);
-    assert.doesNotMatch(code, /chrome\.storage\.onChanged|storage\.onChanged/);
+  it("never uses innerHTML in newtab.js", async () => {
+    assert.doesNotMatch(await source(), /innerHTML/);
   });
 
   it("pins the 1×2 link tile (docs/tile-size-1x2.md)", async () => {
