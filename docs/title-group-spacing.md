@@ -8,7 +8,7 @@ Run №74 (`title-group-spacing`), idea 16.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage is not touched.
 
-Written on `main` at `579915d` (runs №70 and №71 merged). It starts after runs №72 (`late-links`) and №73 (`app-theme`) are merged; №73 adds the section `Appearance` to the settings window, see decision 5.
+Written on `main` at `579915d` and checked again on `2ec0a89`, with runs №72 (`late-links`) and №73 (`app-theme`) merged. №73 put the section `Appearance` first in the settings window, see decision 5.
 
 Amends:
 - `docs/design-system.md`: the token table, "Modal titles", the two-tone title, the description of the city window, the settings window, AS-DS-4.
@@ -83,7 +83,7 @@ Step 1, font 16: from the title to the subtitle 22 now, 14 in the prototype; fro
 
 The prototype against `579915d`, both steps of the wizard and the city window, window heights 180 to 460px (font 16, widths 320 and 500) and 180 to 640px (font 24, width 500): the place of the card, the title, the field and the buttons and the scroll height are the same to 0.1px; the subtitle and the line are 8px higher; the line disappears at the same height.
 
-The settings window with a second section added by hand: 20px and 20px; the head is 58px high in both builds, also in windows 300 and 240px high.
+The settings window of `579915d` with a second section added by hand (`Appearance` was not there yet): 20px and 20px; the head is 58px high in both builds, also in windows 300 and 240px high.
 
 ## Acceptance scenarios
 
