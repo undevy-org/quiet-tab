@@ -3,12 +3,14 @@ import { describe, it } from "node:test";
 import {
   WIDGETS_META_KEY,
   createWidgetsStore,
+  ensureWidgetsLayout,
   createInitialWidgetsState,
   isWidgetsState,
   widgetItemStorageKey
 } from "../src/widgetsStore.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE } from "../src/widgetsShared.js";
 import { displayLayout } from "../src/desktopLayout.js";
+import { createIconPictureStore } from "../src/iconPictureStore.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
 import {
   LinkGoneError,
@@ -2876,5 +2878,208 @@ describe("widgetsService: an edit does not erase what has not come yet (docs/lat
     assert.deepEqual([w, h], [2, 2]);
     assert.equal((await service.undoTidy(undo, WINDOW)).outcome, "written");
     assert.deepEqual([await shownAt(service), seen.b], [seen, g(6, 1)]);
+  });
+});
+
+describe("own pictures of links (docs/icon-upload.md, decisions 4 to 6)", () => {
+  const A = "aaaaaaaaaaaaaaaa";
+  const B = "bbbbbbbbbbbbbbbb";
+  const C = "cccccccccccccccc";
+  const DATA = "data:image/webp;base64,AAAA";
+  const LOCAL_ERROR = "Couldn't keep the picture on this computer. Nothing was saved.";
+  const SYNC_ERROR = /^Couldn't save this change to Chrome Sync/;
+  const file = (fingerprint, name = `${fingerprint[0]}.png`) => ({ fingerprint, name, data: DATA });
+  const keyOf = (mark) => `quietTabIcon:${mark}`;
+
+  // Both areas record their calls in one log; `fail.local` / `fail.sync` refuse the writes of that area.
+  function rig({ local: initialLocal = {}, localOptions } = {}) {
+    const log = [];
+    const fail = {};
+    const wrap = (name, area) => ({
+      get: (key) => area.get(key),
+      async set(values) {
+        log.push(`${name}.set`);
+        if (fail[name]) throw new Error("refused");
+        await area.set(values);
+      },
+      async remove(key) {
+        log.push(`${name}.remove`);
+        await area.remove(key);
+      }
+    });
+    const sync = createMemoryStorageArea();
+    const local = createMemoryStorageArea(initialLocal, localOptions);
+    let id = 0;
+    const tab = () => {
+      const pictures = createIconPictureStore(wrap("local", local));
+      const service = createWidgetsService({
+        store: createWidgetsStore(wrap("sync", sync), { now: () => NOW }),
+        now: () => NOW,
+        createId: () => `fav-${++id}`,
+        pictures
+      });
+      return { service, pictures };
+    };
+    const marks = async () => Object.fromEntries(
+      Object.entries(await sync.get(null)).filter(([key]) => key.startsWith("quietTabWidget:")).map(([, item]) => [item.id, item.iconUpload])
+    );
+    const stored = async () => Object.keys(await local.get(null)).filter((key) => key.startsWith("quietTabIcon:")).sort();
+    const add = (service, picture, extra = {}) => service.addFavorite({ url: "example.com", iconMode: "custom", ...(picture && { picture }), ...extra }, COLS);
+    return { log, fail, sync, local, tab, ...tab(), marks, stored, add };
+  }
+
+  it("a new picture goes to this computer first and the link to sync second; the file and its name never reach sync", async () => {
+    const { service, pictures, sync, local, log, add } = rig();
+    const state = await add(service, file(A, "secret name.png"));
+    assert.deepEqual(log, ["local.set", "sync.set"]);
+    assert.equal(state.items[0].iconUpload, A);
+    assert.deepEqual(await local.get(null), { [keyOf(A)]: { name: "secret name.png", data: DATA } });
+    assert.doesNotMatch(JSON.stringify(await sync.get(null)), /secret name|data:image/);
+    assert.deepEqual(pictures.get(A), { name: "secret name.png", data: DATA });
+  });
+
+  it("a payload without `picture` leaves the mark, another Icon option keeps it, null takes it off and removes the picture", async () => {
+    const { service, marks, stored, add } = rig();
+    await add(service, file(A));
+    await service.updateFavorite("fav-1", { label: "New" }, COLS);
+    await service.updateFavorite("fav-1", { iconMode: "letter" }, COLS);
+    assert.deepEqual([await marks(), await stored()], [{ "fav-1": A }, [keyOf(A)]]);
+    await service.updateFavorite("fav-1", { iconMode: "custom", picture: null }, COLS);
+    assert.deepEqual([await marks(), await stored()], [{ "fav-1": undefined }, []]);
+  });
+
+  it("a picture is removed only when no link uses it: replace, delete and take off", async () => {
+    const { service, pictures, stored, marks, add } = rig();
+    await add(service, file(A));
+    await add(service, file(A), { url: "b.example" });
+    await add(service, file(C), { url: "c.example" });
+    await service.updateFavorite("fav-1", { picture: file(B) }, COLS);
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(B), keyOf(C)]);
+    await service.deleteFavorite("fav-2", COLS);
+    assert.deepEqual(await stored(), [keyOf(B), keyOf(C)]);
+    assert.equal(pictures.get(A), null);
+    await service.updateFavorite("fav-3", { picture: null }, COLS);
+    assert.deepEqual([await stored(), await marks()], [[keyOf(B)], { "fav-1": B, "fav-3": undefined }]);
+  });
+
+  it("a save that neither puts a picture nor drops a mark removes nothing, and a read never does", async () => {
+    const { service, stored, add } = rig({ local: { [keyOf(C)]: { name: "c", data: DATA } } });
+    await add(service, null);
+    await service.updateFavorite("fav-1", { label: "New" }, COLS);
+    await service.getState();
+    assert.deepEqual(await stored(), [keyOf(C)]);
+  });
+
+  it("a dialog opened before another tab changed the picture does not bring the old one back (AS-ICU-13)", async () => {
+    const { service, tab, marks, stored, add } = rig();
+    await add(service, file(A));
+    const stale = tab();
+    await stale.service.getState();
+    await service.updateFavorite("fav-1", { picture: file(B) }, COLS);
+    const state = await stale.service.updateFavorite("fav-1", { label: "Name of B" }, COLS);
+    assert.deepEqual([state.items[0].label, await marks(), await stored()], ["Name of B", { "fav-1": B }, [keyOf(B)]]);
+    assert.notEqual(stale.pictures.get(B), null, "the write of the stale tab reads the new picture");
+  });
+
+  it("getState and a write without a new picture read the pictures of the links", async () => {
+    const { service, tab, add } = rig();
+    await add(service, file(A));
+    const second = tab();
+    await second.service.getState();
+    assert.notEqual(second.pictures.get(A), null);
+    const third = tab();
+    await third.service.updateFavorite("fav-1", { label: "New" }, COLS);
+    assert.notEqual(third.pictures.get(A), null);
+  });
+
+  it("a refused local write is tried once more; refused again, nothing goes to sync (AS-ICU-11)", async () => {
+    const { service, sync, log, fail, stored, add } = rig();
+    await add(service, file(A));
+    const before = await sync.get(null);
+    log.length = 0;
+    fail.local = true;
+    await assert.rejects(service.updateFavorite("fav-1", { picture: file(B) }, COLS), { message: LOCAL_ERROR });
+    assert.deepEqual(log, ["local.set", "local.set"]);
+    assert.deepEqual([await sync.get(null), await stored()], [before, [keyOf(A)]]);
+  });
+
+  it("a storage full of unused pictures is emptied and the same save goes through", async () => {
+    const value = { name: "old", data: `data:image/webp;base64,${"A".repeat(400)}` };
+    const { service, stored, marks, add } = rig({ local: { [keyOf(C)]: value }, localOptions: { quotaBytes: 600 } });
+    await add(service, null, { url: "b.example" }); // a stored grid: without its meta no mark is known and nothing is removed
+    await add(service, { fingerprint: A, name: "a.png", data: `data:image/webp;base64,${"A".repeat(300)}` });
+    assert.deepEqual([await stored(), await marks()], [[keyOf(A)], { "fav-1": undefined, "fav-2": A }]);
+  });
+
+  it("while a link of the order has not come, nothing is removed; the next save after it has does (AS-ICU-14)", async () => {
+    const { service, sync, stored, add } = rig({ local: { [keyOf(C)]: { name: "c", data: DATA } } });
+    await add(service, null);
+    await add(service, null, { url: "b.example" });
+    const late = (await sync.get("quietTabWidget:fav-2"))["quietTabWidget:fav-2"];
+    await sync.remove("quietTabWidget:fav-2");
+    await service.updateFavorite("fav-1", { picture: file(A) }, COLS);
+    await service.updateFavorite("fav-1", { picture: file(B) }, COLS);
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(B), keyOf(C)]);
+    await sync.set({ "quietTabWidget:fav-2": { ...late, iconUpload: C } });
+    await service.updateFavorite("fav-1", { picture: file(A) }, COLS);
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(C)]);
+  });
+
+  it("the marks of the stored grid count, also of an item that is not in the order", async () => {
+    const { service, sync, stored, add } = rig({ local: { [keyOf(C)]: { name: "c", data: DATA } } });
+    await add(service, null);
+    const item = (await sync.get("quietTabWidget:fav-1"))["quietTabWidget:fav-1"];
+    await sync.set({ "quietTabWidget:stray": { ...item, id: "stray", iconUpload: C } });
+    await service.updateFavorite("fav-1", { picture: file(A) }, COLS);
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(C)]);
+  });
+
+  it("a refused sync write removes the new picture and keeps the old one (AS-ICU-12)", async () => {
+    const { service, pictures, fail, marks, stored, add } = rig();
+    await add(service, file(A));
+    fail.sync = true;
+    await assert.rejects(service.updateFavorite("fav-1", { picture: file(B) }, COLS), { message: SYNC_ERROR });
+    assert.deepEqual([await marks(), await stored()], [{ "fav-1": A }, [keyOf(A)]]);
+    assert.equal(pictures.get(B), null);
+  });
+
+  it("a refused sync write leaves the same file of another link, and the new one while a link is on its way", async () => {
+    const { service, sync, fail, stored, add } = rig();
+    await add(service, file(A));
+    await add(service, file(B), { url: "b.example" });
+    fail.sync = true;
+    await assert.rejects(service.updateFavorite("fav-1", { picture: file(B) }, COLS), { message: SYNC_ERROR });
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(B)]);
+    await sync.remove("quietTabWidget:fav-2");
+    await assert.rejects(service.updateFavorite("fav-1", { picture: file(C) }, COLS), { message: SYNC_ERROR });
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(B), keyOf(C)]);
+  });
+
+  it("a late Auto colour of another picture writes nothing (AS-ICU-17)", async () => {
+    const { service, sync, add } = rig();
+    const [item] = (await add(service, file(A), { backgroundColorSource: "auto" })).items;
+    const from = { url: item.url, iconMode: "custom", customIconUrl: null };
+    await service.updateFavorite("fav-1", { picture: file(B) }, COLS);
+    const before = await sync.get(null);
+    for (const stale of [{ ...from, iconUpload: A }, from]) {
+      assert.equal((await service.writeAutoAccent("fav-1", stale, "#112233", COLS)).outcome, "changed");
+    }
+    assert.deepEqual(await sync.get(null), before);
+    const written = await service.writeAutoAccent("fav-1", { ...from, iconUpload: B }, "#112233", COLS);
+    assert.deepEqual([written.outcome, written.state.items[0].backgroundColor, written.state.items[0].iconUpload], ["written", "#112233", B]);
+  });
+
+  it("Undo of Tidy up and of Size for all never brings an old mark back (AS-ICU-16)", async () => {
+    for (const size of [undefined, { w: 2, h: 2 }]) {
+      const { service, sync, marks, stored, add } = rig();
+      await ensureWidgetsLayout(sync); // Tidy up answers "cleared" without the Edit grid tile
+      await add(service, file(A));
+      await service.moveWidget("fav-1", { x: 0, y: 0 }, { ...COLS, rowOffset: 0 });
+      const first = await service.tidy({ ...COLS, size });
+      assert.equal(first.outcome, "written");
+      await service.updateFavorite("fav-1", { picture: file(B) }, COLS);
+      assert.equal((await service.undoTidy(first.undo, COLS)).outcome, "written");
+      assert.deepEqual([(await marks())["fav-1"], await stored()], [B, [keyOf(B)]]);
+    }
   });
 });

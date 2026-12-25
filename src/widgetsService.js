@@ -358,6 +358,15 @@ export class LinkGoneError extends Error {
   }
 }
 
+// The own picture of a link (docs/icon-upload.md decision 4): `picture` { fingerprint, name, data } puts it on, null takes it off, and a payload
+// without the key leaves the mark as it is, so a dialog that did not touch it cannot bring an old one back.
+function applyPicture(item, payload) {
+  if (payload.picture === undefined) return item;
+  if (payload.picture === null) delete item.iconUpload;
+  else item.iconUpload = payload.picture.fingerprint;
+  return item;
+}
+
 // The error for an update/delete of a favorite that is not there: gone (nobody has the id) or a wrong kind of item.
 function missingFavoriteError(items, id) {
   return items.some((item) => item.id === id) ? new Error("Link not found") : new LinkGoneError(id);
@@ -383,9 +392,46 @@ export function createWidgetsService({
   store,
   now = () => new Date().toISOString(),
   createId = createDefaultId,
-  defaultBackgroundColor = () => "#24292f"
+  defaultBackgroundColor = () => "#24292f",
+  pictures = null
 }) {
-  async function mutate(options, build) {
+  // Removes the pictures no stored link uses; nothing while the marks are not known (docs/icon-upload.md decision 6). Never fails.
+  async function sweepPictures() {
+    if (!pictures) return;
+    const used = await store.getUploads().catch(() => null);
+    if (used) await pictures.sweep(used);
+  }
+
+  // Decision 8: the pictures of a state are read before the page draws it. Never fails.
+  async function withPictures(state) {
+    await pictures?.load(state.items);
+    return state;
+  }
+
+  // The order of decision 5, under the caller's lock: the picture goes to this computer first, the links to sync second.
+  async function writeState(next, stored, picture) {
+    if (picture) {
+      try {
+        await pictures.put(picture);
+      } catch {
+        await sweepPictures(); // the storage may be full of unused pictures
+        await pictures.put(picture);
+      }
+    }
+    let written;
+    try {
+      written = await store.setState(next, stored.map((item) => item.id));
+    } catch (error) {
+      // the new picture goes again, unless a stored link already uses it
+      if (picture && !stored.some((item) => item.iconUpload === picture.fingerprint)) await sweepPictures();
+      throw error;
+    }
+    const marks = new Map(written.items.map((item) => [item.id, item.iconUpload]));
+    if (picture || stored.some((item) => item.iconUpload && marks.get(item.id) !== item.iconUpload)) await sweepPictures();
+    return written;
+  }
+
+  async function mutate(options, build, picture = null) {
     return withWidgetsMutationLock(async () => {
       await store.assertWritable();
       const columns = requireColumns(options);
@@ -396,14 +442,14 @@ export function createWidgetsService({
       const updatedAt = now();
       const items = build({ base, stored: stored.items, columns, updatedAt });
       // A builder that returns null decided there is nothing to write (docs/post-onboarding-grid.md decision 2, no-op rule).
-      if (items === null) return store.getState();
-      return store.setState({ ...base, items, updatedAt }, stored.items.map((item) => item.id));
+      if (items === null) return withPictures(await store.getState());
+      return withPictures(await writeState({ ...base, items, updatedAt }, stored.items, picture));
     });
   }
 
   return {
-    getState() {
-      return store.getState();
+    async getState() {
+      return withPictures(await store.getState());
     },
 
     // input.w / input.h (1 or 2, default 1×1). The new link takes the free block nearest to the center line.
@@ -504,8 +550,8 @@ export function createWidgetsService({
           createdAt: updatedAt,
           updatedAt
         });
-        return [...base.items, item];
-      });
+        return [...base.items, applyPicture(item, payload)];
+      }, payload.picture);
     },
 
     updateFavorite(id, input, options) {
@@ -555,6 +601,7 @@ export function createWidgetsService({
           applyShowField(nextItem, payload, key, message, key);
         }
         applyTextAlign(nextItem, payload);
+        applyPicture(nextItem, payload);
         if (Object.hasOwn(payload, "w") || Object.hasOwn(payload, "h")) {
           const size = {
             w: normalizeSpan(payload.w ?? nextItem.grid.w, "width"),
@@ -564,12 +611,12 @@ export function createWidgetsService({
         }
         nextItem.updatedAt = updatedAt;
         return base.items.with(index, nextItem);
-      });
+      }, payload.picture);
     },
 
     // A late Auto colour (docs/small-defects.md decision 4): the colour sampled from a favicon is written only if, in the state read under the mutation lock, the link
-    // still exists, its source is still Auto and its address, icon mode, custom icon address and emoji (docs/emoji-icon.md decision 7) are the ones the colour was sampled from (`from`: { url, iconMode,
-    // customIconUrl, emoji }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
+    // still exists, its source is still Auto and its address, icon mode, custom icon address, emoji (docs/emoji-icon.md decision 7) and own picture (docs/icon-upload.md decision 9) are the ones the colour was sampled from (`from`: { url, iconMode,
+    // customIconUrl, emoji, iconUpload }, taken before the favicon was waited for). The check never looks at the state of the calling tab.
     // Returns { outcome, state }: "written" (the colour is stored, `state` is the new state), "equal" (the stored colour is already this one: nothing is written) or
     // "changed" (the link is gone or was changed by someone else: nothing is written, no field and no timestamp, and a deleted link is never created again). `state` is the
     // stored state in the last two. A newer or invalid meta rejects, as every mutation does; a colour that is not a hex colour rejects too, but only while the link is still the one the colour was sampled from (a changed or deleted link answers "changed" before the colour is looked at).
@@ -584,7 +631,8 @@ export function createWidgetsService({
           item.url === from?.url &&
           item.iconMode === from?.iconMode &&
           (item.customIconUrl ?? null) === (from?.customIconUrl ?? null) &&
-          (item.emoji ?? null) === (from?.emoji ?? null);
+          (item.emoji ?? null) === (from?.emoji ?? null) &&
+          (item.iconUpload ?? null) === (from?.iconUpload ?? null);
         if (!unchanged) return null;
         const backgroundColor = normalizeBackgroundColor(color, item.domain, defaultBackgroundColor);
         if (backgroundColor === item.backgroundColor) {
