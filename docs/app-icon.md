@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №79 (`app-icon`), idea 15. The extension gets the new icon that Kier approved, the store gets the promo pair he approved, and the six pictures of the store listing and the README are taken again, once, for everything that changed the look since the last ones (runs №75 to №79).
 
