@@ -11,7 +11,9 @@ Run №77 (`tile-groups`), idea 17. Links, weather and system tiles become one f
 Amends:
 - `docs/visual-language-foundation.md`: decisions of Kier 4 (a toned weather tile had no shadow) and 6 (system tiles quieter than links); decisions 1 (`--color-fill-quiet`), 2, 4, 8, 9 and 13; the look named in AS-VLF-03, 08, 10 and 11; Accepted exception 1 (its numbers).
 - `docs/app-settings.md` decision 1: the look of the three system tiles.
-- `docs/visual-language-font-glow.md` decision 11 and Ruling 10: the colour of the edge of the hint tile.
+- `docs/visual-language-font-glow.md` decision 11, Ruling 10, Accepted exception 8 and AS-VLG-16: the colour of the edge of the hint tile and its margin.
+- `docs/visual-language-controls.md` decision 9: "the filled tiles (none)", they have a shadow now.
+- `docs/border-contrast.md` AS-CT-04: the token of the dashed edge of the hint tile.
 
 Related: `docs/design-system.md`, `docs/app-theme.md` (the theme of the page), `docs/size-for-all.md` (the picture in its dialog), `docs/link-dialog-validation.md` (the ring of a new link); code: `src/design-tokens.css`, `src/newtab.css`.
 
@@ -103,7 +105,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 
 9. **The tokens.** New: `--color-surface-tile`; `--tile-shade`, the strength of the shadow of a coloured tile, `1` in the light theme and `0` in the dark one. Gone: `--color-fill-quiet`. Changed: the eleven `--tone-*`. The layers of decision 3 are declared in `src/design-tokens.css` too, on the tile and not on `:root`, because a token of `:root` cannot read the fill of a tile. No other sheet gets a colour or a shadow of its own.
 
-10. **The package.** This run adds at most 2000 bytes and no file. The limit of the package (300 000) stays while the package fits; if the merged head does not fit, the run raises it to 340 000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
+10. **The package.** This run adds no file and is expected to add up to 2000 bytes (AS-TG-16). The limit of the package (300 000) stays while the package fits; if the merged head does not fit, the run raises it to 340 000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
 
 ## Texts
 
@@ -147,6 +149,10 @@ Not checked: Kier's own Chrome and screen; a Chrome before 119 (read from the co
 
 Unless said otherwise: 1280×800, the default font, a city is stored, both themes. "The shadow of a white card" is the two layers of `--shadow-tile`: `0 1px 2px rgb(60 50 30 / 8%)`, `0 6px 18px rgb(60 50 30 / 10%)`. "No shadow" is met by `none` or by layers that all have an opacity of 0. The expected values are the literals of this spec, not values read from the stylesheet.
 
+**How a coloured shadow is compared.** The fill is the computed `background-color` of the tile. Each layer is computed from it by the formula of decision 3 and compared with the computed `box-shadow` in OKLab: lightness, a and b within 0.005, the opacity within 0.005; the offsets and the blur exactly. The hue is not compared by itself: the browser gives the fill rounded to 8 bits, which moves the hue of a pale colour by up to 2 degrees and hardly moves a and b, and a grey has no hue.
+
+**How an edge is measured against the page.** At scale 1, for each of the four sides of a tile: the page is the mean relative luminance of the twelve pixels in the row or column 1px outside the border box, at the middle of the side; the edge is `--tile-edge` composited over the fill of the tile (computed, because a dashed line has gaps); the ratio is rounded to two decimals. Against the fill the same computed colour is used.
+
 ### AS-TG-01 Neutral tiles are one card
 - Given: links without a colour at 1×1, 2×1, 1×2 and 2×2, the three system tiles, a weather tile that waits for its data and one with an error; then a fresh install with only its default tiles.
 - When: the grid is drawn, the pointer is away from it.
@@ -156,13 +162,13 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 ### AS-TG-02 The weather tones
 - Given: weather tiles with each of the eleven tones.
 - When: the grid is drawn.
-- Then: the background is the value of decision 2 for the theme; in the light theme the shadow has two layers with the offsets and the blur of decision 3, and the colour of each is the one computed from the fill by its formula (within 0.005 in lightness and chroma, 1 degree in hue, 0.005 in opacity); in the dark theme no shadow; no gradient, no border.
+- Then: the background is the value of decision 2 for the theme; in the light theme the shadow has two layers with the offsets and the blur of decision 3, and the colour of each is the one computed from the fill by its formula; in the dark theme no shadow; no gradient, no border.
 - Verified by: E2E `dg-112-tile-groups.mjs`
 
 ### AS-TG-03 Coloured links
 - Given: links with the colours `#2fa84f`, `#e2b100`, `#f48024`, `#e50914`, `#0a66c2`, `#9146ff`, `#ffffff`, `#000000` and `#24292f`, at 1×1 and 2×2.
 - When: the grid is drawn.
-- Then: the fill is the same as on the build before this run; in the light theme the shadow is computed from it as in AS-TG-02, and for `#ffffff` and `#000000` it is a grey (chroma 0); in the dark theme no shadow.
+- Then: the fill is the same as on the build before this run; in the light theme the shadow is computed from it as in AS-TG-02, and for `#ffffff` and `#000000` it is a grey (a and b are 0); in the dark theme no shadow.
 - Verified by: E2E `dg-112-tile-groups.mjs`
 
 ### AS-TG-04 Edit grid while edit mode is on
@@ -174,7 +180,7 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 ### AS-TG-05 The hint tile and stale weather
 - Given: (a) no city, the hint tile is shown; (b) saved weather two hours old and no network, one tile with a tone and one without.
 - When: the grid is drawn; the pointer rests on each; edit mode is turned on.
-- Then: (a) the hint tile is a card with its shadow and the dashed 1px edge in `--tile-edge`, 3:1 or more (to two decimals, the mean of twelve pixels of a side) against its card and against the page next to it with the glow, the grain and the shadow, on all four sides, in the first and the last cell; (b) the toned one keeps its tone and its coloured shadow, the other is a card, and both have the dashed edge in `--tile-edge`. Hover and edit mode add no solid edge to them.
+- Then: (a) the hint tile is a card with its shadow and the dashed 1px edge in `--tile-edge`, 3.00 or more against its card and against the page next to it with the glow, the grain and the shadow, on all four sides, in the top left and the bottom right cell of the window; (b) the toned one keeps its tone and its coloured shadow, the other is a card, and both have the dashed edge in `--tile-edge`. Hover and edit mode add no solid edge to them.
 - Verified by: E2E `dg-112-tile-groups.mjs`
 
 ### AS-TG-06 Edges, focus and contrast
@@ -270,7 +276,7 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 
 ## Affected earlier scenarios
 
-The full suite was run on the prototype, so this is the measured list, not a search. Every other scenario passed as it is. That run still had the old edge of the hint tile; with the edge of K5 every scenario that reads the hint tile was run again (18 files), and the list holds their result.
+The full suite was run on the prototype, so this is the measured list, not a search. Every other scenario passed as it is. That run still had the old edge of the hint tile; with the edge of K5 every scenario that reads the look of the hint tile was run again (18 files), and the list holds their result.
 
 | Scenario | Groups | What it holds that this run changes |
 |---|---|---|
