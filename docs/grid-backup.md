@@ -29,14 +29,12 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
 | K5 | 2026-12-06 | The consequences of each way are told before the action. | decision 4, Texts |
 | K6 | 2026-12-25 | This part reads only our own file. A browser's bookmarks file is a later part, and no text promises it. | Non-goals |
 | K7 | 2026-12-25 | Nothing changes on the store screenshots, the README pictures and the promo; the package fits its limit. | "Pictures that do not change", AS-GBK-25, AS-GBK-26 |
+| K8 | 2026-12-25 | Q-43: the section looks like `About`, two rows with an icon at the end; not two buttons side by side, not rows without icons. | decision 1 |
+| K9 | 2026-12-25 | Q-44: the import window has two choices and one action button, `Add missing links` is marked; not two action buttons. | decision 4 |
+| K10 | 2026-12-25 | Q-45: the theme is not in the file. | decision 2 |
+| K11 | 2026-12-25 | Q-39 (`docs/icon-upload.md`): a link keeps its picture and mark with `Site`, `Letter` and `Emoji` too. It follows (not said by Kier) that the file carries them for such links as well. | decisions 2, 7 |
 
-**Waiting for an answer of Kier.** The text below is written by the recommendation; an answer may change only the named place.
-
-| Question | Recommendation, as written here | Place |
-|---|---|---|
-| Q-43 | The section looks like About: two rows with an icon at the end (A); not two buttons side by side (B), not rows without icons (C) | decision 1 |
-| Q-44 | The import window has two choices and one action button, `Add missing links` marked (A); not two action buttons (B) | decision 4 |
-| Q-45 | The theme is not in the file: it belongs to the look of a person's screen, not to the grid | decision 2 |
+K8-K11: "Да, все семь" to the recommendations, with the pictures of the variants (chat of the coordinating session, no message id).
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. Links are compared by address, the way the extension already finds duplicates. A link that is on the grid is never changed by `Add missing links`, also when its name in the file differs. Cost: a person who wants the file's names uses Replace.
@@ -55,7 +53,7 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
 
 ## Decisions
 
-1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. `[Q-43]` It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty. A held Enter is one press. A new action clears the previous result and error.
+1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty. A held Enter is one press. A new action clears the previous result and error.
 
 2. **The file.** `Export grid` makes a download through a link of the page: no new permission. The name is `quiet-tab-grid-YYYY-MM-DD.json` with the local date.
 
@@ -67,8 +65,8 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
    ```
 
    - `items` are all tiles of the grid, hidden weather tiles too. Only known fields are written. `city` is `null` when none is chosen.
-   - `images` holds each picture once under its mark, also when two links share it. Only pictures of links on the grid are in it.
-   - Not in the file: the weather cache, the marks of the first run and of hidden hints. `[Q-45]` The theme is not in it either.
+   - `images` holds each picture once under its mark, also when two links share it. Only pictures of links on the grid are in it, whatever icon the link shows now: a picture kept under `Site`, `Letter` or `Emoji` is in it too (K11).
+   - Not in the file: the weather cache, the marks of the first run and of hidden hints. The theme is not in it either.
    - What could not be included is said in the result: links still on their way from Chrome sync, pictures that are not on this computer.
    - With no link there is nothing to export: an error instead of a file.
    - A grid that cannot be read, or was written by a newer version, is not exported: the usual message about it.
@@ -78,7 +76,7 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
    - Otherwise the settings window gives way to the window `Import grid`.
    - An unreadable or newer grid is not touched: the usual message, no import. This holds for the screen of an unreadable grid too, reached through "Options".
 
-4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; `Cancel` and the action. `[Q-44]`
+4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; `Cancel` and the action.
    - `Add missing links` is marked at the start and has the focus. The action is `Add` (primary, icon `plus`); with Replace it is `Replace` (danger, icon `refresh`).
    - With nothing to add, neither link nor picture, `Add` is disabled and the text says so.
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
@@ -100,7 +98,7 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
    - A failed write changes nothing. The window stays with the usual message about Chrome sync, and the next press tries again. When a starter grid was being replaced, the settings window stays with that message.
    - The emptied keys are removed right after the write. If that fails, nothing is said: an empty key takes about 30 bytes and is in no order.
 
-7. **Pictures** follow the links, in a second hold of the lock: for every link on the stored grid whose mark is in the file and whose picture is not on this computer, the picture is stored under the mark of the file, unchanged. Both ways use this one rule, and R2 comes with it.
+7. **Pictures** follow the links, in a second hold of the lock: for every link on the stored grid, with any icon, whose mark is in the file and whose picture is not on this computer, the picture is stored under the mark of the file, unchanged. Both ways use this one rule, and R2 comes with it.
    - The links are written first and the pictures after them, unlike a save in Edit link, where both go in one hold of the lock with the picture first. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7), and the room of the old pictures must be free before the new ones come: 200 old and 200 new ones do not fit together. A picture is written only for a link that is already stored, so no other tab takes it for an unused one.
    - A picture that cannot be read or stored is counted in the final message; the others go on. A second import with `Add missing links` brings it again.
    - Both ways draw the grid once, after the pictures.
@@ -345,6 +343,12 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 - Then: nothing is lost. A field that the validator of the storage knows and the file does not fails the test.
 - Verified by: unit test of `gridFile`
 
+### AS-GBK-28 A picture kept under another icon
+- Given: four links with a picture each; their icons are `Custom`, `Site`, `Letter` and `Emoji`.
+- When: Export grid; in turn on other profiles: Replace; Add on a grid without these links; Add on a grid that has the links and lacks the pictures; then the icon of each link is set to `Custom` in Edit link.
+- Then: the file has four pictures; after each import the four links have their icon and their mark, and the four pictures are stored; the texts count four pictures; with `Custom` each link shows its own picture without choosing a file.
+- Verified by: E2E `dg-115-grid-backup.mjs`
+
 ## Affected earlier scenarios
 
 Tried with the prototype on 2026-12-25.
@@ -364,6 +368,7 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 On a prototype (private notes, `prototype.patch`) over the prototype of №78, `main` `7afe141`, Chromium 153:
 - `chrome.storage.sync.set` with many keys is atomic: over the total quota, with one key over 8 KB or over 512 keys it writes nothing. `null` for an old key frees its room within the same `set`: with 98,060 bytes in use, 14 new keys of 7 KB fail without it and pass with it.
 - Replace of 200 links by 200: 60 ms. With 200 pictures of 26,087 characters over 200 others (a file of 5.3 MB): 830 ms.
+- Pictures kept under `Site`, `Letter` and `Emoji` are exported and come back in all three ways of AS-GBK-28.
 - The settings window is 687 px high at 1280×800, without a scroll; the import window 296 px with Add and 368 px with Replace.
 - The five views of AS-GBK-25 (the grid and Edit link in both themes, the wizard) are equal in every pixel with and without this run.
 - The package: 291,273 bytes, 51 files. `main` has 280,074, №78 adds 5,387, this run **5,812**. The limit is 300,000; the guides are №77 2,000, №78 7,000, №79 4,000, this run 6,500 (set by the coordinator, 2026-12-25). The limit is raised only when a run does not fit.
@@ -380,7 +385,7 @@ On a prototype (private notes, `prototype.patch`) over the prototype of №78, `
 6. "Storage format", Writing, says "the picture first, the links second". This run adds the exception of decision 7 to that section.
 7. The limits: 40,000 characters as a goal for one picture, 10 MB of `chrome.storage.local`. The 12 MB of decision 8 follow from them.
 8. The state "not on this computer" with its tooltip and its text in Edit link (decision 7). Its text stays as №78 wrote it.
-9. Q-39: a link with `Letter` or `Site` may keep its mark; its picture is then exported and imported too.
+9. A link with `Site`, `Letter` or `Emoji` keeps its mark and its picture (K11; decisions 2, 7; AS-GBK-28).
 10. The non-goal about a file of icons, and the sentences of `docs/privacy.md` and `store/*` that №78 writes.
 11. The icon `upload` in `src/icons.js`; this run adds only `download`.
 12. The size of the package and the number of its files.
