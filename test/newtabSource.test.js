@@ -433,7 +433,7 @@ describe("newtab favorites source", () => {
   it("the bootstrap has no migration step: early newer check, then ensureWidgetsLayout, then getState (AS-RM-05)", async () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
-    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(code, /import \{\s*ENSURED_IDS,\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -1059,7 +1059,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings" \|\| dialog\.kind === "import-grid"\) \{[\s\S]*?guardDialogPresses\(root\);/);
     // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
     assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
@@ -5450,16 +5450,16 @@ describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip, only createAppearanceSection the choice row", async () => {
+  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip, only createChoiceRow the choice row", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
     assert.equal((code.match(/action-strip/g) ?? []).length, 2);
     assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
-    // the choice row: built by the section, found by its keyboard scroll there and by the guard of the first 300 ms
-    const others = ["createAppearanceSection", "guardDialogPresses"].reduce((text, name) => text.replace(topLevelFunction(code, name), ""), code);
-    assert.doesNotMatch(others, word("choice-row"), "newtab.js: choice-row outside the settings window");
-    assert.match(topLevelFunction(code, "createAppearanceSection"), /createNode\("label", "choice-row"\)/);
+    // the choice row: built by one function (themes, the window of Import grid), found by the section's keyboard scroll and by the guard of the first 300 ms
+    const others = ["createChoiceRow", "createAppearanceSection", "guardDialogPresses"].reduce((text, name) => text.replace(topLevelFunction(code, name), ""), code);
+    assert.doesNotMatch(others, word("choice-row"), "newtab.js: choice-row outside its builder");
+    assert.match(topLevelFunction(code, "createChoiceRow"), /createNode\("label", "choice-row"\)/);
     assert.doesNotMatch(html, word("choice-row"));
     assert.doesNotMatch(code, word("icon-bar"));
     assert.doesNotMatch(html, word("icon-bar"));
@@ -5734,7 +5734,8 @@ describe("the theme on the page", () => {
     const section = topLevelFunction(await code(), "createAppearanceSection");
     assert.match(section, /createNode\("legend", "sr-only", "Theme"\)/);
     assert.match(section, /createNode\("h3", "settings-section__title", "Appearance"\)/);
-    assert.match(section, /input\.type = "radio";/);
+    assert.match(section, /createChoiceRow\("theme", value, text\)/);
+    assert.match(topLevelFunction(await code(), "createChoiceRow"), /input\.type = "radio";/);
     assert.match(section, /line\.setAttribute\("role", "status"\);\s*group\.setAttribute\("aria-describedby", line\.id\);/);
     assert.match(section, /if \(event\.repeat && event\.key\.startsWith\("Arrow"\)\) event\.preventDefault\(\);/);
     assert.doesNotMatch(section, /innerHTML|hidden/);
@@ -6101,5 +6102,51 @@ describe("icon upload: the row and the return to the tab, run", () => {
     image.fire("error");
     drawn.set(item.id, image.replacedWith);
     assert.equal(arrived([item]), false, "a picture that cannot be decoded");
+  });
+});
+
+// docs/grid-backup.md: what the page does with the file of a grid. The behaviour is the E2E scenario dg-115; here, what a run cannot show.
+describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
+  const code = async () => stripComments(await source());
+
+  it("Backup stands between Appearance and About", async () => {
+    assert.match(await code(), /root\.append\(head, createAppearanceSection\(\), createBackupSection\(\), createSettingsSection\("About", createAboutRows\(\)\)\);/);
+  });
+
+  it("the file input is never put into the page (decision 3)", async () => {
+    const choose = topLevelFunction(await code(), "chooseGridFile");
+    assert.match(choose, /input\.type = "file";/);
+    assert.match(choose, /input\.accept = "\.json,application\/json";/);
+    assert.doesNotMatch(choose, /append|insert|replaceWith|prepend/);
+  });
+
+  it("the size is checked before the file is read", async () => {
+    const open = topLevelFunction(await code(), "openGridFile");
+    const size = open.indexOf("file.size > GRID_FILE_MAX_BYTES");
+    assert.ok(size > -1 && size < open.indexOf("file.text()"), "size, then read");
+  });
+
+  it("no message of Chrome reaches the page: a text of ours, else the one for the step (decision 3)", async () => {
+    const text = await code();
+    assert.match(text, /const OWN_MESSAGES = \[NEWER_WIDGETS_MESSAGE, INVALID_WIDGETS_MESSAGE, SYNC_WRITE_ERROR\];/);
+    for (const name of ["exportGrid", "openGridFile", "importGrid"]) {
+      const body = topLevelFunction(text, name);
+      assert.match(body, /ownMessage\(error, GRID_READ_ERROR\)/, name);
+      assert.doesNotMatch(body, /error\.message/, name);
+    }
+  });
+
+  it("the cache of the old city goes before the new grid is drawn", async () => {
+    const run = topLevelFunction(await code(), "importGrid");
+    const clear = run.indexOf("if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});");
+    assert.ok(clear > -1 && clear < run.indexOf("takeStoredDesk("));
+  });
+
+  it("the theme is shown only in the settings window: the window of the import holds its choices with the same class", async () => {
+    assert.match(topLevelFunction(await code(), "syncThemeSection"), /if \(root\?\.dataset\.dialog !== "settings"\) return;/);
+  });
+
+  it("closing the window of the import guards the next click as closing the settings window does", async () => {
+    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasSettings = \["settings", "import-grid"\]\.includes\(desktopUi\.dialog\?\.kind\);/);
   });
 });

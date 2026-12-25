@@ -1027,6 +1027,16 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   text-decoration: none;
 }
 
+button.settings-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: var(--font-family);
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .settings-row > .icon,
 .settings-row__value {
   margin-left: auto;
@@ -1045,14 +1055,33 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   border-end-end-radius: calc(var(--radius-control) - 1px);
 }
 
-a.settings-row:hover {
+:is(a, button).settings-row:hover {
   background: var(--soft-fill-strong);
 }
 
 /* Above the line and the fill of the next row, under the head (z-index 1). */
-a.settings-row:focus-visible {
+:is(a, button).settings-row:focus-visible {
   position: relative;
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+/* The window of `Import grid…` (docs/grid-backup.md). */
+[data-dialog="import-grid"] > :is(.theme-rows, .theme-rows + p, .button) {
+  margin-top: 12px;
+}
+
+[data-dialog="import-grid"] > .desktop-dialog__body {
+  overflow-wrap: anywhere;
+}
+
+[data-dialog="import-grid"] > [hidden] {
+  display: none;
+}
+
+/* While a file is made or read, or the grid is imported, what takes no press shows it. */
+.desktop-dialog[data-file-busy] [data-file-action],
+[data-dialog="import-grid"]:is([data-file-busy], [aria-busy="true"]) .choice-row {
+  cursor: wait;
 }
 
 /* City-field (Edit weather, City row): a filled button of a field's size that shows the city and, with one, a chevron in a 36 px slot at its end (docs/visual-style-fill.md

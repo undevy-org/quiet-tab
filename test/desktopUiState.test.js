@@ -72,6 +72,10 @@ describe("menu and dialog", () => {
     assert.deepEqual(s.dialog, { kind: "confirm-reset-grid" });
     assert.equal(escapeLayer(s), "dialog");
   });
+  it("import-grid is a dialog kind, a layer for Escape (docs/grid-backup.md decision 4)", () => {
+    assert.ok(DIALOG_KINDS.has("import-grid"));
+    assert.equal(escapeLayer(openDialog(createDesktopUiState(), { kind: "import-grid" }), {}), "dialog");
+  });
   it("opening a dialog closes the menu", () => {
     const s = openDialog(openMenu(edit(), "add"), { kind: "add-link" });
     assert.equal(s.menu, null);

@@ -226,7 +226,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 5, "exactly add-link, backdrop, Cancel, Escape and the tidy (it has no opener tile, run 69) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 6, "exactly add-link, backdrop, Cancel, Escape, the tidy (it has no opener tile, run 69) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     const add = calls(caseBody(code, "add-link"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.length === 0, "the close after a successful Add link passes no mode (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");
