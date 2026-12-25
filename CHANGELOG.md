@@ -34,6 +34,7 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- While `Tidy up`, `Reset grid` or `Size for all` writes, the pointer over any button of its dialog shows the waiting cursor, over `Cancel` too.
 - Links of the sizes 2×1 and 2×2 are centered now, the icon together with the text (`docs/tile-text-align.md`). They were at the left. Weather and links of the other sizes look as before.
 - A title and the text right under it read as one group (`docs/title-group-spacing.md`).
   - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.

@@ -780,6 +780,11 @@ function createPictureControl(item, urlField) {
   const stays = hint("picture-stays", stored ? `${PICTURE_COPY.stays} ${PICTURE_COPY.elsewhere}` : PICTURE_COPY.stays);
 
   const mark = () => (chosen === undefined ? stored : chosen?.fingerprint ?? null);
+  // The one place the button is described: a shown error of the file comes first (docs/icon-upload.md decision 3).
+  const describeChoose = () => {
+    const texts = missingText.hidden ? [rules.id, stays.id] : [missingText.id];
+    choose.setAttribute("aria-describedby", [error?.id, ...texts].filter(Boolean).join(" "));
+  };
   const draw = () => {
     const picture = chosen ?? (mark() ? iconPictures?.get(mark()) : null) ?? null;
     const missing = Boolean(mark()) && !picture;
@@ -789,7 +794,7 @@ function createPictureControl(item, urlField) {
     rules.hidden = Boolean(mark());
     missingText.hidden = !missing;
     stays.hidden = missing;
-    choose.setAttribute("aria-describedby", missing ? missingText.id : `${rules.id} ${stays.id}`);
+    describeChoose();
     remove.setAttribute("aria-describedby", missing ? missingText.id : stays.id);
     if (picture) {
       const image = createNode("img");
@@ -798,19 +803,22 @@ function createPictureControl(item, urlField) {
       thumb.replaceChildren(image);
     } else if (missing) thumb.replaceChildren(createFavoriteLetterNode(item, "letter"));
     name.textContent = picture ? picture.name : PICTURE_COPY.missingName; // a file name is only ever text
-    name.title = picture ? picture.name : "";
+    name.title = name.textContent; // the line is cut with an ellipsis
     if (desktopDialogRoot?.contains(node)) syncDialogScrolls(desktopDialogRoot);
   };
   // The error of a file (decision 3): in the page only while there is one, and then it is the dialog's only error.
   const fail = (text) => {
     error?.remove();
     error = null;
+    describeChoose();
     if (!text) return;
     const root = desktopDialogRoot;
     clearDialogError(root);
     error = createNode("p", "picture-error", text);
     error.setAttribute("role", "alert");
     choose.after(error);
+    error.id = `picture-error-${formRowIdSeq++}`;
+    describeChoose();
     scrollDialogErrorIntoView(root, error, null);
   };
   const endReading = () => {

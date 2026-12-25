@@ -197,6 +197,11 @@
   pointer-events: none;
 }
 
+/* A button that stays enabled while the dialog works (Cancel, Choose file) would keep its own pointer. Text fields keep theirs: they still work. */
+.desktop-dialog[aria-busy="true"] button {
+  cursor: wait;
+}
+
 /* While the location answer is awaited the dialog is not aria-busy (its link must stay usable), but Save and Cancel are disabled: they keep the busy cursor. */
 .city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled,
 .onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled {

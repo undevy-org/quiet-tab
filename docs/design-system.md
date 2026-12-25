@@ -585,11 +585,11 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
-(`pointer-events: none` on them), so the cursor under the pointer is `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
+(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
-while Finish writes. Add link, Edit link and Edit weather show no disabled control during their write and need no busy state.
+while Finish writes. Add link and Edit link are `aria-busy` only while a press of Add or Save waits for a file that is being read (`docs/icon-upload.md` decision 2); their write, and the write of Edit weather, shows no disabled control and needs no busy state.
 
 ### `.favorite-input`
 
@@ -706,9 +706,9 @@ In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favor
 | Part | No picture | A picture | The picture is not on this computer |
 |---|---|---|---|
 | `.favorite-input` named `customIconUrl` | shown | hidden | hidden |
-| `.picture-card`, 40px high (`.picture-card__thumb`, a 40x40 thumbnail on `--color-fill-soft` with the picture at 28x28; `.picture-card__name`, the file name on one line with an ellipsis, whole in `title`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
+| `.picture-card`, 40px high, 10px between its parts (`.picture-card__thumb`, a 40x40 thumbnail of `--radius-control` on `--color-fill-soft` with the picture at 28x28; `.picture-card__name`, one line with an ellipsis, line `--line-height-whole`, whole in `title` for the file name and for `Not on this computer`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
 | `.button.picture-choose` (full width, 40px, icon `upload`; `Reading the file…` after 300 ms of a read) | shown | hidden | shown |
-| `.picture-error` (`--danger`, `role="alert"`, in the page only while there is an error) | under the button | - | between the button and the explanation |
+| `.picture-error` (`--font-size-sm`, 13px; `--danger`; `role="alert"`; in the page only while there is an error, and then first in the description of the button) | under the button | - | between the button and the explanation |
 | `p.picture-rules` | shown | hidden | hidden |
 | `p.picture-stays` (with a stored picture it ends with the warning about the other devices) | shown | shown | hidden |
 | `p.picture-missing` | hidden | hidden | shown |

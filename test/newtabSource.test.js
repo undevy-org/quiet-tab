@@ -5996,6 +5996,47 @@ describe("icon upload: the row and the return to the tab, run", () => {
     }
   });
 
+  it("the file error stands first in the description of Choose file while it shows, and leaves it with the error", async () => {
+    for (const stored of [null, MARK]) {
+      const r = await row({ stored }); // a stored mark without its picture: the description is the one of the missing picture
+      const choose = r.node.children.find((child) => child.className.includes("picture-choose"));
+      const before = choose.getAttribute("aria-describedby");
+      r.choose();
+      r.reads[0].reject(new Error("bad"));
+      await settle();
+      const error = r.node.children.find((child) => child.className === "picture-error");
+      assert.ok(error.id, "the error has an id");
+      assert.equal(choose.getAttribute("aria-describedby"), `${error.id} ${before}`);
+      r.control.drop();
+      assert.equal(choose.getAttribute("aria-describedby"), before);
+    }
+    const code = await fn("createPictureControl");
+    assert.equal(code.split('choose.setAttribute("aria-describedby"').length - 1, 1, "one place writes it");
+  });
+
+  it("the tooltip of the card is the whole text of the name line, also without the picture", async () => {
+    for (const [stored, text] of [[MARK, "Not on this computer"], [null, "a.png"]]) {
+      const r = await row({ stored });
+      if (!stored) {
+        r.choose();
+        r.reads[0].resolve(r.picture);
+        await settle();
+      }
+      const card = r.node.children.find((child) => child.className === "picture-card");
+      const name = card.children.find((child) => child.className === "picture-card__name");
+      assert.equal(name.textContent, text);
+      assert.equal(name.title, text);
+    }
+  });
+
+  it("every button of a busy desktop dialog shows the wait cursor; the name line of the card stands on a whole pixel", async () => {
+    const css = async (file) => (await readFile(new URL(`../src/${file}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const surfaces = await css("surfaces.css");
+    assert.match(surfaces, /(^|\n)\.desktop-dialog\[aria-busy="true"\] button \{\s*cursor: wait;\s*\}/);
+    assert.doesNotMatch(surfaces, /\.desktop-dialog\[aria-busy="true"\] (input|\.favorite-input)/, "the fields keep their cursor");
+    assert.match((await css("controls.css")).match(/\.picture-card__name \{[^}]*\}/)[0], /line-height: var\(--line-height-whole\);/);
+  });
+
   it("Auto writes nothing for an own picture that cannot be loaded; the domain colour stays the answer elsewhere (decision 9)", async () => {
     const run = async ({ item, loads }) => {
       const written = [];
