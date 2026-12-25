@@ -19,6 +19,7 @@ import {
   MAX_WEATHER_METRIC_WIDGETS,
   MAX_WIDGETS,
   NEWER_WIDGETS_MESSAGE,
+  TEXT_ALIGNS,
   WEATHER_METRIC_IDS,
   WIDGETS_MUTATION_LOCK_NAME,
   WIDGET_TYPES
@@ -89,6 +90,10 @@ function isOptionalEmoji(value) {
   );
 }
 
+function isOptionalTextAlign(value) {
+  return !Object.hasOwn(value, "textAlign") || TEXT_ALIGNS.has(value.textAlign);
+}
+
 function isFavoriteWidgetItem(value) {
   const requiredFields = [
     "id",
@@ -122,7 +127,8 @@ function isFavoriteWidgetItem(value) {
     isParseableTimestamp(value.createdAt) &&
     isParseableTimestamp(value.updatedAt) &&
     isOptionalBoolean(value, "showName") &&
-    isOptionalBoolean(value, "showLink")
+    isOptionalBoolean(value, "showLink") &&
+    isOptionalTextAlign(value)
   );
 }
 
@@ -132,7 +138,8 @@ function isWeatherMetricItem(value) {
     value.type === "weather-metric" &&
     WEATHER_METRIC_IDS.includes(value.id) &&
     typeof value.enabled === "boolean" &&
-    isOptionalBoolean(value, "showCity")
+    isOptionalBoolean(value, "showCity") &&
+    isOptionalTextAlign(value)
   );
 }
 

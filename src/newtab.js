@@ -564,6 +564,11 @@ function createFavoriteIconNode(model, item) {
   return createFavoriteLetterNode(item, "letter");
 }
 
+// docs/tile-text-align.md decision 1: only left and right are marked, and never on a 1×1 tile (it is always centered and keeps the choice for a larger size).
+function markTextAlign(tile, item, cell) {
+  if ((cell.w > 1 || cell.h > 1) && item.textAlign && item.textAlign !== "center") tile.dataset.textAlign = item.textAlign;
+}
+
 // Spec § Tile content by size: the lines come from favoriteTileText (docs/tile-text-options.md decision 2); text only via text nodes.
 function createFavoriteTile(item, cell) {
   const button = createNode("button", "favorite-tile");
@@ -592,16 +597,17 @@ function createFavoriteTile(item, cell) {
   button.appendChild(createFavoriteIconNode(iconModel, item));
   // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
   // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
-  // and draws no line is marked, so its icon is centered (decision 3).
+  // and draws no line is marked.
   const lines = favoriteTileText(item, cell);
   if (lines.name || lines.host) {
     const text = createNode("span", "favorite-tile__text");
-    if (lines.name) text.appendChild(createNode("span", "favorite-tile__label", item.label));
+    if (lines.name) text.appendChild(createNode("span", "favorite-tile__label", item.label)).dataset.text = item.label;
     if (lines.host) text.appendChild(createNode("span", "favorite-tile__host", item.domain));
     button.appendChild(text);
   } else if (cell.w === 2 || cell.h === 2) {
     button.dataset.tileText = "none";
   }
+  markTextAlign(button, item, cell);
 
   button.disabled = favoritesBusy;
   button.setAttribute("aria-disabled", String(favoritesBusy));
@@ -840,6 +846,7 @@ function createFavoriteForm(item) {
     ["showName", "Name", "Name on tile", isEdit ? item.showName !== false : true],
     ["showLink", "Link", "Link on tile", isEdit ? item.showLink !== false : true]
   ])));
+  rows.push(createTextAlignRow(item));
 
   const cancel = createIconButton("button", "Cancel", "x");
   cancel.type = "button";
@@ -886,6 +893,11 @@ function createSizeControl({ w, h }) {
   return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
 }
 
+// The `Alignment` row (docs/tile-text-align.md decision 3), the last one of the link forms and of Edit weather.
+function createTextAlignRow(item) {
+  return createFormRow("Alignment", createSegmentedControl("textAlign", [["left", "Left"], ["center", "Center"], ["right", "Right"]], item?.textAlign ?? "center"));
+}
+
 // The size the tile is shown at: its cell in the displayed layout (an item whose stored grid is missing or malformed
 // is shown unplaced at its fallback size), else 1×1.
 function displayedSize(item) {
@@ -898,7 +910,7 @@ function readSize(value) {
   return match ? { w: Number(match[1]), h: Number(match[2]) } : null;
 }
 
-function readFavoriteFormPayload(data) {
+function readFavoriteFormPayload(data, item) {
   const picked = data.get("backgroundColorSource");
   const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
   const payload = {
@@ -910,6 +922,7 @@ function readFavoriteFormPayload(data) {
     showName: data.has("showName"),
     showLink: data.has("showLink")
   };
+  if (data.get("textAlign") !== (item?.textAlign ?? "center")) payload.textAlign = data.get("textAlign"); // only a change is sent: another tab may have written it
 
   if (backgroundColorSource === "manual") {
     payload.backgroundColor = data.get("backgroundColor");
@@ -2597,12 +2610,14 @@ function createWeatherMetricTile(item, cell, view) {
     tile.setAttribute("aria-label", model.label);
   }
   if (model.tone) tile.dataset.weatherTone = model.tone;
+  markTextAlign(tile, item, cell);
   if (model.stale) tile.dataset.stale = "true";
   if (model.busy) tile.setAttribute("aria-busy", "true");
 
   // Spec § Tile content by size: every size leads with the metric glyph (decorative; the name is the aria-label).
   const glyph = createNode("span", "weather-tile__glyph");
   glyph.setAttribute("aria-hidden", "true");
+  glyph.dataset.metric = weatherMetricKey(item.id); // the inner space of the drawing differs by metric (docs/tile-text-align.md)
   glyph.appendChild(createIconNode(METRIC_GLYPHS[weatherMetricKey(item.id)], { size: 16 }));
   tile.appendChild(glyph);
 
@@ -2616,7 +2631,7 @@ function createWeatherMetricTile(item, cell, view) {
   tile.appendChild(values);
   const cityName = view?.location?.name;
   // The city line stands on a tall tile only while the tile's city label is not Hidden (docs/tile-text-options.md decision 5): a missing showCity means shown.
-  if (item.showCity !== false && cell.h === 2 && cityName) tile.appendChild(createNode("span", "weather-tile__city", cityName));
+  if (item.showCity !== false && cell.h === 2 && cityName) tile.appendChild(createNode("span", "weather-tile__city", cityName)).dataset.text = cityName;
   const description = createNode("span", "sr-only", model.description);
   description.id = `weather-desc-${weatherMetricKey(item.id)}`;
   description.dataset.tooltipText = "";
@@ -2929,7 +2944,7 @@ function buildDialogContent(root, dialog) {
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const data = new FormData(form);
-        const payload = { ...readFavoriteFormPayload(data), ...readSize(data.get("size")) };
+        const payload = { ...readFavoriteFormPayload(data, item), ...readSize(data.get("size")) };
         void runDesktopMutation(
           (columns) => widgetsService.updateFavorite(item.id, payload, { columns }),
           { dialogRoot: root }
@@ -3039,12 +3054,13 @@ function buildDialogContent(root, dialog) {
       const initialSize = `${size.w}x${size.h}`;
       // The city label of the tile (docs/tile-text-options.md decision 5): Shown unless the item has showCity false.
       const initialLabel = item.showCity === false ? "hidden" : "shown";
+      const initialAlign = item.textAlign ?? "center";
       const save = createIconButton("button button--primary", "Save", "check");
       save.type = "submit";
-      save.disabled = true; // enabled only when the size or the city label differs from what the dialog opened with
+      save.disabled = true; // enabled only when the size, the city label or the alignment differs from what the dialog opened with
       form.addEventListener("change", () => {
         const data = new FormData(form);
-        save.disabled = data.get("size") === initialSize && data.get("cityLabel") === initialLabel;
+        save.disabled = data.get("size") === initialSize && data.get("cityLabel") === initialLabel && data.get("textAlign") === initialAlign;
       });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -3055,6 +3071,7 @@ function buildDialogContent(root, dialog) {
         // tab wrote the city label does not put the old label back when it changes only the size (and the other way round).
         const input = {};
         if (data.get("size") !== initialSize) { input.w = picked.w; input.h = picked.h; }
+        if (data.get("textAlign") !== initialAlign) input.textAlign = data.get("textAlign");
         if (data.get("cityLabel") !== initialLabel) input.showCity = data.get("cityLabel") !== "hidden";
         void runDesktopMutation(
           (columns) => widgetsService.updateWeatherMetric(item.id, input, { columns }),
@@ -3067,6 +3084,7 @@ function buildDialogContent(root, dialog) {
         createFormRow("City", cityField),
         createFormRow("City label", createSegmentedControl("cityLabel", [["shown", "Shown"], ["hidden", "Hidden"]], initialLabel)),
         createFormRow("Size", createSizeControl(size)),
+        createTextAlignRow(item),
         createDialogErrorSlot(),
         createDialogFooter(createDialogCancel(), save)
       );

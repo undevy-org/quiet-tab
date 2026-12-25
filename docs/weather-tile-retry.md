@@ -4,6 +4,8 @@
 
 `implemented` (spec gate and final design review passed; merged in `b0da6ef`)
 
+> **Amended by `docs/tile-text-align.md`** (run 75): at `Right` in a 1×2 and a 2×2 tile the refresh sign of decision 2 stands in the left upper corner, at the same offsets.
+
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 3 and Ruling 11):** the hover border. An error tile in the `ready` phase shows the 1 px edge `--tile-edge` on hover (an outline, not a border colour), a stale tile (it keeps its dashed border, now in `--tile-edge`) shows no change on hover, and in `retrying` and `cooldown` nothing changes. The retry behaviour, the corner glyph and the phases hold.
 
 > **Changed by run 50** (`docs/tab-return-refresh.md`): the Non-goals "retry on `online`/`visibilitychange`/focus" and "`navigator.onLine` detection" are done for a return of the tab and for `online`: the same attempt now starts by itself when the weather is an error, is stale or is 30 minutes old or more (nothing is polled or repeated on a timer, a visible tab only, silent, no try while `navigator.onLine` is `false`, `online` ignores the 3 s pause). Timers, backoff, notifications, a force refresh and `chrome.storage.onChanged` stay Non-goals; "cross-tab live updates" stay a Non-goal except that a tab shown again re-reads the grid. AS-WR-12 ("tab B stays in its error state until its own press") holds for a tab that is not shown again.

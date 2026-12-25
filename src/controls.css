@@ -42,6 +42,7 @@
   line-height: var(--line-height-whole);
   flex: 0 0 auto;
   width: var(--form-label-width);
+  min-width: min-content; /* a long word (Alignment, from a browser font of 28px up) moves its control aside instead of running under it */
   /* Room above and below a label that wraps at a larger browser font (docs/layers-weather-polish.md decision 12). It is invisible for one line at the tested
      sizes: the field beside it is 40 px high. The stacking block of surfaces.css, where the label stands above its control, sets it to 0. */
   padding-block: 4px;

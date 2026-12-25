@@ -443,6 +443,13 @@ font. It is moved down as the letter is (`padding-top` 2px, 3px in the 40px cell
 more than 4px outside the cell is cut (`overflow: clip; overflow-clip-margin: 4px`), so a sign the system draws as several never covers the
 text of the tile (`docs/emoji-icon.md` decision 6).
 
+**Alignment** (`docs/tile-text-align.md`). The icon and the text of a link tile, and the glyph, the values and the city of a weather tile, stand at one
+side together. Centered is the default and has no rule of its own; `data-text-align="left"` or `"right"` is on a tile only when it was chosen and the tile is
+larger than 1×1. Only the horizontal place changes. From the chosen edge: a link **12px** at 2×1 and 2×2, **6px** at 1×2 (3px in the 56px cell); weather **10px** at
+2×1 and 2×2, **8px** at 1×2. In a tile 2 high the strokes of the metric glyph stand on the line of the text: the empty margin of the drawing (`--glyph-inset`, in units of
+its 24: temperature 7, precipitation 4, the others 1) is taken off. The rules read the tile alone, never the grid around it. The last line of a cut
+name or city of several lines keeps room for its ellipsis (`text-cut`, on the scroll timeline of an unseen copy of the text, `data-text`, which has a value only while the text does not fit; the copy is 4px higher, so letters that reach under their line at a zoom of 150% do not count) at `Right`, and in a 2×2 link at the center too.
+
 Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 
 The first-run wizard rows have `--radius-wizard-row`; the progress pills have `--radius-pill`.
@@ -465,7 +472,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
   `data-retry="ready|retrying|cooldown"`; the box, border, background and focus rule are the ordinary `.weather-tile` ones.
 - The refresh glyph is `span.weather-tile__retry`, a direct child of the tile (never inside the clipping `.weather-tile__values`),
   absolutely placed in the top-right corner: **12px** icon at 4px offset in a 1-high tile and in a 1×2 tile, **14px** at 6px in a 2×2 tile, whatever the
-  cell size. Colour `var(--text)`.
+  cell size. At the alignment `Right` in a tile 2 high it is in the top-left corner at the same offsets (the metric glyph is at the right there). Colour `var(--text)`.
 - Ready: pointer cursor; an error tile shows the hover edge `--tile-edge`, a stale tile shows no change (its dashed border is its edge).
   Retrying: the glyph is gone. A stale tile shows the waiting ring in the corner instead of the arrows (it keeps its values); an error tile shows the ring in the place of the value, with nothing in the corner (see Waiting ring below; with reduced motion the ring stands still and a stale tile dims its values). Cooldown: glyph at
   `--control-disabled-opacity` (0.62, the value of every disabled control; its stroke keeps 3:1 against the tile on every tone, the ready glyph is at 1), no hover change.
@@ -476,7 +483,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
   (**32px** on a 2×2 tile), `aria-hidden`, no name and no text. The tile keeps `aria-busy`, its name and its description (`Loading weather…`, `Trying again…`).
   The primary is a flex box one line high (`1lh`) with the ring centred in it, so the tile and its other rows keep the height they have with a value; on a 1×2 tile at the
   cells 64 and 56 the line is 17.6 and 15.4px and the ring stands out of it by 1.2 to 2.3px, centred and not clipped.
-- A stale tile that retries keeps its values and shows the ring in the corner, in the box of the refresh glyph it replaces (**12px** at 4px, **14px** at 6px on 2×2).
+- A stale tile that retries keeps its values and shows the ring in the corner, in the box of the refresh glyph it replaces (**12px** at 4px, **14px** at 6px on 2×2; the top-left corner where the glyph is there).
   In edit mode the ring stays in the place of the value and the corner is empty.
 - The ring is the token `--wait-ring-image` cut by `--wait-ring-mask`, one turn in 1.6s, linear and endless. Every ring takes its phase from the document clock (a negative `animation-delay` of the clock's remainder of one turn, set when the ring is made, so no style flush), so a render in the middle of a wait does not set it back. Reduced motion: it stands still. More contrast and forced colors: one hue from
   transparent to `currentColor` (`CanvasText`).
@@ -595,7 +602,7 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 
 ### `.segmented` / `.segmented__option`
 
-- Radiogroup pattern (Icon, Color, Size, and the `City label` row of Edit weather): a capsule **track** with a **thumb** that marks the selected option. Not a toggle switch: the one on/off control is the chip group below
+- Radiogroup pattern (Icon, Color, Size, Alignment, and the `City label` row of Edit weather): a capsule **track** with a **thumb** that marks the selected option. Not a toggle switch: the one on/off control is the chip group below
 - Track: `.segmented` is `border-radius: var(--radius-pill)`, a 1px `var(--control-edge)` edge (transparent at rest, `--color-border-control` with more contrast), fill `--segment-track` (`--color-fill-soft`), outer height **40px** minimum (`min-height`); `overflow: hidden` stays (it clips the forced-colors fill to the capsule). There are no dividers between options: the thumb says where the choice is
 - Option: `min-height: calc(var(--control-height) - 2 * var(--control-border-width))` giving **38px** at the default font size; a label that wraps at a larger browser font makes all options of the group (and the group) taller, nothing is cut by the group's `overflow: hidden`. The whole option is the hit target
 - Option padding `4px clamp(4px, calc(16px - 0.5rem), 8px)`: the 4px above and below matter only for a wrapped label; the side padding is 8px at the default browser font, 6px at 20px and 4px at 24px and above. In a dialog up to 451px wide it is `0 5px` with `white-space: nowrap`; in a window at most `14.4rem` wide (the browser's default font size times 14.4: 230.4px at 16px, never matching, 288px at 20px, 345.6px at 24px, bound included) `padding-inline: 1px`, for every dialog segment and chip (`docs/visual-language-font-glow.md` decision 2)
@@ -749,7 +756,7 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 
 ### Form chrome (classes unchanged)
 
-- `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour
+- `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour. A label with a word that is wider (`Alignment` from a browser font of 28px: 106px, 121px at 32) takes the width of the word, and its control is narrower by as much
 - `.desktop-dialog .favorite-form`: no outer border (the legacy `.favorite-form` box reset inside dialogs)
 - `.city-field`: the City row of Edit weather (see `.city-field`); the row is the first `.favorite-form__row` inside the form
 
@@ -801,14 +808,14 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Custom icon` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); Cancel, Add |
-| Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
+| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Custom icon` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
+| Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` and `Alignment` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
 | Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
 | Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
 | Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`) |
-| Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); Cancel, Save (enabled when the size or the city label changed) |
+| Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |
 | Settings | Close **36x36px**; the three rows of the theme at least **48px**; rows of About at least **44px** |
