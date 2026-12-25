@@ -29,7 +29,7 @@ The icon is a black rounded square with a white dot. The product has a design sy
 | K3 | 2026-12-24 | The pictures of the store and the README are cleaned too: no site icon on a white square (translated: "All correct, that has to be cleaned as well"). | decision 4, AS-ICN-06 |
 | K4 | 2026-12-24 | The approved promo is checked against the tiles after run №75 and after idea 17; a visible difference is a question to him, and without his word the file does not change. | decision 3, AS-ICN-05, K7 |
 | K5 | 2026-12-24 | The six pictures are taken once, in this run, for all the runs before it. He looks at them before the merge. | decision 5, AS-ICN-07 |
-| K6 | 2026-12-25 | The run goes in a pair with run №80, after runs №77 and №78. | "To check after №77 and №78" |
+| K6 | 2026-12-25 | The run goes in a pair with run №80, after runs №77 and №78. | "Checked after №77 and №78" |
 | K7 | 2026-12-25 | Q-40: the marquee is rebuilt with the present look of the tiles, and the new file is approved (translated: "Yes, I take B", to the question "Do you approve the new promo file (B)?", with the comparison and the file itself seen). | decision 3, AS-ICN-05 |
 
 **Ruling** (chosen by the author, not said by Kier):
@@ -70,8 +70,8 @@ The icon is a black rounded square with a white dot. The product has a design sy
    | `docs/screenshot.png` | 2560×1600 | the grid, light theme |
    | `docs/screenshot-dark.png` | 2560×1600 | the grid, dark theme |
 
-   The scenes do not change. The button of run №78 is not on the third picture: it is there only while `Icon` is at `Custom`.
-6. **The package.** The four PNG files grow from 7 715 to 10 733 bytes; the archive grows by 3 256 bytes, with the same number of files. The limit is a guard of this repository against accidental growth (`test/buildZip.test.js`), not a limit of the store. If the head of `main` leaves no room for it, this run raises the guard to 340 000 bytes (Kier allowed it on 2026-12-25).
+   The scenes do not change. The row `Picture` of run №78 is not on the third picture: it is there only while `Icon` is at `Custom`. The edges of the tiles behind its backdrop are those of edit mode, `--tile-edge` at 64 % (`docs/tile-groups.md` K6).
+6. **The package.** The four PNG files grow from 7 715 to 10 733 bytes; the archive grows by 3 256 bytes, with the same number of files (292 009 bytes on `main` `f9605aa`). The limit is a guard of this repository against accidental growth (`test/buildZip.test.js`), not a limit of the store. If the head of `main` leaves no room for it, this run raises the guard to 340 000 bytes (Kier allowed it on 2026-12-25).
 7. **Texts.** No text of the page, of the manifest or of the description in the store changes. `store/listing.md`: the note on site icons also names the clean marks, and "marquee tile" stays true. `CHANGELOG.md`: a line under `[Unreleased]`, and the line of the Release section that calls the icon a dark rounded square is corrected.
 
 ## Contrast of the icon
@@ -87,12 +87,14 @@ Measured on the approved 32 px file: the edge of the square against the surfaces
 
 The old icon had 1.1 on the dark strip and 1.7 on the dark active tab. The white dot against the gradient: 3.6 to 4.0. Kier saw these numbers before he approved the files (Accepted exceptions 1 and 2).
 
-## To check after №77 and №78
+## Checked after №77 and №78
 
-This specification was written on `main` `7afe141` with prototypes of both runs. Once they are merged and before the specification review:
-1. Take the grid of the promo tile again from the real `main` and compare it with `grid-dark-real.png` of the notes. The two shots of one build are equal to the pixel. The approved marquee was built from that grid, taken with the prototypes. Any difference that the eye can see on the finished marquee is a question to Kier, with a picture; without his word the file does not change.
-2. The six scenes: the wizard still has eight rows, `Edit link` still opens with `Icon` at `Site`, the grid still has 14 columns and 36 tiles (29 links, 4 weather, 3 system).
-3. The size of the archive: the head of `main` plus 3 256 bytes against the guard.
+This specification was written on `main` `7afe141` with prototypes of both runs and checked again on 2026-12-26 on `main` `f9605aa`, where both are merged.
+1. **The marquee.** The grid taken from the real `main` equals `grid-dark-real.png` of the notes in every pixel, and the marquee built from it equals the approved file in every pixel and in its SHA-256. The marquee has no question left. The edge of a tile, which became 64 % of the text colour after the prototypes (`docs/tile-groups.md` K6), is drawn on hover, in edit mode, on the hint tile and on stale weather; the marquee shows none of these.
+2. **The six scenes** hold: eight rows in the wizard, `Edit link` opens with `Icon` at `Site` and without the row `Picture`, 14 columns and 36 tiles (29 links, 4 weather, 3 system). Against the prototypes the pictures differ by the shimmer of the site icons (at most 102 pixels by more than 8 levels of 255, the largest difference 28), and the third one by the stronger edge behind the backdrop (at most 5 levels). No tile of `layout.json` has a picture of its own.
+3. **The archive:** 288 753 bytes on `main`, 292 009 with the new icon (plus 3 256), 50 files in both; 7 991 bytes are left under the guard.
+
+If `main` moves on before the pictures are taken (run №80 is the pair of this one), the grid of the marquee is compared once more. Any difference that the eye can see on it is a question to Kier, with a picture; without his word the file does not change.
 
 ## Acceptance scenarios
 
@@ -162,5 +164,5 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 
 - Another drawing of the icon, a separate tab icon, an icon that follows the theme.
 - Any change of the page, the manifest, the version or the permissions.
-- New scenes, new words or a new order of the pictures; a picture of the button of run №78 or of the window of run №80.
+- New scenes, new words or a new order of the pictures; a picture of the row `Picture` of run №78 or of the window of run №80.
 - Uploading to the Chrome Web Store: Kier does it by hand after the run (the package, four screenshots, two promo tiles).
