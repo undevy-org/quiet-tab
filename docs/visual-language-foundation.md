@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/tile-groups.md`** (run 77): decisions of Kier 4 (a toned weather tile had no shadow) and 6 (system tiles quieter than links); decisions 1 (`--color-fill-quiet`), 2, 4, 8, 9 and 13; the look named in AS-VLF-03, 08, 10 and 11; Accepted exception 1 (its numbers).
+>
 > **Amended by `docs/app-theme.md`** (run 73): the dark theme is that of the system or the one chosen in the settings.
 >
 > **Amended by `docs/app-settings.md`** (run 70): decision 9: the pressed yellow tile is `Edit grid`, and there are three system tiles.
