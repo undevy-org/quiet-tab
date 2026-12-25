@@ -31,6 +31,7 @@ The icon is a black rounded square with a white dot. The product has a design sy
 | K5 | 2026-12-24 | The six pictures are taken once, in this run, for all the runs before it. He looks at them before the merge. | decision 5, AS-ICN-07 |
 | K6 | 2026-12-25 | The run goes in a pair with run №80, after runs №77 and №78. | "Checked after №77 and №78" |
 | K7 | 2026-12-25 | Q-40: the marquee is rebuilt with the present look of the tiles, and the new file is approved (translated: "Yes, I take B", to the question "Do you approve the new promo file (B)?", with the comparison and the file itself seen). | decision 3, AS-ICN-05 |
+| K8 | 2026-12-26 | The six pictures are approved as they are (translated: "Yes, we take them", to the question "Do we take these six pictures for the store and the README?", with the six files, their SHA-256, the author's list of 15 clean marks, the coloured squares that stay and the grey `G` of Gmail in the wizard shown to him). | decisions 4 and 5, AS-ICN-06, AS-ICN-07 |
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Checked in the real browser with the extension loaded on 2026-12-26: the icon is on the tab of `chrome://newtab` (dark strip) and of the settings page (light and dark strips) (notes, `superpowers/mockups/2026-12-26-app-icon-tabs/`). Cost if wrong: one file and one line.
