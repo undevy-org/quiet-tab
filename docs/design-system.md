@@ -29,7 +29,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
-   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button.
+   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button; so is every `.choice-row` (at least 48px, there and in `Import grid`).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
    `Tidy up` and `Size for all…` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
@@ -759,7 +759,7 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
   - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
   - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
-- Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes)
+- Commit icons: `check` (Add, Save), `plus` on primary (Add in `Import grid`), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid, Replace), `scaling` on primary (Change sizes), `layoutDashboard` on primary (Tidy up)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,
   **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px. The city modal has no
@@ -846,7 +846,7 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 
 ### The window `Import grid` (`.desktop-dialog[data-dialog="import-grid"]`)
 
-Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`). From top to bottom: the title; `.desktop-dialog__body` with the name of the file and what it holds (a long name breaks); `fieldset.theme-rows` with the hidden legend `What to do with the file` and two `.choice-row`; `.desktop-dialog__body` about the marked one (`role="status"`, the description of the group); with Replace, `.button` **40px** `Export current grid first` (`download`); the line of the export (`.settings-note`) and the error slot; the footer `Cancel` and `Add` (`.button--primary`, `plus`) or `Replace` (`.button--danger`, `refresh`). The choice, the text about it and `Export current grid first` stand **12px** under what is above them; the line of the export and the error keep the gaps of the settings window. While a file is made or read, and while the import runs, what takes no press has the wait cursor (`data-file-busy`, `aria-busy`).
+Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`). From top to bottom: the title; `.desktop-dialog__body` with the name of the file and what it holds (a long name breaks; the description of the window); `fieldset.theme-rows` with the hidden legend `What to do with the file` and two `.choice-row`; `.desktop-dialog__body` about the marked one (`role="status"`, the description of the group); with Replace, `.button` **40px** `Export current grid first` (`download`); the line of the export (`.settings-note`) and the error slot; the footer `Cancel` and `Add` (`.button--primary`, `plus`) or `Replace` (`.button--danger`, `refresh`). The choice, the text about it and `Export current grid first` stand **12px** under what is above them; the line of the export and the error keep the gaps of the settings window. The choice of Replace scrolls the text and the button above the sticky footer. While a file is made or read, and while the import runs, what takes no press has the wait cursor (`data-file-busy`, `aria-busy`).
 
 ## Examples by screen
 
@@ -867,12 +867,12 @@ Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`)
 | Import grid | Two choice rows at least **48px**; `Export current grid first` (with Replace); Cancel, Add (primary, `plus`; disabled when there is nothing to add) or Replace (danger, `refresh`) |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
-except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button).
+except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button) and the choice rows of `Import grid`.
 
 ## Adding new UI
 
 1. Use existing classes from `controls.css` / `surfaces.css` before adding rules.
-2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
+2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px; a `.choice-row`: at least 48px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
 3. A new colour, radius, shadow layer, font family or icon stroke is a token in `design-tokens.css` with a row in this document, and the
    rule that uses it says `var(--...)`. `test/tokenOnly.test.js` reads every `src/*.css` except `design-tokens.css` (the list is a glob,
    pinned equal to the `<link>`s of `newtab.html` minus the tokens file) and fails on a hex colour, a colour function with only literal

@@ -2913,6 +2913,8 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
+  // The Enter that pressed a button of the closing window, still held, does not open the settings.
+  if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
@@ -3135,11 +3137,13 @@ async function withFileBusy(root, button, work) {
   }
 }
 
+const ignoreHeldEnter = (event) => event.repeat && event.key === "Enter" && event.preventDefault();
+
 function createFileButton(node, action, press) {
   node.type = "button";
   node.dataset.fileAction = action;
   node.addEventListener("click", press);
-  node.addEventListener("keydown", (event) => event.repeat && event.key === "Enter" && event.preventDefault());
+  node.addEventListener("keydown", ignoreHeldEnter);
   return node;
 }
 
@@ -3305,13 +3309,18 @@ async function importGrid(content, replace, button) {
   }
   closeDesktopDialog();
   if (replace) window.scrollTo(0, 0);
-  if (!layoutFailureChipShown) showDesktopStatus(text, { tone: "info" }); // that chip has the button Reload
+  // The message of a heal of a cleared storage stays before the result, and the chip with the button Reload stays alone.
+  const healed = desktopStatus?.textContent === LAYOUT_RESET_MESSAGE && LAYOUT_RESET_MESSAGE;
+  if (!layoutFailureChipShown) showDesktopStatus(sentences(healed, text), { tone: "info" });
 }
 
 function buildImportDialog(root, title, { name, content, plan, pictures }) {
   title.textContent = "Import grid";
   const { links, images, city, skipped } = content;
   const holds = [countOf(links.length, "link"), images.size > 0 && countOf(images.size, "picture"), city && `city ${city.name}`].filter(Boolean).join(", ");
+  const file = createNode("p", "desktop-dialog__body", sentences(`${name}: ${holds}.`, unread(skipped)));
+  file.id = "import-grid-file";
+  root.setAttribute("aria-describedby", file.id);
   const group = createNode("fieldset", "theme-rows");
   group.append(createNode("legend", "sr-only", "What to do with the file"));
   group.append(createChoiceRow("import", "add", "Add missing links"), createChoiceRow("import", "replace", "Replace my grid"));
@@ -3341,6 +3350,10 @@ function buildImportDialog(root, title, { name, content, plan, pictures }) {
   group.addEventListener("change", () => {
     clearFileResult(root);
     sync();
+    if (add.checked) return;
+    // The warning and the offer to export come into view with the choice; where they do not fit together with the row, the warning wins.
+    scrollDialogErrorIntoView(root, save, group.lastElementChild);
+    scrollDialogErrorIntoView(root, about, null);
   });
   // While a file is made or the import runs the marked row stays. An arrow is stopped at the key: its click comes after the focus has moved.
   const holdRow = (event) => (favoritesBusy || fileBusy(root)) && (event.type === "click" || event.key.startsWith("Arrow")) && event.preventDefault();
@@ -3348,8 +3361,7 @@ function buildImportDialog(root, title, { name, content, plan, pictures }) {
   group.addEventListener("keydown", holdRow);
   root.append(
     title,
-    createNode("p", "desktop-dialog__body", sentences(`${name}: ${holds}.`, unread(skipped))),
-    group, about, save, createFileNote(), createDialogErrorSlot(),
+    file, group, about, save, createFileNote(), createDialogErrorSlot(),
     createDialogFooter(createDialogCancel(), act)
   );
   sync();

@@ -90,6 +90,8 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
    - While that export runs, the action, the choice rows and the button itself do nothing (the button has `aria-busy="true"`, the wait cursor stands over all of them), so Replace never comes before the copy is made. Cancel, Escape and the backdrop close the window; then there is no download.
    - An error is also the description of the button that was pressed, as long as it is shown. A new action and a change of the marked row clear the result and the error; a new text is scrolled into view.
+   - Marking `Replace my grid` brings the whole warning and `Export current grid first` above the footer; where they do not fit together with the row, the warning is in view first.
+   - The line about the file is the description of the window. A held Enter on a button of the footer is one press: it does not open the settings window from the tile that gets the focus.
    - Cancel, Escape and a click on the backdrop close the window without a change; the focus goes to the Settings tile. The settings window does not come back.
    - While the import runs the window has `aria-busy="true"` and the wait cursor over its buttons and its choice rows; Cancel, Escape and the backdrop do nothing, and the marked row cannot be changed. It stays so however long the storage takes: there is no time limit and no message about waiting. `Export current grid first` does nothing then either: no download and no line.
    - The numbers are counted when the window opens. The action counts again on the stored grid, and the final message tells what was really done.
@@ -139,7 +141,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 10. **After the links are written the import has happened.** This holds for Add, for Replace and for a starter grid that is replaced at once. Whatever fails after that write (reading either storage, storing a picture, removing old keys, pictures or the stored weather):
    - the page draws the new grid, the window closes, and the focus goes to the Settings tile;
-   - the chip tells the result in its tone for information (not that of an error), for the usual time, and how many pictures could not be saved;
+   - the chip tells the result in its tone for information (not that of an error), for the usual time, and how many pictures could not be saved. If the storage was cleared meanwhile, "Your grid was reset in another tab." stands before the result; a chip with `Reload` stays, without the result;
    - no error is shown, and the import is never offered as something to repeat: `Add missing links` with the same file brings the pictures.
 
    When Add has no link to write, only pictures, the same holds as soon as the grid has been read. At no step is a message of Chrome or of the code shown: only the texts below and the existing messages about the grid and Chrome sync.
@@ -324,7 +326,7 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-19 Two tabs
 - Given: tab B is open on the old grid, with Edit link open in a second run; tab A has the import window open.
 - When: B adds one of the links of the file, then A presses Add; then A replaces the grid and B is shown again.
-- Then: A's chip counts that link as already there and it is on the grid once; B shows the new grid on its return; Save in B's dialog on a link that is gone gives the usual answer and brings nothing back.
+- Then: A's chip counts that link as already there and it is on the grid once; B shows the new grid on its return; Save in B's dialog on a link that is gone gives the usual answer and brings nothing back. In a third run B clears the storage while the import window of A is open: after Add the chip of A says "Your grid was reset in another tab. 2 links added."
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-20 An unreadable or newer grid
@@ -342,13 +344,13 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-22 Keyboard, the full circle
 - Given: the settings window with each theme marked in turn; the import window with Add marked, with Replace marked and with Add disabled.
 - When: Tab and Shift+Tab go through the whole circle, starting at the first and at the last stop; the arrows change the marked row; Enter and Space press the buttons; Escape.
-- Then: the stops are those of Controls, each once, in both directions; the arrows change the text and the action, and the text is announced; Enter and Space on Import grid… open the system dialog, a held Enter opens it once; Escape, Cancel and a click on the backdrop each close the import window, and the focus is on the Settings tile, also after a finished import.
+- Then: the stops are those of Controls, each once, in both directions; the arrows change the text and the action, and the text is announced; Enter and Space on Import grid… open the system dialog, a held Enter opens it once; Escape, Cancel and a click on the backdrop each close the import window, and the focus is on the Settings tile, also after a finished import. The line about the file is the description of the import window. A held Enter on Add imports once, opens no window after it and leaves the result in the chip; the next press opens the settings.
 - Verified by: E2E `dg-115-grid-backup.mjs` (Escape inside the system dialog: design review only, E2E cannot drive it)
 
 ### AS-GBK-23 Narrow and low windows, large font, long name
 - Given: windows 1280×800, 1280×600, 500×800, 320×568 and 640×400; font 16 and 24 px; both themes; a file name of 120 characters without a space.
 - When: the settings window and the three states of the import window are shown, with an error and with a result.
-- Then: nothing goes past the card and the page has no horizontal scroll; Close, Cancel and the action are visible; a focused stop is never under a sticky edge; an error or a result is scrolled into view; the long name breaks inside the card; at 1280×800 with font 16 the settings window needs no scroll.
+- Then: nothing goes past the card and the page has no horizontal scroll; Close, Cancel and the action are visible; a focused stop is never under a sticky edge; an error or a result is scrolled into view; with the choice of Replace the whole warning and Export current grid first are in view; the long name breaks inside the card; at 1280×800 with font 16 the settings window needs no scroll.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-24 Quick and repeated actions
@@ -413,7 +415,7 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 - The second try after a refused write, a write that fails for good, a broken picture on a link with `Color: Auto`, a name of 300 characters: as decisions 7 and 8 say.
 - The settings window is 687 px high at 1280×800, without a scroll. The import window is 296 px with Add and 388 px with Replace; at 320×568 316 and 428 px without a scroll; at 640×400 Replace scrolls, with its buttons visible.
 - **Kier's condition K7.** All eight pictures (four of the store, two of the README, two of the promo) were captured by the script that makes them, from `main` and from `main` with the prototype, with the site icons answered by the test: the files are equal byte for byte. With icons from the network two captures of one and the same `main` differ at the edges of icons already.
-- The package: `main` 288,753 bytes, 50 files; with this run **297,765**, 51 files: **9,012** more (the prototype 295,978). The limit is 300,000. The prototype of №79 adds 3,256 to the same `main`, so the second of the two raises the limit (Q-25 of the private notes).
+- The package: `main` 288,753 bytes, 50 files; with this run **298,010**, 51 files: **9,257** more (the prototype 295,978). The limit is 300,000. The prototype of №79 adds 3,256 to the same `main`, so the second of the two raises the limit (Q-25 of the private notes).
 
 ## Checked against №78
 

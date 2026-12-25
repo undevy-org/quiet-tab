@@ -644,8 +644,8 @@ const closeButton = (state = "") => `<button type="button" class="icon-button se
 
 // The note, the line of a result and the empty place of an error under a card or a button (docs/grid-backup.md).
 const fileNote = (c, text = "") => `<p class="settings-note" id="${c.id("grid-file-note")}" role="status">${esc(text)}</p>`;
-function backupSection(c) {
-  const row = (action, text, glyph) => `<li><button type="button" class="settings-row" data-file-action="${action}">${esc(P(text))}${icon(glyph, { size: 16 })}</button></li>`;
+function backupSection(c, state = "") {
+  const row = (action, text, glyph) => `<li><button type="button" class="settings-row" data-file-action="${action}"${action === "export" ? S(state) : ""}>${esc(P(text))}${icon(glyph, { size: 16 })}</button></li>`;
   const titleId = c.id("settings-backup");
   return `<div class="settings-section"><h3 class="settings-section__title" id="${titleId}">${esc(P("Backup"))}</h3><ul class="settings-list" aria-labelledby="${titleId}">${row("export", "Export grid", "download")}${row("import", "Import grid\u2026", "upload")}</ul><p class="settings-note">${esc(P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."))}</p>${fileNote(c)}${errorSlot(c.id("desktop-dialog-error"))}</div>`;
 }
@@ -654,6 +654,7 @@ function backupSection(c) {
 function importDialog(c, { replace = false, exported = false } = {}) {
   const titleId = c.id("desktop-dialog-title");
   const textId = c.id("import-grid-text");
+  const fileId = c.id("import-grid-file");
   const name = c.id("import");
   const rows = choiceRow(name, { text: P("Add missing links"), value: "add", checked: !replace }) + choiceRow(name, { text: P("Replace my grid"), value: "replace", checked: replace });
   const about = replace
@@ -663,10 +664,10 @@ function importDialog(c, { replace = false, exported = false } = {}) {
   const act = replace
     ? button(P("Replace"), { variant: "button--danger", iconName: "refresh" })
     : button(P("Add"), { variant: "button--primary", iconName: "plus" });
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="import-grid"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Import grid"))}</h2><p class="desktop-dialog__body">quiet-tab-grid-2026-12-20.json: 12 links, city Berlin.</p><fieldset class="theme-rows" aria-describedby="${textId}"><legend class="sr-only">${esc(P("What to do with the file"))}</legend>${rows}</fieldset><p class="desktop-dialog__body" id="${textId}" role="status">${esc(about)}</p>${save}${fileNote(c, exported ? "8 links exported." : "")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), act)}</div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${fileId}" data-dialog="import-grid"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Import grid"))}</h2><p class="desktop-dialog__body" id="${fileId}">quiet-tab-grid-2026-12-20.json: 12 links, city Berlin.</p><fieldset class="theme-rows" aria-describedby="${textId}"><legend class="sr-only">${esc(P("What to do with the file"))}</legend>${rows}</fieldset><p class="desktop-dialog__body" id="${textId}" role="status">${esc(about)}</p>${save}${fileNote(c, exported ? "8 links exported." : "")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), act)}</div>`;
 }
 
-function settingsDialog(c, { failed = false } = {}) {
+function settingsDialog(c, { failed = false, state = "" } = {}) {
   const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
   const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
   const titleId = c.id("desktop-dialog-title");
@@ -675,7 +676,7 @@ function settingsDialog(c, { failed = false } = {}) {
   const themes = ["System", "Light", "Dark"].map((text) => choiceRow(name, { text: P(text), value: text.toLowerCase(), checked: text === "System" })).join("");
   const line = failed ? esc(P("Couldn't save the theme for your other devices.")) : "";
   const appearance = `<div class="settings-section"><h3 class="settings-section__title">${esc(P("Appearance"))}</h3><fieldset class="theme-rows" aria-describedby="${lineId}"><legend class="sr-only">${esc(P("Theme"))}</legend>${themes}</fieldset><p class="settings-note" id="${lineId}" role="status">${line}</p></div>`;
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}${backupSection(c)}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
+  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}${backupSection(c, state)}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
 // The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
@@ -1279,7 +1280,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true })))]),
+    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true }))), fig(c, "hover on a row", dialogStage(settingsDialog(c, { state: "hover" }))), fig(c, "focus on a row", dialogStage(settingsDialog(c, { state: "focus" })))]),
     row(c, "Dialog card: Import grid (two choices, export first with Replace)", () => [fig(c, "Add marked", dialogStage(importDialog(c))), fig(c, "Replace marked, exported", dialogStage(importDialog(c, { replace: true, exported: true })))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
