@@ -438,7 +438,7 @@ in edit mode; keyboard focus replaces it with the focus ring (no transition on t
 
 The hint tile's edge is `--tile-edge`, the colour of every other edge of a tile (`docs/tile-groups.md` K5): the shadow darkens the page next
 to it, and `--color-border-control` fell to 2.57:1 there in the light theme. On the screen, with the glow, the grain and the shadow, the worst
-cell is 5.57:1 against the card and 3.25:1 against the page (light), 6.18:1 and 5.73:1 (dark).
+cell is 5.57:1 against the card and 3.25:1 against the page (light), 6.18:1 and 5.60:1 (dark).
 
 Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Edit grid
 tile the dashed outline is drawn inside the tile (`outline-offset: -6px`, `--color-on-accent`), since outside it would sit on the page,
