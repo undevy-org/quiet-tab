@@ -8,6 +8,8 @@ const isPicture = (value) => typeof value?.data === "string" && value.data.start
 
 export function createIconPictureStore(area) {
   const known = new Map(); // what this page has read or written: the grid is drawn from it without waiting
+  const sweeping = new Set(); // the `used` sets of the sweeps that are running
+  const loading = new Set(); // for each load in flight, the `used` sets of the sweeps that ran during it
 
   return {
     get: (mark) => known.get(mark) ?? null,
@@ -16,14 +18,19 @@ export function createIconPictureStore(area) {
     async load(items) {
       const wanted = [...new Set(items.map((item) => item.iconUpload).filter((mark) => mark && !known.has(mark)))];
       if (wanted.length === 0) return;
+      const swept = [...sweeping];
+      loading.add(swept);
       try {
         const values = await area.get(wanted.map(keyOf));
         for (const mark of wanted) {
           const value = values[keyOf(mark)];
-          if (isPicture(value)) known.set(mark, { name: value.name, data: value.data });
+          // a picture a sweep removed while it was being read does not come back; the others do (decision 8)
+          if (isPicture(value) && swept.every((used) => used.has(mark))) known.set(mark, { name: value.name, data: value.data });
         }
       } catch {
         // drawn as a letter until the next read
+      } finally {
+        loading.delete(swept);
       }
     },
 
@@ -38,12 +45,16 @@ export function createIconPictureStore(area) {
 
     // Removes every picture whose mark is not in `used`. Never fails: what stays is taken by the next one (decision 6).
     async sweep(used) {
+      sweeping.add(used);
+      for (const swept of loading) swept.push(used);
       for (const mark of known.keys()) if (!used.has(mark)) known.delete(mark);
       try {
         const unused = Object.keys(await area.get(null)).filter((key) => key.startsWith(PICTURE_KEY_PREFIX) && !used.has(key.slice(PICTURE_KEY_PREFIX.length)));
         if (unused.length > 0) await area.remove(unused);
       } catch {
         // see above
+      } finally {
+        sweeping.delete(used);
       }
     }
   };

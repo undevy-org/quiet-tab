@@ -98,6 +98,46 @@ describe("iconPictureStore", () => {
     assert.equal(pictures.get(A), null);
   });
 
+  // `area.get` of a load (an array of keys) answers with what was there when it was asked, only after `release`.
+  function held(initial) {
+    const area = createMemoryStorageArea(initial);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    return {
+      release,
+      area: {
+        async get(key) {
+          const values = await area.get(key);
+          if (Array.isArray(key)) await gate;
+          return values;
+        },
+        set: (values) => area.set(values),
+        remove: (key) => area.remove(key)
+      }
+    };
+  }
+
+  it("a sweep during a load keeps the removed picture out of memory, and the used one still arrives", async () => {
+    const { area, release } = held({ [`quietTabIcon:${A}`]: picture("a"), [`quietTabIcon:${B}`]: picture("b") });
+    const pictures = createIconPictureStore(area);
+    const loading = pictures.load(marked(A, B));
+    await pictures.sweep(new Set([B]));
+    release();
+    await loading;
+    assert.deepEqual([pictures.get(A), pictures.get(B)], [null, picture("b")]);
+  });
+
+  it("a load that starts while a sweep is still removing does not keep the removed picture either", async () => {
+    const { area, release } = held({ [`quietTabIcon:${A}`]: picture("a") });
+    const pictures = createIconPictureStore(area);
+    const sweeping = pictures.sweep(new Set());
+    const loading = pictures.load(marked(A));
+    await sweeping;
+    release();
+    await loading;
+    assert.equal(pictures.get(A), null);
+  });
+
   it("sweep never fails, and drops from memory also when local cannot be changed", async () => {
     for (const op of ["get", "remove"]) {
       const { area, fail } = spied({ [`quietTabIcon:${A}`]: picture("a") });

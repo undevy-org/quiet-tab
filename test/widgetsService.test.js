@@ -2938,6 +2938,17 @@ describe("own pictures of links (docs/icon-upload.md, decisions 4 to 6)", () => 
     assert.deepEqual(pictures.get(A), { name: "secret name.png", data: DATA });
   });
 
+  it("the picture and the links are written under one hold of the lock: two tabs saving at once lose neither picture", async () => {
+    const { tab, marks, stored, add } = rig();
+    await add(tab().service, null, { url: "first.example" }); // a stored grid, so that a save can tell which pictures are unused
+    await Promise.all([
+      add(tab().service, file(A), { url: "a.example" }),
+      add(tab().service, file(B), { url: "b.example" })
+    ]);
+    assert.deepEqual(await stored(), [keyOf(A), keyOf(B)]);
+    assert.deepEqual(Object.values(await marks()).filter(Boolean).sort(), [A, B]);
+  });
+
   it("a payload without `picture` leaves the mark, another Icon option keeps it, null takes it off and removes the picture", async () => {
     const { service, marks, stored, add } = rig();
     await add(service, file(A));
