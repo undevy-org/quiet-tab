@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/tile-groups.md`** (run 77): decision 11, Ruling 10, Accepted exception 8 and AS-VLG-16: the colour of the edge of the hint tile and its margin.
+
 Revision 3 (2026-12-09, stage 2 again, after the re-review of revision 2 and the spec gate on it; § Review rounds lists the changes of both revisions). Run №61 (`visual-language-font-glow`), backlog row 193: the second run of stage 1 of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06, his five answers before the first spec, his choice on the mockup of 2026-12-07 and his three decisions of 2026-12-09). Run №60 (`docs/visual-language-foundation.md`, implemented) brought colour, shape and the tiles; this run brings the vendored font Onest, the page glow and its grain, the icon stroke token, the test that forbids raw values in all CSS and the rewrite of `docs/design-system.md`, and it closes three defects that run №60 left (rows 195, 196, 197).
 
 > **Superseded in part (run 67, `docs/emoji-icon.md` decision 1):** the side padding of decision 2 no longer applies to the `Icon` group, which has four options: 3 px in place of `clamp(4px, calc(16px - 0.5rem), 8px)` (the 451 px block included), 1 px in the `14.4rem` block as every group, and 0 in windows of `12.5rem` and less. The other groups are unchanged. The function of decision 8 is now `scrollDialogRowIntoView`, shared with the `Emoji` row (decision 2 there).

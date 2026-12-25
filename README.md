@@ -30,7 +30,8 @@ tiles — nothing else.
   theme: System, Light or Dark) and About: the version, the privacy policy, the source code and the source of the weather
   data. "Options" in the extension's menu opens a new tab with that window.
 - Opens saved links in the current tab.
-- Uses site favicons, or a letter, one emoji or a custom image in their place.
+- Uses site favicons, or a letter, one emoji or a custom picture in their place: an image address, or a file from your
+  computer, which stays on that computer and is sent nowhere.
 - Shows current weather for a city you choose as tiles in the same grid:
   temperature, UV index (with a WHO-scale level label), today's rain
   probability, and air quality. Each weather tile can be resized, hidden, and
@@ -55,7 +56,8 @@ a city later with the "Set a city" tile or from a weather tile's edit dialog).
 The manifest requests only:
 
 - `storage` to persist your links, your chosen weather city and the theme via
-  Chrome Sync, and a short-lived weather cache and one prompt flag locally;
+  Chrome Sync, and locally a short-lived weather cache, one prompt flag and the
+  pictures you choose from files;
 - `favicon` to display site favicons on link tiles;
 - `declarativeNetRequestWithHostAccess` to set a `User-Agent` header that
   identifies Quiet Tab on requests to Nominatim, as the OpenStreetMap usage
@@ -78,6 +80,10 @@ first-run city prompt and a flag noting that you finished the first-run wizard
 are stored in `chrome.storage.local`, on this browser profile only. The last one
 has a copy in `chrome.storage.sync`, so your other devices do not show the wizard
 again.
+
+A picture you choose from a file for a link is kept in `chrome.storage.local` too,
+redrawn small, with its file name. It does not follow you: another browser shows
+the first letter of the link's name until you choose the same file there.
 
 There is no remote content feed of any kind — no news, no analytics, no
 telemetry. See [Privacy](docs/privacy.md) for details. City names from
@@ -107,6 +113,8 @@ src/newtab.js          Renders the grid, dialogs, tooltip layer and city modal
 src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
 src/favorite*.js       Link tile icon/color logic, shared constants
+src/iconPicture.js     A chosen file redrawn into a link's picture
+src/iconPictureStore.js  The pictures of links kept on this computer
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants
 src/icons.js           Vendored SVG icon set
 src/fonts/             The vendored font Onest (four woff2 files) and its license

@@ -8,6 +8,8 @@ import {
   DEFAULT_FAVICON_TIMEOUT_MS,
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
+import { createIconPictureStore } from "./iconPictureStore.js";
+import { createLatestRead, readPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
 import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
@@ -352,10 +354,15 @@ const widgetsStore = hasStorageArea(syncStorageArea)
   ? createWidgetsStore(syncStorageArea)
   : null;
 
+// The pictures of links kept on this computer (docs/icon-upload.md): one store for the page, read with the grid.
+const iconPictures = hasStorageArea(localStorageArea) ? createIconPictureStore(localStorageArea) : null;
+const iconSources = { faviconBaseUrl, getPicture: (mark) => iconPictures?.get(mark) ?? null };
+
 const widgetsService = widgetsStore
   ? createWidgetsService({
       store: widgetsStore,
-      defaultBackgroundColor: fallbackColorForDomain
+      defaultBackgroundColor: fallbackColorForDomain,
+      pictures: iconPictures
     })
   : null;
 
@@ -511,6 +518,21 @@ function getDefaultFaviconChecker() {
   return defaultFaviconChecker;
 }
 
+// docs/icon-upload.md decision 7: the link has a picture of its own that is not on this computer.
+const isPictureMissing = (item) => getFavoriteIconModel(item, iconSources).missingPicture === true;
+
+const PICTURE_COPY = {
+  choose: "Choose file\u2026",
+  reading: "Reading the file\u2026",
+  rules: "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.",
+  stays: "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.",
+  elsewhere: "Another file, or removing the picture, takes it off your other devices too.",
+  missing: "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.",
+  missingName: "Not on this computer",
+  missingTitle: "Its picture isn't on this computer. Edit the link to choose it here."
+};
+const PICTURE_SLOW_READ_MS = 300; // decision 2: the button names the wait only when it is long
+
 // Shared by the grid tile and the onboarding row so the rules cannot drift. Call it BEFORE `image.src` is set and
 // before the node is inserted. A known "default" verdict returns the letter node to use instead of the image; a
 // known "real" verdict or a failed checker returns null and leaves the image as it is; an unknown URL shows the
@@ -535,6 +557,9 @@ function attachDefaultFaviconCheck(image, url, makeLetter) {
   return null;
 }
 
+// Marks of own pictures that are here but that Chrome could not decode: their letter is final (see pictureHasArrived).
+const brokenPictures = new Set();
+
 // docs/emoji-icon.md decision 6: the emoji is text in the icon cell; the tile's aria-label already names the link.
 function createFavoriteEmojiNode(emoji) {
   const span = createNode("span", "favorite-emoji", emoji);
@@ -548,11 +573,13 @@ function createFavoriteIconNode(model, item) {
   if (model.type === "image") {
     const image = createNode("img", "favorite-icon");
     image.alt = "";
-    image.loading = "lazy";
-    image.decoding = "async";
-    image.dataset.iconSource = item.iconMode === "custom" ? "custom" : "favicon";
+    // Its own picture is here already (docs/icon-upload.md decision 8): neither lazy nor decoded late, so the cell is never empty.
+    if (!model.own) image.loading = "lazy";
+    image.decoding = model.own ? "sync" : "async";
+    image.dataset.iconSource = model.own ? "upload" : item.iconMode === "custom" ? "custom" : "favicon";
     image.addEventListener("error", () => {
       image.replaceWith(createFavoriteLetterNode(item, "letter"));
+      if (model.own) brokenPictures.add(item.iconUpload);
     });
     if (item.iconMode !== "custom") {
       const letter = attachDefaultFaviconCheck(image, model.src, () => createFavoriteLetterNode(item, "letter"));
@@ -571,7 +598,7 @@ function markTextAlign(tile, item, cell) {
 }
 
 // Spec § Tile content by size: the lines come from favoriteTileText (docs/tile-text-options.md decision 2); text only via text nodes.
-function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavoriteIconModel(item, { faviconBaseUrl }), item)) {
+function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavoriteIconModel(item, iconSources), item)) {
   const button = createNode("button", "favorite-tile");
   const editing = desktopUi.editMode;
 
@@ -579,7 +606,8 @@ function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavorit
   button.dataset.favoriteAction = editing ? "edit" : "open";
   button.dataset.favoriteId = item.id;
   button.dataset.widgetId = item.id;
-  button.title = item.label;
+  // docs/icon-upload.md decision 7: the second line says why the letter is there; it is the tile's description, not its name.
+  button.title = isPictureMissing(item) ? `${item.label}\n${PICTURE_COPY.missingTitle}` : item.label;
   button.setAttribute("aria-label", favoriteTileName(item, cell, editing)); // docs/tile-text-options.md decision 3: the host joins the name when it is the only text
   // The colour of a tile (docs/visual-language-foundation.md decisions 2, 4 and 5): a tile whose source is auto or manual is filled with a soft colour made
   // from its stored colour (the hue and the saturation are variables, the theme tokens in the CSS pick the lightness); a tile whose source is none stays the card
@@ -713,6 +741,164 @@ function emojiPickerHint() {
   return "Type or paste one emoji.";
 }
 
+// The row `Picture` (docs/icon-upload.md, decisions 1, 2 and 7): the address of a picture, or a file of the user's own. Nothing is stored
+// before Add or Save. `change()`: what this dialog did to the picture (undefined nothing, null taken off, else the picture read);
+// `covers()`: a picture is set, so the address waits; `press()` and `drop()`: see createLatestRead.
+function createPictureControl(item, urlField) {
+  const stored = item?.iconUpload ?? null;
+  let chosen; // undefined: as stored
+  let error = null;
+  let slowRead = 0;
+  const read = createLatestRead();
+  const node = createNode("div", "favorite-form__control-column");
+
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  const chooseText = document.createTextNode(PICTURE_COPY.choose);
+  const choose = createNode("button", "button picture-choose");
+  choose.type = "button";
+  choose.append(createIconNode("upload"), chooseText);
+  const thumb = createNode("span", "picture-card__thumb");
+  const name = createNode("span", "picture-card__name");
+  const remove = createNode("button", "icon-button");
+  remove.type = "button";
+  remove.setAttribute("aria-label", "Remove picture");
+  remove.append(createIconNode("x"));
+  const card = createNode("div", "picture-card");
+  card.append(thumb, name, remove);
+  const hint = (className, text) => {
+    const line = createNode("p", "favorite-form__emoji-hint", text); // the look of the Emoji hint
+    line.classList.add(className);
+    line.id = `${className}-${formRowIdSeq++}`;
+    return line;
+  };
+  const rules = hint("picture-rules", PICTURE_COPY.rules);
+  const missingText = hint("picture-missing", PICTURE_COPY.missing);
+  // A stored mark: what happens here reaches the other computers, before and after Remove picture.
+  const stays = hint("picture-stays", stored ? `${PICTURE_COPY.stays} ${PICTURE_COPY.elsewhere}` : PICTURE_COPY.stays);
+
+  const mark = () => (chosen === undefined ? stored : chosen?.fingerprint ?? null);
+  // The one place the button is described: a shown error of the file comes first (docs/icon-upload.md decision 3).
+  const describeChoose = () => {
+    const texts = missingText.hidden ? [rules.id, stays.id] : [missingText.id];
+    choose.setAttribute("aria-describedby", [error?.id, ...texts].filter(Boolean).join(" "));
+  };
+  const draw = () => {
+    const picture = chosen ?? (mark() ? iconPictures?.get(mark()) : null) ?? null;
+    const missing = Boolean(mark()) && !picture;
+    urlField.hidden = Boolean(mark());
+    card.hidden = !mark();
+    choose.hidden = Boolean(picture);
+    rules.hidden = Boolean(mark());
+    missingText.hidden = !missing;
+    stays.hidden = missing;
+    describeChoose();
+    remove.setAttribute("aria-describedby", missing ? missingText.id : stays.id);
+    if (picture) {
+      const image = createNode("img");
+      image.alt = "";
+      image.src = picture.data;
+      thumb.replaceChildren(image);
+    } else if (missing) thumb.replaceChildren(createFavoriteLetterNode(item, "letter"));
+    name.textContent = picture ? picture.name : PICTURE_COPY.missingName; // a file name is only ever text
+    name.title = name.textContent; // the line is cut with an ellipsis
+    if (desktopDialogRoot?.contains(node)) syncDialogScrolls(desktopDialogRoot);
+  };
+  // The error of a file (decision 3): in the page only while there is one, and then it is the dialog's only error.
+  const fail = (text) => {
+    error?.remove();
+    error = null;
+    describeChoose();
+    if (!text) return;
+    const root = desktopDialogRoot;
+    clearDialogError(root);
+    error = createNode("p", "picture-error", text);
+    error.setAttribute("role", "alert");
+    choose.after(error);
+    error.id = `picture-error-${formRowIdSeq++}`;
+    describeChoose();
+    scrollDialogErrorIntoView(root, error, null);
+  };
+  const endReading = () => {
+    clearTimeout(slowRead);
+    slowRead = 0;
+    choose.removeAttribute("aria-busy");
+    chooseText.data = PICTURE_COPY.choose;
+  };
+  // The one way the row is left (another Icon option, Remove picture): the read, a waiting press and a shown error all go.
+  const drop = () => {
+    read.drop();
+    endReading();
+    fail("");
+  };
+
+  choose.addEventListener("click", () => file.click());
+  file.addEventListener("change", () => {
+    const [picked] = file.files;
+    file.value = ""; // the same file can be chosen again
+    if (!picked) return;
+    fail("");
+    choose.setAttribute("aria-busy", "true");
+    slowRead ||= setTimeout(() => {
+      chooseText.data = PICTURE_COPY.reading;
+    }, PICTURE_SLOW_READ_MS);
+    // A dialog closed during the read: nothing is drawn, said or focused.
+    read.start(readPicture(picked, { loadImage: decodePicture, createCanvas: createBrowserCanvas }), {
+      done: (picture) => {
+        if (!node.isConnected) return;
+        endReading();
+        // The focus moves only if the person has not gone elsewhere; the address field goes away with the choice.
+        const atRest = [choose, urlField, document.body, null].includes(document.activeElement);
+        chosen = picture;
+        draw();
+        // An error of the address has no field to point at any more (as when another Icon option hides it).
+        if (urlField.getAttribute("aria-invalid") === "true") clearDialogError(desktopDialogRoot);
+        if (atRest) remove.focus();
+        announce(`Picture chosen: ${picture.name}`);
+      },
+      fail: (reason) => {
+        if (!node.isConnected) return;
+        endReading();
+        fail(reason.message);
+      }
+    });
+  });
+  remove.addEventListener("click", () => {
+    drop();
+    chosen = stored ? null : undefined;
+    draw();
+    choose.focus();
+  });
+
+  draw();
+  node.append(urlField, card, file, choose, rules, missingText, stays);
+  return {
+    node,
+    change: () => chosen,
+    covers: () => Boolean(mark()),
+    press: () => {
+      fail("");
+      return read.press();
+    },
+    drop
+  };
+}
+
+// Add and Save wait for a file that is being read (docs/icon-upload.md decision 2). Without one the save starts in the same task.
+function submitAfterRead(root, form, save) {
+  const ready = form.picture.press();
+  if (ready === true) return save();
+  if (ready === false) return; // one press is already waiting
+  root.setAttribute("aria-busy", "true");
+  announce(PICTURE_COPY.reading);
+  void ready.then((go) => {
+    root.removeAttribute("aria-busy");
+    if (go && form.isConnected) save(); // a closed dialog saves nothing
+  });
+}
+
 function createFavoriteForm(item) {
   const isEdit = item !== null;
   const form = createNode("form", "favorite-form");
@@ -785,7 +971,9 @@ function createFavoriteForm(item) {
   customIconUrl.value = isEdit ? item.customIconUrl ?? "" : "";
   customIconUrl.placeholder = "https://example.com/icon"; // no format named (docs/tile-text-options.md decision 6); the Link field's hint is the model
   customIconUrl.dataset.iconMode = "custom";
-  const customIconRow = createFormRow("Custom icon", customIconUrl);
+  const picture = createPictureControl(item, customIconUrl);
+  form.picture = picture;
+  const customIconRow = createFormRow("Picture", picture.node);
   customIconRow.classList.add("favorite-form__row--custom-icon");
   // Another Icon option clears an error of a field it hides (docs/small-defects.md decision 5, docs/emoji-icon.md decision 4); the typed
   // text stays. Choosing Emoji shows its row, which a scrolling dialog scrolls to, as to the Manual color row.
@@ -795,6 +983,8 @@ function createFavoriteForm(item) {
     if (!root?.contains(form)) return;
     if ([customIconUrl, emoji].some((field) => field.dataset.iconMode !== chosen && field.getAttribute("aria-invalid") === "true")) clearDialogError(root);
     if (chosen === "emoji") scrollDialogRowIntoView(root, emojiRow);
+    if (chosen === "custom") scrollDialogRowIntoView(root, customIconRow);
+    if (chosen !== "custom") picture.drop(); // docs/icon-upload.md decision 2: the read and a waiting press are dropped
   });
 
   // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
@@ -910,7 +1100,7 @@ function readSize(value) {
   return match ? { w: Number(match[1]), h: Number(match[2]) } : null;
 }
 
-function readFavoriteFormPayload(data, item) {
+function readFavoriteFormPayload(data, item, picture) {
   const picked = data.get("backgroundColorSource");
   const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
   const payload = {
@@ -929,8 +1119,11 @@ function readFavoriteFormPayload(data, item) {
   }
 
   // The hidden Custom icon field takes no part in saving (docs/small-defects.md decision 5): without the key an added link has no custom icon address, an edited one keeps its own.
+  // The picture likewise, and only a change of it (docs/icon-upload.md decision 4); under a picture the address is neither sent nor checked.
   if (payload.iconMode === "custom") {
-    payload.customIconUrl = data.get("customIconUrl");
+    const change = picture.change();
+    if (change !== undefined) payload.picture = change;
+    if (!picture.covers()) payload.customIconUrl = data.get("customIconUrl");
   }
   // The hidden Emoji field likewise (docs/emoji-icon.md decision 4).
   if (payload.iconMode === "emoji") {
@@ -944,6 +1137,16 @@ function loadBrowserImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Image failed to load"));
+    image.src = src;
+  });
+}
+
+// The image of a chosen file (docs/icon-upload.md decision 3): a data: address, so no CORS mode; it rejects what Chrome cannot decode.
+function decodePicture(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("Image failed to load"));
     image.src = src;
@@ -971,7 +1174,7 @@ function drawEmojiCanvas(emoji) {
 
 async function resolveAutoBackgroundColor(item) {
   const fallback = fallbackColorForDomain(item.domain);
-  const iconModel = getFavoriteIconModel(item, { faviconBaseUrl });
+  const iconModel = getFavoriteIconModel(item, iconSources);
 
   if (iconModel.type === "emoji") {
     if (toEmoji(iconModel.emoji) === null) return fallback; // a synced emoji this browser does not know is drawn as an empty box, and its black is no colour
@@ -986,11 +1189,11 @@ async function resolveAutoBackgroundColor(item) {
   try {
     image = await loadBrowserImage(iconModel.src);
   } catch {
-    return fallback;
+    return iconModel.own ? null : fallback; // null: an own picture Chrome cannot decode, the stored colour stays (docs/icon-upload.md decision 9)
   }
 
   // The same decision as the tile: Chrome's default globe gives the domain colour, not a colour sampled from it.
-  const verdict = await getDefaultFaviconChecker()?.classifyImage(iconModel.src, image);
+  const verdict = iconModel.own ? null : await getDefaultFaviconChecker()?.classifyImage(iconModel.src, image);
   if (verdict === "default") return fallback;
 
   return (
@@ -1009,15 +1212,17 @@ async function refreshAutoAccent(id) {
 
   // Only a link whose source is Auto reads its icon for colour (docs/visual-language-foundation.md decision 7): a None or Manual link makes no favicon read.
   const item = widgetsState?.items.find((entry) => entry.id === id);
-  if (!item || item.backgroundColorSource !== "auto") {
+  // Without the picture here the stored colour stays (docs/icon-upload.md decision 9).
+  if (!item || item.backgroundColorSource !== "auto" || isPictureMissing(item)) {
     return;
   }
 
   // What the colour is sampled from, taken now: after the favicon arrives the service compares it with the link as it is stored (docs/small-defects.md decision 4).
-  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null, emoji: item.emoji ?? null };
+  const from = { url: item.url, iconMode: item.iconMode, customIconUrl: item.customIconUrl ?? null, emoji: item.emoji ?? null, iconUpload: item.iconUpload ?? null };
 
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
+    if (autoColor === null) return;
 
     // The service decides, on the state it reads under the lock: it writes the colour only if the link is still the Auto link it was sampled from. "written": show it.
     // "equal": nothing to do. "changed" (changed or deleted elsewhere, or here while the favicon was awaited): nothing was written; a visible tab re-reads its grid as on
@@ -2433,6 +2638,7 @@ async function readStoredDesk() {
     const area = snapshotArea(values);
     const metaKind = inspectWidgetsMeta(values);
     const state = await createWidgetsStore(area).getState();
+    await iconPictures?.load(state.items); // before anything is decided about these links (docs/icon-upload.md decision 8)
     return {
       metaKind,
       state,
@@ -2913,24 +3119,26 @@ function buildDialogContent(root, dialog) {
       const form = createFavoriteForm(null);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        const data = new FormData(form);
-        const payload = { ...readFavoriteFormPayload(data), ...readSize(data.get("size")) };
-        const previousIds = new Set((widgetsState?.items ?? []).map((entry) => entry.id));
-        void runDesktopMutation(
-          (columns) => widgetsService.addFavorite(payload, { columns }),
-          { dialogRoot: root }
-        ).then((ok) => {
-          if (ok) {
-            if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) announce("Link added"); // not after a failed heal: the alert speaks
-            closeDesktopDialog();
-            // The new link is the LAST favorite the stored result has and the state before did not (set difference; a new item is
-            // always appended, so a link another tab added in between is an earlier one).
-            const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));
-            if (added) {
-              void refreshAutoAccent(added.id);
-              if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) revealAddedTile(added.id); // not after a failed heal
+        submitAfterRead(root, form, () => {
+          const data = new FormData(form);
+          const payload = { ...readFavoriteFormPayload(data, null, form.picture), ...readSize(data.get("size")) };
+          const previousIds = new Set((widgetsState?.items ?? []).map((entry) => entry.id));
+          void runDesktopMutation(
+            (columns) => widgetsService.addFavorite(payload, { columns }),
+            { dialogRoot: root }
+          ).then((ok) => {
+            if (ok) {
+              if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) announce("Link added"); // not after a failed heal: the alert speaks
+              closeDesktopDialog();
+              // The new link is the LAST favorite the stored result has and the state before did not (set difference; a new item is
+              // always appended, so a link another tab added in between is an earlier one).
+              const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));
+              if (added) {
+                void refreshAutoAccent(added.id);
+                if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) revealAddedTile(added.id); // not after a failed heal
+              }
             }
-          }
+          });
         });
       });
       root.append(title, form);
@@ -2943,17 +3151,19 @@ function buildDialogContent(root, dialog) {
       const form = createFavoriteForm(item);
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        const data = new FormData(form);
-        const payload = { ...readFavoriteFormPayload(data, item), ...readSize(data.get("size")) };
-        void runDesktopMutation(
-          (columns) => widgetsService.updateFavorite(item.id, payload, { columns }),
-          { dialogRoot: root }
-        ).then((ok) => {
-          if (ok) {
-            announce("Link saved");
-            closeDesktopDialog({ reveal: true });
-            if (payload.backgroundColorSource === "auto") void refreshAutoAccent(item.id);
-          }
+        submitAfterRead(root, form, () => {
+          const data = new FormData(form);
+          const payload = { ...readFavoriteFormPayload(data, item, form.picture), ...readSize(data.get("size")) };
+          void runDesktopMutation(
+            (columns) => widgetsService.updateFavorite(item.id, payload, { columns }),
+            { dialogRoot: root }
+          ).then((ok) => {
+            if (ok) {
+              announce("Link saved");
+              closeDesktopDialog({ reveal: true });
+              if (payload.backgroundColorSource === "auto") void refreshAutoAccent(item.id);
+            }
+          });
         });
       });
       root.append(title, form);
@@ -2975,7 +3185,7 @@ function buildDialogContent(root, dialog) {
     }
     case "confirm-reset-grid": {
       title.textContent = "Reset grid?";
-      const body = createNode("p", "desktop-dialog__body", "Your links will be removed.");
+      const body = createNode("p", "desktop-dialog__body", "Your links and their pictures will be removed.");
       body.id = "desktop-dialog-body";
       root.setAttribute("aria-describedby", body.id);
       const reset = createIconButton("button button--danger", "Reset grid", "refresh");
@@ -3380,7 +3590,7 @@ async function resetGrid() {
   const generation = startFavoritesAction({ render: false });
   desktopDialogRoot?.setAttribute("aria-busy", "true");
   try {
-    await resetUnreadableWidgets(syncStorageArea);
+    await resetUnreadableWidgets(syncStorageArea, { onReset: () => iconPictures?.sweep(new Set()) });
     location.reload();
   } catch {
     // The busy flag is released without a render (docs/layers-weather-polish.md decision 5): the screen is not rebuilt and its alert is not inserted again.
@@ -4216,11 +4426,17 @@ async function refreshDeskOnReturn() {
   }
 }
 
+// A drawn letter can have its picture by now with an equal state: the picture was written but the sync write failed while the
+// stored link already had the mark, or an earlier read of local storage failed here (docs/icon-upload.md decision 8).
+const pictureHasArrived = (items) =>
+  items.some((item) => item.iconMode === "custom" && item.iconUpload && !isPictureMissing(item) && !brokenPictures.has(item.iconUpload) &&
+    favoritesRoot?.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(item.id)}"] > [data-icon-source="letter"]`));
+
 // A healthy state, synchronously (nothing may change between the decision and the render): equal means nothing happens, no DOM change at all;
 // a different one is the one render of the stored grids for the window's size now. If focus was on a tile that the new state no longer has, it
 // goes to its neighbour by the rule of a deleted tile, read from the old DOM before the render, without scrolling; focus anywhere else stays.
 function applyReadDesk(fresh) {
-  if (isSameValue(fresh, widgetsState)) return;
+  if (isSameValue(fresh, widgetsState) && !pictureHasArrived(fresh.items)) return;
   const focused = focusedWidgetId();
   const neighbours = focused && !focused.badge ? neighborTargets(focused.id) : null;
   noteReReadState(fresh);

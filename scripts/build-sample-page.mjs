@@ -654,6 +654,36 @@ function settingsDialog(c, { failed = false } = {}) {
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
 }
 
+// The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
+// "missing" a stored mark without its picture on this computer, "refused" a chosen file that cannot be used, "reading" a file that is being read. `removeState`: the drawn state of Remove picture. `url`: a refused address in the field.
+function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = "" } = {}) {
+  const [rulesId, missingId, staysId, fileErrorId] = ["picture-rules", "picture-missing", "picture-stays", "picture-error"].map((name) => c.id(name));
+  const has = kind === "picture" || kind === "missing";
+  const elsewhere = has ? ` ${P("Another file, or removing the picture, takes it off your other devices too.")}` : "";
+  const stays = `${P("The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.")}${elsewhere}`;
+  const missing = P("This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.");
+  const thumb = kind === "picture" ? `<img alt="" src="${faviconUri}">` : kind === "missing" ? `<span class="favorite-letter" data-icon-source="letter" aria-hidden="true">E</span>` : "";
+  const name = kind === "picture" ? "example.png" : kind === "missing" ? P("Not on this computer") : "";
+  const hint = (className, id, text, hidden) => `<p class="favorite-form__emoji-hint ${className}" id="${id}"${A({ hidden })}>${esc(text)}</p>`;
+  const control = (labelId) => {
+    const input = textInput({ value: url, placeholder: P("https://example.com/icon"), labelId, invalid: Boolean(url), describedBy: url ? errorId : "" });
+    const field = has ? input.replace("<input ", "<input hidden ") : input;
+    const card = `<div class="picture-card"${A({ hidden: !has })}><span class="picture-card__thumb">${thumb}</span><span class="picture-card__name" title="${esc(name)}">${esc(name)}</span><button type="button" class="icon-button"${S(removeState)} aria-label="${esc(P("Remove picture"))}" aria-describedby="${kind === "missing" ? missingId : staysId}">${icon("x")}</button></div>`;
+    const choose = `<button type="button" class="button picture-choose" aria-describedby="${kind === "refused" ? `${fileErrorId} ` : ""}${kind === "missing" ? missingId : `${rulesId} ${staysId}`}"${A({ hidden: kind === "picture", "aria-busy": kind === "reading" ? "true" : undefined })}>${icon("upload")}${esc(P(kind === "reading" ? "Reading the file\u2026" : "Choose file\u2026"))}</button>`;
+    const error = kind === "refused" ? `<p class="picture-error" id="${fileErrorId}" role="alert">${esc(P("Chrome can't open this picture. Choose a PNG, JPEG, WebP, GIF or SVG file."))}</p>` : "";
+    const rules = hint("picture-rules", rulesId, P("PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame."), has);
+    const texts = rules + hint("picture-missing", missingId, missing, kind !== "missing") + hint("picture-stays", staysId, stays, kind === "missing");
+    return `<div class="favorite-form__control-column">${field}${card}<input type="file" accept="image/*" hidden>${choose}${error}${texts}</div>`;
+  };
+  return formRow(c, P("Picture"), control, { extra: "favorite-form__row--custom-icon" });
+}
+
+// The Icon row with Custom chosen and the row Picture under it, alone in a card as wide as the dialog.
+function pictureSample(c, kind, removeState = "") {
+  const iconRow = formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), "custom", { labelId: id, field: "iconMode" }));
+  return `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${iconRow}${pictureRow(c, { kind, removeState })}</form>`)}</div>`;
+}
+
 // iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
 function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
   const titleId = c.id("desktop-dialog-title");
@@ -666,7 +696,7 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } 
     formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
     formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
     emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
-    formRow(c, P("Custom icon"), (id) => textInput({ value: customInvalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid: customInvalid, describedBy: customInvalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
+    pictureRow(c, { errorId, url: customInvalid ? "icon" : "" }),
     formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
     formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
@@ -1194,7 +1224,7 @@ function sizeForAllDialog(c, marked) {
 function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
   const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links and their pictures will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
   const tidy = confirmDialog(c, {
     title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
     body: [
@@ -1207,7 +1237,16 @@ function dialogs(c) {
   const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
     row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
-    row(c, "Dialog card: Add link with the Custom icon row", () => [
+    row(c, "The Picture row (Icon: Custom)", () => [
+      fig(c, "before a choice", pictureSample(c, "none")),
+      fig(c, "a stored picture", pictureSample(c, "picture")),
+      fig(c, "the picture is not on this computer", pictureSample(c, "missing")),
+      fig(c, "a file is refused", pictureSample(c, "refused")),
+      fig(c, "a file is being read (after 300 ms)", pictureSample(c, "reading")),
+      fig(c, "hover on Remove picture", pictureSample(c, "picture", "hover")),
+      fig(c, "focus on Remove picture", pictureSample(c, "picture", "focus"))
+    ]),
+    row(c, "Dialog card: Add link with the Picture row", () => [
       fig(c, "Custom chosen: the row is in the form", dialogStage(addLinkDialog(c, { iconMode: "custom" }))),
       fig(c, "Custom chosen, the image link is refused", dialogStage(addLinkDialog(c, { iconMode: "custom", invalid: true })))
     ]),
