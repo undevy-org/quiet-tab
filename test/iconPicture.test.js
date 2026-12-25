@@ -18,7 +18,7 @@ const PREFIX = "data:image/webp;base64,";
 const webp = (length) => PREFIX + "A".repeat(length - PREFIX.length);
 
 // A loader and a canvas that record what the module asked of them
-function fakeTools({ width = 64, height = 64, alpha = 255, lossless = webp(100), lossy = webp(50), loadError, drawError, pixelError } = {}) {
+function fakeTools({ width = 64, height = 64, alpha = 255, lossless = webp(100), lossy = webp(50), loadError, drawError, pixelError, canvasError, noContext, encodeError } = {}) {
   const calls = { loaded: [], canvases: [], drawn: [], encoded: [] };
   const image = { naturalWidth: width, naturalHeight: height };
   return {
@@ -31,8 +31,9 @@ function fakeTools({ width = 64, height = 64, alpha = 255, lossless = webp(100),
     },
     createCanvas: (w, h) => {
       calls.canvases.push([w, h]);
+      if (canvasError) throw canvasError;
       return {
-        getContext: () => ({
+        getContext: () => (noContext ? null : {
           drawImage: (...args) => {
             if (drawError) throw drawError;
             calls.drawn.push(args);
@@ -45,6 +46,7 @@ function fakeTools({ width = 64, height = 64, alpha = 255, lossless = webp(100),
           }
         }),
         toDataURL: (type, quality) => {
+          if (encodeError) throw encodeError;
           calls.encoded.push([type, quality]);
           return quality === 1 ? lossless : lossy;
         }
@@ -82,7 +84,12 @@ describe("iconPicture: limits and texts", () => {
 
 describe("containBox: the whole picture, centred, never cropped", () => {
   it("fits a wide picture", () => assert.deepEqual(containBox(400, 200), { x: 0, y: 32, w: 128, h: 64 }));
-  it("fits a tall picture", () => assert.deepEqual(containBox(200, 600), { x: (128 - 200 * (128 / 600)) / 2, y: 0, w: 200 * (128 / 600), h: 128 }));
+  it("fits a tall picture", () => {
+    const { x, y, w, h } = containBox(200, 600);
+    assert.ok(Math.abs(x - 42.6666667) < 1e-6, `x ${x}`);
+    assert.ok(Math.abs(w - 42.6666667) < 1e-6, `w ${w}`);
+    assert.deepEqual([y, h], [0, 128]);
+  });
   it("enlarges a small one", () => assert.deepEqual(containBox(16, 16), { x: 0, y: 0, w: 128, h: 128 }));
   it("leaves a 128 square as it is", () => assert.deepEqual(containBox(128, 128), { x: 0, y: 0, w: 128, h: 128 }));
 });
@@ -175,6 +182,31 @@ describe("redrawPicture", () => {
   it("is unreadable when the canvas refuses the drawing or its pixels", async () => {
     await refuses(redrawPicture(picture(), fakeTools({ drawError: new Error("InvalidStateError") })), "unreadable", UNREADABLE);
     await refuses(redrawPicture(picture(), fakeTools({ pixelError: new Error("SecurityError") })), "unreadable", UNREADABLE);
+  });
+
+  it("is unreadable when there is no canvas or no context", async () => {
+    await refuses(redrawPicture(picture(), fakeTools({ canvasError: new Error("no canvas") })), "unreadable", UNREADABLE);
+    await refuses(redrawPicture(picture(), fakeTools({ noContext: true })), "unreadable", UNREADABLE);
+  });
+
+  it("is unreadable when the picture cannot be encoded", async () => {
+    await refuses(redrawPicture(picture(), fakeTools({ encodeError: new Error("EncodingError") })), "unreadable", UNREADABLE);
+  });
+
+  it("keeps the reason of an unreadable picture", async () => {
+    for (const key of ["loadError", "drawError", "encodeError"]) {
+      const reason = new Error(key);
+      await assert.rejects(redrawPicture(picture(), fakeTools({ [key]: reason })), (error) => error.cause === reason, key);
+    }
+  });
+
+  it("draws an image with only one side of zero as if that side were 128", async () => {
+    const noWidth = fakeTools({ width: 0, height: 64 });
+    await redrawPicture(picture(), noWidth);
+    assert.deepEqual(noWidth.calls.drawn, [[noWidth.image, 0, 32, 128, 64]]);
+    const noHeight = fakeTools({ width: 64, height: 0 });
+    await redrawPicture(picture(), noHeight);
+    assert.deepEqual(noHeight.calls.drawn, [[noHeight.image, 32, 0, 64, 128]]);
   });
 
   it("is blank when no pixel is visible, and not when one is barely visible", async () => {

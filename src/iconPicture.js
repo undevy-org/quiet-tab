@@ -14,8 +14,8 @@ export const PICTURE_ERRORS = {
 };
 
 export class PictureError extends Error {
-  constructor(kind) {
-    super(PICTURE_ERRORS[kind]);
+  constructor(kind, { cause } = {}) {
+    super(PICTURE_ERRORS[kind], { cause });
     this.name = "PictureError";
     this.kind = kind;
   }
@@ -52,8 +52,8 @@ export async function redrawPicture(blob, { loadImage, createCanvas }) {
   let image;
   try {
     image = await loadImage(await dataUrlOf(blob));
-  } catch {
-    throw new PictureError("unreadable");
+  } catch (error) {
+    throw new PictureError("unreadable", { cause: error });
   }
   const { naturalWidth: width, naturalHeight: height } = image;
   if (width * height > PICTURE_MAX_PIXELS) throw new PictureError("large");
@@ -66,12 +66,16 @@ export async function redrawPicture(blob, { loadImage, createCanvas }) {
     context.imageSmoothingQuality = "high";
     context.drawImage(image, box.x, box.y, box.w, box.h);
     pixels = context.getImageData(0, 0, PICTURE_SIZE, PICTURE_SIZE).data;
-  } catch {
-    throw new PictureError("unreadable");
+  } catch (error) {
+    throw new PictureError("unreadable", { cause: error });
   }
   if (!pixels.some((value, index) => index % 4 === 3 && value > 0)) throw new PictureError("blank");
-  const lossless = canvas.toDataURL("image/webp", 1);
-  return lossless.length > PICTURE_MAX_CHARS ? canvas.toDataURL("image/webp", 0.9) : lossless;
+  try {
+    const lossless = canvas.toDataURL("image/webp", 1);
+    return lossless.length > PICTURE_MAX_CHARS ? canvas.toDataURL("image/webp", 0.9) : lossless;
+  } catch (error) {
+    throw new PictureError("unreadable", { cause: error });
+  }
 }
 
 // A UTF-16 cut at the limit can leave the first half of a surrogate pair: drop it.
@@ -85,8 +89,8 @@ export async function readPicture(file, tools) {
   let fingerprint;
   try {
     fingerprint = await fingerprintOf(file);
-  } catch {
-    throw new PictureError("unreadable");
+  } catch (error) {
+    throw new PictureError("unreadable", { cause: error });
   }
   return { fingerprint, name: shortName(file.name), data };
 }
