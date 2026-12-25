@@ -3288,6 +3288,17 @@ describe("import of a grid file: replaceGrid, addMissing, restorePictures", () =
       assert.equal(state.items[0].id, "n1");
     });
 
+    it("happens although the marks in use cannot be read from sync after the write", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "a", data: DATA } } });
+      await r.put([link("old", { iconUpload: A })]);
+      let refused = 0;
+      r.fail["sync.get"] = (key) => key === null && ++refused > 0;
+      const { state } = await r.service.replaceGrid(file([link("n1")]));
+      assert.equal(refused, 1);
+      assert.equal(state.items[0].id, "n1");
+      assert.deepEqual(await r.kept(), [keyOf(A)], "nothing is removed while the marks are not known");
+    });
+
     it("never writes over a newer or unreadable grid", async () => {
       for (const meta of [{ version: 4 }, { version: 3, order: "bad" }]) {
         const r = rig();
@@ -3339,6 +3350,24 @@ describe("import of a grid file: replaceGrid, addMissing, restorePictures", () =
       assert.deepEqual((await r.meta()).order, ["a", "taken", "way", ...ENSURED_IDS, "new-1", "free", "new-2"]);
     });
 
+    // Stored cells, by the rule of Add link: nearest to the center line, ties to the right. The places of the file are not used.
+    it("gives the added links free places of their sizes, not those of the file", async () => {
+      const r = rig();
+      await r.put([link("a", { grid: g(0, 0) }), ...system()]);
+      const content = file([link("p", { grid: g(3, 3) }), link("q", { grid: g(3, 3, 2, 1) }), link("s", { grid: g(3, 3) })]);
+      await r.service.addMissing(content, COLS);
+      const tiles = await r.tiles();
+      assert.deepEqual([tiles.p.grid, tiles.q.grid, tiles.s.grid], [g(-1, 0), g(1, 0, 2, 1), g(-2, 0)]);
+    });
+
+    it("on a narrow window the added links overlap neither each other nor the grid", async () => {
+      const r = rig();
+      await r.put([link("a", { grid: g(-1, 0) })]);
+      await r.service.addMissing(file([link("p", { grid: g(3, 3, 2, 1) }), link("q"), link("s")]), { columns: 4 });
+      const tiles = await r.tiles();
+      assert.deepEqual([tiles.a.grid, tiles.p.grid, tiles.q.grid, tiles.s.grid], [g(-1, 0), g(0, 0, 2, 1), g(-2, 0), g(0, 1)]);
+    });
+
     it("stops at 200 links, those on their way counted", async () => {
       const r = rig();
       const links = Array.from({ length: 198 }, (_, i) => link(`g${i}`));
@@ -3367,6 +3396,53 @@ describe("import of a grid file: replaceGrid, addMissing, restorePictures", () =
       const state = { items: [link("a")], waiting: ["way", "chrome:add"] };
       const plan = missingLinks(state, [link("a"), link("way"), link("b"), link("b", { id: "c" })]);
       assert.deepEqual([plan.missing.map((item) => item.id), plan.here, plan.over], [["b", "c"], 2, 0]);
+    });
+  });
+
+  describe("one hold of the lock at a time", () => {
+    // Holds the first write of `area` until `release()`; `reached` resolves when it has been asked for.
+    function holdFirstSet(area) {
+      const set = area.set.bind(area);
+      let release;
+      let arrive;
+      const gate = new Promise((resolve) => { release = resolve; });
+      const reached = new Promise((resolve) => { arrive = resolve; });
+      area.set = async (values) => {
+        area.set = set;
+        arrive();
+        await gate;
+        return set(values);
+      };
+      return { reached, release };
+    }
+    const settle = async () => { for (let i = 0; i < 20; i += 1) await new Promise(setImmediate); };
+
+    it("a replacement waits for an edit in flight, which cannot bring the old grid back over it", async () => {
+      const r = rig();
+      await r.put([link("old"), ...system()]);
+      const held = holdFirstSet(r.sync);
+      const edit = r.service.updateFavorite("old", { label: "Edited" }, COLS);
+      await held.reached;
+      const replace = r.service.replaceGrid(file([link("n1"), ...system()]));
+      await settle();
+      held.release();
+      await Promise.all([edit, replace]);
+      assert.deepEqual((await r.meta()).order, ["n1", ...ENSURED_IDS]);
+      assert.deepEqual(Object.keys(await r.tiles()).sort(), ["n1", ...ENSURED_IDS].sort());
+    });
+
+    it("a deletion waits for the pictures being written, so no picture is left without its link", async () => {
+      const r = rig();
+      await r.put([link("l0", { iconUpload: A }), ...system()]);
+      const held = holdFirstSet(r.local);
+      const restore = r.service.restorePictures(images(A), redraw, [link("l0", { iconUpload: A })]);
+      await held.reached;
+      const removal = r.service.deleteFavorite("l0", COLS);
+      await settle();
+      held.release();
+      const [result] = await Promise.all([restore, removal]);
+      assert.deepEqual(result, { added: 1, present: 1, lost: 0 });
+      assert.deepEqual(await r.kept(), []);
     });
   });
 
