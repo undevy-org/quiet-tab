@@ -8,7 +8,7 @@ Run №78 (`icon-upload`), idea 3, part 1. With `Custom` chosen in the Icon row 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3; a link gets one optional field.
 
-Amends: `docs/tile-text-options.md` decision 6 and `docs/small-defects.md` decision 5 (the row `Custom icon` is now `Picture`; its address is also out of the save while a picture is there), `docs/link-dialog-validation.md` (the row label in the Custom field's place), `docs/unreadable-grid-reset.md` decision 6 (the reset also removes the pictures of this computer), `docs/emoji-icon.md` (its "pattern of the Custom icon row" is the row `Picture`).
+Amends: `docs/tile-text-options.md` decision 6 and `docs/small-defects.md` decision 5 (the row `Custom icon` is now `Picture`; its address is also out of the save while a picture is there), `docs/link-dialog-validation.md` (the row label in the Custom field's place), `docs/unreadable-grid-reset.md` decision 6 (the reset also removes the pictures of this computer; the text of its dialog names them), `docs/emoji-icon.md` (its "pattern of the Custom icon row" is the row `Picture`).
 
 Related: `docs/design-system.md`, `docs/privacy.md`, `docs/late-links.md`, `docs/size-for-all.md`; code: `src/favoriteIcon.js`, `src/widgetsStore.js`, `src/widgetsService.js`, `src/newtab.js`, `src/controls.css`, `src/icons.js`; new: `src/iconPicture.js` (file to picture), `src/iconPictureStore.js` (the pictures of this computer).
 
@@ -31,21 +31,26 @@ Visual reference: private notes, `superpowers/mockups/2026-12-25-icon-upload/`: 
 | K8 | 2026-12-25 | The button "Choose file…" stands under the address field, at full width, not beside it. | decision 1 |
 | K9 | 2026-12-25 | On the grid a missing picture is the letter, with the explanation in the tooltip and in Edit link; no badge on the tile. | decision 7 |
 | K10 | 2026-12-25 | Saving with `Site`, `Letter` or `Emoji` keeps the picture for a return to `Custom`. | decision 6 |
+| K11 | 2026-12-25 | The sentence about this computer says that the other devices show the first letter of the name until the same file is chosen there. Where a change here takes the picture off the other devices, the dialog says so. | decisions 1, 7, Texts |
+| K12 | 2026-12-25 | Where the picture is missing, the rules of the formats and of 10 MB are not shown; the text of the error explains a file that does not fit. K6 is about the first choice. | decision 7 |
+| K13 | 2026-12-25 | While a file is read for long, the button says "Reading the file…" after 300 ms; after Add or Save there is also the wait cursor and an announcement. | decision 2 |
+| K14 | 2026-12-25 | Another Icon option during a read drops the read and a waiting Add or Save; the dialog stays and the next press saves at once. | decision 2 |
+| K15 | 2026-12-25 | The error of a file that is too large names both limits: 10 MB and 100 megapixels. | decision 3, Texts |
+| K16 | 2026-12-25 | The dialog of Reset grid says "Your links and their pictures will be removed." | decision 6, Texts |
 
 K3 of the idea (a file that carries pictures to another computer) is not in this run, and no text promises it.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The row label is `Picture`: the row now holds an address or a file, and "Custom" already stands in the row above.
-- R2. The limits are 10 MB and 100,000,000 pixels. The first is said beforehand; the second is met only by very unusual files and gives the same error.
+- R2. The limits are 10 MB and 100,000,000 pixels. The first is said beforehand; the second is met only by very unusual files, so only the error names it (K15).
 - R3. A picture with no visible pixel is refused ("This picture looks empty…"): a blank SVG and a cut-off file would otherwise give an empty tile.
 - R4. The fingerprint is of the file, not of the redrawn picture: the same file chosen on another computer gives the same mark, so two computers never overwrite each other's mark in turn.
 - R5. The name of the file is kept with the picture, on this computer only, and is not synced: a file name can be private.
 - R6. The file dialog offers all images (`image/*`), HEIC too: a person who has only a HEIC file gets an explanation instead of a grey file.
-- R7. Where the picture is missing, the rules stand under the explanation too: a file is chosen there as well, and K6 asks for the rules before a choice.
 
 ## Decisions
 
-1. **The row `Picture`.** In the layout only while `Custom` is chosen, in the place of the row `Custom icon`, in Add link and Edit link. From top to bottom, 6 px apart: the address field (named `customIconUrl`, as before), the button **Choose file…** (`.button`, the icon `upload`, full width of the column, 40 px high), the place of an error, the rules, the sentence about this computer. The two texts have the style of the Emoji hint and are the description of the button. The label `Picture` stands level with the first control of the row. Choosing `Custom` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the row, by the rule of `Manual color`.
+1. **The row `Picture`.** In the layout only while `Custom` is chosen, in the place of the row `Custom icon`, in Add link and Edit link. From top to bottom, 6 px apart: the address field (named `customIconUrl`, as before), the button **Choose file…** (`.button`, the icon `upload`, full width of the column, 40 px high), the place of an error, the rules, the sentence about this computer. In Edit link of a link that has a stored picture the sentence ends with the warning about the other devices ("With a stored picture" in Texts), with a picture on the card and after Remove picture alike. The texts have the style of the Emoji hint and are the description of the button. The label `Picture` stands level with the first control of the row. Choosing `Custom` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the row, by the rule of `Manual color`.
 
 2. **A chosen file.** The address field, the button and the rules are replaced by a card, 40 px high: a 40×40 px thumbnail on the soft fill with the picture at 28×28 px, the name of the file on one line (cut with an ellipsis, whole in its tooltip), and a 36 px button **Remove picture** (`x`) without a border at rest. The sentence about this computer stays under it.
    - The focus goes to Remove picture if it is still on Choose file… or on nothing; a person who has moved to another field meanwhile keeps the focus there. "Picture chosen: <name>" is announced in both cases.
@@ -78,15 +83,15 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 
 6. **When a picture goes.** After a save that put a new picture or dropped a mark (replace, Remove picture and Save, delete of the link), every picture whose mark is on no link is removed. Saving with another Icon option keeps the mark and the picture, as the address and the emoji are kept.
    - Links are counted in the stored grid, not in the page. While a link of the order has not arrived yet, nothing is removed (its mark is not known).
-   - Reset grid removes all pictures of this computer.
+   - Reset grid removes all pictures of this computer; its dialog says "Your links and their pictures will be removed."
    - A link deleted on another device leaves its picture here until the next such save; a read never deletes. A failed removal says nothing and is repeated by the next one.
    - Undo of Tidy up and Size for all brings back places and sizes only; a picture changed in between stays. There is no Undo for a deleted link, so its picture goes at once.
 
-7. **The picture is not on this computer** (another device, a new installation, a cleared storage). The tile shows the letter of the name. Its tooltip has a second line: "Its picture isn't on this computer. Edit the link to choose it here." The tooltip is also the description of the tile for assistive technology. In Edit link the row shows the card with the letter, "Not on this computer" and Remove picture, then Choose file…, the explanation and the rules; the address field is hidden. Saving without touching the row keeps the mark, so the picture on the other computer is not lost. Choosing the same file gives the same mark and changes nothing for the other computers; another file gives a new mark, and the computers that had the old one show the letter; Remove picture and Save takes the picture off everywhere. The explanation says so before the choice.
+7. **The picture is not on this computer** (another device, a new installation, a cleared storage). The tile shows the letter of the name. Its tooltip has a second line: "Its picture isn't on this computer. Edit the link to choose it here." The tooltip is also the description of the tile for assistive technology. In Edit link the row shows the card with the letter, "Not on this computer" and Remove picture, then Choose file… and the explanation; the rules and the address field are not shown (K12). An error stands between the button and the explanation. Saving without touching the row keeps the mark, so the picture on the other computer is not lost. Choosing the same file gives the same mark and changes nothing for the other computers; another file gives a new mark, and the computers that had the old one show the letter; Remove picture and Save takes the picture off everywhere. The explanation says so before the choice.
 
-8. **The tile.** The picture is drawn as the custom image is: 28, 32 or 40 px, no backing, an empty `alt`. It is read together with the grid, before the first drawing, and its image is not lazy, so there is no letter or empty cell before it. The picture in the window of Size for all… is the same one.
+8. **The tile.** The picture is drawn as the custom image is: 28, 32 or 40 px, no backing, an empty `alt`. Its image is not lazy. The pictures are read each time the grid is read (the first drawing, a return to the tab, links that arrive while the first-run wizard is open, a save), after the links and before the grid is drawn, so a picture that is on this computer never shows as a letter, an empty cell or "Not on this computer". What the page decides from the links it has read (is a dialog open, has the grid changed) it decides after the pictures have come. The picture in the window of Size for all… is the same one.
 
-9. **Auto colour.** With `Color: Auto` the colour is sampled from the picture itself, by the function used for site icons; if it gives none, the colour of the domain. A picture by address is still never sampled. On a computer without the picture the stored colour stays, also after an edit.
+9. **Auto colour.** With `Color: Auto` the colour is sampled from the picture itself, by the function used for site icons; if it gives none, the colour of the domain. A picture by address is still never sampled. On a computer without the picture the stored colour stays, also after an edit. A colour that is ready late is written only if the link still has the same `iconUpload`, as it already must have the same address, Icon option and emoji.
 
 ## Storage format
 
@@ -148,26 +153,28 @@ The mark cannot be computed from the stored picture, and nothing checks that the
 | Row label | `Picture` |
 | Button | `Choose file…` |
 | Rules | `PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.` |
-| About this computer | `The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the letter.` |
+| About this computer | `The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.` |
+| With a stored picture (Edit link), after the sentence above | `Another file, or removing the picture, takes it off your other devices too.` |
 | Remove button, name | `Remove picture` |
 | Announced after a choice | `Picture chosen: <file name>` |
 | While a file is read (the button after 300 ms; announced when Add or Save waits) | `Reading the file…` |
-| Too large | `This picture is too large. Choose a smaller one, under 10 MB.` |
+| Too large | `This picture is too large. Choose one under 10 MB and 100 megapixels.` |
 | Not readable | `Chrome can't open this picture. Choose a PNG, JPEG, WebP, GIF or SVG file.` |
 | Nothing visible | `This picture looks empty. Choose another one.` |
 | Local write failed (the error slot of the dialog) | `Couldn't keep the picture on this computer. Nothing was saved.` |
 | Missing, card | `Not on this computer` |
-| Missing, explanation | `This picture isn't on this computer, so the tile shows the letter. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, changes your other devices too.` |
+| Missing, explanation | `This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.` |
+| Reset grid, the text of its dialog | `Your links and their pictures will be removed.` |
 | Missing, second line of the tooltip | `Its picture isn't on this computer. Edit the link to choose it here.` |
 
-Documents of this repository that change with the code: `docs/privacy.md` ("Data Stored": the redrawn pictures and their file names, on this computer; the fingerprint in sync), `store/privacy-disclosure.md` (`storage`), `store/listing.md` ("…or your own image" names the file), `docs/architecture.md` (components, storage, security boundaries), `docs/design-system.md` and the sample page, `CHANGELOG.md`.
+Documents of this repository that change with the code: `docs/privacy.md` ("Data Stored": the redrawn pictures and their file names, on this computer, until the extension or its data is removed; the fingerprint in sync), `store/privacy-disclosure.md` (`storage`), `store/listing.md` ("…or your own image" names the file), `docs/architecture.md` (components, storage, security boundaries), `docs/design-system.md` and the sample page, `CHANGELOG.md`.
 
 ## Controls
 
 | Control | Name | Focus | Contrast | Target |
 |---|---|---|---|---|
 | Address field | "Picture" | the ring of a dialog field | tokens of a field | full width, 40 px |
-| Choose file… | "Choose file…", described by the rules and the sentence, or by the explanation and the rules | the ring of `.button` | tokens of `.button` | full width, 40 px |
+| Choose file… | "Choose file…", described by the rules and the sentence, or by the explanation | the ring of `.button` | tokens of `.button` | full width, 40 px |
 | Remove picture | "Remove picture", described by the sentence, or by the explanation | the ring of `.icon-button` | `--color-text-muted` on the panel; hover `--color-fill-soft-strong` and `--text` | 36×36 px |
 
 The `input type="file"` itself is hidden and not a stop. Tab order in Add link and Edit link: Link, Name, Icon, then the row of the chosen Icon option, then Color, Manual color (only with `Manual`), Size, Name on tile, Link on tile, Alignment, Cancel, Add or Save. The row of the option gives: nothing (`Site`, `Letter`); the Emoji field (`Emoji`); with `Custom`: address, Choose file… (no picture); Remove picture (a picture); Remove picture, Choose file… (missing).
@@ -183,7 +190,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 ### AS-ICU-02 The row before a choice
 - Given: Add link and Edit link, both themes.
 - When: `Custom` is chosen, then `Letter`, then `Custom`.
-- Then: the row `Picture` is right under Icon only while `Custom` is chosen, with the field, the button under it at full width, the rules and the sentence, word for word as in Texts, visible before any choice; the focus stays on the option; the text typed in the field is still there.
+- Then: in Add link, and in Edit link of a link without a picture, the row `Picture` is right under Icon only while `Custom` is chosen, with the field, the button under it at full width, the rules and the sentence, word for word as in Texts, visible before any choice; the focus stays on the option; the text typed in the field is still there.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-03 Choose, remove, cancel
@@ -201,7 +208,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 ### AS-ICU-05 Files that cannot be used
 - Given: the row is open with no picture; in a second run, a computer where the picture is missing.
 - When: a HEIC, a text file named `.png`, an empty file, a file over 10 MB, a 20,000×20,000 PNG, a transparent PNG and a PNG cut in half are chosen.
-- Then: the texts are "Chrome can't open…" for the first three, "…too large…" for the next two, "…looks empty…" for the last two; the text is right under the button and announced; the focus is on the button; nothing is stored; a good file chosen next removes the text.
+- Then: the texts are "Chrome can't open…" for the first three, "…too large…" for the next two, "…looks empty…" for the last two; the text is right under the button (where the picture is missing: between the button and the explanation, with no rules) and announced; the focus is on the button; nothing is stored; a good file chosen next removes the text.
 - And: at rest, before any file and after the good one, the dialog has one `role="alert"`, its own error slot. With a file error shown, Save with the address `ftp://x` in Link leaves one visible error text, the one of the slot; a bad file chosen after that leaves one, the one under the button.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
@@ -214,18 +221,18 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 ### AS-ICU-07 The link comes to a computer without the picture
 - Given: a synced link with a mark and no local key.
 - When: a new tab is opened; then Edit link; then a new name is saved.
-- Then: the tile shows the letter and its tooltip has the second line; the row shows "Not on this computer", Choose file…, the explanation and the rules, no address field; after the save the mark is the same and the colour is the same, also with `Auto`.
+- Then: the tile shows the letter and its tooltip has the second line; the row shows "Not on this computer", Remove picture, Choose file… and the explanation, word for word as in Texts, no rules and no address field; after the save the mark is the same and the colour is the same, also with `Auto`.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-08 The same file on the second computer
 - Given: AS-ICU-07.
 - When: the same file is chosen and saved; then, in a second run, another file.
-- Then: the tile shows the picture and the mark has not changed; the other file gives a new mark.
+- Then: before each choice the warning about the other devices is in the explanation, and after it under the card; after the save the tile shows the picture and the mark has not changed; the other file gives a new mark.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-09 Replace, take off, delete
 - Given: links A and B with one and the same file, link C with another.
-- When: A gets a new file; then B is deleted; then C's picture is removed in the dialog and saved.
+- When: A gets a new file (the warning about the other devices stands under its card before the choice and after Remove picture); then B is deleted; then C's picture is removed in the dialog and saved.
 - Then: after the first step the old picture is still there (B uses it); after the second it is gone; after the third only the picture of A is left and C has no mark.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
@@ -252,6 +259,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 - Given: tab B has Edit link open on a link; tab A replaces the picture of that link.
 - When: B saves a new name.
 - Then: the link has the name of B and the picture of A, and B's tile shows the picture of A. After A deletes another link with a picture, B shows it gone at its next return, and no picture is left over.
+- And: with no dialog open in B, A gives one link its first picture and replaces the picture of another; at its next return B shows both new pictures, no tile has the second tooltip line, and Edit link in B opens on the card with the file name.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-14 A link that is still on its way
@@ -263,7 +271,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 ### AS-ICU-15 Reset grid
 - Given: an unreadable grid and two local pictures.
 - When: Reset grid is confirmed.
-- Then: no key `quietTabIcon:` is left; the weather cache and the marks of the first run are untouched. If the removal from sync fails, the pictures stay.
+- Then: the dialog said "Your links and their pictures will be removed."; no key `quietTabIcon:` is left; the weather cache and the marks of the first run are untouched. If the removal from sync fails, the pictures stay.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-16 Undo
@@ -276,6 +284,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 - Given: a blue picture, `Color: Auto`.
 - When: the link is saved; then the picture is replaced by a red one; then a link with a picture by address is saved with `Auto`.
 - Then: the tile gets the soft blue, then the soft red; the address gives the colour of the domain and its image is not read.
+- And: if the picture is replaced while the colour of the old one is being sampled, the colour of the old one is not written.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-18 Keyboard, the full circle
@@ -306,6 +315,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 - Given: a new installation with the first-run wizard; synced links with marks arrive.
 - When: the grid is shown.
 - Then: the tiles show letters with the second tooltip line; the wizard has no new step and no new text.
+- And: a link whose picture is on this computer, arriving while the wizard is open, is drawn with its picture.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-23 The package
@@ -314,9 +324,21 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 - Then: two more files than in `main`, and a size within the limit of the build test: 300,000 bytes. If the package does not fit, the run raises the limit to 340,000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
 - Verified by: `test/buildZip.test.js`, `dg-97`
 
+### AS-ICU-24 Remove picture where the picture is missing
+- Given: AS-ICU-07, the link also has a stored address; Edit link is open.
+- When: Remove picture is pressed and then Cancel; then the same with Save.
+- Then: after the press the address field with its address, the button, the rules, the sentence and the warning about the other devices are there and the focus is on Choose file…; after Cancel the mark is still in sync; after Save the link has no mark and the tile shows the image of the address.
+- Verified by: E2E `dg-113-icon-upload.mjs`
+
+### AS-ICU-25 A damaged local value
+- Given: links whose local keys hold: a `data` that begins with `data:image/png`, a `data` that is a number, no `data`, `null`.
+- When: a new tab is opened; then Edit link of one of them, the same file, Save.
+- Then: the tiles show the letter with the second tooltip line, nothing is requested and no error is thrown; the row shows "Not on this computer"; after the save the tile shows the picture and the mark is the same.
+- Verified by: E2E `dg-113-icon-upload.mjs` and unit tests of `iconPictureStore`
+
 ### Affected earlier scenarios
 
-The row changes only while `Custom` is chosen. Expectations change in seven scenarios (a full run on the prototype): `dg-86`, `dg-92`, `dg-94`, `dg-110` (the name, the height or the Tab order of the row), `dg-51` (it takes the first ordinary button of the form for Cancel; Choose file… comes earlier now), `dg-100` (the text of the row on the sample page), `dg-97` (the number of files). The others that use `Custom` stay green, and so do those that look for the error of a dialog by `role="alert"` (`dg-17`, `dg-24`, `dg-25`, `dg-57`, `dg-58`, `dg-101`): none of them is rewritten.
+The row changes only while `Custom` is chosen. Expectations change in eight scenarios, the first seven by a full run on the prototype: `dg-86`, `dg-92`, `dg-94`, `dg-110` (the name, the height or the Tab order of the row), `dg-51` (it takes the first ordinary button of the form for Cancel; Choose file… comes earlier now), `dg-100` (the text of the row on the sample page), `dg-97` (the number of files), `dg-91` (the text of the Reset grid dialog). The others that use `Custom` stay green, and so do those that look for the error of a dialog by `role="alert"` (`dg-17`, `dg-24`, `dg-25`, `dg-57`, `dg-58`, `dg-101`): none of them is rewritten.
 
 ## Measured
 
@@ -324,7 +346,7 @@ On a prototype (private notes, `prototype.patch`), `main` `7afe141`, Chromium of
 - all formats of AS-ICU-04 draw; HEIC, a fake and an empty file fail to load; a 48-megapixel PNG takes 44 ms, a 24-megapixel JPEG 228 ms;
 - an SVG with `foreignObject` read through a `blob:` address makes the canvas unreadable, through `data:` it does not;
 - 200 pictures of 40,000 characters: 8,015,600 bytes, written in 42 ms, read in 12 ms; Chrome refuses at about 10 MB;
-- the height of Edit link: 793 px before a choice, 673 px with a picture, 736 px when it is missing; at 1280×800 the first one scrolls;
+- the height of Edit link: 793 px before a choice, 673 px with a picture, 736 px when it is missing (without the rules); at 1280×800 the first one scrolls. The texts of K11 are longer than those of the prototype, so the run measures the heights again;
 - the package: 285,848 bytes, 5,774 more than the 280,074 of `main`; the two new modules are 2,309 of them compressed, `src/newtab.js` 2,065.
 
 ## Review focus
@@ -342,8 +364,10 @@ On a prototype (private notes, `prototype.patch`), `main` `7afe141`, Chromium of
 4. A photo loses detail: 128×128 is all that is kept. The largest cell is 40 px, 120 px on a 3x screen.
 5. The tooltip is the browser's own and is not shown for keyboard focus. The dialog says the same, and assistive technology reads the tooltip as the description.
 6. The unit "10 MB" is 10 × 1024 × 1024 bytes.
-7. A choice of another file, or a removal, on a computer without the picture removes the old picture from the computer that had it, at its next such save. The explanation says it before the choice.
-8. While a link of the order never arrives, unused pictures are not removed. They are small, and the next grid whose links are all here removes them.
+7. A choice of another file, or a removal, on a computer without the picture removes the old picture from the computer that had it, at its next such save. The dialog says it before the choice on every computer, in the explanation or under the card.
+8. While a link of the order never arrives, unused pictures are not removed. They are small. The next save that changes a picture, made when all links are here, removes them.
+9. A copy of the file that was saved again is another file, even if it looks the same: the dialog does not say after the choice whether the file is the one of the other computer.
+10. The picture goes with the extension, its data or the Chrome profile. The dialog does not say so; `docs/privacy.md` does.
 
 ## Non-goals
 
