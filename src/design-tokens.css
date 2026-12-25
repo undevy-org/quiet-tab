@@ -118,10 +118,10 @@
     radial-gradient(70vmax 60vmax at 100% 65%, var(--page-glow-warm), transparent 68%),
     radial-gradient(70vmax 46vmax at 62% 112%, var(--page-glow-peach), transparent 70%);
 
-  /* The picture of `Size for all…` (docs/size-for-all.md decision 4): the page in small, two hues of the glow at its strength, and the fade of its last row. */
+  /* The picture of `Size for all…` (docs/size-for-all.md decision 4): two hues of the page glow at its strength, and the fade of the last row. */
   --stage-image:
-    radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * 85%), transparent), transparent 70%),
-    radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * 90%), transparent), transparent 70%);
+    radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
+    radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
   --stage-fade: linear-gradient(transparent, var(--color-bg));
 
   /* The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): a conic gradient of six hues cut to a ring by a radial mask (both names where used,

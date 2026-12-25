@@ -3281,8 +3281,8 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   watchDialogScrolls(root);
   // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
   // taller than the window opens at its title.
-  // The sizes dialog opens on the marked option instead. The kind is part of the selector: other dialogs have radios named "size" too.
-  const first = root.querySelector('[data-dialog="confirm-size-for-all"] [name="size"]:checked') ?? root.querySelector("input:not(:disabled), button:not(:disabled)");
+  // The sizes dialog opens on the marked option.
+  const first = root.querySelector(dialog.kind === "confirm-size-for-all" ? '[name="size"]:checked' : "input:not(:disabled), button:not(:disabled)");
   first?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
   return true;
 }
@@ -3407,8 +3407,8 @@ function copyDrawnIcon(item) {
   return come ? drawn.cloneNode(true) : createFavoriteLetterNode(item, "letter");
 }
 
-// The picture of the dialog (docs/size-for-all.md decision 4): tiles of the grid at their real size, in rows four cells wide. The nodes stay when another size is
-// chosen, so their boxes move (CSS); the icon of a link stays too, or its image would be loaded again. Copies: no ids and no data that find a tile of the grid.
+// The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, without ids or data that find a tile of the grid. A new size keeps the
+// nodes, so their boxes move (CSS), and the icon of a link, so it is not loaded again.
 function syncSizeStage(stage, size, { columns, city }) {
   const view = weatherService ? effectiveWeatherResult() : undefined;
   const tiles = sampleTiles(widgetsState.items, columns, city)

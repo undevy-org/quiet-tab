@@ -439,7 +439,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   margin-top: 8px;
 }
 
-/* `Size for all…` (docs/size-for-all.md decision 4): the frame of the picture, three rows of cells high, down to one row in a low window; the bottom fades out. */
+/* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 316px is the height of the rest of the window. */
 .size-stage {
   position: relative;
   height: clamp(var(--cell-size) + 12px, 100vh - 316px, 3 * var(--cell-size) + 2 * var(--grid-gap) + 16px);
@@ -475,11 +475,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   content: "";
 }
 
-.size-stage + .segmented {
-  box-sizing: border-box;
-  width: 100%;
-}
-
 /* The captions of the four sizes lie in one cell, so the card is as high as the longest and nothing moves when another size is chosen. */
 .size-for-all__texts {
   display: grid;
@@ -491,7 +486,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 }
 
 .size-for-all__text b {
-  color: var(--text);
+  color: var(--color-text);
 }
 
 .size-for-all__text[data-off] {
