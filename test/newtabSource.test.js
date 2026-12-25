@@ -1477,6 +1477,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // `infinite`: this animation never finishes, and what waits for the end of the animations of the page skips the endless ones
     assert.match(styles, /timeline-scope: --text-copy; animation: text-cut linear infinite both; animation-timeline: --text-copy; \}/);
     assert.match(styles, /::after \{ content: attr\(data-text\) \/ ""; position: absolute; inset: 0; padding: inherit; overflow: hidden; visibility: hidden; scroll-timeline: --text-copy; \}/);
+    assert.match(styles, /@supports \(timeline-scope: --text-copy\) \{[^@]*animation-timeline: --text-copy;[^@]*scroll-timeline: --text-copy;/, "an older browser runs the animation without the timeline: the room would always be there");
     assert.doesNotMatch(styles, /scroll\(self\)/, "the room makes the text itself too long, so the text would keep the room for ever");
     assert.match(styles, /::before \{ content: "…"; display: var\(--text-cut, none\); float: right; height: 2lh; shape-outside: inset\(calc\(100% - 1lh\) 0 0\); visibility: hidden; \}/);
     assert.match(styles, /\.favorite-tile\[data-w="1"\]\[data-h="2"\] \.favorite-tile__label::before \{ height: 3lh; \}/, "a 1×2 name has three lines");
