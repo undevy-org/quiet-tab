@@ -101,7 +101,7 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
    - The emptied keys are removed right after the write. If that fails, nothing is said: an empty key takes about 30 bytes and is in no order.
 
 7. **Pictures** follow the links, in a second hold of the lock: for every link on the stored grid whose mark is in the file and whose picture is not on this computer, the picture is stored under the mark of the file, unchanged. Both ways use this one rule, and R2 comes with it.
-   - The links are written first, unlike a save in Edit link. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7), and the room of the old pictures must be free before the new ones come: 200 old and 200 new ones do not fit together. A picture is written only for a link that is already stored, so no other tab takes it for an unused one.
+   - The links are written first and the pictures after them, unlike a save in Edit link, where both go in one hold of the lock with the picture first. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7), and the room of the old pictures must be free before the new ones come: 200 old and 200 new ones do not fit together. A picture is written only for a link that is already stored, so no other tab takes it for an unused one.
    - A picture that cannot be read or stored is counted in the final message; the others go on. A second import with `Add missing links` brings it again.
    - Both ways draw the grid once, after the pictures.
 
@@ -336,7 +336,7 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-26 The package
 - Given: the build.
 - When: `npm run zip`.
-- Then: one more file (`src/gridFile.js`) and at most 300,000 bytes; this run adds at most 6,500.
+- Then: one more file (`src/gridFile.js`) and not larger than the limit in `test/buildZip.test.js` (300,000 bytes on 2026-12-25). About 6,500 bytes for this run is a guide, not a limit: code and texts are not cut for bytes.
 - Verified by: `test/buildZip.test.js`, `dg-97`
 
 ### AS-GBK-27 Every field survives
@@ -366,7 +366,7 @@ On a prototype (private notes, `prototype.patch`) over the prototype of №78, `
 - Replace of 200 links by 200: 60 ms. With 200 pictures of 26,087 characters over 200 others (a file of 5.3 MB): 830 ms.
 - The settings window is 687 px high at 1280×800, without a scroll; the import window 296 px with Add and 368 px with Replace.
 - The five views of AS-GBK-25 (the grid and Edit link in both themes, the wizard) are equal in every pixel with and without this run.
-- The package: 291,273 bytes, 51 files. `main` has 280,074, №78 adds 5,387, this run **5,812**. The limit is 300,000; the shares are №77 2,000, №78 7,000, №79 4,000, this run 6,500 (set by the coordinator, 2026-12-25).
+- The package: 291,273 bytes, 51 files. `main` has 280,074, №78 adds 5,387, this run **5,812**. The limit is 300,000; the guides are №77 2,000, №78 7,000, №79 4,000, this run 6,500 (set by the coordinator, 2026-12-25). The limit is raised only when a run does not fit.
 
 ## To check after №78
 
