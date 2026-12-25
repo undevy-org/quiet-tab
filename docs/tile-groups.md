@@ -40,7 +40,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 - R5. In the dark theme the shadow of a coloured tile is there with an opacity of 0. It draws nothing. A `none` would need a second copy of the rule for each of the three dark lists.
 - R6. A coloured link that has just been added shows the ring over its resting shadow, as a white one does. Before, a coloured tile had no shadow, so its ring stood alone.
 - R7. The component `.tag`, drawn ahead and used by nothing yet, takes three weather tones and gets softer with them.
-- R8. `[Q-34]` The dashed edge of the hint tile takes `--tile-edge`, the colour of every other edge of a tile, instead of `--color-border-control`. `values.md` leaves that edge as it was, but the approved shadow darkens the page around it, and in the light theme the old colour falls to 2.57:1 against the page, under the 3:1 of this project. With `--tile-edge` it is 3.03 or more. To the eye the two are nearly the same (`hint-edge.png`). Cost if wrong: one line of CSS, and an accepted exception in place of the rule.
+- R8. `[Q-34]` The dashed edge of the hint tile takes `--tile-edge`, the colour of every other edge of a tile, instead of `--color-border-control`. `values.md` leaves that edge as it was, but the approved shadow darkens the page around it, and in the light theme the old colour falls to 2.57:1 against the page, under the 3:1 of this project. With `--tile-edge` it is 3.00 or more, the edge of a white link on hover has the same number. To the eye the two are nearly the same (`hint-edge.png`). Cost if wrong: one line of CSS, and an accepted exception in place of the rule.
 
 ## Terms
 
@@ -123,7 +123,7 @@ Computed from the tokens, without the glow and the grain of the page, except whe
 | Edge on hover and in edit mode, against the card and the tones | 4.02 or more | 4.44 or more | 3 |
 | The same edge against the page, no shadow | 4.30 or more | 7.16 or more | 3 |
 | The same edge against the page 1px outside, with the glow, the grain and the shadow, on the screen | 3.46 or more | 6.81 or more | 3 |
-| Dashed edge of the hint tile `[Q-34]`, on the screen, against the card and the page with the shadow | 4.88 and 3.03 | 5.62 and 5.78 | 3 |
+| Dashed edge of the hint tile `[Q-34]`, on the screen, against the card and the page with the shadow, the worst cell | 4.88 and 3.00 | 5.62 and 5.78 | 3 |
 | Text on `.tag`, the worst fill | 14.43 | 12.04 | 4.5 |
 | The card against the page | 1.13 | 1.30 | an exception, see below |
 | The tones against the page | 1.02 to 1.50 | 1.25 to 1.80 | an exception, see below |
@@ -137,7 +137,7 @@ Chromium, 2026-12-25, a prototype of this spec on `main` `7afe141` (runs №73, 
 - Theme against system: a chosen Dark under a light system gives the very values of the dark system, and a chosen Light under a dark one those of the light system.
 - A new link, white and coloured, both themes, with and without motion: the ring is there in all eight cases, with the shadow of decision 5 under it.
 - Forced colors, four combinations of theme and system: no shadow, the fill of the system.
-- The edge of the hint tile: with `--color-border-control` 2.57 to 2.75 against the page next to it in the light theme (below, where the shadow is strongest); before this run it was 3.05 or more. With `--tile-edge` 3.03 to 3.24.
+- The edge of the hint tile: with `--color-border-control` 2.57 to 2.75 against the page next to it in the light theme (below, where the shadow is strongest); before this run it was 3.05 or more. With `--tile-edge` it holds in every cell of three windows (1280×800, 500×800, 320×600; 237 cells, four sides, light theme): 3.00 at the bottom side in the top left corner, over the blue glow, more everywhere else. There is no margin in that corner. A stale or a hovered white tile has the same edge on the same shadow already on `main`.
 - The focus ring beside a coloured tile: the shadow of the next tile lies over it and tints it by 10 levels of 255 (`#1f1815` for `#15130f`); an upper bound over all hues, both layers at full strength, leaves 7:1 against the page.
 - `Edit link` over the grid in the dark theme: the card of the dialog stands clear of the lighter tiles behind the backdrop.
 - All 113 E2E scenarios on the prototype (with the old edge of the hint tile): 11 have a red check, listed in "Affected earlier scenarios"; 102 are green as they are.
@@ -176,7 +176,7 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 ### AS-TG-05 The hint tile and stale weather
 - Given: (a) no city, the hint tile is shown; (b) saved weather two hours old and no network, one tile with a tone and one without.
 - When: the grid is drawn; the pointer rests on each; edit mode is turned on.
-- Then: (a) the hint tile is a card with its shadow and the dashed 1px edge in `--tile-edge` `[Q-34]`, 3:1 or more against its card and against the page next to it with the glow, the grain and the shadow, on all four sides, in the first and the last cell; (b) the toned one keeps its tone and its coloured shadow, the other is a card, and both have the dashed edge in `--tile-edge`. Hover and edit mode add no solid edge to them.
+- Then: (a) the hint tile is a card with its shadow and the dashed 1px edge in `--tile-edge` `[Q-34]`, 3:1 or more (to two decimals, the mean of twelve pixels of a side) against its card and against the page next to it with the glow, the grain and the shadow, on all four sides, in the first and the last cell; (b) the toned one keeps its tone and its coloured shadow, the other is a card, and both have the dashed edge in `--tile-edge`. Hover and edit mode add no solid edge to them.
 - Verified by: E2E `dg-112-tile-groups.mjs`
 
 ### AS-TG-06 Edges, focus and contrast
@@ -295,7 +295,7 @@ A changed expectation takes the number of this spec and is not weakened. One is 
 
 - **Scenarios and states:** the ring of a new coloured link while it fades and in edit mode; an `Auto` colour that comes late; a weather tile that goes from waiting to a tone to an error; the theme changed while the page is open.
 - **Visual and layout:** the three groups side by side in both themes; the pale tones (`yellow`, `rain-1`) on the light page and over its yellow glow; coloured shadows where tiles stand close; the pressed `Edit grid` in both themes; the picture in `Size for all…`, with shadows at its frame.
-- **Accessibility and texts:** the edge at 3:1 on the new fills; the muted text on the lighter dark card; the hint tile, which must still read as an offer and not as one more link, and whose edge has the smallest margin of the page (3.03 against 3) `[Q-34]`.
+- **Accessibility and texts:** the edge at 3:1 on the new fills; the muted text on the lighter dark card; the hint tile, which must still read as an offer and not as one more link, and whose edge has the smallest margin of the page (3.00 in the top left corner) `[Q-34]`.
 
 ## Accepted exceptions
 
