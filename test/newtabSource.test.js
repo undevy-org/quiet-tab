@@ -251,17 +251,18 @@ describe("newtab favorites source", () => {
   it("the resting link tile: the card colour, no border, a transparent 1 px outline at -1px, --shadow-tile, an outline-color transition (decisions 2 and 3)", async () => {
     const rule = cssRulesOf(await newtabCssText()).find((r) => r.selector === ".favorite-tile");
     assert.ok(rule, ".favorite-tile rule");
-    for (const decl of ["border: 0;", "outline: 1px solid transparent;", "outline-offset: -1px;", "background: var(--color-surface);", "box-shadow: var(--shadow-tile);", "transition: outline-color 160ms ease;"]) {
+    for (const decl of ["border: 0;", "outline: 1px solid transparent;", "outline-offset: -1px;", "background: var(--color-surface-tile);", "box-shadow: var(--shadow-tile);", "transition: outline-color 160ms ease;"]) {
       assert.ok(rule.body.includes(decl), `.favorite-tile has ${decl}`);
     }
     assert.doesNotMatch(rule.body, /box-shadow:[^;]*(?:inset|rgba?\()/, "no inset highlight or accent shadow layer");
   });
 
-  it("a filled link tile: data-fill=color takes an hsl() of --tile-hue, --tile-saturation and the two theme tokens, no shadow (decision 4)", async () => {
+  it("a filled link tile: data-fill=color takes an hsl() of --tile-hue, --tile-saturation and the two theme tokens, held in --tile-fill, and takes the shadow of the base rule (docs/tile-groups.md decision 3)", async () => {
     const rule = cssRulesOf(await newtabCssText()).find((r) => r.selector === '.favorite-tile[data-fill="color"]');
     assert.ok(rule, 'the .favorite-tile[data-fill="color"] rule');
-    assert.match(rule.body, /background: hsl\(var\(--tile-hue\) calc\(var\(--tile-saturation\) \* var\(--tile-fill-saturation\) \* 100%\) var\(--tile-fill-lightness\)\);/);
-    assert.match(rule.body, /box-shadow: none;/);
+    assert.match(rule.body, /--tile-fill: hsl\(var\(--tile-hue\) calc\(var\(--tile-saturation\) \* var\(--tile-fill-saturation\) \* 100%\) var\(--tile-fill-lightness\)\);/);
+    assert.match(rule.body, /background: var\(--tile-fill\);/);
+    assert.doesNotMatch(rule.body, /box-shadow/, "the shadow of .favorite-tile reaches a filled tile; its layers are set in design-tokens.css");
     assert.match(rule.body, /--letter-circle: var\(--letter-fill\);/);
   });
 
@@ -1643,16 +1644,17 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("pins the weather tone fills as solid tokens with no gradient, no tone triple and no rgba layer (decision 8)", async () => {
     const styles = await css();
     for (const tone of ["green", "yellow", "orange", "red", "purple", "maroon"]) {
-      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="${tone}"\\] \\{ background: var\\(--tone-${tone}\\); \\}`));
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="${tone}"\\] \\{ --tile-fill: var\\(--tone-${tone}\\); \\}`));
     }
     for (let step = 1; step <= 5; step += 1) {
-      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="rain-${step}"\\] \\{ background: var\\(--tone-rain-${step}\\); \\}`));
+      assert.match(styles, new RegExp(`\\.weather-tile\\[data-weather-tone="rain-${step}"\\] \\{ --tile-fill: var\\(--tone-rain-${step}\\); \\}`));
     }
     assert.doesNotMatch(styles, /linear-gradient/);
     assert.doesNotMatch(styles, /weather-tone-rgb/);
     assert.doesNotMatch(styles, /rgba\(var\(/);
     assert.doesNotMatch(styles, /\.weather-tile\[data-weather-tone="neutral"\] \{/); // neutral is the neutral tile: no rule of its own
-    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \{\s*box-shadow: none;\s*\}/);
+    assert.match(styles, /\.weather-tile\[data-weather-tone\]:not\(\[data-weather-tone="neutral"\]\) \{\s*background: var\(--tile-fill\);\s*\}/);
+    assert.doesNotMatch(styles, /data-weather-tone[^{}]*\{[^}]*box-shadow/, "a toned tile keeps the shadow of .weather-tile (docs/tile-groups.md decision 3)");
   });
 
   it("pins the neutral weather tile: card colour, soft shadow, no border, the transparent 1 px edge outline (decisions 3 and 8)", async () => {
@@ -1661,7 +1663,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(rule, /border: 0;/);
     assert.match(rule, /outline: 1px solid transparent;/);
     assert.match(rule, /outline-offset: -1px;/);
-    assert.match(rule, /background: var\(--color-surface\);/);
+    assert.match(rule, /background: var\(--color-surface-tile\);/);
     assert.match(rule, /box-shadow: var\(--shadow-tile\);/);
     assert.match(rule, /transition: outline-color 160ms ease;/);
   });
@@ -2553,7 +2555,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   }
   const newtabCss = async () => stripCss(await readFile(new URL("../src/newtab.css", import.meta.url), "utf8"));
   const RING = "0 0 0 3px var(--focus-ring)";
-  // The two layer tokens of --shadow-tile (light theme): the keyframes of a neutral tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
+  // The two layer tokens of --shadow-tile (light theme): the keyframes of every tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
   // docs/visual-language-font-glow.md: tokens instead of the layers written out; the values of the tokens are pinned in designSystem.test.js).
   const LAYER_NEAR = "var(--shadow-tile-near)";
   const LAYER_FAR = "var(--shadow-tile-far)";
@@ -2657,22 +2659,16 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.ok(!/RESTING|favorite-accent/.test(lifted + ringOnly), "no accent layer of the old look");
   });
 
-  it("CSS: a neutral tile in the light theme takes tile-added-lifted, the dark theme and a filled tile the ring alone; only where motion is allowed (decision 13)", async () => {
+  it("CSS: every tile, filled ones too, takes the keyframes of its theme (--added-keyframes), and no rule picks them by the fill (docs/tile-groups.md decision 5)", async () => {
     const css = await newtabCss();
-    const motion = atBlock(css, "@media (prefers-reduced-motion: no-preference)").text;
-    const rules = cssRules(motion.slice(motion.indexOf("{") + 1));
-    const NEUTRAL = ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
-    const EDIT = ".desktop[data-edit=\"true\"] .desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]";
-    const names = rules.filter((r) => r.selector === NEUTRAL || r.selector === EDIT).map((r) => `${r.selector === NEUTRAL ? "normal" : "edit"}: ${r.body}`);
-    assert.deepEqual(names, [
-      "normal: animation-name: var(--added-keyframes);",
-      "edit: animation-name: tile-jiggle, var(--added-keyframes);"
-    ]);
+    const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
+    assert.match(plain.body, /animation: var\(--added-keyframes\) 2000ms linear forwards;/);
+    assert.doesNotMatch(css, /\[data-fill="color"\][^{]*\[data-just-added\]/, "no rule for a filled tile that was just added");
+    const named = cssRules(css).filter((rule) => rule.selector.includes("data-just-added") && /(?:^|[;\s])animation-name:/.test(rule.body));
+    assert.deepEqual(named.map((rule) => rule.selector), [], "the name is in the shorthand of the two rules");
     const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
     assert.match(light, /--added-keyframes: tile-added-lifted;/);
     assert.match(dark, /--added-keyframes: tile-added;/);
-    const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
-    assert.match(plain.body, /animation: tile-added 2000ms linear forwards;/, "a filled tile keeps the ring-alone keyframes");
   });
 
   it("CSS: the ring (an extra box-shadow layer) exists only behind [data-just-added]", async () => {
@@ -2681,10 +2677,13 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const keyframeStep = /^(?:(?:\d+%|from|to)(?:, )?)+$/;
     const outside = rules.filter((rule) => !keyframeStep.test(rule.selector) && !rule.selector.includes("data-just-added"));
     assert.deepEqual(outside.map((rule) => rule.selector), [], "no other rule draws this ring");
-    assert.equal(rules.some((rule) => rule.selector.includes("data-just-added")), true, "at least one rule draws it for [data-just-added]");
+    // with reduced motion the ring comes from --shadow-added (design-tokens.css), so the rules that take that list are behind the attribute too
+    const taking = cssRules(css).filter((rule) => rule.body.includes("var(--shadow-added)")).map((rule) => rule.selector);
+    assert.ok(taking.length >= 1, "at least one rule draws it for [data-just-added]");
+    assert.deepEqual(taking.filter((selector) => !selector.includes("data-just-added")), [], "no other rule takes the list with the ring");
     const run = cssRules(css).find((rule) => rule.selector === ".desktop-grid > [data-just-added]");
     assert.ok(run, "the rule .desktop-grid > [data-just-added]");
-    assert.match(run.body, /animation: tile-added 2000ms linear forwards;/);
+    assert.match(run.body, /animation: var\(--added-keyframes\) 2000ms linear forwards;/);
     assert.match(run.body, /animation-delay: var\(--added-delay\);/);
   });
 
@@ -2698,7 +2697,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const editOdd = rules.find((rule) => rule.selector === `${EDIT}:nth-child(2n)`);
     assert.ok(edit, EDIT);
     assert.ok(editOdd, `${EDIT}:nth-child(2n)`);
-    assert.match(edit.body, /animation: tile-jiggle 0\.28s ease-in-out infinite, tile-added 2000ms linear forwards;/);
+    assert.match(edit.body, /animation: tile-jiggle 0\.28s ease-in-out infinite, var\(--added-keyframes\) 2000ms linear forwards;/);
     assert.match(edit.body, /animation-delay: 0s, var\(--added-delay\);/);
     assert.match(editOdd.body, /animation-delay: -0\.14s, var\(--added-delay\);/);
     assert.equal(jiggle.index < edit.index && edit.index < editOdd.index && editOdd.index < reduced, true, "order: jiggle rules, edit just-added rules, reduced-motion block");
@@ -2711,7 +2710,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     assert.ok(rule, "a rule with animation: none whose selector list covers the edit-mode [data-just-added]");
   });
 
-  it("CSS: reduced motion shows a static ring: the ring alone for a filled tile and in the dark theme, the two layer tokens of --shadow-tile and the ring for a neutral tile in the light theme (decision 13)", async () => {
+  it("CSS: reduced motion shows a static ring: the list of the theme (--shadow-added) on every link tile, filled ones too (decision 13, docs/tile-groups.md decision 5)", async () => {
     const css = await newtabCss();
     const hoverAt = css.indexOf(".favorite-tile:hover:not(:disabled)");
     assert.notEqual(hoverAt, -1);
@@ -2730,9 +2729,8 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const all = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile[data-just-added]");
     assert.equal(all.length, 1);
     assert.match(all[0].body, /animation: none;/);
-    assert.match(all[0].body, /box-shadow: 0 0 0 3px var\(--focus-ring\);/, "the ring alone for a filled tile");
-    const neutral = hit.rules.filter((r) => r.selector === ".desktop-grid > .favorite-tile:not([data-fill=\"color\"])[data-just-added]");
-    assert.deepEqual(neutral.map((r) => r.body), ["box-shadow: var(--shadow-added);"], "a neutral tile: the list of its theme");
+    assert.match(all[0].body, /box-shadow: var\(--shadow-added\);/, "the list of the theme, and of the fill of the tile");
+    assert.deepEqual(hit.rules.filter((r) => /data-fill/.test(r.selector)).map((r) => r.selector), [], "no second rule for a filled tile");
     const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
     assert.ok(light.includes(`--shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), ${RING};`), "light: the two layers, and the ring last");
     assert.ok(dark.includes(`--shadow-added: ${RING};`), "dark: the ring alone");

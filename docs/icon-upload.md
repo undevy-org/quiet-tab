@@ -347,7 +347,7 @@ The first three on a prototype (private notes, `prototype.patch`), the last two 
 - an SVG with `foreignObject` read through a `blob:` address makes the canvas unreadable, through `data:` it does not;
 - 200 pictures of 40,000 characters: 8,015,600 bytes, written in 42 ms, read in 12 ms; Chrome refuses at about 10 MB;
 - the finished dialog, Edit link at 1280 px with `Color` `None` (`Auto` adds 23 px): 827 px before a choice, 707 px with a picture chosen now, 724 px with a stored one (the warning adds a line), 844 px after Remove picture of a stored one, 770 px when the picture is missing. At 1280×800 the dialog has 768 px, so it scrolls before a choice and after Remove picture, and by 2 px when the picture is missing;
-- the package: 288,374 bytes, 8,300 more than the 280,074 of `main`; the two new modules are 3,506 of them compressed, `src/newtab.js` 3,088.
+- the package: 288,753 bytes, 8,469 more than the 280,284 of `main` at `cf48f30`; the two new modules are 3,506 of them compressed, `src/newtab.js` 3,185.
 
 ## Review focus
 
