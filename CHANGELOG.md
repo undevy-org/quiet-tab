@@ -38,6 +38,7 @@ weather are tiles in four sizes that you place yourself.
   light theme a coloured link or weather tile casts a shadow of its own colour. In the dark theme the cards are a little lighter.
   The thin edge of a tile (hover, edit mode, `Set a city`, old weather) is a little stronger: `--tile-edge` is 64 % of the text colour, not 60 %.
   Where an entry below says that a coloured tile has no shadow or that the system tiles are quieter than links, this is no longer so.
+- While `Tidy up`, `Reset grid` or `Size for all` writes, the pointer over any button of its dialog shows the waiting cursor, over `Cancel` too.
 - Links of the sizes 2×1 and 2×2 are centered now, the icon together with the text (`docs/tile-text-align.md`). They were at the left. Weather and links of the other sizes look as before.
 - A title and the text right under it read as one group (`docs/title-group-spacing.md`).
   - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.
@@ -241,6 +242,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- A picture from a file for a link (`docs/icon-upload.md`): with `Custom` chosen, the row `Picture` (before: `Custom icon`) takes an address, as before, or a file (`Choose file…`).
+  - The whole picture is redrawn at 128×128, without a crop; PNG, JPEG, WebP, GIF and SVG, up to 10 MB; an animation keeps its first frame.
+  - The file is read on your computer and sent nowhere. The picture stays on that computer; sync carries only a short fingerprint of the file.
+  - A device without the picture shows the first letter of the name, and says why in the tooltip and in Edit link.
+  - `Color: Auto` takes the colour of the picture. `Reset grid` now removes the pictures too, and its dialog says so.
 - Size for all (`docs/size-for-all.md`): the panel of edit mode has a second button, `Size for all…`. It gives every link and weather tile one size
   (1×1, 1×2, 2×1 or 2×2) and arranges the grid in one compact block, keeping the order.
   - A hidden weather tile keeps its size and comes back with it.

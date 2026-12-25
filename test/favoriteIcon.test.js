@@ -174,3 +174,28 @@ describe("emoji mode (docs/emoji-icon.md decisions 5, 8)", () => {
     }
   });
 });
+
+// docs/icon-upload.md, decisions 4 and 7: the link's own picture, or its letter on a computer without the file.
+describe("getFavoriteIconModel: a link with its own picture", () => {
+  const DATA = "data:image/webp;base64,AAAA";
+  const link = favorite({ iconMode: "custom", iconUpload: "0123456789abcdef", customIconUrl: "https://icons.example.com/a.png" });
+  const here = (mark) => (mark === "0123456789abcdef" ? { name: "a.png", data: DATA } : null);
+
+  it("draws the picture of this computer, not the address, and it may be sampled", () => {
+    assert.deepEqual(getFavoriteIconModel(link, { faviconBaseUrl: BASE, getPicture: here }), { type: "image", src: DATA, alt: "Example", sampleable: true, own: true });
+  });
+
+  it("draws the letter, marked as missing, without the picture here, also with no getPicture", () => {
+    const letter = { type: "letter", letter: "E", alt: "Example", missingPicture: true };
+    assert.deepEqual(getFavoriteIconModel(link, { getPicture: () => null }), letter);
+    assert.deepEqual(getFavoriteIconModel(link), letter);
+  });
+
+  it("keeps the mark unused with another Icon option", () => {
+    for (const iconMode of ["favicon", "letter", "emoji"]) {
+      const model = getFavoriteIconModel({ ...link, iconMode, emoji: "x" }, { faviconBaseUrl: BASE, getPicture: here });
+      assert.equal(model.own, undefined, iconMode);
+      assert.equal(model.missingPicture, undefined, iconMode);
+    }
+  });
+});

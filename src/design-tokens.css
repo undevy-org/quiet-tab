@@ -58,7 +58,7 @@
   --color-accent-pressed: #d6b01c;
   /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
-  /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: the text colour at 60 %, 3:1 against every fill. */
+  /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: the text colour at 64 %, 3:1 against every fill and the page beside it (docs/tile-groups.md K6). */
   --tile-edge: color-mix(in srgb, var(--color-text) 64%, transparent);
   /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
      (the system tiles): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */

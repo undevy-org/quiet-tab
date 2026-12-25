@@ -8,6 +8,8 @@
 
 Related: `docs/tile-size-followups.md` (the Add / Edit link dialog), `docs/centered-grid.md` (placement of a new tile), `docs/stale-tab-closeout.md` (`LinkGoneError`), `src/widgetsService.js` (`normalizeFavoriteUrl`, `normalizeNullableImageUrl`, `normalizeLabel`, `addFavorite`, `updateFavorite`), `src/newtab.js` (`createFavoriteForm`, `buildDialogContent`, `showDialogError`, `invalidFieldFor`, `runDesktopMutation`, `closeDesktopDialog`, the Add menu).
 
+> **Amended by `docs/icon-upload.md`** (run 78): the row in the place of the Custom field is labelled `Picture`, not `Custom icon`.
+
 ## Intake log
 
 | Date | Raw note | Verdict | Reference |

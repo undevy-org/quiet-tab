@@ -746,3 +746,71 @@
     width: 100%;
   }
 }
+
+/* The Picture row (docs/icon-upload.md): the address, or the card of a chosen file, then the button and its texts. */
+.picture-choose {
+  min-height: var(--control-height);
+}
+
+/* These set a display of their own, which would beat [hidden]. */
+.favorite-input[hidden],
+.picture-choose[hidden],
+.picture-card[hidden] {
+  display: none;
+}
+
+.picture-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.picture-card__thumb {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-control);
+  background: var(--color-fill-soft);
+}
+
+.picture-card__thumb img {
+  width: 28px;
+  height: 28px;
+}
+
+.picture-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-whole);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* No line at rest; hover and focus fill the button as they fill the clear button of the city field. */
+.picture-card .icon-button {
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.picture-card .icon-button:is(:hover, :focus-visible) {
+  background: var(--color-fill-soft-strong);
+  color: var(--text);
+}
+
+.picture-card .icon-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+.picture-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}

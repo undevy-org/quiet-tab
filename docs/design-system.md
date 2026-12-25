@@ -446,7 +446,7 @@ which in the dark theme is the colour of `--color-on-accent`. The tile that was 
 `box-shadow` layer, in two sets of keyframes chosen by the theme: in the light theme every tile lists `--shadow-tile-near` and
 `--shadow-tile-far` first (grey on a neutral tile, its own colour on a filled one), then the ring; in the dark theme the ring alone.
 
-**The icon cell of a link** holds the site icon, a custom image, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
+**The icon cell of a link** holds the site icon, a custom image, the link's own picture, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
 tile. An emoji (`span.favorite-emoji`, `aria-hidden`, a text node) has no circle and no backing and is drawn by the system's colour emoji
 font. It is moved down as the letter is (`padding-top` 2px, 3px in the 40px cell) so that it is centred, never wraps, and what is painted
 more than 4px outside the cell is cut (`overflow: clip; overflow-clip-margin: 4px`), so a sign the system draws as several never covers the
@@ -588,11 +588,11 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
-(`pointer-events: none` on them), so the cursor under the pointer is `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
+(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
-while Finish writes. Add link, Edit link and Edit weather show no disabled control during their write and need no busy state.
+while Finish writes. Add link and Edit link are `aria-busy` only while a press of Add or Save waits for a file that is being read (`docs/icon-upload.md` decision 2); their write, and the write of Edit weather, shows no disabled control and needs no busy state.
 
 ### `.favorite-input`
 
@@ -605,6 +605,7 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 
 ### `.icon-button`
 
+- Two users with a muted icon and no line at rest besides the Close of the settings window: the clear control of the city field and **Remove picture** on the card of the `Picture` row
 - Clear control in the city field: **36x36px**, `border-radius: var(--radius-control)` (**14px**)
 - Position inside the 40px field: **2px** inset from top and right (centred vertically)
 - The slot rule (`docs/visual-style-fill.md` decision 7): an action inside a field is one 36px slot at its right end with a muted icon. A button of its own (this one) has its own hover fill (`--color-fill-soft-strong`) and ring, and its icon turns `--color-text` on hover and focus; a hint for the whole field (the chevron of `.city-field`) has no states of its own
@@ -693,13 +694,29 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 
 ### The `Emoji` row (`.favorite-form__row--emoji`)
 
-- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Custom icon` row): a `.favorite-input` named `emoji`
+- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Picture` row): a `.favorite-input` named `emoji`
   (no placeholder, autocomplete and spelling check off) and, 6px below it, `p.favorite-form__emoji-hint` in the style of the `Color` hint. Both
   stand in `.favorite-form__control-column`, and the row aligns its label with the field, as the `Color` row does.
 - The hint: `Press Control + Command + Space to pick one.` on macOS, `Press Windows + period to pick one.` on Windows, `Type or paste one emoji.`
   elsewhere. It is the field's description; an error of the field comes before it.
 - One emoji stays in the field after every edit. When `Emoji` is chosen in a dialog that scrolls, the dialog scrolls by the least amount to
   show the whole row (`scrollDialogRowIntoView`, the rule of the `Manual color` row). Spec `docs/emoji-icon.md` decisions 2 to 4.
+
+### The `Picture` row (`.favorite-form__row--custom-icon`)
+
+In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favorite-form__control-column`, 6px apart. The label stands level with the first control. Spec `docs/icon-upload.md` decisions 1, 2, 3 and 7.
+
+| Part | No picture | A picture | The picture is not on this computer |
+|---|---|---|---|
+| `.favorite-input` named `customIconUrl` | shown | hidden | hidden |
+| `.picture-card`, 40px high, 10px between its parts (`.picture-card__thumb`, a 40x40 thumbnail of `--radius-control` on `--color-fill-soft` with the picture at 28x28; `.picture-card__name`, one line with an ellipsis, line `--line-height-whole`, whole in `title` for the file name and for `Not on this computer`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
+| `.button.picture-choose` (full width, 40px, icon `upload`; `Reading the file…` after 300 ms of a read) | shown | hidden | shown |
+| `.picture-error` (`--font-size-sm`, 13px; `--danger`; `role="alert"`; in the page only while there is an error, and then first in the description of the button) | under the button | - | between the button and the explanation |
+| `p.picture-rules` | shown | hidden | hidden |
+| `p.picture-stays` (with a stored picture it ends with the warning about the other devices) | shown | shown | hidden |
+| `p.picture-missing` | hidden | hidden | shown |
+
+The three texts take the look of the `Emoji` hint. Choosing `Custom` in a dialog that scrolls shows the whole row (`scrollDialogRowIntoView`).
 
 ### `.city-field`
 
@@ -830,7 +847,7 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Custom icon` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
+| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Picture` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
 | Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` and `Alignment` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
