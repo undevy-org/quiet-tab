@@ -2553,7 +2553,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   }
   const newtabCss = async () => stripCss(await readFile(new URL("../src/newtab.css", import.meta.url), "utf8"));
   const RING = "0 0 0 3px var(--focus-ring)";
-  // The two layer tokens of --shadow-tile (light theme): the keyframes of a neutral tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
+  // The two layer tokens of --shadow-tile (light theme): the keyframes of every tile in the light theme list them, then the ring (decision 13, and Ruling 13 of
   // docs/visual-language-font-glow.md: tokens instead of the layers written out; the values of the tokens are pinned in designSystem.test.js).
   const LAYER_NEAR = "var(--shadow-tile-near)";
   const LAYER_FAR = "var(--shadow-tile-far)";
