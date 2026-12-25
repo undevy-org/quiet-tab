@@ -103,7 +103,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 
 9. **The tokens.** New: `--color-surface-tile`; `--tile-shade`, the strength of the shadow of a coloured tile, `1` in the light theme and `0` in the dark one. Gone: `--color-fill-quiet`. Changed: the eleven `--tone-*`. The layers of decision 3 are declared in `src/design-tokens.css` too, on the tile and not on `:root`, because a token of `:root` cannot read the fill of a tile. No other sheet gets a colour or a shadow of its own.
 
-10. **The package.** This run adds at most 2000 bytes and no file. The limit of the package (300 000) does not change.
+10. **The package.** This run adds at most 2000 bytes and no file. The limit of the package (300 000) stays while the package fits; if the merged head does not fit, the run raises it to 340 000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
 
 ## Texts
 
@@ -270,21 +270,21 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 
 ## Affected earlier scenarios
 
-The full suite was run on the prototype, so this is the measured list, not a search. Every other scenario passed as it is.
+The full suite was run on the prototype, so this is the measured list, not a search. Every other scenario passed as it is. That run still had the old edge of the hint tile; with the edge of K5 every scenario that reads the hint tile was run again (18 files), and the list holds their result.
 
 | Scenario | Groups | What it holds that this run changes |
 |---|---|---|
-| `dg-96-visual-language-foundation.mjs` | g1, g3, g4, g5, g8, g9, g10, g11, g15, g17 | values of the tokens, the card, the tones, no shadow on coloured tiles, the quiet fill of system and hint tiles, the ring alone on a coloured new tile, the exact colour of the focus ring |
+| `dg-96-visual-language-foundation.mjs` | g1, g3, g5, g8, g9, g10, g11, g15, g17 | values of the tokens, the card, the tones, no shadow on coloured tiles, the quiet fill of system and hint tiles, the ring alone on a coloured new tile, the exact colour of the focus ring |
 | | g13 | the corner of a dialog is read against what lies behind it; one pixel of a tile met the colour of the card by chance (red once, green on a repeat) |
 | `dg-100-visual-language-moments.mjs` | g5, g7, g14 | the page equal to an old build; g14 reads the glow at the edge of the empty grid (5.04 levels off, 4 allowed; the cause was not looked for) |
 | `dg-108-app-theme.mjs` | g1, g7, g8, g9, g10, g11, g12, g18 | the dark colour of a tile, and its shadow with motion |
-| `dg-46-control-border-contrast.mjs` | AS-CT-02, AS-CT-05 | the quiet fill and no shadow of system tiles; the colour of the edge of the hint tile |
+| `dg-46-control-border-contrast.mjs` | AS-CT-02, AS-CT-04, AS-CT-05 | the quiet fill and no shadow of system tiles; the colour of the edge of the hint tile |
 | `dg-94-tile-text-options.mjs` | g1, g10 | the grid equal to an old build, pixel by pixel |
 | `dg-110-tile-text-align.mjs` | g1 | the grid equal to the base, pixel by pixel |
 | `dg-98b-visual-language-controls.mjs` | g15 | no shadow on a coloured tile, its ring alone, the dark card equal to an old build |
 | `dg-89-typography-copy.mjs` | AS-TYP-06 | the hint tile equal to the base, pixel by pixel |
 | `dg-103-visual-style-fill.mjs` | g1 | fill and shadow of all tiles equal to an old build |
-| `dg-97-visual-language-font-glow.mjs` | g12 | the hint tile equal to the base, and the colour of its edge |
+| `dg-97b-visual-language-font-glow.mjs` | g12 | the hint tile equal to the base, and the colour of its edge in every cell |
 | `dg-102-emoji-icon.mjs` | g19 | the weather tiles equal to an old build |
 
 A changed expectation takes the number of this spec and is not weakened. One is made wider on purpose: the pixel of the focus ring beside a coloured tile (Accepted exceptions).
