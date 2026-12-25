@@ -79,7 +79,7 @@ export async function redrawPicture(blob, { loadImage, createCanvas }) {
 }
 
 // A UTF-16 cut at the limit can leave the first half of a surrogate pair: drop it.
-function shortName(name) {
+export function shortName(name) {
   return name.slice(0, NAME_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
 }
 

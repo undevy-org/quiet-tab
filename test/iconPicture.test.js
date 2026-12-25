@@ -11,7 +11,8 @@ import {
   fingerprintOf,
   readPicture,
   redrawPicture,
-  createLatestRead
+  createLatestRead,
+  shortName
 } from "../src/iconPicture.js";
 
 // docs/icon-upload.md, decision 3 and "Storage format"; every expected value here is a literal of the spec
@@ -377,4 +378,13 @@ describe("createLatestRead", () => {
       assert.equal(read.press(), true);
     });
   }
+});
+
+// docs/grid-backup.md decision 8: the import cuts the name of a picture by the same rule.
+describe("shortName", () => {
+  it("cuts to 255 characters and never leaves half a pair", () => {
+    assert.equal(shortName("n".repeat(255)).length, 255);
+    assert.equal(shortName("n".repeat(256)), "n".repeat(255));
+    assert.equal(shortName(`${"n".repeat(254)}\u{1F600}`), "n".repeat(254));
+  });
 });

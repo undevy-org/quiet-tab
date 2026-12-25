@@ -10,6 +10,8 @@ export function weatherMetricKey(id) {
 }
 export const NEWER_WIDGETS_MESSAGE =
   "Your saved grid was written by a newer version of Quiet Tab and can't be edited here. Update Quiet Tab to keep using it.";
+export const SYNC_WRITE_ERROR =
+  "Couldn't save this change to Chrome Sync — it may be full, offline, or temporarily unavailable. Try removing a few links or try again shortly.";
 export const MAX_FAVORITE_WIDGETS = 200;
 export const FARTHEST_CELL = 1000; // of an imported grid, from the center
 export const MAX_WEATHER_METRIC_WIDGETS = 4;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ENSURED_IDS,
   WIDGETS_META_KEY,
   createWidgetsStore,
   ensureWidgetsLayout,
@@ -16,6 +17,7 @@ import {
   LinkGoneError,
   PlacementError,
   createWidgetsService,
+  missingLinks,
   normalizeFavoriteUrl,
   normalizeNullableImageUrl
 } from "../src/widgetsService.js";
@@ -3092,5 +3094,375 @@ describe("own pictures of links (docs/icon-upload.md, decisions 4 to 6)", () => 
       assert.equal((await service.undoTidy(first.undo, COLS)).outcome, "written");
       assert.deepEqual([(await marks())["fav-1"], await stored()], [B, [keyOf(B)]]);
     }
+  });
+});
+
+// docs/grid-backup.md decisions 5, 6, 7 and 10.
+describe("import of a grid file: replaceGrid, addMissing, restorePictures", () => {
+  const A = "aaaaaaaaaaaaaaaa";
+  const B = "bbbbbbbbbbbbbbbb";
+  const C = "cccccccccccccccc";
+  const UNUSED = "eeeeeeeeeeeeeeee";
+  const DATA = "data:image/webp;base64,AAAA";
+  const CITY_KEY = "quietTabWeatherLocation";
+  const SYNC_ERROR = /^Couldn't save this change to Chrome Sync/;
+  const tbilisi = { version: 1, name: "Tbilisi", country: "Georgia", latitude: 41.7, longitude: 44.8 };
+  const keyOf = (mark) => `quietTabIcon:${mark}`;
+  const itemKey = widgetItemStorageKey;
+  const link = (id, extra = {}) => favorite({ id, url: `https://${id}.example/`, label: id, domain: `${id}.example`, ...extra });
+  // `links` of a file: the same objects as in `items`, as readGridFile gives them.
+  const file = (items, city = null) => ({ items, links: items.filter((item) => item.type === "favorite"), city });
+  const images = (...marks) => new Map(marks.map((mark) => [mark, { name: `${mark[0]}.png`, data: DATA }]));
+  const redraw = async ({ name, data }) => ({ name, data });
+  const system = () => ENSURED_IDS.map((id, i) => (id.startsWith("weather:")
+    ? metric(id, { grid: g(i - 4, 3) })
+    : { id, type: "chrome", role: id.slice("chrome:".length), grid: g(i - 4, 3) }));
+
+  // `fail["sync.set"]` etc. refuse that call (a function: asked each time with the argument); `log` has the writes.
+  function rig({ local: initialLocal = {}, localOptions, syncOptions } = {}) {
+    const log = [];
+    const sets = [];
+    const fail = {};
+    const wrap = (name, area) => Object.fromEntries(["get", "set", "remove"].map((op) => [op, async (argument) => {
+      if (op !== "get") log.push(`${name}.${op}`);
+      const refuse = fail[`${name}.${op}`];
+      if (typeof refuse === "function" ? refuse(argument) : refuse) throw new Error(`${name}.${op} refused`);
+      if (op === "set" && name === "sync") sets.push(argument);
+      return area[op](argument);
+    }]));
+    const sync = createMemoryStorageArea({}, syncOptions);
+    const local = createMemoryStorageArea(initialLocal, localOptions);
+    const pictures = createIconPictureStore(wrap("local", local));
+    let id = 0;
+    const store = createWidgetsStore(wrap("sync", sync), { now: () => NOW });
+    const service = createWidgetsService({ store, now: () => NOW, createId: () => `new-${++id}`, pictures });
+    // the stored grid before the import, at stored cells
+    const put = async (items) => {
+      await createWidgetsStore(sync).setState({ version: 3, items: items.map((item, i) => ({ grid: g(i % 8 - 4, Math.floor(i / 8)), ...item })), createdAt: NOW, updatedAt: NOW });
+    };
+    const meta = async () => (await sync.get(WIDGETS_META_KEY))[WIDGETS_META_KEY];
+    const tiles = async () => Object.fromEntries(
+      Object.entries(await sync.get(null)).filter(([key]) => key.startsWith("quietTabWidget:")).map(([key, item]) => [key.slice("quietTabWidget:".length), item])
+    );
+    const kept = async () => Object.keys(await local.get(null)).filter((key) => key.startsWith("quietTabIcon:")).sort();
+    const start = () => { log.length = 0; sets.length = 0; };
+    return { log, sets, fail, sync, local, pictures, store, service, put, meta, tiles, kept, start };
+  }
+
+  describe("replaceGrid", () => {
+    it("writes tiles, order, city and null for the old keys in one set, and removes them after it", async () => {
+      const r = rig();
+      await r.put([link("old1"), link("old2"), ...system()]);
+      await r.sync.set({ [CITY_KEY]: tbilisi });
+      r.start();
+      const berlin = { ...tbilisi, name: "Berlin", country: "Germany", latitude: 52.5, longitude: 13.4 };
+      const { state, cityChanged } = await r.service.replaceGrid(file([link("n1", { grid: g(0, 0) }), ...system()], berlin));
+      assert.equal(cityChanged, true);
+      assert.deepEqual(r.log, ["sync.set", "sync.remove"]);
+      assert.deepEqual([r.sets[0][itemKey("old1")], r.sets[0][itemKey("old2")], r.sets[0][CITY_KEY]], [null, null, berlin]);
+      assert.deepEqual(r.sets[0][WIDGETS_META_KEY].order, ["n1", ...ENSURED_IDS]);
+      assert.deepEqual(Object.keys(await r.tiles()).sort(), ["n1", ...ENSURED_IDS].sort());
+      assert.deepEqual(state, await r.store.getState());
+    });
+
+    it("keeps the order of the file over the same ids in another order", async () => {
+      const r = rig();
+      const [a, b, c] = ["a", "b", "c"].map((id, i) => link(id, { grid: g(i, 0) }));
+      await r.put([a, b, c, ...system()]);
+      const { state } = await r.service.replaceGrid(file([c, ...system(), a, b]));
+      assert.deepEqual((await r.meta()).order, ["c", ...ENSURED_IDS, "a", "b"]);
+      assert.deepEqual(state.items.map((item) => item.id), ["c", ...ENSURED_IDS, "a", "b"]);
+    });
+
+    it("keeps the stored places whatever their width, moves overlaps apart, gives a free place to a tile without one, and new ids to links without one", async () => {
+      const r = rig();
+      const items = [link("far", { grid: g(-900, 0) }), link("right", { grid: g(700, -5, 2, 2) }), link("over", { grid: g(700, -5) }),
+        link("x", { id: null }), ...system()];
+      const content = file(items);
+      const { state } = await r.service.replaceGrid(content);
+      const grids = storedGridsOf(state);
+      assert.deepEqual([grids.far, grids.right], [g(-900, 0), g(700, -5, 2, 2)]);
+      assert.deepEqual(grids.over, g(702, -5));
+      assert.deepEqual(grids["new-1"], g(0, -5)); // nearest to the center line, ties to the right
+      assert.equal(content.items[3].id, null, "the file is not changed");
+    });
+
+    it("adds the system and weather tiles the file lacks in the same set, weather shown, after the tiles of the file", async () => {
+      const r = rig();
+      await r.put([link("old")]);
+      r.start();
+      const hidden = metric("weather:uv", { enabled: false, grid: g(1, 2) });
+      await r.service.replaceGrid(file([hidden, link("n1", { grid: g(0, 5) })]));
+      assert.deepEqual(r.log, ["sync.set", "sync.remove"]);
+      const added = ["weather:temperature", "weather:precipitation", "weather:airQuality", "chrome:edit", "chrome:add", "chrome:settings"];
+      assert.deepEqual(r.sets[0][WIDGETS_META_KEY].order, ["weather:uv", "n1", ...added]);
+      assert.deepEqual(r.sets[0][itemKey("weather:uv")], hidden);
+      assert.deepEqual(r.sets[0][itemKey("weather:temperature")], { id: "weather:temperature", type: "weather-metric", enabled: true, grid: r.sets[0][itemKey("weather:temperature")].grid });
+      assert.equal(r.sets[0][itemKey("chrome:edit")].role, "edit");
+      // their usual place: one block of 8 cells, the first row with room from the top of the grid (the link at row 5; the hidden tile takes none)
+      assert.ok(added.every((id) => r.sets[0][itemKey(id)].grid.y === 6));
+    });
+
+    it("says whether the city of the file differs from the stored one by name, country or place", async () => {
+      const changed = async (stored, city, broken) => {
+        const r = rig();
+        await r.put([link("old")]);
+        if (stored) await r.sync.set({ [CITY_KEY]: stored });
+        if (broken) r.fail["sync.get"] = (key) => key === CITY_KEY;
+        const { cityChanged } = await r.service.replaceGrid(file([link("n1")], city));
+        return [cityChanged, (await r.sync.get(CITY_KEY))[CITY_KEY] ?? null];
+      };
+      assert.deepEqual(await changed(tbilisi, { ...tbilisi }), [false, tbilisi]);
+      for (const other of [{ name: "Batumi" }, { country: "USA" }, { latitude: 40 }, { longitude: 40 }]) {
+        assert.equal((await changed(tbilisi, { ...tbilisi, ...other }))[0], true, JSON.stringify(other));
+      }
+      assert.equal((await changed(null, tbilisi))[0], true);
+      assert.deepEqual(await changed(tbilisi, null), [false, tbilisi]);
+      assert.equal((await changed(tbilisi, { ...tbilisi }, true))[0], true, "the stored city cannot be read");
+    });
+
+    it("a refused set changes nothing: the grid, the city and the pictures", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "a", data: DATA } } });
+      await r.put([link("old", { iconUpload: A })]);
+      await r.sync.set({ [CITY_KEY]: tbilisi });
+      const before = [await r.sync.get(null), await r.local.get(null)];
+      r.fail["sync.set"] = true;
+      await assert.rejects(r.service.replaceGrid(file([link("n1")], { ...tbilisi, name: "Berlin" })), { message: SYNC_ERROR });
+      assert.deepEqual([await r.sync.get(null), await r.local.get(null)], before);
+    });
+
+    it("a grid that cannot be read before the write stops it", async () => {
+      const r = rig();
+      await r.put([link("old")]);
+      const before = await r.sync.get(null);
+      r.fail["sync.get"] = true;
+      await assert.rejects(r.service.replaceGrid(file([link("n1")])), /sync.get refused/);
+      r.fail["sync.get"] = false;
+      assert.deepEqual(await r.sync.get(null), before);
+    });
+
+    it("is silent when the old keys cannot be removed; the next read is whole and the next one works", async () => {
+      const r = rig();
+      await r.put([link("old"), ...system()]);
+      r.fail["sync.remove"] = true;
+      const { state } = await r.service.replaceGrid(file([link("n1"), ...system()]));
+      assert.deepEqual(await r.store.getState(), state);
+      r.fail["sync.remove"] = false;
+      await r.service.replaceGrid(file([link("n2"), ...system()]));
+      assert.deepEqual((await r.meta()).order, ["n2", ...ENSURED_IDS]);
+    });
+
+    it("replaces 200 links that take more than half of the sync area by 200 others of that weight", async () => {
+      const heavy = (prefix) => Array.from({ length: 200 }, (_, i) => link(`${prefix}${i}`, { url: `https://${prefix}${i}.example/${"p".repeat(60)}`, grid: g(i % 8 - 4, Math.floor(i / 8)) }));
+      const r = rig({ syncOptions: { quotaBytes: 102_400, quotaBytesPerItem: 8192 } });
+      await r.put(heavy("o"));
+      assert.ok(new TextEncoder().encode(JSON.stringify(await r.sync.get(null))).length > 51_200);
+      await r.service.replaceGrid(file(heavy("n")));
+      assert.equal(Object.keys(await r.tiles()).filter((id) => id.startsWith("n")).length, 200);
+      assert.equal(Object.keys(await r.tiles()).length, 207);
+    });
+
+    it("replaces a link that is on its way too", async () => {
+      const r = rig();
+      await r.put([link("a"), link("late"), ...system()]);
+      await r.sync.remove(itemKey("late"));
+      await r.service.replaceGrid(file([link("n1"), ...system()]));
+      assert.deepEqual((await r.meta()).order, ["n1", ...ENSURED_IDS]);
+    });
+
+    it("removes the pictures no new link uses, keeps and reads those that are used", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "a", data: DATA }, [keyOf(B)]: { name: "b", data: DATA } } });
+      await r.put([link("old", { iconUpload: A })]);
+      r.start();
+      await r.service.replaceGrid(file([link("n1", { iconUpload: B })]));
+      assert.deepEqual(await r.kept(), [keyOf(B)]);
+      assert.deepEqual(r.pictures.get(B), { name: "b", data: DATA });
+      assert.deepEqual(r.log, ["sync.set", "sync.remove", "local.remove"]);
+    });
+
+    it("happens whatever this computer's storage does", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "a", data: DATA } } });
+      await r.put([link("old", { iconUpload: A })]);
+      r.fail["local.get"] = r.fail["local.set"] = r.fail["local.remove"] = true;
+      const { state } = await r.service.replaceGrid(file([link("n1", { iconUpload: B })]));
+      assert.equal(state.items[0].id, "n1");
+    });
+
+    it("never writes over a newer or unreadable grid", async () => {
+      for (const meta of [{ version: 4 }, { version: 3, order: "bad" }]) {
+        const r = rig();
+        await r.sync.set({ [WIDGETS_META_KEY]: meta });
+        r.start();
+        await assert.rejects(r.service.replaceGrid(file([link("n1")])));
+        await assert.rejects(r.service.addMissing(file([link("n1")]), COLS));
+        assert.deepEqual(r.log, []);
+      }
+    });
+
+    // Decision 8: with ids of 32 characters the meta key holds all of them on their way, and an edit passes.
+    it("after it, a system tile moves while all 200 links are still on their way", async () => {
+      const r = rig({ syncOptions: { quotaBytesPerItem: 8192 } });
+      const links = Array.from({ length: 200 }, (_, i) => link(String(i).padStart(32, "a"), { url: "https://a.example/", domain: "a.example", grid: g(i % 8 - 4, Math.floor(i / 8) + 1) }));
+      await r.service.replaceGrid(file(links));
+      await r.sync.remove(links.map((item) => itemKey(item.id)));
+      await r.service.moveWidget("chrome:settings", { x: 0, y: 40 }, { ...COLS, rowOffset: 0, viewportRows: 60 });
+      const meta = await r.meta();
+      assert.equal(meta.late.length, 200);
+      assert.ok(new TextEncoder().encode(WIDGETS_META_KEY + JSON.stringify(meta)).length <= 8192);
+      assert.equal((await r.tiles())["chrome:settings"].grid.y, 40);
+    });
+  });
+
+  describe("addMissing", () => {
+    const at = (url) => ({ url: `https://${url}/`, domain: url });
+
+    it("adds what the grid lacks by address, both of one address, with free ids kept and the sizes of the file", async () => {
+      const r = rig();
+      await r.put([link("a", { grid: g(-4, 0) }), link("taken", { grid: g(-3, 0) }), link("way", { grid: g(-2, 0) }), ...system()]);
+      await r.sync.remove(itemKey("way"));
+      const before = await r.tiles();
+      const content = file([
+        link("x1", { ...at("a.example"), label: "another name", grid: g(3, 3) }),
+        link("way", { ...at("w.example") }),
+        link("taken", { ...at("t.example"), grid: g(-4, 0, 2, 2) }),
+        link("free", { ...at("twice.example") }),
+        link("free2", { ...at("twice.example"), id: null })
+      ]);
+      const answer = await r.service.addMissing(content, COLS);
+      assert.deepEqual([answer.here, answer.over, answer.missing.map((item) => item.url)],
+        [2, 0, ["https://t.example/", "https://twice.example/", "https://twice.example/"]]);
+      const added = answer.state.items.slice(-3);
+      assert.deepEqual(added.map((item) => item.id), ["new-1", "free", "new-2"]);
+      assert.deepEqual([added[0].grid.w, added[0].grid.h, added[0].label], [2, 2, "taken"]);
+      const tiles = await r.tiles();
+      for (const id of Object.keys(before)) assert.deepEqual(tiles[id], before[id], id);
+      assert.deepEqual((await r.meta()).order, ["a", "taken", "way", ...ENSURED_IDS, "new-1", "free", "new-2"]);
+    });
+
+    it("stops at 200 links, those on their way counted", async () => {
+      const r = rig();
+      const links = Array.from({ length: 198 }, (_, i) => link(`g${i}`));
+      await r.put([...links, ...system().map((item) => ({ ...item, grid: { ...item.grid, y: 30 } }))]);
+      await r.sync.remove([itemKey("g0"), itemKey("g1"), itemKey("chrome:add")]);
+      const content = file(Array.from({ length: 5 }, (_, i) => link(`f${i}`)));
+      const answer = await r.service.addMissing(content, COLS);
+      assert.deepEqual([answer.missing.map((item) => item.id), answer.over, answer.here], [["f0", "f1"], 3, 0]);
+      r.start();
+      const full = await r.service.addMissing(file([link("f5"), link("f6")]), COLS);
+      assert.deepEqual([full.missing, full.over, r.log], [[], 2, []]);
+    });
+
+    it("writes nothing when there is nothing new, and reads the grid once", async () => {
+      const r = rig();
+      await r.put([link("a"), ...system()]);
+      r.start();
+      let reads = 0;
+      r.fail["sync.get"] = (key) => Array.isArray(key) && ++reads > 1;
+      const answer = await r.service.addMissing(file([link("a")]), COLS);
+      assert.deepEqual([answer.missing, answer.here, r.log], [[], 1, []]);
+      assert.equal(answer.state.items.length, 8);
+    });
+
+    it("missingLinks counts without writing", () => {
+      const state = { items: [link("a")], waiting: ["way", "chrome:add"] };
+      const plan = missingLinks(state, [link("a"), link("way"), link("b"), link("b", { id: "c" })]);
+      assert.deepEqual([plan.missing.map((item) => item.id), plan.here, plan.over], [["b", "c"], 2, 0]);
+    });
+  });
+
+  describe("restorePictures", () => {
+    const linked = (...marks) => marks.map((iconUpload, i) => link(`l${i}`, { iconUpload }));
+    const puts = (r) => r.log.filter((entry) => entry === "local.set").length;
+
+    it("stores what a stored link uses and this computer lacks, under any icon", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "mine", data: DATA } } });
+      const modes = ["custom", "favicon", "letter", "emoji"];
+      const items = [A, B, C, "dddddddddddddddd"].map((iconUpload, i) => link(`l${i}`, { iconUpload, iconMode: modes[i] }));
+      await r.put(items);
+      const result = await r.service.restorePictures(images(A, B, C, "dddddddddddddddd", UNUSED), redraw, items);
+      assert.deepEqual(result, { added: 3, present: 4, lost: 0 });
+      assert.deepEqual((await r.local.get(keyOf(B)))[keyOf(B)], { name: "b.png", data: DATA });
+      assert.deepEqual((await r.local.get(keyOf(A)))[keyOf(A)].name, "mine");
+      assert.equal((await r.kept()).includes(keyOf(UNUSED)), false);
+      assert.deepEqual(r.pictures.get(C), { name: "c.png", data: DATA });
+      assert.deepEqual(await r.service.restorePictures(images(A, B, C), redraw, items), { added: 0, present: 3, lost: 0 });
+    });
+
+    it("brings nothing back for a link that was deleted or got another picture meanwhile", async () => {
+      const r = rig();
+      await r.put(linked(A));
+      assert.deepEqual(await r.service.restorePictures(images(A, B), redraw, linked(A, B)), { added: 1, present: 1, lost: 0 });
+      assert.deepEqual(await r.kept(), [keyOf(A)]);
+    });
+
+    it("asks the storage, not the memory of the page", async () => {
+      const r = rig({ local: { [keyOf(A)]: { name: "a", data: DATA } } });
+      await r.put(linked(A));
+      await r.pictures.load(linked(A));
+      await r.local.remove(keyOf(A));
+      assert.deepEqual(await r.service.restorePictures(images(A), redraw, linked(A)), { added: 1, present: 1, lost: 0 });
+      assert.deepEqual(await r.kept(), [keyOf(A)]);
+    });
+
+    it("counts a picture that cannot be drawn or stored and goes on", async () => {
+      for (const at of ["redraw", "put"]) {
+        const r = rig();
+        await r.put(linked(A, B, C));
+        r.fail["local.set"] = (values) => at === "put" && Object.hasOwn(values, keyOf(B));
+        const draw = async (picture) => {
+          if (at === "redraw" && picture.name === "b.png") throw new Error("broken");
+          return picture;
+        };
+        assert.deepEqual(await r.service.restorePictures(images(A, B, C), draw, linked(A, B, C)), { added: 2, present: 2, lost: 1 }, at);
+        assert.deepEqual(await r.kept(), [keyOf(A), keyOf(C)]);
+      }
+    });
+
+    it("on a refused write removes unused pictures and tries once more", async () => {
+      const r = rig({ local: { [keyOf(UNUSED)]: { name: "u", data: DATA } } });
+      await r.put(linked(A, B, C));
+      let full = true;
+      r.fail["local.set"] = () => full;
+      r.fail["local.remove"] = () => (full = false);
+      assert.deepEqual(await r.service.restorePictures(images(A, B, C), redraw, linked(A, B, C)), { added: 3, present: 3, lost: 0 });
+      assert.deepEqual(await r.kept(), [keyOf(A), keyOf(B), keyOf(C)]);
+    });
+
+    it("tries again once in the whole import, not once a picture", async () => {
+      const r = rig();
+      await r.put(linked(A, B, C));
+      r.start();
+      r.fail["local.set"] = true;
+      assert.deepEqual(await r.service.restorePictures(images(A, B, C), redraw, linked(A, B, C)), { added: 0, present: 0, lost: 3 });
+      assert.equal(puts(r), 4);
+    });
+
+    it("cuts the name of a picture to 255 characters and never splits a pair", async () => {
+      for (const [name, stored] of [["n".repeat(255), "n".repeat(255)], ["n".repeat(256), "n".repeat(255)], [`${"n".repeat(254)}\u{1F600}`, "n".repeat(254)]]) {
+        const r = rig();
+        await r.put(linked(A));
+        await r.service.restorePictures(new Map([[A, { name, data: DATA }]]), redraw, linked(A));
+        assert.equal((await r.local.get(keyOf(A)))[keyOf(A)].name, stored, String(name.length));
+      }
+    });
+
+    it("never fails after the links are written: what cannot be checked or stored is counted", async () => {
+      for (const faults of [["local.get"], ["sync.get"], ["local.set"], ["local.get", "local.set", "local.remove", "sync.get"]]) {
+        const r = rig();
+        await r.put(linked(A, B, C));
+        r.start();
+        for (const fault of faults) r.fail[fault] = true;
+        assert.deepEqual(await r.service.restorePictures(images(A, B, C), redraw, linked(A, B, C)), { added: 0, present: 0, lost: 3 }, faults.join());
+        if (faults[0] !== "local.set") assert.deepEqual(r.log, [], faults.join());
+      }
+    });
+
+    it("writes nothing while the grid cannot be written", async () => {
+      const r = rig();
+      await r.sync.set({ [WIDGETS_META_KEY]: { version: 4 } });
+      r.start();
+      assert.deepEqual(await r.service.restorePictures(images(A), redraw, linked(A)), { added: 0, present: 0, lost: 1 });
+      assert.deepEqual(r.log, []);
+    });
   });
 });
