@@ -33,7 +33,7 @@ The icon is a black rounded square with a white dot. The product has a design sy
 | K7 | 2026-12-25 | Q-40: the marquee is rebuilt with the present look of the tiles, and the new file is approved (translated: "Yes, I take B", to the question "Do you approve the new promo file (B)?", with the comparison and the file itself seen). | decision 3, AS-ICN-05 |
 
 **Ruling** (chosen by the author, not said by Kier):
-- R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Cost if wrong: one file and one line.
+- R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Checked in the real browser with the extension loaded on 2026-12-26: the icon is on the tab of `chrome://newtab` and of the settings page, light and dark (notes, `superpowers/mockups/2026-12-26-app-icon-tabs/`). Cost if wrong: one file and one line.
 - R2. The two promo files are copied, not rendered in this run. A second render of the same composition can differ from the approved file by the smoothing of the letters (on the first marquee 229 of 784 000 pixels, 24 of them by more than 8 of 255), so its hash could not be the approved one. Cost if wrong: none for the user.
 - R3. The capture script never writes into `store/promo/`. It builds the pair into a folder of its own and compares it with the files there. Cost if wrong: a flag of a private script.
 
@@ -72,7 +72,7 @@ The icon is a black rounded square with a white dot. The product has a design sy
 
    The scenes do not change. The row `Picture` of run №78 is not on the third picture: it is there only while `Icon` is at `Custom`. The edges of the tiles behind its backdrop are those of edit mode, `--tile-edge` at 64 % (`docs/tile-groups.md` K6).
 6. **The package.** The four PNG files grow from 7 715 to 10 733 bytes; the archive grows by 3 256 bytes, with the same number of files (292 009 bytes on `main` `f9605aa`). The limit is a guard of this repository against accidental growth (`test/buildZip.test.js`), not a limit of the store. If the head of `main` leaves no room for it, this run raises the guard to 340 000 bytes (Kier allowed it on 2026-12-25).
-7. **Texts.** No text of the page, of the manifest or of the description in the store changes. `store/listing.md`: the note on site icons also names the clean marks, and "marquee tile" stays true. `CHANGELOG.md`: a line under `[Unreleased]`, and the line of the Release section that calls the icon a dark rounded square is corrected.
+7. **Texts.** No text of the page, of the manifest or of the description in the store changes. `store/listing.md`: the note on site icons also names the clean marks, and "marquee tile" stays true. `CHANGELOG.md`: a line under `[Unreleased]` that says the new icon takes the place of the dark rounded square. The line of the Release section about that square stays: it tells what version 0.2.0 was published with.
 
 ## Contrast of the icon
 
@@ -104,7 +104,7 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 - Given: the head of the branch.
 - When: SHA-256 of the five files in `icons/` is computed.
 - Then: each equals its row in decision 1.
-- Verified by: E2E `dg-114-app-icon.mjs`.
+- Verified by: `test/storeAssets.test.js` (a unit test, so that it runs on every head; a repeated E2E run may be left out when only a picture changed).
 
 ### AS-ICN-02 Chrome gets the new icon in all four sizes
 - Given: the extension is loaded.
@@ -116,7 +116,7 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 - Given: the new tab page, and the settings page that Chrome opens from the details of the extension.
 - When: either is open.
 - Then: the document has no `<link>` with `icon` in its `rel`, so nothing replaces the icon that Chrome draws on the tab. In the tab strip the square and the dot are told apart at 16 px, light and dark.
-- Verified by: E2E `dg-114-app-icon.mjs` (no such link on both pages); design review only for the look (Chrome draws the strip, a page cannot read it).
+- Verified by: E2E `dg-114-app-icon.mjs` (no such link on both pages); design review only for the look (Chrome draws the strip, a page cannot read it), by a picture of the real strip with the extension loaded.
 
 ### AS-ICN-04 The package holds the four PNG files and not the drawing
 - Given: `npm run zip`.
@@ -128,19 +128,19 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 - Given: the head of the branch.
 - When: SHA-256 of the two files in `store/promo/` is computed, and their headers are read.
 - Then: each hash equals its row in decision 3; 1400×560 and 440×280, 8-bit RGB with no alpha.
-- Verified by: E2E `dg-114-app-icon.mjs`.
+- Verified by: `test/storeAssets.test.js`.
 
 ### AS-ICN-06 The six pictures show the page as it is
 - Given: the six files of decision 5.
 - When: they are looked at next to the page of this branch, seeded with the same tiles.
 - Then: sizes as in the table, 8-bit RGB with no alpha; the surfaces, the tones of the weather, the place of the names and the system tiles are those of the page; no site icon stands on a white or dark square of its own; no waiting ring, no letter in place of an icon, no status text, no tooltip; the third picture has `Edit link` open on YouTube, the fourth has eight starter rows.
-- Verified by: E2E `dg-114-app-icon.mjs` (sizes, no alpha); the checks of the capture script; design review for the look.
+- Verified by: `test/storeAssets.test.js` (sizes, no alpha); the checks of the capture script; design review for the look.
 
 ### AS-ICN-07 Kier has seen the six pictures
 - Given: the six files at the head of the branch.
 - When: the run is about to be merged.
 - Then: Kier's "yes" to these six files is written in the description of the pull request with their SHA-256; a file taken again after his "yes" and visibly different goes to him again.
-- Verified by: design review only (a person's decision).
+- Verified by: design review only (a person's decision); the independent verifier compares the six SHA-256 of the description with the files of the head.
 
 ### AS-ICN-08 Nothing else changes
 - Given: the branch and its merge base with `main`.
