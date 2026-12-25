@@ -2620,6 +2620,21 @@ describe("widgetsService.tidy and undoTidy", () => {
     for (const id of ["a", "b", "weather:temperature"]) assert.deepEqual([storedGridsOf(state)[id].w, storedGridsOf(state)[id].h], [2, 2], id);
   });
 
+  it("tidy with a size and its undo keep the alignment of a link and of a weather tile (AS-SFA-13)", async () => {
+    const ids = ["a", "b", "weather:temperature", "weather:uv"];
+    const { service } = await harness([
+      link("a", g(4, 4, 2, 1), { textAlign: "right" }), link("b", g(0, 1)),
+      metric("weather:temperature", { textAlign: "left", grid: g(0, 0) }), metric("weather:uv", { grid: g(2, 0) }), chrome("edit", g(1, 0))
+    ]);
+    const aligned = (state) => ids.map((id) => state.items.find((item) => item.id === id).textAlign);
+    const chosen = ["right", undefined, "left", undefined];
+    const small = await service.tidy(sized("1x1"));
+    assert.deepEqual([small.resized, aligned(small.state)], [true, chosen]);
+    const large = await service.tidy(sized("2x2"));
+    assert.deepEqual([large.resized, aligned(large.state)], [true, chosen]);
+    assert.deepEqual(aligned((await service.undoTidy(large.undo, WINDOW)).state), chosen);
+  });
+
   it("the same size again is tidy: nothing is written, and so is a tidy without a size (decision 6)", async () => {
     const { service, sets } = await harness(mixed());
     await service.tidy(sized("2x1"));

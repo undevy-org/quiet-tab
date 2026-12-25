@@ -186,7 +186,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Measured
 
-Chromium. The table, the panel, the two distances, the options above the footer and the package are measured on the finished code (head `d5732f3`, with `main` `97aab46` in it). The other lines are measurements of a prototype of this spec and were not repeated: it ran on `main` `2ec0a89` and again on `97aab46` with run №74 merged, and the way back with `Undo`, the requests, the 200 links, the motion and the alignment gave the same results; the empty cells were counted on `2ec0a89` only, and run №74 does not touch them. The grid: 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. For the alignment the prototypes of the two runs were run together.
+Chromium. The table, the panel, the two distances, the options above the footer and the package are measured on the finished code (head `d5732f3`, with `main` `97aab46` in it). The other lines are measurements of a prototype of this spec and were not repeated: it ran on `main` `2ec0a89` and again on `97aab46` with run №74 merged, and the way back with `Undo`, the requests, the 200 links, the motion and the alignment gave the same results; the empty cells were counted on `2ec0a89` only, and run №74 does not touch them. The grid: 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75; with run №75 merged in (`main` `2771f34`) the table was measured again and matched. For the alignment the prototypes of the two runs were run together.
 
 | Window | Font | Card, h | Picture, h | Sideways scroll | Moves when another size is chosen |
 |---|---|---|---|---|---|
@@ -206,7 +206,7 @@ Chromium. The table, the panel, the two distances, the options above the footer 
 - With reduced motion no transition ran; without it the tiles moved.
 - With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 278 346 bytes against 272 970 of `97aab46`, that is 5376 more, within the 6000 of decision 9. The number after run №75 is merged in is written into the pull request.
+- The package: 279 987 bytes against 274 616 of `main` `2771f34`, with run №75 in it, that is 5371 more, within the 6000 of decision 9.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
