@@ -5996,6 +5996,38 @@ describe("icon upload: the row and the return to the tab, run", () => {
     }
   });
 
+  it("Auto writes nothing for an own picture that cannot be loaded; the domain colour stays the answer elsewhere (decision 9)", async () => {
+    const run = async ({ item, loads }) => {
+      const written = [];
+      const sandbox = {
+        getFavoriteIconModel,
+        iconSources: { faviconBaseUrl: "ext://favicon/", getPicture: () => ({ data: "data:image/webp;base64,AAAA" }) },
+        fallbackColorForDomain: () => "#domain",
+        loadBrowserImage: async () => {
+          if (!loads) throw new Error("cannot decode");
+          return {};
+        },
+        getDefaultFaviconChecker: () => null,
+        extractImageBackgroundColor: async () => null, // no colour of its own
+        createBrowserCanvas: null,
+        isPictureMissing: () => false,
+        widgetsState: { items: [{ id: "a", url: "https://a.example", domain: "a.example", backgroundColorSource: "auto", ...item }] },
+        widgetsService: { writeAutoAccent: async (_id, _from, color) => (written.push(color), { outcome: "equal" }) },
+        currentColumns: () => 12,
+        document: {}
+      };
+      vm.createContext(sandbox);
+      const refresh = vm.runInContext(`${await fn("resolveAutoBackgroundColor")}\n${await fn("refreshAutoAccent")}\n;refreshAutoAccent`, sandbox);
+      await refresh("a");
+      return written;
+    };
+    const own = { iconMode: "custom", iconUpload: MARK };
+    assert.deepEqual(await run({ item: own, loads: false }), [], "an own picture that cannot be loaded");
+    assert.deepEqual(await run({ item: own, loads: true }), ["#domain"], "a picture with no colour of its own");
+    assert.deepEqual(await run({ item: { iconMode: "favicon" }, loads: false }), ["#domain"], "a favicon that fails to load");
+    assert.deepEqual(await run({ item: { iconMode: "custom", customIconUrl: "https://i.example/a.png" }, loads: false }), ["#domain"], "an address");
+  });
+
   it("an equal state is redrawn only for a letter whose picture has arrived, not for one Chrome cannot decode", async () => {
     const known = new Map();
     const drawn = new Map();

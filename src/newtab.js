@@ -1181,7 +1181,7 @@ async function resolveAutoBackgroundColor(item) {
   try {
     image = await loadBrowserImage(iconModel.src);
   } catch {
-    return fallback;
+    return iconModel.own ? null : fallback; // null: an own picture Chrome cannot decode, the stored colour stays (docs/icon-upload.md decision 9)
   }
 
   // The same decision as the tile: Chrome's default globe gives the domain colour, not a colour sampled from it.
@@ -1214,6 +1214,7 @@ async function refreshAutoAccent(id) {
 
   try {
     const autoColor = await resolveAutoBackgroundColor(item);
+    if (autoColor === null) return;
 
     // The service decides, on the state it reads under the lock: it writes the colour only if the link is still the Auto link it was sampled from. "written": show it.
     // "equal": nothing to do. "changed" (changed or deleted elsewhere, or here while the favicon was awaited): nothing was written; a visible tab re-reads its grid as on
