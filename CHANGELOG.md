@@ -282,7 +282,7 @@ weather are tiles in four sizes that you place yourself.
   your city" (the 8 s reverse timer starts when the position arrives). E2E `dg-62-use-my-location.mjs` (AS-UL-26)
   and a source assertion in `test/newtabSource.test.js`.
 - Add link dialog includes a Size row (default 1×1); 2×2 link tiles center the favicon or letter
-  horizontally while labels stay left-aligned. E2E: `dg-61-link-tile-polish.mjs`.
+  horizontally (their labels are centered too since `docs/tile-text-align.md`, above). E2E: `dg-61-link-tile-polish.mjs`.
 - First-run onboarding wizard: two steps (city, then starter links), progress pills, and
   `quietTabOnboardingWizardComplete` in local storage. The change-mode city modal is unchanged.
   E2E: `dg-60-onboarding-wizard.mjs`; existing first-run scenarios adapted.
