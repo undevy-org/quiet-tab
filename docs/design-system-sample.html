@@ -1515,6 +1515,12 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 .desktop-dialog[data-scrolls="true"] .desktop-dialog__error:not([hidden]) + .favorite-form__footer {
   padding-top: calc(var(--modal-actions-margin-top) - 6px);
 }
+.desktop-dialog[data-scrolls="true"] .settings-note:not(:empty):has(+ [hidden] + .favorite-form__footer) {
+  margin-bottom: 5px;
+}
+.desktop-dialog[data-scrolls="true"] .settings-note:not(:empty) + [hidden] + .favorite-form__footer {
+  padding-top: calc(var(--modal-actions-margin-top) - 6px);
+}
 .desktop-dialog :is(button,
 input,
 a) {

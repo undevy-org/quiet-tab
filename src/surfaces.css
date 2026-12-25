@@ -739,6 +739,15 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   padding-top: calc(var(--modal-actions-margin-top) - 6px);
 }
 
+/* The same for the result line of the window `Import grid`, which stands before a hidden error. */
+.desktop-dialog[data-scrolls="true"] .settings-note:not(:empty):has(+ [hidden] + .favorite-form__footer) {
+  margin-bottom: 5px;
+}
+
+.desktop-dialog[data-scrolls="true"] .settings-note:not(:empty) + [hidden] + .favorite-form__footer {
+  padding-top: calc(var(--modal-actions-margin-top) - 6px);
+}
+
 /* Decision 4: ring room at the top and sides for a focused control (a literal, like the city modal's rule above: the widest ring
    is the forced-colors outline, 2px + 2px offset = 4px, plus one pixel for Chrome's integer scroll offsets). */
 .desktop-dialog :is(button, input, a) {
