@@ -37,7 +37,7 @@ function pngHeader(bytes, file) {
   assert.ok(bytes.subarray(0, 8).equals(PNG_SIGNATURE), `${file} is a PNG`);
   const chunks = [];
   for (let at = 8; at + 8 <= bytes.length; at += 12 + bytes.readUInt32BE(at)) chunks.push(bytes.toString("latin1", at + 4, at + 8));
-  assert.equal(chunks.at(-1), "IEND", `${file} is whole`);
+  assert.ok(chunks.includes("IDAT") && chunks.at(-1) === "IEND", `${file} is whole`);
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), depth: bytes[24], colorType: bytes[25], tRNS: chunks.includes("tRNS") };
 }
 
