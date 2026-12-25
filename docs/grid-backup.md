@@ -38,7 +38,7 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
 K8-K11: "Да, все семь" to the recommendations, with the pictures of the variants. K12: "Да, меняем" to "Меняем текст замены сетки при импорте на точный?" (chat of the coordinating session, no message id).
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
-- R1. Links are compared by address, the way the extension already finds duplicates. A link that is on the grid is never changed by `Add missing links`, also when its name in the file differs. Cost: a person who wants the file's names uses Replace.
+- R1. Links of the file are compared with those of the grid by address, as the first-run wizard does. Add link lets one address stand on the grid twice, so the file may hold it twice too: both links are added when the grid has none of them. A link that is on the grid is never changed by `Add missing links`, also when its name in the file differs. Cost: a person who wants the file's names uses Replace.
 - R2. `Add missing links` also brings back pictures that links of the grid lack on this computer, if the file holds them. This is how pictures reach a second computer. Cost: one more number in the text.
 - R3. `Add missing links` touches no weather tile, no system tile and no city. Cost: none seen.
 - R4. A file without a city leaves the current city on Replace. Cost: a grid from someone else keeps your city.
@@ -52,12 +52,12 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 ## Terms
 
 - **The file**: the JSON file of `Export grid`.
-- **Starter grid**: no link still on its way from Chrome sync, and either no link at all or only links that differ in nothing but their place from what step 2 of the first-run wizard writes: address, name, `Site` icon without a picture, an icon address or an emoji, no color, all options of the text at their defaults, never edited, and the sizes the wizard gives (those of its layout for that number of links, or 2×1 for all). A link that a person added with the address of a starter link is not one. In any doubt the grid is not a starter grid, and the import asks.
+- **Starter grid**: no link still on its way from Chrome sync, and either no link at all or only links that differ in nothing but their place from what step 2 of the first-run wizard writes: address, name, `Site` icon without a picture, an icon address or an emoji, no color, all options of the text at their defaults, never edited, and the sizes the wizard gives (those of its layout for that number of links, or 2×1 for all). A link with the address of a starter link and anything of the person's own is not one; a link added by hand that equals the wizard's in every listed field cannot be told apart from it and counts as one. In any doubt the grid is not a starter grid, and the import asks.
 - **Mark**: the fingerprint of a picture in the link (`iconUpload`, `docs/icon-upload.md`, "Storage format").
 
 ## Decisions
 
-1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty. An error is also the description of the row that was pressed, as long as it is shown (the way of `docs/icon-upload.md` decision 3). A held Enter is one press. A new action clears the previous result and error.
+1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty; a new text is scrolled into view. An error is also the description of the row that was pressed, as long as it is shown (the way of `docs/icon-upload.md` decision 3). A held Enter is one press. A new action clears the previous result and error.
 
 2. **The file.** `Export grid` makes a download through a link of the page: no new permission. The name is `quiet-tab-grid-YYYY-MM-DD.json` with the local date.
 
@@ -71,67 +71,75 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - `items` are all tiles of the grid, hidden weather tiles too. Only known fields are written. `city` is `null` when none is chosen.
    - `images` holds each picture once under its mark, also when two links share it. Only pictures of links on the grid are in it, whatever icon the link shows now: a picture kept under `Site`, `Letter` or `Emoji` is in it too (K11).
    - Not in the file: the weather cache, the marks of the first run and of hidden hints. The theme is not in it either.
-   - What could not be included is said in the result: links still on their way from Chrome sync, pictures that are not on this computer.
-   - With no link there is nothing to export: an error instead of a file.
+   - What could not be included is said in the result: links still on their way from Chrome sync (links only, not weather or system tiles), pictures that are not on this computer.
+   - The pictures are read from the storage for the export, not taken from the memory of the page. If they cannot be read, there is no file and the error is that of a grid that cannot be read: a file without them would call them "not on this computer".
+   - With no link there is nothing to export: an error instead of a file. If links are still on their way, the error says that instead.
+   - While the file is being made, the two rows do nothing. Closing the window cancels the export: no download.
    - A grid that cannot be read, or was written by a newer version, is not exported: the usual message about it.
 
 3. **Choosing a file.** `Import grid…` opens the system dialog for one `.json` file. Closing it changes nothing. The file is read on the page and goes nowhere. An error stands under the section, and the settings window stays.
    - A starter grid is replaced at once: the settings window closes and the result is shown. "Starter" (Terms) is checked in the stored grid, not in the page.
    - Otherwise the settings window gives way to the window `Import grid`.
+   - While the file and the storage are being read, the two rows do nothing, the pressed one has `aria-busy="true"` and the wait cursor stands over both. Closing the window meanwhile cancels the import, for a starter grid too: nothing is written and nothing opens.
+   - While a starter grid is being replaced, the settings window is busy as the import window is in decision 4: ×, Escape, the backdrop and the two rows do nothing. The theme and the links of About still answer.
    - An unreadable or newer grid is not touched: the usual message, no import. This holds for the screen of an unreadable grid too, reached through "Options".
 
-4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; `Cancel` and the action.
+4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; the line of the export result (`role="status"`) and the place of an error (`role="alert"`), without room while empty; `Cancel` and the action.
    - `Add missing links` is marked at the start and has the focus. The action is `Add` (primary, icon `plus`); with Replace it is `Replace` (danger, icon `refresh`).
    - With nothing to add, neither link nor picture, `Add` is disabled and the text says so.
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
+   - While that export runs, the action, the choice rows and the button itself do nothing (the button has `aria-busy="true"`, the wait cursor stands over all of them), so Replace never comes before the copy is made. Cancel, Escape and the backdrop close the window; then there is no download.
+   - An error is also the description of the button that was pressed, as long as it is shown. A new action and a change of the marked row clear the result and the error; a new text is scrolled into view.
    - Cancel, Escape and a click on the backdrop close the window without a change; the focus goes to the Settings tile. The settings window does not come back.
-   - While the import runs the window has `aria-busy="true"` and the wait cursor over its buttons and its choice rows, Cancel and Escape do nothing, and the marked row cannot be changed.
+   - While the import runs the window has `aria-busy="true"` and the wait cursor over its buttons and its choice rows; Cancel, Escape and the backdrop do nothing, and the marked row cannot be changed. It stays so however long the storage takes: there is no time limit and no message about waiting.
    - The numbers are counted when the window opens. The action counts again on the stored grid, and the final message tells what was really done.
 
 5. **Add missing links.** The links go in one write, under the lock of the grid:
-   - a link of the file whose address is on the grid is left out; so is a second link of the file with the same address, and a link that is on its way from Chrome sync;
+   - a link of the file whose address is on the grid is left out and counted as already there; so is a link whose id is on its way from Chrome sync (its address is not known yet);
+   - links of the file that share an address which the grid lacks are all added;
    - the others are added in the order of the file, up to 200 links in all; the rest is counted as "no room";
    - a link keeps its id if the id is free, else it gets a new one;
-   - nothing else on the grid moves;
+   - nothing else moves on the screen; the stored places follow the rule of every edit (at a narrow width the places shown are stored);
    - a failed write, or a grid that cannot be read at that moment, changes nothing: the window stays with the message, as in decision 6.
 
-6. **Replace my grid.** One write, under the lock of the grid. The new tiles, the new order, the city, and the emptying of the old keys go to Chrome sync in a single `set`. Chrome takes such a write whole or not at all, so the grid is never half replaced, and the room of the old tiles is free for the new ones.
+6. **Replace my grid.** One write, under the lock of the grid. The new tiles, the new order, the city, and the emptying of the old keys go to Chrome sync in a single `set`. Chrome takes such a write whole or not at all, so the grid is never half replaced, and the room of the old tiles is free for the new ones, but for about 50 bytes each.
    - The order of the tiles is that of the file, also when the grid has tiles with the same ids in another order: at a narrow width the order decides which tile gives way.
    - Tiles stand where they stood, on any window width. Tiles that overlap in an edited file are moved apart by the usual rule; a tile without a valid place gets a free one.
-   - Weather and system tiles come from the file; a system tile the file lacks gets its usual place, in the same write.
+   - Weather and system tiles come from the file; one that the file lacks gets its usual place, a weather tile shown, in the same write.
    - A link that was on its way from Chrome sync is replaced too, though this tab has not read it: the whole grid is replaced. This is the one exception to `docs/late-links.md` decision 1.
-   - The city of the file is taken; the weather of the old city is not shown for it.
+   - The city of the file is taken; the weather of the old city is not shown for it. The stored weather is matched with a city by its name alone, so when the new city differs from the old one in name, country or coordinates, the stored weather of this computer is removed after the write. If that fails, nothing is said.
    - Pictures of the old grid that no link uses are removed from this computer.
    - The page scrolls to the top. Edit mode stays as it was.
    - A failed write changes nothing. The window stays with the usual message about Chrome sync, and the next press tries again. If the grid cannot be read before the write, the message is "Couldn't read your grid — try again.". When a starter grid was being replaced, the settings window stays with that message.
-   - The emptied keys are removed right after the write. If that fails, nothing is said: an empty key takes about 30 bytes and is in no order.
+   - The emptied keys are removed right after the write. If that fails, nothing is said: an empty key takes about 50 bytes and is in no order.
 
 7. **Pictures** follow the links, in a second hold of the lock: for every link on the stored grid, with any icon, whose mark is in the file and whose picture is not on this computer, the picture is stored under the mark of the file, unchanged. Both ways use this one rule, and R2 comes with it.
    - The general rule, which this run adds to `docs/icon-upload.md`, "Writing": a picture may also be written later than its link, in another hold of the lock, if its mark is on a stored link, checked in that same hold. So no other tab takes it for an unused one, and a link that was deleted or got another picture meanwhile brings nothing back.
    - Why not the picture first: the room of the old pictures must be free before the new ones come, since 200 old and 200 new ones do not fit together; and with R2 no link is written at all. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7).
-   - "Not on this computer" is asked of the storage, not of the memory of the page (`missing(marks)` of `src/iconPictureStore.js`, new): another tab may have removed what this page still remembers.
+   - "Not on this computer" is asked of the storage, not of the memory of the page (`read(marks)` of `src/iconPictureStore.js`, new: it gives the pictures that are there and fails when the storage does; the export uses it too): another tab may have removed what this page still remembers.
    - If the storage refuses a picture, unused pictures are removed and the write is tried once more, once per import (as in `docs/icon-upload.md` decision 5).
    - A picture that cannot be read (too large, not readable, nothing visible) or stored is counted in the final message; the others go on. If it cannot be found out which pictures are missing here, none is written and all pictures of the file that links of the grid use count as not saved. A second import with `Add missing links` brings it again. Until then the stored colour of a link with `Color: Auto` stays (`docs/icon-upload.md` decision 9).
+   - A picture is counted once by its mark, however many links share it, and only if a link of the file uses it. The line about the file counts those of the file. Add counts the ones that this computer lacked: before the press those to be added, after it those stored. Replace and a starter grid count all pictures of the file that are on this computer after the import, so that the number can be compared with the line about the file. Whether a picture can be used is known only when it is drawn, so it is told only after the import.
    - Both ways draw the grid once, after the pictures. They draw what was written; the grid is not read again for it.
 
 8. **A file is not trusted.** Whatever is in it:
    - larger than 12 MB: refused before it is read;
    - not JSON, without `app` and `format`, or without a list of tiles: refused as not ours; with a `format` above 1: refused with advice to update;
-   - only known fields are taken from a tile, each kind of tile (link, weather, system) having its own list, so a weather tile brings no address and a link no field of a weather tile; each tile passes the validators of the storage; a link is accepted with an `http:` or `https:` address only, the address of its icon likewise;
-   - names are cut off nowhere: a link with a name over 100 characters, or one that takes more than 8,000 bytes in Chrome sync (a key holds 8,192 with its name; bytes, not characters, and `<` takes six), counts as one that cannot be read;
+   - only known fields are taken from a tile, each kind of tile (link, weather, system) having its own list, so a weather tile brings no address and a link no field of a weather tile; each tile passes the validators of the storage; a link is accepted with an `http:` or `https:` address only, the address of its icon likewise; the stored address and its domain are made from the address in the file by the rule of Add link, and a `domain` in the file is never used (a tile shows it as the address of the link); from `grid` only `x`, `y`, `w` and `h` are taken;
+   - names are cut off nowhere: a link with a name over 100 characters (code points, as in Edit link), or one that takes more than 8,000 bytes in Chrome sync (a key holds 8,192 with its name; bytes, not characters, and `<` takes six), counts as one that cannot be read;
    - a value of the wrong kind, or nested however deep, makes that one tile, the city or that one picture unreadable, never the whole file;
-   - an id outside `A-Z a-z 0-9 _ -`, longer than 36 characters (those that the extension makes have about 30), or used twice is replaced by a new one: the order of 200 links stands in one key of Chrome sync, and with ids of 37 characters it takes more than the 8,192 bytes of a key;
+   - an id outside `A-Z a-z 0-9 _ -`, longer than 32 characters (those that the extension makes have about 30), or used twice is replaced by a new one: the order of 200 links and the places of those still on their way stand in one key of Chrome sync, which holds 8,192 bytes; with ids of 32 characters it takes 7,972 at most, with 36 it takes 8,772;
    - a place more than 1,000 cells away from the center is not taken: the tile gets a free place;
    - at most 200 links are read; the rest counts as links that cannot be read;
    - a city outside the ranges of latitude and longitude, or over the same 8,000 bytes, is ignored;
-   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; its bytes are taken from the text itself, the import loads no address from the file; the name of a picture is cut to 255 characters; an entry of `images` with another key, or without such a text and a name, is not a picture of the file and is counted nowhere;
+   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; its bytes are taken from the text itself, the import loads no address from the file; the name of a picture is cut to 255 characters (by `shortName`); an entry of `images` with another key, or without such a text and a name, is not a picture of the file and is counted nowhere;
    - every text of the file goes to the page through text nodes.
 
-9. **Other tabs and devices.** Another open tab shows the new grid at its next return, as after any change. On another device a replaced grid arrives as a new grid does; if the first-run wizard is open there, it gives way to it. A dialog open in another tab on a link that is gone answers as it does for a deleted link. `Undo` of Tidy up or Size for all, pressed after an import, answers with its usual refusal.
+9. **Other tabs and devices.** Another open tab shows the new grid at its next return, as after any change. On another device a replaced grid arrives as a new grid does; if the first-run wizard is open there, it gives way to it. A dialog open in another tab on a link that is gone answers as it does for a deleted link. In the tab that imports, the strip with `Undo` of Tidy up or Size for all goes, as with any edit. In another tab `Undo` answers with its usual refusal if the import changed the tiles or their places; after an import of pictures alone it works.
 
-10. **After the links are written the import has happened.** This holds for Add, for Replace and for a starter grid that is replaced at once. Whatever fails after that write (reading either storage, storing a picture, removing old keys or pictures):
+10. **After the links are written the import has happened.** This holds for Add, for Replace and for a starter grid that is replaced at once. Whatever fails after that write (reading either storage, storing a picture, removing old keys, pictures or the stored weather):
    - the page draws the new grid, the window closes, and the focus goes to the Settings tile;
-   - the chip tells the result as usual, and how many pictures could not be saved;
+   - the chip tells the result in its tone for information (not that of an error), for the usual time, and how many pictures could not be saved;
    - no error is shown, and the import is never offered as something to repeat: `Add missing links` with the same file brings the pictures.
 
    When Add has no link to write, only pictures, the same holds as soon as the grid has been read. At no step is a message of Chrome or of the code shown: only the texts below and the existing messages about the grid and Chrome sync.
@@ -147,7 +155,8 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 | … links on their way | `Not in the file, still on the way from Chrome Sync: 2 links.` |
 | … pictures elsewhere | `Not in the file, not on this computer: 1 picture.` |
 | Export, no link | `There are no links to export yet.` |
-| Export, the storage cannot be read | `Couldn't read your grid — try again.` |
+| Export, no link here, but some on their way | `Your links are still on the way from Chrome Sync. Try again later.` |
+| Export, the grid or the pictures cannot be read | `Couldn't read your grid — try again.` |
 | Import, too large | `This file is too big to be a Quiet Tab grid file.` |
 | Import, not ours | `This isn't a Quiet Tab grid file.` |
 | Import, newer format | `This file was made by a newer version of Quiet Tab. Update Quiet Tab to import it.` |
@@ -210,13 +219,13 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-02 There and back
 - Given: the file of AS-GBK-01 and a second profile with another grid of 3 links and another city.
 - When: Import grid…, the file, Replace my grid, Replace.
-- Then: the stored tiles and the city are equal to those of the first profile, the time stamps of the grid itself aside; the pictures are on the tiles; the grid looks the same at 1280 px; no key of the old grid is left and no key is `null`; the chip says "8 links and 1 picture imported."; all is the same after a reload. The same file over the first grid itself, whose links were put in another order meanwhile: the stored order is that of the file.
+- Then: the stored tiles and the city are equal to those of the first profile, the time stamps of the grid itself aside; the pictures are on the tiles; the grid looks the same at 1280 px; no key of the old grid is left and no key is `null`; the chip says "8 links and 1 picture imported."; all is the same after a reload. With the page scrolled down and the edit mode on, it is at the top after Replace and the edit mode is still on. The same file over the first grid itself, whose links were put in another order meanwhile: the stored order is that of the file.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-03 Add missing links
-- Given: the grid of 8, a file with 12 links, 8 of them the same addresses with other names, one of the others with an id that a link of the grid has.
+- Given: the grid of 8, a file with 12 links, 8 of them the same addresses with other names, one of the others with an id that a link of the grid has, two of the others with one and the same address.
 - When: the file is chosen; Add is pressed.
-- Then: before: "4 links will be added. Already on your grid: 8 links."; after: 12 links, the 8 with their old names and places, the 4 with the names, looks and sizes of the file in free places and with unique ids; weather tiles and the city are unchanged; the chip says "4 links added. Already on your grid: 8 links."
+- Then: before: "4 links will be added. Already on your grid: 8 links."; after: 12 links, the 8 with their old names and places, the 4 with the names, looks and sizes of the file in free places and with unique ids, both links with the same address among them; weather tiles and the city are unchanged; the chip says "4 links added. Already on your grid: 8 links."
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-04 No room
@@ -240,25 +249,25 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-07 Export current grid first
 - Given: the import window.
 - When: Replace my grid is marked, then Export current grid first, then Replace.
-- Then: the button is there only with Replace; the download holds the grid as it was; the window stays with "8 links exported."; Replace then works.
+- Then: the button is there only with Replace; the download holds the grid as it was; the window stays with "8 links exported." between the button and the footer; choosing the other row clears that line; Replace then works. In a second run reading Chrome sync is held: a press on Replace right after the export button writes nothing, before and after the read ends, the download holds the old grid, and only the next press replaces. In a third run Escape during the held read closes the window, and no download comes.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-08 Nothing to export, and a failed read
-- Given: a grid without links; in a second run, a grid whose storage cannot be read at this moment.
+- Given: a grid without links; in a second run, a grid whose storage cannot be read at this moment; in a third, `chrome.storage.local` fails at the start of the page and at the export, with two pictures on the grid; in a fourth, no link here and two on their way.
 - When: Export grid.
-- Then: "There are no links to export yet."; "Couldn't read your grid — try again."; no download; the next press after the fault works.
+- Then: "There are no links to export yet."; "Couldn't read your grid — try again." in the second and the third; "Your links are still on the way from Chrome Sync. Try again later." in the fourth; no download; the next press after the fault works, with both pictures in the file.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-09 Files that are not ours
 - Given: the settings window.
-- When: these are chosen in turn: a picture named `.json`, an empty file, `[]`, `{}`, a file with `format` 2, a file with no link, a file over 12 MB, a good file.
-- Then: the texts of the table, each right under the section and announced, one at a time, and it is the description of Import grid… while it is shown; the window and the storage are unchanged; the good file after them opens the import window and the error is gone.
+- When: these are chosen in turn: a picture named `.json`, an empty file, `[]`, `{}`, a file with `format` 2, a file with no link, a file over 12 MB, a file that was removed after it was chosen, no file (the system dialog closed), a good file.
+- Then: the texts of the table (for the removed file "Couldn't read this file — choose it again.", for no file none), each right under the section and announced, one at a time, and it is the description of Import grid… while it is shown; the window and the storage are unchanged; the good file after them opens the import window and the error is gone.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-10 A hostile file
-- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, a picture with a name of 300 characters, unknown fields, a weather tile and a system tile with `url`, `customIconUrl` and `iconUpload` (`javascript:` among them), a link with `role`, `enabled` and `showCity`, each known field in turn as 100,000 nested arrays, the id `__proto__`, an id of 37 characters and one of 10,000, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a city at latitude 500, in a second file a city with a name of 2,700 `<` (over 8,000 bytes in Chrome sync, under them in characters), and in `images` an SVG, an outside address, a broken WebP, a key that is not a mark, and a `name` and a `data` of 100,000 nested arrays. In a third file 200 links, each with its own id of 64 characters.
+- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, a picture with a name of 300 characters, unknown fields, a weather tile and a system tile with `url`, `customIconUrl` and `iconUpload` (`javascript:` among them), a link with `role`, `enabled` and `showCity`, each known field in turn as 100,000 nested arrays, the id `__proto__`, an id of 33 characters and one of 10,000, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a link to `https://evil.example/` with the `domain` `google.com`, no weather tile of one kind, a city at latitude 500, in a second file a city with a name of 2,700 `<` (over 8,000 bytes in Chrome sync, under them in characters), and in `images` an SVG, an outside address, a broken WebP, a key that is not a mark, and a `name` and a `data` of 100,000 nested arrays. In a third file 200 links, each with its own id of 64 characters; in a fourth, of 32.
 - When: Replace.
-- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored, and no field of another kind of tile; the nested values cost at most their own tile or picture; the 200 links of the third file are all imported; the city with the long name does not make the write fail; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored, with a name of at most 255 characters; the number of links that could not be read is told.
+- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored, and no field of another kind of tile; the nested values cost at most their own tile or picture; the 200 links of the third file are all imported, those of the fourth keep their ids, and a rename works after each, also (unit test) while all 200 are still on their way; the tile and the storage have the domain `evil.example`; the missing weather tile is there, shown; the city with the long name does not make the write fail; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored, with a name of at most 255 characters; the number of links that could not be read is told.
 - Verified by: E2E `dg-115-grid-backup.mjs` and unit tests of `gridFile`
 
 ### AS-GBK-11 The write fails
@@ -307,9 +316,9 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-18 City and weather
-- Given: Tbilisi with loaded weather; a file with Berlin; a second file without a city; a third with Berlin and all weather tiles hidden.
+- Given: Tbilisi with loaded weather; a file with Berlin; a second file without a city; a third with Berlin and all weather tiles hidden; a fourth with a city named Tbilisi at other coordinates, imported over Tbilisi with loaded weather.
 - When: Replace with each in turn.
-- Then: after the first the tiles show Berlin and never a value of Tbilisi under it; after the second the city is still Berlin; the text of Replace names the city only when the file has one; after the third no request to Open-Meteo is made.
+- Then: after the first the tiles show Berlin and never a value of Tbilisi under it; after the second the city is still Berlin; the text of Replace names the city only when the file has one; after the third no request to Open-Meteo is made; after the fourth the weather is asked for the new coordinates and no old value is shown, also after a reload.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-19 Two tabs
@@ -333,7 +342,7 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-22 Keyboard, the full circle
 - Given: the settings window with each theme marked in turn; the import window with Add marked, with Replace marked and with Add disabled.
 - When: Tab and Shift+Tab go through the whole circle, starting at the first and at the last stop; the arrows change the marked row; Enter and Space press the buttons; Escape.
-- Then: the stops are those of Controls, each once, in both directions; the arrows change the text and the action, and the text is announced; Enter and Space on Import grid… open the system dialog, a held Enter opens it once; Escape closes the window and the focus is on the Settings tile, also after a finished import.
+- Then: the stops are those of Controls, each once, in both directions; the arrows change the text and the action, and the text is announced; Enter and Space on Import grid… open the system dialog, a held Enter opens it once; Escape, Cancel and a click on the backdrop each close the import window, and the focus is on the Settings tile, also after a finished import.
 - Verified by: E2E `dg-115-grid-backup.mjs` (Escape inside the system dialog: design review only, E2E cannot drive it)
 
 ### AS-GBK-23 Narrow and low windows, large font, long name
@@ -344,8 +353,8 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 
 ### AS-GBK-24 Quick and repeated actions
 - Given: the settings window, then the import window.
-- When: a double click on the Settings tile when it lies where ×, Export grid or Import grid… will be; a double click on Export grid; a double click on the action; Escape while the import runs; a press in the first 300 ms of the import window; `Undo` of Tidy up after an import.
-- Then: the first opens the window and nothing else; at most one download per press and no error; one import; while it runs the cursor over each button and each choice row is `wait`, Escape leaves the window and a click on a row leaves the marked one; the early press does nothing; `Undo` gives its usual refusal and the imported grid stays.
+- When: a double click on the Settings tile when it lies where ×, Export grid or Import grid… will be; a double click on Export grid; a double click on the action; Escape and a click on the backdrop while the import runs; a press in the first 300 ms of the import window; Tidy up with its `Undo` strip shown, then an import in the same tab, and in another run in another tab.
+- Then: the first opens the window and nothing else; at most one download per press and no error; one import; while it runs the cursor over each button and each choice row is `wait`, Escape and the backdrop leave the window and a click on a row leaves the marked one; the early press does nothing; in the same tab the strip is gone, in the other one `Undo` gives its usual refusal; the imported grid stays.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-25 The pictures of the store and the README stay true
@@ -372,6 +381,12 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 - Then: the file has four pictures; after each import the four links have their icon and their mark, and the four pictures are stored; the texts count four pictures; with `Custom` each link shows its own picture without choosing a file.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
+### AS-GBK-29 Slow answers
+- Given: a call of the storage that is held by the test longer than any timer of the page and then succeeds: in turn (a) the `set` of the links, for Replace, Add and a starter grid; (b) the read after the file is chosen, with a grid of 8 and with a starter grid.
+- When: (a) the action is pressed, or the file is chosen for a starter grid; meanwhile Escape, a click on the backdrop, on × or Cancel, a second press; (b) the file is chosen; meanwhile a press on each row; then in one run nothing, in another × is pressed before the read ends.
+- Then: (a) the window stays and is busy, there is no message, one write in all, and then the usual result; (b) no second dialog and no download; without × the import goes on as usual; after × nothing opens, nothing is written and no message comes, for the starter grid too.
+- Verified by: E2E `dg-115-grid-backup.mjs`
+
 ## Affected earlier scenarios
 
 Nineteen scenarios were run with the prototype over `main` `f9605aa` on 2026-12-26: 6,618 of 6,674 checks passed, no error; every red one is in this list.
@@ -382,6 +397,8 @@ Nineteen scenarios were run with the prototype over `main` `f9605aa` on 2026-12-
 - `dg-111` g4b: the full round of Tab in the settings window has two stops more.
 - `dg-97` g1: one more file in the package.
 - Green without a change: `dg-01`, `23`, `56`, `59`, `65`, `89`, `90`, `96`, `98b`, `99`, `100`, `106`, `112b` (it opens the settings window), `113`. `dg-100` g14 compares the sample page with the source: the page was built again.
+
+- Unit tests: `test/newtabSource.test.js` (the kinds of windows in the condition of `guardDialogPresses`, who builds a choice row, who calls `closeDesktopDialog`, the ring of a row of About), `test/buildZip.test.js` (51 files).
 
 No expectation is weakened: a changed one is replaced by the number of this spec.
 
@@ -406,9 +423,9 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 |---|---|---|
 | 1 | the field `iconUpload`, 16 hexadecimal digits, optional | as expected |
 | 2 | the key `quietTabIcon:<mark>` in `chrome.storage.local` with `{ name, data }` | as expected |
-| 3 | `src/iconPictureStore.js` | `load(items)`, `get(mark)`, `put`, `sweep(used)`; `get` knows only what was loaded. This run adds `missing(marks)` |
+| 3 | `src/iconPictureStore.js` | `load(items)`, `get(mark)`, `put`, `sweep(used)`; `get` knows only what was loaded. This run adds `read(marks)` |
 | 4 | `src/iconPicture.js` draws a picture of the file anew | `redrawPicture(blob, { loadImage, createCanvas })` gives `data` only and refuses with a `PictureError`; the `Blob` must have its type. The name is cut by `shortName`, which this run exports |
-| 5 | the service alone calls `put` and `sweep`; the pictures are there when the grid is read | the service calls `put` and `sweep`; `sweep` is called by Reset grid in `src/newtab.js` too, with an empty set, which does not touch this run. `getState` of the service loads the pictures, so the export calls it and nothing else |
+| 5 | the service alone calls `put` and `sweep`; the pictures are there when the grid is read | the service calls `put` and `sweep`; `sweep` is called by Reset grid in `src/newtab.js` too, with an empty set, which does not touch this run. `getState` of the service loads the pictures but hides a failed read, so the export reads them by `read(marks)` |
 | 6 | the order of the writes | "Writing" says the picture first; this run adds the rule of decision 7 there |
 | 7 | the sizes | 40,000 characters is where the quality changes, not a limit; the worst picture has 41,111, 200 of them 8.2 MB. The 12 MB of decision 8 hold |
 | 8 | a missing picture is a normal state with its own texts | as expected; the texts stay (R8) |
@@ -439,6 +456,11 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 9. A picture that is stored here with the right beginning but cannot be drawn by Chrome counts as being on this computer: an import does not replace it. Only a storage changed by hand gives one.
 10. If the page is closed between the write of the links and that of the pictures (under a second as a rule), the links are there, the pictures are not, and nobody says so at that moment. Each such tile explains it (`docs/icon-upload.md` decision 7), and `Add missing links` with the same file brings the pictures. A mark of an unfinished import would be one more stored key for this alone.
 11. Whether the grid is a starter grid is read a moment before the write. A link that another tab adds within these milliseconds is replaced without a question.
+
+12. On a new device, before Chrome sync has brought anything, the grid is a starter grid: a file replaces it without a question, and Chrome sync then decides key by key between it and the grid that arrives, as in 4.
+13. A link that is on its way is known by its id only. If the file comes from another profile and has the same address under another id, Add brings it, and the address stands on the grid twice once the key arrives.
+14. While Replace is being written, the emptied keys still count: 200 of them take about 9.6 KB, so a grid of more than about 92 KB does not go over another full one. Nothing is changed then, and the usual message about Chrome sync is shown. A grid made by hand is far below that.
+15. On another device, or in a request that was already running, a city with the name of the old one and other coordinates may show the old weather until its stored copy ends (30 minutes), as after a change of the city today.
 
 ## Non-goals
 
