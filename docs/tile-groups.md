@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №77 (`tile-groups`), idea 17. Links, weather and system tiles become one family: every tile is a raised card, and a tile with a fill of its own casts a shadow of its own colour.
 
