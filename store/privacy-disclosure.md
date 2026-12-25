@@ -21,8 +21,10 @@ local weather tiles.
   sent nowhere, redrawn at 128×128 pixels and kept with the file name in
   `chrome.storage.local` only; `chrome.storage.sync` holds a short fingerprint
   of the file (16 hexadecimal digits of its SHA-256), not the picture or the name.
-  A picture no link uses is removed at a later save of pictures or by **Reset
-  grid**, and all of them go with the extension or its data.
+  A picture is normally removed by the same save that replaces it, takes it off
+  or deletes its link, once no other link uses it; one left unused may stay until
+  a later such change. **Reset grid**, offered only when the stored grid can't be
+  read, removes all of them, and they go with the extension or its data.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:

@@ -50,12 +50,13 @@ browser profile only:
   128×128 pixels (the file itself is not kept, nor what else it holds, such as the place
   where a photo was taken) and the name of the file.
 
-A picture is removed when no link uses it any more after you replace it, take it off with
-**Remove picture** or delete the link, and **Reset grid** removes all of them. One that is
-not used any more may stay until your next save here that changes a picture: for example,
-when its link was deleted or got another picture on another device, when some links of the
-grid have not arrived from sync yet, or when a removal failed. Choosing another kind of
-icon for a link keeps its picture. All of them also go with the extension or its data.
+When you replace a picture, take it off with **Remove picture** or delete its link, it is
+removed once no other link uses it. One that is not used any more may stay until your next
+save here that changes a picture: for example, when its link was deleted or got another
+picture on another device, when some links of the grid have not arrived from sync yet, or
+when a removal failed. Choosing another kind of icon for a link keeps its picture.
+**Reset grid**, offered only when the stored grid can't be read, removes all of them.
+The pictures also go with the extension or its data.
 
 It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
 the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in
@@ -114,7 +115,7 @@ request happens only when you activate **use your location** and the browser
 returns a position.
 
 Removing the extension through the browser's extension manager removes its
-local extension storage, the pictures included, according to the browser's normal
+local extension storage according to the browser's normal
 extension-data behavior.
 
 ## OpenStreetMap

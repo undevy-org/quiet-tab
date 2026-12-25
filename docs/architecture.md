@@ -24,7 +24,7 @@ links chosen from files persist to `chrome.storage.local`.
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
 | `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger), `tooltipCoversTile` (does it cover any other tile) and `tooltipPassesThrough` (must it be pass-through, by overlap, by a gap under 8px or by covering another tile). |
 | `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the emoji recogniser `toEmoji(text)` and `keepOneEmoji(text, caret)` (`docs/emoji-icon.md` decisions 3 and 4), the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
-| `src/favoriteIcon.js` | Chooses a favicon, custom image, the link's own picture, emoji or letter icon for a tile (`letter` takes the first grapheme of the name; a link whose own picture is not on this computer draws it). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
+| `src/favoriteIcon.js` | Chooses a favicon, custom image, the link's own picture, emoji or letter icon for a tile (`letter` takes the first grapheme of the name; a link whose own picture is not on this computer draws the letter). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
@@ -113,7 +113,8 @@ local value does not begin as above, draws the letter; that is a normal state.
 The pictures are read with the grid, before it is drawn. All writes happen under
 the mutation lock, the picture first and the links second; a refused local write
 is tried once more after unused pictures are removed; after a refused sync write
-the new picture is removed again. A save that put a picture or dropped a mark, a
+the new picture is removed again, unless a stored link already uses it or not all
+marks are known. A save that put a picture or dropped a mark, a
 delete included, removes every picture whose mark is on no stored item; nothing
 is removed while the meta is not valid or an item of the order has no key. A
 read never removes. **Reset grid** removes all of them, after the removal from
