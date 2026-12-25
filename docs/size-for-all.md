@@ -392,6 +392,8 @@ Tried with the prototype on 2026-12-25; the full set runs before the merge.
 - Green without a change: `dg-03`, `23`, `32`, `41`, `44`, `54`, `55`, `64`, `66`, `86`, `87`, `95b`, `96`, `101`, `105`, `107`.
 - `dg-109` of run №74 takes the kinds of dialogs from the code: the new kind needs an opener there, and nothing else changes: the dialog adds no place that makes a window title or a `role="dialog"`. Tried with the prototype and such an opener: the scenario is green.
 - `dg-97` counts the files of the package and lists the modules added since: one more, `src/sizeForAll.js`.
+- `dg-22` steps from the first link with Tab and wants two tiles on the way: the second button of the panel is one more stop, so it takes two steps more.
+- `dg-98b` g22 names the custom properties that `prefers-contrast: more` changes: one more, `--stage-image`.
 - The sample page and `docs/design-system.md` get the dialog with its picture, the second button and the two new tokens (the ground and the fade of the picture).
 - The unit tests that pin the source of `createFavoriteTile`, of the opening of the dialogs and of the write of Tidy up get the new lines.
 
