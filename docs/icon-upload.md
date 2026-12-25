@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №78 (`icon-upload`), idea 3, part 1. With `Custom` chosen in the Icon row a person can give an address, as now, or choose a file. The picture is kept on this computer only.
 
@@ -43,7 +43,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The row label is `Picture`: the row now holds an address or a file, and "Custom" already stands in the row above.
 - R2. The limits are 10 MB and 100,000,000 pixels. The first is said beforehand; the second is met only by very unusual files, so only the error names it (K15).
-- R3. A picture with no visible pixel is refused ("This picture looks empty…"): a blank SVG and a cut-off file would otherwise give an empty tile.
+- R3. A picture with no visible pixel is refused ("This picture looks empty…"): a blank SVG and a file cut off before its first row would otherwise give an empty tile. A file cut off later is accepted: Chrome draws the rows it has, and the thumbnail shows them before the save.
 - R4. The fingerprint is of the file, not of the redrawn picture: the same file chosen on another computer gives the same mark, so two computers never overwrite each other's mark in turn.
 - R5. The name of the file is kept with the picture, on this computer only, and is not synced: a file name can be private.
 - R6. The file dialog offers all images (`image/*`), HEIC too: a person who has only a HEIC file gets an explanation instead of a grey file.
@@ -53,7 +53,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 1. **The row `Picture`.** In the layout only while `Custom` is chosen, in the place of the row `Custom icon`, in Add link and Edit link. From top to bottom, 6 px apart: the address field (named `customIconUrl`, as before), the button **Choose file…** (`.button`, the icon `upload`, full width of the column, 40 px high), the place of an error, the rules, the sentence about this computer. In Edit link of a link that has a stored picture the sentence ends with the warning about the other devices ("With a stored picture" in Texts), with a picture on the card and after Remove picture alike. The texts have the style of the Emoji hint and are the description of the button. The label `Picture` stands level with the first control of the row. Choosing `Custom` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the row, by the rule of `Manual color`.
 
 2. **A chosen file.** The address field, the button and the rules are replaced by a card, 40 px high: a 40×40 px thumbnail on the soft fill with the picture at 28×28 px, the name of the file on one line (cut with an ellipsis, whole in its tooltip), and a 36 px button **Remove picture** (`x`) without a border at rest. The sentence about this computer stays under it.
-   - The focus goes to Remove picture if it is still on Choose file… or on nothing; a person who has moved to another field meanwhile keeps the focus there. "Picture chosen: <name>" is announced in both cases.
+   - The focus goes to Remove picture if it is still on Choose file…, on nothing, or on the address field, which the card replaces; a person who has moved to another field meanwhile keeps the focus there. "Picture chosen: <name>" is announced in both cases.
    - Remove picture brings back the field with its address, the button and the rules; the focus goes to Choose file….
    - Nothing is stored before Add or Save. Cancel, Escape and a click on the backdrop leave everything as it was.
    - Closing the system dialog without a choice changes nothing. The same file can be chosen twice in a row.
@@ -69,7 +69,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
    - an SVG is drawn as an image, where Chrome runs no script and loads no outside address; its text never goes into the page;
    - the orientation written in a photo is respected; an SVG without a size is drawn at Chrome's default size;
    - errors: larger than 10 MB or 100,000,000 pixels; not readable by Chrome; nothing visible. The text appears right under the button, the focus stays where it is, a picture chosen earlier stays.
-   - the element of this error exists only while there is an error: it is put into the page together with its text and `role="alert"`, and the next choice of a file, Remove picture, and Add or Save take it out. When it appears, it takes the place of an error in the dialog's own error slot, which is cleared. So at rest that slot is the only `role="alert"` of the dialog, as AS-MO-01 of `docs/modal-overlay-design.md` says, and there are never two error texts at once.
+   - the element of this error exists only while there is an error: it is put into the page together with its text and `role="alert"`, and the next choice of a file, Remove picture, another Icon option, and Add or Save take it out; it does not come back with `Custom`. When it appears, it takes the place of an error in the dialog's own error slot, which is cleared. So at rest that slot is the only `role="alert"` of the dialog, as AS-MO-01 of `docs/modal-overlay-design.md` says, and there are never two error texts at once.
 
 4. **Storage.** The link in sync gets a mark, `iconUpload`; the picture lies in `chrome.storage.local` under that mark. The exact format is in "Storage format" below.
    - `iconMode` stays `custom`. With a mark the picture is drawn and `customIconUrl` waits: while the picture is there the hidden address is neither checked nor saved, and the stored one stays.
@@ -207,7 +207,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 
 ### AS-ICU-05 Files that cannot be used
 - Given: the row is open with no picture; in a second run, a computer where the picture is missing.
-- When: a HEIC, a text file named `.png`, an empty file, a file over 10 MB, a 20,000×20,000 PNG, a transparent PNG and a PNG cut in half are chosen.
+- When: a HEIC, a text file named `.png`, an empty file, a file over 10 MB, a 20,000×20,000 PNG, a transparent PNG and a PNG cut off before its first row are chosen.
 - Then: the texts are "Chrome can't open…" for the first three, "…too large…" for the next two, "…looks empty…" for the last two; the text is right under the button (where the picture is missing: between the button and the explanation, with no rules) and announced; the focus is on the button; nothing is stored; a good file chosen next removes the text.
 - And: at rest, before any file and after the good one, the dialog has one `role="alert"`, its own error slot. With a file error shown, Save with the address `ftp://x` in Link leaves one visible error text, the one of the slot; a bad file chosen after that leaves one, the one under the button.
 - Verified by: E2E `dg-113-icon-upload.mjs`
@@ -338,16 +338,16 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Add link a
 
 ### Affected earlier scenarios
 
-The row changes only while `Custom` is chosen. Expectations change in eight scenarios, the first seven by a full run on the prototype: `dg-86`, `dg-92`, `dg-94`, `dg-110` (the name, the height or the Tab order of the row), `dg-51` (it takes the first ordinary button of the form for Cancel; Choose file… comes earlier now), `dg-100` (the text of the row on the sample page), `dg-97` (the number of files), `dg-91` (the text of the Reset grid dialog). The others that use `Custom` stay green, and so do those that look for the error of a dialog by `role="alert"` (`dg-17`, `dg-24`, `dg-25`, `dg-57`, `dg-58`, `dg-101`): none of them is rewritten.
+The row changes only while `Custom` is chosen. Expectations change in eleven scenarios: `dg-86`, `dg-92`, `dg-94`, `dg-110` (the name, the height or the Tab order of the row), `dg-51` (it takes the first ordinary button of the form for Cancel; Choose file… comes earlier now), `dg-100` (the text of the row on the sample page), `dg-97` (the number of files), `dg-91` (the text of the Reset grid dialog), `dg-98` and `dg-95b` (that text takes one line more in a narrow window and at a font of 24 px, so the card is a line taller), `dg-40` (it took the picture of a control before its focus where the control lay, now under the footer of a dialog that scrolls). The others that use `Custom` stay green, and so do those that look for the error of a dialog by `role="alert"` (`dg-17`, `dg-24`, `dg-25`, `dg-57`, `dg-58`, `dg-101`): none of them is rewritten.
 
 ## Measured
 
-On a prototype (private notes, `prototype.patch`), `main` `7afe141`, Chromium of the E2E stand:
+The first three on a prototype (private notes, `prototype.patch`), the last two on the finished code; `main` `7afe141`, Chromium of the E2E stand:
 - all formats of AS-ICU-04 draw; HEIC, a fake and an empty file fail to load; a 48-megapixel PNG takes 44 ms, a 24-megapixel JPEG 228 ms;
 - an SVG with `foreignObject` read through a `blob:` address makes the canvas unreadable, through `data:` it does not;
 - 200 pictures of 40,000 characters: 8,015,600 bytes, written in 42 ms, read in 12 ms; Chrome refuses at about 10 MB;
-- the height of Edit link: 793 px before a choice, 673 px with a picture, 736 px when it is missing (without the rules); at 1280×800 the first one scrolls. The texts of K11 are longer than those of the prototype, so the run measures the heights again;
-- the package: 285,848 bytes, 5,774 more than the 280,074 of `main`; the two new modules are 2,309 of them compressed, `src/newtab.js` 2,065.
+- the finished dialog, Edit link at 1280 px with `Color` `None` (`Auto` adds 23 px): 827 px before a choice, 707 px with a picture chosen now, 724 px with a stored one (the warning adds a line), 844 px after Remove picture of a stored one, 770 px when the picture is missing. At 1280×800 the dialog has 768 px, so it scrolls before a choice and after Remove picture, and by 2 px when the picture is missing;
+- the package: 288,374 bytes, 8,300 more than the 280,074 of `main`; the two new modules are 3,506 of them compressed, `src/newtab.js` 3,088.
 
 ## Review focus
 
