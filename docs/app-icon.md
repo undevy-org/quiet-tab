@@ -14,7 +14,7 @@ Amends:
 
 Related: `docs/tile-groups.md` (run №77), `docs/icon-upload.md` (run №78), `docs/tile-text-align.md` (run №75), `docs/size-for-all.md` (run №76), `docs/grid-backup.md` (run №80, the pair of this run); `store/listing.md`, `README.md`.
 
-Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved icon files and the small promo tile) and `superpowers/mockups/2026-12-25-app-icon-promo/` (`marquee-real-549.png`, the approved marquee, and the check that led to it). The approved files are never edited.
+Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved icon files and the small promo tile) and `superpowers/mockups/2026-12-25-app-icon-promo/` (`marquee-real-549.png`, the approved marquee, and the check that led to it). The look of the 14 clean marks: `2026-12-24-app-icon/screenshots-clean/` and `2026-12-24-app-icon/promo-src/swap-glyphs.mjs`. The approved files are never edited.
 
 ## Problem
 
@@ -33,9 +33,9 @@ The icon is a black rounded square with a white dot. The product has a design sy
 | K7 | 2026-12-25 | Q-40: the marquee is rebuilt with the present look of the tiles, and the new file is approved (translated: "Yes, I take B", to the question "Do you approve the new promo file (B)?", with the comparison and the file itself seen). | decision 3, AS-ICN-05 |
 
 **Ruling** (chosen by the author, not said by Kier):
-- R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Checked in the real browser with the extension loaded on 2026-12-26: the icon is on the tab of `chrome://newtab` and of the settings page, light and dark (notes, `superpowers/mockups/2026-12-26-app-icon-tabs/`). Cost if wrong: one file and one line.
+- R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Checked in the real browser with the extension loaded on 2026-12-26: the icon is on the tab of `chrome://newtab` (dark strip) and of the settings page (light and dark strips) (notes, `superpowers/mockups/2026-12-26-app-icon-tabs/`). Cost if wrong: one file and one line.
 - R2. The two promo files are copied, not rendered in this run. A second render of the same composition can differ from the approved file by the smoothing of the letters (on the first marquee 229 of 784 000 pixels, 24 of them by more than 8 of 255), so its hash could not be the approved one. Cost if wrong: none for the user.
-- R3. The capture script never writes into `store/promo/`. It builds the pair into a folder of its own and compares it with the files there. Cost if wrong: a flag of a private script.
+- R3. The capture script never writes into `store/promo/`. It builds the pair into a folder of its own and compares it with the files there: more than 200 pixels that differ by more than 8 levels of 255 fail the script (24 was the smoothing of letters on another machine). It also compares the present dark grid of the page with the grid of the approved marquee; a difference there is a warning, and the question goes to Kier (K4). The three alignment checks of the old light composition go away with it. Cost if wrong: a flag of a private script.
 
 ## Decisions
 
@@ -57,8 +57,8 @@ The icon is a black rounded square with a white dot. The product has a design sy
    | `store/promo/promo-marquee-1400x560.png` | `9f06a670414c02110d23dff006434584e4b7393ce4f17250c19e2a7e0e1e9ca2` | the icon in the grid, in the place of a 2×2 tile, with its own light; the other tiles are grey; the name and "Your links and local weather. Nothing else." at the left |
    | `store/promo/promo-small-440x280.png` | `a2532c4783a304c7b0a5380411419ebbf1323e4af6b0d323f92021d7dfdd6143` | the icon with its own light and the name under it, no other words |
 
-   The marquee is the second approved file (K7). The first one, of 2026-12-24, was made before run №75: the names of `YouTube`, `Linear`, `MDN`, `Duolingo`, `Letterboxd` and `Spotify` stood at the left of their tiles, and the product centers them now. The second one is the same composition with the present grid; the grid and the icon stand 11 px further left, so that the round icon of `Spotify` is whole at the right edge. The small tile has no grid and stays the file of 2026-12-24.
-4. **Site icons in the six pictures.** The pictures show the real icons of the sites. The icons that have a white or dark square behind them are drawn as clean marks: `Notion`, `Wikipedia`, `Vercel`, `MDN`, `Substack`, `Linear`, `Claude`, `Airbnb`, `Dropbox`, `Hacker News` and `IMDb` in the grid (11), `ChatGPT`, `X` and `Amazon` in the first-run wizard (3). For `Hacker News` and `IMDb` the square is the mark itself; it stays, with rounded corners. The marks are of Simple Icons (CC0); the trademarks belong to their owners, and `store/listing.md` says so.
+   The marquee is the second approved file (K7). The first one, of 2026-12-24, was made before run №75: the names of `YouTube`, `Linear`, `MDN`, `Duolingo`, `Letterboxd` and `Spotify` stood at the left of their tiles, and the product centers them now. The second one is the same composition with the present grid; the grid and the icon stand 11 px further left, so that the round icon of `Spotify` is whole at the right edge. The small tile has no grid and stays the file of 2026-12-24. All 29 site icons of the marquee are one-colour marks of the same set (`#f3f1ed`), so that the icon of the extension is the only colour there.
+4. **Site icons in the six pictures.** The pictures show the real icons of the sites. Fourteen of them, whose file has a square behind the mark (white, dark or coloured), are drawn as clean marks: `Notion`, `Wikipedia`, `Vercel`, `MDN`, `Substack`, `Linear`, `Claude`, `Airbnb`, `Dropbox`, `Hacker News` and `IMDb` in the grid (11), `ChatGPT`, `X` and `Amazon` in the first-run wizard (3). The list is closed and chosen by the author, not by Kier: he sees the result in the six pictures (AS-ICN-07). Other icons with a coloured square (`Stripe`, `Trello`, `Duolingo`) stay as the sites give them. `Substack`, `Linear`, `Claude`, `Airbnb` and `Dropbox` are in the colour of the brand; the marks that are black by themselves are `#111111` in the light theme and `#f3f1ed` in the dark one. For `Hacker News` and `IMDb` the square is the mark itself; it stays, with rounded corners. The marks are of Simple Icons (CC0); the trademarks belong to their owners, and `store/listing.md` says so.
 5. **The six pictures** replace the files of the same names. They are taken by the script of the private notes from the built extension at the head of this branch, after runs №77 and №78 are in it, with the tiles of `store/screenshots/layout.json` (not changed).
 
    | File | Size | Scene |
@@ -71,8 +71,8 @@ The icon is a black rounded square with a white dot. The product has a design sy
    | `docs/screenshot-dark.png` | 2560×1600 | the grid, dark theme |
 
    The scenes do not change. The row `Picture` of run №78 is not on the third picture: it is there only while `Icon` is at `Custom`. The edges of the tiles behind its backdrop are those of edit mode, `--tile-edge` at 64 % (`docs/tile-groups.md` K6).
-6. **The package.** The four PNG files grow from 7 715 to 10 733 bytes; the archive grows by 3 256 bytes, with the same number of files (292 009 bytes on `main` `f9605aa`). The limit is a guard of this repository against accidental growth (`test/buildZip.test.js`), not a limit of the store. If the head of `main` leaves no room for it, this run raises the guard to 340 000 bytes (Kier allowed it on 2026-12-25).
-7. **Texts.** No text of the page, of the manifest or of the description in the store changes. `store/listing.md`: the note on site icons also names the clean marks, and "marquee tile" stays true. `CHANGELOG.md`: a line under `[Unreleased]` that says the new icon takes the place of the dark rounded square. The line of the Release section about that square stays: it tells what version 0.2.0 was published with.
+6. **The package.** The four PNG files grow from 7 715 to 10 733 bytes; the archive grows by 3 256 bytes, with the same number of files (292 009 bytes on `main` `f9605aa`). The limit is a guard of this repository against accidental growth (`test/buildZip.test.js`), not a limit of the store. If the head of `main` leaves no room for it, this run raises the guard to 340 000 bytes (Kier allowed it on 2026-12-25) in both places: `test/buildZip.test.js` and the limit of the private E2E check of the archive.
+7. **Texts.** No text of the page, of the manifest or of the description in the store changes. `store/listing.md`: the note on site icons, of the screenshots and of the marquee, also names the clean marks, and "marquee tile" stays true. `CHANGELOG.md`: a line under `[Unreleased]` that says the new icon takes the place of the dark rounded square, and that it is not in the published 0.2.0 (the head of that section still says that everything in it ships as 0.2.0). The line of the Release section about that square stays: it tells what version 0.2.0 was published with.
 
 ## Contrast of the icon
 
@@ -133,13 +133,13 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 ### AS-ICN-06 The six pictures show the page as it is
 - Given: the six files of decision 5.
 - When: they are looked at next to the page of this branch, seeded with the same tiles.
-- Then: sizes as in the table, 8-bit RGB with no alpha; the surfaces, the tones of the weather, the place of the names and the system tiles are those of the page; no site icon stands on a white or dark square of its own; no waiting ring, no letter in place of an icon, no status text, no tooltip; the third picture has `Edit link` open on YouTube, the fourth has eight starter rows.
-- Verified by: `test/storeAssets.test.js` (sizes, no alpha); the checks of the capture script; design review for the look.
+- Then: sizes as in the table, 8-bit RGB with no alpha; the surfaces, the tones of the weather, the place of the names and the system tiles are those of the page; the 14 icons of decision 4 are clean marks (11 in each picture of the grid, 3 in the wizard), and no site icon stands on a white or dark square of its own; no waiting ring, no letter in place of an icon, no status text, no tooltip; the third picture has `Edit link` open on YouTube, the fourth has eight starter rows.
+- Verified by: `test/storeAssets.test.js` (sizes, no alpha); the checks of the capture script (it stops when it did not change exactly 11 or 3 icons); design review for the look.
 
 ### AS-ICN-07 Kier has seen the six pictures
 - Given: the six files at the head of the branch.
 - When: the run is about to be merged.
-- Then: Kier's "yes" to these six files is written in the description of the pull request with their SHA-256; a file taken again after his "yes" and visibly different goes to him again.
+- Then: Kier's "yes" to these six files is written in the description of the pull request with their SHA-256; a file taken again after his "yes" and visibly different goes to him again. A file taken again with no visible difference (the shimmer of the site icons, "Checked after" 2) keeps his "yes": its new hash replaces the old one in the description, with the number of pixels that differ.
 - Verified by: design review only (a person's decision); the independent verifier compares the six SHA-256 of the description with the files of the head.
 
 ### AS-ICN-08 Nothing else changes
@@ -159,10 +159,11 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 1. The contrast of the icon is under 3:1 on the light tab strip (2.7 worst, 2.9 median) and on a dark active tab (2.8 and 2.9). Kier approved the files with these numbers.
 2. The white dot is at 3.6 to 4.0 against the gradient; the aim of the idea was 7. Same approval.
 3. The six pictures show 14 site icons that differ from what Chrome shows for these sites (decision 4). Kier asked for it.
+4. `Gmail` in the wizard has the grey `G` of Google: this is what the icon service gives for its address, and the page shows the same. It is not a letter in place of an icon.
 
 ## Non-goals
 
 - Another drawing of the icon, a separate tab icon, an icon that follows the theme.
 - Any change of the page, the manifest, the version or the permissions.
 - New scenes, new words or a new order of the pictures; a picture of the row `Picture` of run №78 or of the window of run №80.
-- Uploading to the Chrome Web Store: Kier does it by hand after the run (the package, four screenshots, two promo tiles).
+- Uploading to the Chrome Web Store: Kier does it by hand after the run. The package cannot go with the version it has: 0.2.0 is published, and the store does not take the same version twice. The new icon reaches the users with the next release, which raises the version; that is a step of the release, not of this run. The two promo tiles show the new icon, so they go together with that package; the four screenshots do not show it and can go at any time.
