@@ -368,7 +368,7 @@ The first three on a prototype (private notes, `prototype.patch`), the last two 
 8. While a link of the order never arrives, unused pictures are not removed. They are small. The next save that changes a picture, made when all links are here, removes them.
 9. A copy of the file that was saved again is another file, even if it looks the same: the dialog does not say after the choice whether the file is the one of the other computer.
 10. The picture goes with the extension, its data or the Chrome profile. The dialog does not say so; `docs/privacy.md` does.
-11. In a low window at a large font (640×400 and 320×568 at 24 px) the row `Picture` is taller than the dialog: after `Custom` is chosen the dialog scrolls to the row by the rule of decision 1, and the option, which keeps the focus, is above the visible part. The next Tab goes to the address field, which is visible.
+11. In a low window at a large font (640×400 and 320×568 at 24 px) the row `Picture` is taller than the dialog: after `Custom` is chosen the dialog scrolls to the row by the rule of decision 1, and the option, which keeps the focus, is above the visible part. The next Tab goes to the first control of the row (the address field, or Remove picture on a card), which the browser scrolls into view.
 
 ## Non-goals
 
