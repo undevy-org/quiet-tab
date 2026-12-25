@@ -1156,7 +1156,7 @@ function sizeForAllDialog(c, marked) {
   const items = [link("example.com", "Example", -5, 2, 1), link("example.org", "Archive", -3, 2, 1), link("example.net", "Notes", -1, 1, 1), { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 0, y: 0, w: 2, h: 1 } }];
   const [w, h] = [Number(marked[0]), Number(marked[2])];
   const perRow = 4 / w;
-  const tiles = sampleTiles(items, 14, true).map((item, i) => {
+  const pictureTiles = sampleTiles(items, 14, true).map((item, i) => {
     const tile = item.type === "favorite" ? linkTile({ ...item, w, h }) : weatherTile(c, { metric: "temperature", w, h });
     return tile.replace("--x:0;--y:0;", `--x:${(i % perRow) * w};--y:${Math.floor(i / perRow) * h};`).replace(/ data-(?:widget-id|favorite-id|favorite-action|tooltip-trigger)(?:="[^"]*")?/g, "");
   });
@@ -1166,7 +1166,7 @@ function sizeForAllDialog(c, marked) {
   });
   const titleId = c.id("desktop-dialog-title");
   const describedBy = texts.join("").match(/id="([^"]+)"/)[1];
-  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(tiles.length, perRow) * w};--stage-rows:${Math.ceil(tiles.length / perRow) * h}">${tiles.join("")}</div>`;
+  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(pictureTiles.length, perRow) * w};--stage-rows:${Math.ceil(pictureTiles.length / perRow) * h}">${pictureTiles.join("")}</div>`;
   const sizes = segmented(c, "size", sizeOptions(), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
   return cellBox(72, dialogStage(`<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${describedBy}" data-dialog="confirm-size-for-all">${plainTitle("desktop-dialog__title", P("Size for all tiles"), { id: titleId })}${stage}${sizes}<div class="size-for-all__texts">${texts.join("")}</div>${footer(cancelButton(), button(P("Change sizes"), { variant: "button--primary", iconName: "scaling" }))}</div>`));
 }
