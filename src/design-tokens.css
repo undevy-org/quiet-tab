@@ -41,35 +41,36 @@
   /* Semantic color tokens */
   --color-bg: #f3f1ed;
   --color-surface: #ffffff;
+  --color-surface-tile: #ffffff; /* a tile with no fill of its own: link, weather, system and hint tiles (docs/tile-groups.md decision 1) */
   --color-text: #15130f;
   --color-text-muted: #625d55;
   --color-border: #e2ded6;
-  --color-border-control: #827c72; /* boundary of a control (field); >= 3:1 on the panel and the page (WCAG 1.4.11); tiles have no resting edge (docs/visual-language-foundation.md decision 9) */
+  --color-border-control: #827c72; /* boundary of a control (field); >= 3:1 on the panel and the page (WCAG 1.4.11); no tile uses it, the dashed edge of the hint tile is --tile-edge (docs/tile-groups.md K5) */
   --color-primary: #15130f;
   --color-primary-hover: #34302a;
   --color-on-primary: #ffffff;
   --color-danger: #b3261e;
   --color-fill-soft: #ece9e3;
   --color-fill-soft-strong: #e0dcd4;
-  --color-fill-quiet: #e8e5df; /* system tiles and the hint tile */
   --color-accent: #f2ce3c; /* the pressed Edit grid tile of edit mode, the active pills and the Continue and Finish buttons of the first-run wizard: a rare accent */
   --color-on-accent: #15130f; /* the icon and the edge on the accent, and the edge and text of .button--accent */
   --color-accent-hover: #e6c02f; /* the hover and pressed fills of .button--accent, the same in both themes (docs/visual-language-moments.md decision 4); --color-on-accent holds 10.55:1 and 8.91:1 on them */
   --color-accent-pressed: #d6b01c;
   /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
-  /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: the text colour at 60 %, 3:1 against every fill. */
+  /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: the text colour at 60 %, 3:1 against every fill. */
   --tile-edge: color-mix(in srgb, var(--color-text) 60%, transparent);
   /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
      (the system tiles): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
   --icon-stroke: 2;
   --icon-stroke-lg: 1.5;
-  /* The two layers of a neutral tile's resting shadow, kept apart because the keyframes and the reduced-motion rule of a new tile list them before the ring
-     (a `none` cannot be one layer of a list; docs/visual-language-font-glow.md Ruling 13). The dark theme lists the ring alone and never mentions them. */
+  /* The two layers of the resting shadow of a neutral tile (a filled one sets its own at the end of this file), kept apart because the keyframes of a new tile list
+     them before the ring (a `none` cannot be one layer of a list; docs/visual-language-font-glow.md Ruling 13). The dark theme lists the ring alone. */
   --shadow-tile-near: 0 1px 2px rgb(60 50 30 / 8%);
   --shadow-tile-far: 0 6px 18px rgb(60 50 30 / 10%);
-  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* a neutral link or weather tile; none in the dark theme */
-  --shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), 0 0 0 3px var(--focus-ring); /* a neutral link just added, reduced motion: its resting layers, then the ring */
+  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far); /* every tile at rest; none in the dark theme */
+  --shadow-added: var(--shadow-tile-near), var(--shadow-tile-far), 0 0 0 3px var(--focus-ring); /* a link just added, reduced motion: its resting layers, then the ring */
+  --tile-shade: 1; /* the strength of the shadow of a filled tile (docs/tile-groups.md decision 9), see the end of this file; 0 in the dark theme */
   --added-keyframes: tile-added-lifted; /* the same with motion: the keyframes that list the layers (src/newtab.css) */
 
   /* The edge of a filled control (docs/visual-style-fill.md decisions 1 and 11): the 1px border stays in the geometry and is transparent, the fill tells the control from the card.
@@ -221,17 +222,17 @@
   --chip-fill-saturation: 0.85;
 
   /* Weather scale as solid soft fills (decision 8) */
-  --tone-green: #cfeccd;
-  --tone-yellow: #f8e9a6;
-  --tone-orange: #fbd7b0;
-  --tone-red: #f9c9c4;
-  --tone-purple: #e4d3f5;
-  --tone-maroon: #e3b4ba;
-  --tone-rain-1: #e3edfc;
-  --tone-rain-2: #cfe0fa;
-  --tone-rain-3: #bcd3f7;
-  --tone-rain-4: #a8c5f4;
-  --tone-rain-5: #93b7f0;
+  --tone-green: #ddf1da;
+  --tone-yellow: #fbefbc;
+  --tone-orange: #fde5c8;
+  --tone-red: #fbdcd8;
+  --tone-purple: #ede1f9;
+  --tone-maroon: #efcacf;
+  --tone-rain-1: #eef4fe;
+  --tone-rain-2: #dfeafc;
+  --tone-rain-3: #cfe0fa;
+  --tone-rain-4: #bfd5f7;
+  --tone-rain-5: #adc9f5;
 
   /* Radius by role (decision 10). --radius-tile follows the cell: 19px with no data-cell, set per cell below. */
   --radius-control: 14px;
@@ -284,6 +285,7 @@
   :root:where(:not([data-theme="light"])) {
     --color-bg: #151310;
     --color-surface: #25221d;
+    --color-surface-tile: #2d2a23;
     --color-text: #f5f2ec;
     --color-text-muted: #a9a297;
     --color-border: #38342d;
@@ -294,12 +296,12 @@
     --color-danger: #ff8f85;
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
-    --color-fill-quiet: #1e1b17;
     --segment-thumb: #4b463d; /* two fill steps above the track: with no edge and no shadow the fill alone says where the choice is */
     --shadow-thumb: none;
     --chip-fill-included-hover: #49453e; /* text on it at 8:1 or more */
     --shadow-tile: none; /* in the dark theme lightness shows elevation, not shadow */
     --shadow-added: 0 0 0 3px var(--focus-ring);
+    --tile-shade: 0;
     --added-keyframes: tile-added;
     --page-glow-strength: 0.147; /* the same hues, dimmer: 0.35 * 0.42 (K5) */
     --page-grain-strength: 0.05;
@@ -324,17 +326,17 @@
     --chip-fill-lightness: 30%;
     --chip-fill-saturation: 0.4;
 
-    --tone-green: #26402a;
-    --tone-yellow: #4a4018;
-    --tone-orange: #4d3218;
-    --tone-red: #522622;
-    --tone-purple: #3b2a52;
-    --tone-maroon: #5c1f29;
-    --tone-rain-1: #1b2940;
-    --tone-rain-2: #1f3354;
-    --tone-rain-3: #213a63;
-    --tone-rain-4: #264476;
-    --tone-rain-5: #2a4d85;
+    --tone-green: #22331f;
+    --tone-yellow: #3a331a;
+    --tone-orange: #3c2b1a;
+    --tone-red: #3e2522;
+    --tone-purple: #30263d;
+    --tone-maroon: #45212a;
+    --tone-rain-1: #1d2838;
+    --tone-rain-2: #202e47;
+    --tone-rain-3: #223454;
+    --tone-rain-4: #253a60;
+    --tone-rain-5: #28406c;
   }
 }
 
@@ -342,6 +344,7 @@
   :root:where([data-theme="dark"]) {
     --color-bg: #151310;
     --color-surface: #25221d;
+    --color-surface-tile: #2d2a23;
     --color-text: #f5f2ec;
     --color-text-muted: #a9a297;
     --color-border: #38342d;
@@ -352,12 +355,12 @@
     --color-danger: #ff8f85;
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
-    --color-fill-quiet: #1e1b17;
     --segment-thumb: #4b463d;
     --shadow-thumb: none;
     --chip-fill-included-hover: #49453e;
     --shadow-tile: none;
     --shadow-added: 0 0 0 3px var(--focus-ring);
+    --tile-shade: 0;
     --added-keyframes: tile-added;
     --page-glow-strength: 0.147;
     --page-grain-strength: 0.05;
@@ -382,17 +385,17 @@
     --chip-fill-lightness: 30%;
     --chip-fill-saturation: 0.4;
 
-    --tone-green: #26402a;
-    --tone-yellow: #4a4018;
-    --tone-orange: #4d3218;
-    --tone-red: #522622;
-    --tone-purple: #3b2a52;
-    --tone-maroon: #5c1f29;
-    --tone-rain-1: #1b2940;
-    --tone-rain-2: #1f3354;
-    --tone-rain-3: #213a63;
-    --tone-rain-4: #264476;
-    --tone-rain-5: #2a4d85;
+    --tone-green: #22331f;
+    --tone-yellow: #3a331a;
+    --tone-orange: #3c2b1a;
+    --tone-red: #3e2522;
+    --tone-purple: #30263d;
+    --tone-maroon: #45212a;
+    --tone-rain-1: #1d2838;
+    --tone-rain-2: #202e47;
+    --tone-rain-3: #223454;
+    --tone-rain-4: #253a60;
+    --tone-rain-5: #28406c;
   }
 }
 
@@ -401,6 +404,7 @@
   :root:where([data-theme="light"]) {
     --color-bg: #151310;
     --color-surface: #25221d;
+    --color-surface-tile: #2d2a23;
     --color-text: #f5f2ec;
     --color-text-muted: #a9a297;
     --color-border: #38342d;
@@ -411,12 +415,12 @@
     --color-danger: #ff8f85;
     --color-fill-soft: #2f2b25;
     --color-fill-soft-strong: #3a362f;
-    --color-fill-quiet: #1e1b17;
     --segment-thumb: #4b463d;
     --shadow-thumb: none;
     --chip-fill-included-hover: #49453e;
     --shadow-tile: none;
     --shadow-added: 0 0 0 3px var(--focus-ring);
+    --tile-shade: 0;
     --added-keyframes: tile-added;
     --page-glow-strength: 0.147;
     --page-grain-strength: 0.05;
@@ -441,17 +445,17 @@
     --chip-fill-lightness: 30%;
     --chip-fill-saturation: 0.4;
 
-    --tone-green: #26402a;
-    --tone-yellow: #4a4018;
-    --tone-orange: #4d3218;
-    --tone-red: #522622;
-    --tone-purple: #3b2a52;
-    --tone-maroon: #5c1f29;
-    --tone-rain-1: #1b2940;
-    --tone-rain-2: #1f3354;
-    --tone-rain-3: #213a63;
-    --tone-rain-4: #264476;
-    --tone-rain-5: #2a4d85;
+    --tone-green: #22331f;
+    --tone-yellow: #3a331a;
+    --tone-orange: #3c2b1a;
+    --tone-red: #3e2522;
+    --tone-purple: #30263d;
+    --tone-maroon: #45212a;
+    --tone-rain-1: #1d2838;
+    --tone-rain-2: #202e47;
+    --tone-rain-3: #223454;
+    --tone-rain-4: #253a60;
+    --tone-rain-5: #28406c;
   }
 }
 
@@ -491,4 +495,16 @@
 
 :root[data-cell="72"] {
   --radius-tile: 19px;
+}
+
+/* The shadow of a filled tile takes the hue of the fill (docs/tile-groups.md decision 3): the layers of --shadow-tile once more, on the tile itself, because a token of
+   :root cannot read --tile-fill. Without relative colours (Chrome before 119) the grey layers of :root stay. */
+@supports (color: oklch(from red l c h)) {
+  [data-fill="color"],
+  [data-weather-tone]:not([data-weather-tone="neutral"]) {
+    --shadow-tile-near: 0 1px 2px oklch(from var(--tile-fill) 0.55 calc(c * 1.6) h / calc(0.16 * var(--tile-shade)));
+    --shadow-tile-far: 0 6px 18px oklch(from var(--tile-fill) 0.6 calc(c * 1.6) h / calc(0.22 * var(--tile-shade)));
+    --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far);
+    --shadow-added: var(--shadow-tile), 0 0 0 3px var(--focus-ring);
+  }
 }

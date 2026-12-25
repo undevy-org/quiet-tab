@@ -66,7 +66,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | Token | Role |
 |-------|------|
 | `--color-bg` | Page background (alias `--bg`) |
-| `--color-surface` | Panels, modals, inputs, a neutral tile (alias `--panel`) |
+| `--color-surface` | Panels, modals, inputs (alias `--panel`) |
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
@@ -79,7 +79,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
 | `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
-| `--color-fill-quiet` | Fill of the system tiles (Edit grid, Add, Settings) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
+| `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles) |
 | `--color-accent` | The pressed Edit grid tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
 | `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
@@ -125,7 +125,7 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--color-border-control` | `#827c72` | `#8d867a` |
 | `--color-primary` / `--color-primary-hover` / `--color-on-primary` | `#15130f` / `#34302a` / `#ffffff` | `#f5f2ec` / `#dcd8d0` / `#151310` |
 | `--color-danger` | `#b3261e` | `#ff8f85` |
-| `--color-fill-soft` / `--color-fill-soft-strong` / `--color-fill-quiet` | `#ece9e3` / `#e0dcd4` / `#e8e5df` | `#2f2b25` / `#3a362f` / `#1e1b17` |
+| `--color-fill-soft` / `--color-fill-soft-strong` | `#ece9e3` / `#e0dcd4` | `#2f2b25` / `#3a362f` |
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
 | `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
@@ -149,17 +149,17 @@ Weather scale, solid soft fills (a tile with a tone; the value and the tile's de
 
 | Token | Light | Dark |
 |-------|-------|------|
-| `--tone-green` | `#cfeccd` | `#26402a` |
-| `--tone-yellow` | `#f8e9a6` | `#4a4018` |
-| `--tone-orange` | `#fbd7b0` | `#4d3218` |
-| `--tone-red` | `#f9c9c4` | `#522622` |
-| `--tone-purple` | `#e4d3f5` | `#3b2a52` |
-| `--tone-maroon` | `#e3b4ba` | `#5c1f29` |
-| `--tone-rain-1` | `#e3edfc` | `#1b2940` |
-| `--tone-rain-2` | `#cfe0fa` | `#1f3354` |
-| `--tone-rain-3` | `#bcd3f7` | `#213a63` |
-| `--tone-rain-4` | `#a8c5f4` | `#264476` |
-| `--tone-rain-5` | `#93b7f0` | `#2a4d85` |
+| `--tone-green` | `#ddf1da` | `#22331f` |
+| `--tone-yellow` | `#fbefbc` | `#3a331a` |
+| `--tone-orange` | `#fde5c8` | `#3c2b1a` |
+| `--tone-red` | `#fbdcd8` | `#3e2522` |
+| `--tone-purple` | `#ede1f9` | `#30263d` |
+| `--tone-maroon` | `#efcacf` | `#45212a` |
+| `--tone-rain-1` | `#eef4fe` | `#1d2838` |
+| `--tone-rain-2` | `#dfeafc` | `#202e47` |
+| `--tone-rain-3` | `#cfe0fa` | `#223454` |
+| `--tone-rain-4` | `#bfd5f7` | `#253a60` |
+| `--tone-rain-5` | `#adc9f5` | `#28406c` |
 
 Soft fill of a link tile and of the letter circle. The stored colour supplies only the hue and a share of the saturation (`--tile-hue`,
 `--tile-saturation`, set on the tile by `newtab.js`); the theme says how light and how vivid the fill is:
@@ -280,8 +280,9 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 |-------|-------|-----|
 | `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 8%)` | The near layer of a neutral tile's resting shadow |
 | `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 10%)` | The far layer |
-| `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
-| `--shadow-added` | the two layers and `0 0 0 3px var(--focus-ring)` in light, the ring alone in dark | A neutral link just added, with reduced motion |
+| `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | Every tile at rest (lightness shows elevation in dark); a toned or filled tile sets both layers from its own colour |
+| `--shadow-added` | the two layers and `0 0 0 3px var(--focus-ring)` in light, the ring alone in dark | A link just added, with reduced motion |
+| `--tile-shade` | `1` in light, `0` in dark | The strength of the shadow of a toned or filled tile |
 | `--added-keyframes` | `tile-added-lifted` in light, `tile-added` in dark | The same with motion: the name of the keyframes |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |

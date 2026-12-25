@@ -265,7 +265,8 @@ describe("visual language tokens (run 60)", () => {
     "--color-danger": ["#b3261e", "#ff8f85"],
     "--color-fill-soft": ["#ece9e3", "#2f2b25"],
     "--color-fill-soft-strong": ["#e0dcd4", "#3a362f"],
-    "--color-fill-quiet": ["#e8e5df", "#1e1b17"],
+    "--color-surface-tile": ["#ffffff", "#2d2a23"],
+    "--tile-shade": ["1", "0"],
     "--focus-ring": ["#15130f", "#f5f2ec"],
     "--soft-ring": ["rgb(21 19 15 / 55%)", "rgb(245 242 236 / 60%)"],
     "--icon-backdrop": ["transparent", "#efece6"],
@@ -276,17 +277,17 @@ describe("visual language tokens (run 60)", () => {
     "--tile-fill-saturation": ["0.85", "0.45"],
     "--chip-fill-lightness": ["86%", "30%"],
     "--chip-fill-saturation": ["0.85", "0.4"],
-    "--tone-green": ["#cfeccd", "#26402a"],
-    "--tone-yellow": ["#f8e9a6", "#4a4018"],
-    "--tone-orange": ["#fbd7b0", "#4d3218"],
-    "--tone-red": ["#f9c9c4", "#522622"],
-    "--tone-purple": ["#e4d3f5", "#3b2a52"],
-    "--tone-maroon": ["#e3b4ba", "#5c1f29"],
-    "--tone-rain-1": ["#e3edfc", "#1b2940"],
-    "--tone-rain-2": ["#cfe0fa", "#1f3354"],
-    "--tone-rain-3": ["#bcd3f7", "#213a63"],
-    "--tone-rain-4": ["#a8c5f4", "#264476"],
-    "--tone-rain-5": ["#93b7f0", "#2a4d85"]
+    "--tone-green": ["#ddf1da", "#22331f"],
+    "--tone-yellow": ["#fbefbc", "#3a331a"],
+    "--tone-orange": ["#fde5c8", "#3c2b1a"],
+    "--tone-red": ["#fbdcd8", "#3e2522"],
+    "--tone-purple": ["#ede1f9", "#30263d"],
+    "--tone-maroon": ["#efcacf", "#45212a"],
+    "--tone-rain-1": ["#eef4fe", "#1d2838"],
+    "--tone-rain-2": ["#dfeafc", "#202e47"],
+    "--tone-rain-3": ["#cfe0fa", "#223454"],
+    "--tone-rain-4": ["#bfd5f7", "#253a60"],
+    "--tone-rain-5": ["#adc9f5", "#28406c"]
   };
   const SAME = {
     "--color-accent": "#f2ce3c",
@@ -859,9 +860,9 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
     assert.equal(rules.filter((r) => /\.tag\b/.test(r.selector) && /(?:^|[;\s])color:/.test(r.body)).length, 1, "the text colour is one rule: every tone keeps --color-text");
   });
 
-  it(".tag: the text holds 12.53:1 or more in the light theme and 10.16:1 or more in the dark one on every fill (computed from the tokens)", async () => {
+  it(".tag: the text holds 14.43:1 or more in the light theme and 12.04:1 or more in the dark one on every fill (computed from the tokens)", async () => {
     const t = await themes();
-    for (const [theme, want] of [["light", 12.53], ["dark", 10.16]]) {
+    for (const [theme, want] of [["light", 14.43], ["dark", 12.04]]) {
       const text = hex(t[theme]("--color-text"));
       const worst = Math.min(...["--color-fill-soft", "--tone-green", "--tone-orange", "--tone-red"].map((n) => ratio(text, hex(t[theme](n)))));
       assert.ok(round2(worst) >= want, `${theme} ${worst.toFixed(3)} against ${want}`);
@@ -1119,5 +1120,95 @@ describe("the two ways to a theme", () => {
     // Chrome shades some system colours by the scheme: under forced colors the page is as without a choice (R6)
     at.push(css.indexOf("@media (forced-colors: active) { :root[data-theme] { color-scheme: light dark; } }"));
     assert.ok(at.every((n, i) => n > 0 && n > (at[i - 1] ?? 0)), at.join());
+  });
+});
+
+// Run 77 (docs/tile-groups.md decisions 1 to 3 and 9, AS-TG-13, AS-TG-14): one card for every neutral tile, softer tones, and the shadow of a tile's own colour.
+// The values, the layers and the contrast figures are literals of the spec.
+describe("the card, the tones and the coloured shadow of a tile (run 77)", () => {
+  const read = async (name) => (await readFile(new URL(`../src/${name}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+  const norm = (s) => s.replace(/\s+/g, " ").trim();
+  const SUPPORTS = "@supports (color: oklch(from red l c h)) {";
+  // the block of the query, cut at the balanced closing brace
+  const supportsBlock = (css) => {
+    const at = css.indexOf(SUPPORTS);
+    assert.ok(at > 0 && css.indexOf(SUPPORTS, at + 1) === -1, "one @supports block of the coloured layers");
+    let depth = 1, i = at + SUPPORTS.length;
+    while (depth > 0 && i < css.length) { depth += css[i] === "{" ? 1 : css[i] === "}" ? -1 : 0; i += 1; }
+    return css.slice(at, i);
+  };
+  const NEW = [
+    "--color-surface-tile", "--tile-shade", "--tone-green", "--tone-yellow", "--tone-orange", "--tone-red", "--tone-purple", "--tone-maroon",
+    "--tone-rain-1", "--tone-rain-2", "--tone-rain-3", "--tone-rain-4", "--tone-rain-5"
+  ];
+
+  it("all three dark lists hold the new tokens with their dark values, and none holds --color-fill-quiet", async () => {
+    const { dark, chosen, forced, light } = themeBlocks(await read("design-tokens.css"));
+    const want = {
+      "--color-surface-tile": "#2d2a23", "--tile-shade": "0", "--tone-green": "#22331f", "--tone-yellow": "#3a331a", "--tone-orange": "#3c2b1a", "--tone-red": "#3e2522",
+      "--tone-purple": "#30263d", "--tone-maroon": "#45212a", "--tone-rain-1": "#1d2838", "--tone-rain-2": "#202e47", "--tone-rain-3": "#223454", "--tone-rain-4": "#253a60", "--tone-rain-5": "#28406c"
+    };
+    assert.deepEqual(Object.keys(want), NEW);
+    for (const [label, list] of [["system dark", dark], ["chosen dark", chosen], ["forced", forced]]) {
+      for (const [name, value] of Object.entries(want)) {
+        assert.deepEqual([...list.matchAll(new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim()), [value], `${label} ${name}`);
+      }
+    }
+    for (const scope of [light, dark, chosen, forced]) assert.doesNotMatch(scope, /--color-fill-quiet/);
+  });
+
+  it("the coloured layers: one @supports block on the toned and filled tiles, both layers with --tile-shade, and the two composed tokens (decision 3)", async () => {
+    const block = supportsBlock(await read("design-tokens.css"));
+    const rules = [...block.slice(SUPPORTS.length).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    assert.equal(rules.length, 1, "one rule");
+    assert.deepEqual(rules[0][1].split(",").map(norm), ['[data-fill="color"]', '[data-weather-tone]:not([data-weather-tone="neutral"])']);
+    assert.deepEqual(rules[0][2].split(";").map(norm).filter(Boolean), [
+      "--shadow-tile-near: 0 1px 2px oklch(from var(--tile-fill) 0.55 calc(c * 1.6) h / calc(0.16 * var(--tile-shade)))",
+      "--shadow-tile-far: 0 6px 18px oklch(from var(--tile-fill) 0.6 calc(c * 1.6) h / calc(0.22 * var(--tile-shade)))",
+      "--shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far)",
+      "--shadow-added: var(--shadow-tile), 0 0 0 3px var(--focus-ring)"
+    ]);
+  });
+
+  it("no oklch(from ...) stands outside @supports (color: oklch(from red l c h)) in any sheet of src (AS-TG-14: an older Chrome would lose the shadow and the ring)", async () => {
+    for (const file of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]) {
+      let css = await read(file);
+      if (css.includes(SUPPORTS)) css = css.replace(supportsBlock(css), "");
+      assert.doesNotMatch(css, /oklch\(\s*from/, file);
+    }
+  });
+
+  // contrast, computed from the tokens without the glow and the grain (the table of the section Contrast)
+  const hex = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); assert.ok(m, `a hex colour: ${v}`); return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); };
+  const lum = ([r, g, b]) => { const f = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const figures = async () => {
+    const { light, dark } = themeBlocks(await read("design-tokens.css"));
+    const get = (scope, name) => { const m = new RegExp(`(?<![\\w-])${name}:\\s*([^;]+);`).exec(scope); assert.ok(m, name); return hex(m[1].trim()); };
+    const out = {};
+    for (const [theme, scope] of [["light", light], ["dark", dark]]) {
+      const text = get(scope, "--color-text"), muted = get(scope, "--color-text-muted"), page = get(scope, "--color-bg");
+      const card = get(scope, "--color-surface-tile");
+      const tones = NEW.filter((n) => n.startsWith("--tone-")).map((n) => get(scope, n));
+      // --tile-edge is --color-text at 60 % over the fill
+      const edge = (fill) => text.map((v, i) => v * 0.6 + fill[i] * 0.4);
+      const fixed = (x) => Number(x.toFixed(2));
+      out[theme] = {
+        text: fixed(ratio(text, card)), muted: fixed(ratio(muted, card)),
+        tonesText: [Math.min(...tones.map((t) => ratio(text, t))), Math.max(...tones.map((t) => ratio(text, t)))].map(fixed),
+        edgeFill: fixed(Math.min(...[card, ...tones].map((f) => ratio(edge(f), f)))),
+        edgePage: fixed(Math.min(...[card, ...tones].map((f) => ratio(edge(f), page)))),
+        cardPage: fixed(ratio(card, page)),
+        tonesPage: [Math.min(...tones.map((t) => ratio(t, page))), Math.max(...tones.map((t) => ratio(t, page)))].map(fixed)
+      };
+    }
+    return out;
+  };
+
+  it("the card and the tones hold the contrast figures of the spec for text, muted text, the edge and the page", async () => {
+    assert.deepEqual(await figures(), {
+      light: { text: 18.55, muted: 6.53, tonesText: [11, 16.79], edgeFill: 4.02, edgePage: 4.3, cardPage: 1.13, tonesPage: [1.02, 1.5] },
+      dark: { text: 12.81, muted: 5.66, tonesText: [9.21, 13.3], edgeFill: 4.44, edgePage: 7.16, cardPage: 1.3, tonesPage: [1.25, 1.8] }
+    });
   });
 });

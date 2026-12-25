@@ -65,8 +65,9 @@ function rules(css) {
 }
 
 describe("AS-CT-05: only the control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
-  // Run 68 (docs/visual-style-fill.md decision 1): the line at rest stays on the fields one types in and on the hint tile; .segmented, .button, .chip and the city field are told by fill.
-  const controlBoundary = [".city-hint-tile", ".favorite-input", ".favorite-color-input"];
+  // Run 68 (docs/visual-style-fill.md decision 1): the line at rest stays on the fields one types in; .segmented, .button, .chip and the city field are told by fill.
+  // Run 77 (docs/tile-groups.md K5): the edge of the hint tile is --tile-edge, not --border-control (its own test below).
+  const controlBoundary = [".favorite-input", ".favorite-color-input"];
   const filled = [".segmented", ".button", ".chip", ".city-field", ".onboarding-wizard__starter-surface"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
@@ -77,6 +78,12 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       assert.match(borderDecl(rule), /var\(--border-control\)/);
     });
   }
+  it(".city-hint-tile draws its standing dashed border with var(--tile-edge), not var(--border-control) (docs/tile-groups.md K5)", () => {
+    const rule = all.find((r) => r.selector === ".city-hint-tile" && /(?:^|[;\s])border:/.test(r.body));
+    assert.ok(rule);
+    assert.match(borderDecl(rule), /border:\s*1px dashed var\(--tile-edge\)$/);
+    assert.doesNotMatch(rule.body, /--border-control/);
+  });
   for (const selector of filled) {
     it(`${selector} keeps a 1px border drawn with var(--control-edge), so its geometry holds and prefers-contrast: more gives it a line`, () => {
       const rule = all.find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
@@ -109,9 +116,10 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       assert.match(rule.body, /outline-offset:\s*-1px;/);
     }
   });
-  it(".chrome-tile is the quiet fill, and the pressed Edit grid tile is the accent with its icon and edge in --color-on-accent (decision 9)", () => {
+  it(".chrome-tile is the card with its shadow, and the pressed Edit grid tile is the accent with its icon and edge in --color-on-accent (decision 9)", () => {
     const chrome = all.find((r) => r.selector === ".chrome-tile" && /background:/.test(r.body));
-    assert.match(chrome.body, /background:\s*var\(--color-fill-quiet\);/);
+    assert.match(chrome.body, /background:\s*var\(--color-surface-tile\);/);
+    assert.match(chrome.body, /box-shadow:\s*var\(--shadow-tile\);/);
     assert.match(chrome.body, /color:\s*var\(--color-text\);/);
     const pressed = all.find((r) => r.selector === '.chrome-tile[aria-pressed="true"]');
     assert.match(pressed.body, /background:\s*var\(--color-accent\);/);
@@ -126,8 +134,9 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
   });
   it("the hint tile keeps its standing dashed edge and takes no hover outline (Ruling 11)", () => {
     const hint = all.find((r) => r.selector === ".city-hint-tile" && /border:/.test(r.body));
-    assert.match(hint.body, /border:\s*1px dashed var\(--border-control\)/);
-    assert.match(hint.body, /background:\s*var\(--color-fill-quiet\);/);
+    assert.match(hint.body, /border:\s*1px dashed var\(--tile-edge\)/);
+    assert.match(hint.body, /background:\s*var\(--color-surface-tile\);/);
+    assert.match(hint.body, /box-shadow:\s*var\(--shadow-tile\);/);
     assert.doesNotMatch(hint.body, /outline:/);
     assert.equal(all.filter((r) => /\.city-hint-tile/.test(r.selector) && /:hover/.test(r.selector)).length, 0);
   });
