@@ -1088,7 +1088,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(tile, /button\.dataset\.favoriteAction = editing \? "edit" : "open";/);
     // what the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2); 1×1 tiles carry no text (the label is the accessible name)
     assert.match(tile, /const lines = favoriteTileText\(item, cell\);/);
-    assert.match(tile, /if \(lines\.name\) text\.appendChild\(createNode\("span", "favorite-tile__label", item\.label\)\);/);
+    assert.match(tile, /if \(lines\.name\) text\.appendChild\(createNode\("span", "favorite-tile__label", item\.label\)\)\.dataset\.text = item\.label;/);
     assert.match(tile, /if \(lines\.host\) text\.appendChild\(createNode\("span", "favorite-tile__host", item\.domain\)\);/);
     assert.match(tile, /if \(lines\.name \|\| lines\.host\) \{/);
   });
@@ -1136,7 +1136,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const tile = fn(await source(), "createWeatherMetricTile");
     assert.match(tile, /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/); // docs/tile-size-1x2.md decision 6
     // run 58 (docs/tile-text-options.md decision 5): replaces the pin on `if (cell.h === 2 && cityName)`; the old condition is the tail of the new one
-    assert.match(tile, /if \(item\.showCity !== false && cell\.h === 2 && cityName\) tile\.appendChild\(createNode\("span", "weather-tile__city", cityName\)\);/);
+    assert.match(tile, /if \(item\.showCity !== false && cell\.h === 2 && cityName\) tile\.appendChild\(createNode\("span", "weather-tile__city", cityName\)\)\.dataset\.text = cityName;/);
     assert.doesNotMatch(tile, /showCity === true|showCity \? /, "a missing field means shown: the test is `!== false`, never `=== true`");
   });
 
@@ -1470,13 +1470,17 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     for (const selector of selectors) assert.doesNotMatch(selector, /data-text-align="center"|data-widget-id|desktop-grid|#/, selector);
   });
 
-  it("a cut name or city keeps room for its ellipsis only while it does not fit: a scroll timeline of its own box switches the room on (docs/tile-text-align.md decision 1)", async () => {
+  it("a cut name or city keeps room for its ellipsis only while it does not fit, and an unseen copy of the text tells that, never the text with the room in it (docs/tile-text-align.md decision 1)", async () => {
     const styles = await css();
+    const code = await source();
     assert.match(styles, /@keyframes text-cut \{ from, to \{ --text-cut: block; \} \}/);
     // `infinite`: this animation never finishes, and what waits for the end of the animations of the page skips the endless ones
-    assert.match(styles, /\{ animation: text-cut linear infinite both; animation-timeline: scroll\(self\); \}/);
+    assert.match(styles, /timeline-scope: --text-copy; animation: text-cut linear infinite both; animation-timeline: --text-copy; \}/);
+    assert.match(styles, /::after \{ content: attr\(data-text\) \/ ""; position: absolute; inset: 0; padding: inherit; overflow: hidden; visibility: hidden; scroll-timeline: --text-copy; \}/);
+    assert.doesNotMatch(styles, /scroll\(self\)/, "the room makes the text itself too long, so the text would keep the room for ever");
     assert.match(styles, /::before \{ content: "…"; display: var\(--text-cut, none\); float: right; height: 2lh; shape-outside: inset\(calc\(100% - 1lh\) 0 0\); visibility: hidden; \}/);
     assert.match(styles, /\.favorite-tile\[data-w="1"\]\[data-h="2"\] \.favorite-tile__label::before \{ height: 3lh; \}/, "a 1×2 name has three lines");
+    assert.match(code, /createNode\("span", "favorite-tile__label", item\.label\)\)\.dataset\.text = item\.label;/);
   });
 
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {

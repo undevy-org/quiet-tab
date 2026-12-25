@@ -601,7 +601,7 @@ function createFavoriteTile(item, cell) {
   const lines = favoriteTileText(item, cell);
   if (lines.name || lines.host) {
     const text = createNode("span", "favorite-tile__text");
-    if (lines.name) text.appendChild(createNode("span", "favorite-tile__label", item.label));
+    if (lines.name) text.appendChild(createNode("span", "favorite-tile__label", item.label)).dataset.text = item.label;
     if (lines.host) text.appendChild(createNode("span", "favorite-tile__host", item.domain));
     button.appendChild(text);
   } else if (cell.w === 2 || cell.h === 2) {
@@ -2631,7 +2631,7 @@ function createWeatherMetricTile(item, cell, view) {
   tile.appendChild(values);
   const cityName = view?.location?.name;
   // The city line stands on a tall tile only while the tile's city label is not Hidden (docs/tile-text-options.md decision 5): a missing showCity means shown.
-  if (item.showCity !== false && cell.h === 2 && cityName) tile.appendChild(createNode("span", "weather-tile__city", cityName));
+  if (item.showCity !== false && cell.h === 2 && cityName) tile.appendChild(createNode("span", "weather-tile__city", cityName)).dataset.text = cityName;
   const description = createNode("span", "sr-only", model.description);
   description.id = `weather-desc-${weatherMetricKey(item.id)}`;
   description.dataset.tooltipText = "";

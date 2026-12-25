@@ -534,7 +534,7 @@ function linkTile({ label, domain, w, h, filled = null, state = "", edit = false
   let text = "";
   let noText = "";
   if (lines.name || lines.host) {
-    text = `<span class="favorite-tile__text">${lines.name ? `<span class="favorite-tile__label">${esc(label)}</span>` : ""}${lines.host ? `<span class="favorite-tile__host">${esc(domain)}</span>` : ""}</span>`;
+    text = `<span class="favorite-tile__text">${lines.name ? `<span class="favorite-tile__label" data-text="${esc(label)}">${esc(label)}</span>` : ""}${lines.host ? `<span class="favorite-tile__host">${esc(domain)}</span>` : ""}</span>`;
   } else if (w === 2 || h === 2) noText = ' data-tile-text="none"';
   const classes = ["favorite-tile", dragging ? "is-dragging" : ""].filter(Boolean).join(" ");
   const name = favoriteTileName(item, cell, edit);
@@ -576,7 +576,7 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
   // the city line follows the product (createWeatherMetricTile): a tall tile whose result names a city shows it, an error tile included; a loading tile has no result yet, so no city
-  const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city">${esc(city)}</span>` : "";
+  const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : "";
   // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
   const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";

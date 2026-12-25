@@ -1295,11 +1295,15 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 .weather-tile[data-text-align="right"][data-w="2"][data-h="2"] :is(.weather-tile__retry, .wait-ring--corner) { left: 6px; }
 
 /* Chromium adds the ellipsis of clamped lines after it has aligned them, so at the center or the right it would stand past the edge and be cut off. A text that is cut
-   (its box can scroll: only then has the scroll timeline a value) keeps room for the ellipsis in its last line; a text that fits has no such room. */
+   keeps room for the ellipsis in its last line (::before). What tells that it is cut is an unseen copy of the text (::after): the copy scrolls, and its scroll timeline has a
+   value, only while the text does not fit. The text itself cannot tell: with the room in it a text that just fits would not fit, and the room would stay. */
 @keyframes text-cut { from, to { --text-cut: block; } }
 .favorite-tile[data-w="2"][data-h="2"]:not([data-text-align="left"]) .favorite-tile__label,
 .favorite-tile[data-h="2"][data-text-align="right"] .favorite-tile__label,
-.weather-tile[data-text-align="right"][data-w="1"][data-h="2"] .weather-tile__city { animation: text-cut linear infinite both; animation-timeline: scroll(self); }
+.weather-tile[data-text-align="right"][data-w="1"][data-h="2"] .weather-tile__city { position: relative; timeline-scope: --text-copy; animation: text-cut linear infinite both; animation-timeline: --text-copy; }
+.favorite-tile[data-w="2"][data-h="2"]:not([data-text-align="left"]) .favorite-tile__label::after,
+.favorite-tile[data-h="2"][data-text-align="right"] .favorite-tile__label::after,
+.weather-tile[data-text-align="right"][data-w="1"][data-h="2"] .weather-tile__city::after { content: attr(data-text) / ""; position: absolute; inset: 0; padding: inherit; overflow: hidden; visibility: hidden; scroll-timeline: --text-copy; }
 .favorite-tile[data-h="2"] .favorite-tile__label::before,
 .weather-tile[data-w="1"][data-h="2"] .weather-tile__city::before { content: "…"; display: var(--text-cut, none); float: right; height: 2lh; shape-outside: inset(calc(100% - 1lh) 0 0); visibility: hidden; }
 .favorite-tile[data-w="1"][data-h="2"] .favorite-tile__label::before { height: 3lh; }
