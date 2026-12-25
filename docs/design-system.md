@@ -32,7 +32,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button.
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
-   `Tidy up` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
+   `Tidy up` and `Size for all…` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
 7. **Text stays readable on the glow.** The glow and the grain are weak by rule (a ceiling on the grain), and every text and edge ratio
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
@@ -306,7 +306,8 @@ The page status chip `.desktop-status` has two looks: the danger look (text and 
 
 The action panel of edit mode (`#grid-actions`, `docs/tidy-up.md` decision 1) stands in the middle, 16px above the bottom edge of the window: `--panel` with
 `--shadow-popover`, `--radius-modal`, a 1px transparent edge that forced colors draw, 5px padding and 8px between buttons. Its buttons are the ordinary
-`.button` with an icon and a visible label, never stretched. The strip "Grid tidied." with Undo (`.action-strip`) stands 16px above it, at least 20rem wide or
+`.button` with an icon and a visible label, never stretched. There are two, `Tidy up` (`layoutDashboard`) and `Size for all…` (`scaling`); where they do not fit
+in one line the panel wraps to two. The strip with Undo (`.action-strip`: "Grid tidied." or "Sizes changed.", one strip for both actions) stands 16px above it, at least 20rem wide or
 as wide as the window allows, and 16px above the bottom edge outside edit mode; the status chip takes the same place, never together with the strip. The page
 has room for whichever of them is shown below the grid (`--action-room`, next to `--status-reserve`), so no tile stays covered. Under an open dialog both are dimmed
 with the page: the panel stays under the backdrop, the strip is not painted.
@@ -542,6 +543,7 @@ Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with 
 more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
 tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph), 12 and 14px (retry glyph,
 remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
+`scaling` is used twice, at 18px: on `Size for all…` in the panel and on `Change sizes` in its dialog.
 
 **The plus of the Add tile is moved by half a pixel.** Created at 20px the plus is two straight lines through the middle of a 24 box with a stroke of 1.25px, so each line's centre falls on the boundary between two pixel rows and, at device scale 1, no pixel is fully dark (the plus measured 9.6:1 against 14.76:1 for the curved gear of Settings). One rule, `.chrome-tile[data-widget-id="chrome:add"] .icon svg { transform: translate(0.5px, 0.5px) }`, puts the line on whole pixels; no other icon is moved and the stroke rule by creation size is unchanged (a heavier stroke token was decided in advance and was not needed).
 
@@ -570,13 +572,13 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
   hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
   pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
-- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: `Tidy up` in the edit-mode panel and `Undo` in the strip (`.grid-bar .button:focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
+- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons of the edit-mode panel and `Undo` in the strip (`.grid-bar .button:focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
 (`pointer-events: none` on them), so the cursor under the pointer is `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
@@ -708,16 +710,29 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
   browser font, one at 320px or with a 32px font. In two columns the list has no height limit and no scroll of its own; in one it is 4.5 rows high (248px) and scrolls, so the row cut in half shows that there are more
   (`docs/visual-style-fill.md` decision 9)
 
+### The picture of Size for all (`.size-stage`)
+
+The dialog `Size for all tiles` (`docs/size-for-all.md`): the title in one tone, the picture, the size control of the tile forms (as wide as the card, named `Size`, no visible label), one caption and the footer.
+The title has 12px under it, the picture 14px, the size control 12px, the caption 16px.
+
+- **Frame.** As wide as the card, `--radius-tile`, a 1px inner `--color-border` line, `--stage-image` over `--color-bg`. It is as high as three rows of cells with their gaps plus 8px above and below: **248px** at 72px cells, **224px** at 64, **196px** at 56. In a low window it gets lower, down to one row plus 12px (**84px** at 72px cells, **68px** at 56), so that the size control stays in view above the footer.
+- **Tiles.** Copies of up to 12 tiles of the grid, in rows of four cells, drawn as on the grid at the marked size, without the remove button and the jiggle; a block smaller than the frame stands in its middle. What does not fit is cut at the bottom under a 44px fade, `--stage-fade`.
+- **Movement.** Another size moves the tiles to their new places and sizes in **420ms**, `cubic-bezier(0.3, 0.9, 0.3, 1)`; their text changes at once. Nothing moves when the dialog opens. With `prefers-reduced-motion: reduce` the new places are there at once.
+- **Only a picture.** `inert` and `aria-hidden`: no focus, press, hover or tooltip; a press on it does nothing and leaves the dialog open. The caption says in words what matters.
+- **Caption.** Four paragraphs (`.size-for-all__text`, one for each size) lie in one grid cell of `.size-for-all__texts`; only the one of the marked size is visible, so the card keeps the height of the longest and nothing moves. The size at its start is bold, in `--color-text`.
+
 ### Modal actions
 
 - Every dialog and the city modal, except the settings window (it has nothing to save or confirm and is closed by its ×), ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
-  50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button at an enlarged font instead of
-  pushing the button out of the card, `docs/backlog-closeout.md` decision 8), `min-height` **40px**, `gap: var(--form-footer-gap)`
+  50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button instead of
+  pushing the button out of the card, `docs/backlog-closeout.md` decision 8). That happens at an enlarged font, and for `Change sizes` also at the default font in a narrow window:
+  it takes two lines at 16px in windows of 320 and 360px (the button stays 40px high; one line from 400px), at 20px up to 400px (44px beside a `Cancel` of 40px) and at 24px in every window
+  (52px beside 40px). `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
   - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
   - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
-- Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid)
+- Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,
   **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px. The city modal has no
@@ -734,7 +749,7 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 ### Five components, drawn ahead (three with no consumer yet)
 
 `.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
-ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`).
+ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`), which also reads "Sizes changed." (`docs/size-for-all.md`).
 The choice row has its own too: the three themes of the settings window (`docs/app-theme.md`).
 The other three wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
 here in words: a bar that switches the weather metric a tile shows (the icon bar), the result
@@ -811,7 +826,8 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
 | Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
 | Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
-| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`) |
+| Size for all tiles | Title in one tone; the picture; size segmented (1x1, 1x2, 2x1, 2x2) across the card; one caption; Cancel, Change sizes (primary, `scaling`; disabled when nothing would change) |
+| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`), Size for all… (secondary, `scaling`) |
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); Cancel, Save (enabled when the size or the city label changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |

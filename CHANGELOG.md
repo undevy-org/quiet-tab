@@ -236,6 +236,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Size for all (`docs/size-for-all.md`): the panel of edit mode has a second button, `Size for all…`. It gives every link and weather tile one size
+  (1×1, 1×2, 2×1 or 2×2) and arranges the grid in one compact block, keeping the order.
+  - The dialog shows a picture of your own tiles at the chosen size and says what will stay visible; `Change sizes` is off when nothing would change.
+  - `Sizes changed.` with `Undo` stays for about 10 seconds and brings back every size and place. The change is made on all your devices.
 - Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
   one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
   `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the

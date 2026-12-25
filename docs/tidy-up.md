@@ -9,6 +9,10 @@
 >
 > **Amended by `docs/late-links.md`** (run 72), decision 10: links that Chrome Sync has not brought yet are kept by the tidy and by `Undo`; one that comes
 > in between makes the grid a changed one. A late link shown away from its stored cell gets back the cell it was shown in.
+>
+> **Amended by `docs/size-for-all.md`** (run 76): the panel holds a second button, `Size for all…` (decision 1); the double-click guard covers its dialog
+> too (decision 9); the strip has a second text, `Sizes changed.`, and `Size for all…` takes the focus after an action of that button (decision 10).
+> One size for all tiles is no longer a non-goal.
 
 Run №69 (`tidy-up`), idea 8. It also brings the home of actions over the whole grid: the action panel of edit mode.
 
@@ -58,7 +62,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 
 ## Decisions
 
-1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now, `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. It is not built from `.icon-bar` (R9).
+1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now (**amended by `docs/size-for-all.md`:** two, `Size for all…` after it), `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. It is not built from `.icon-bar` (R9).
 
    The panel is a wrapping row, not wider than `min(560px, window width - 32px)`, so that a switch and a second action can be added later without a new design. Nothing is reserved or drawn for them now.
 
@@ -114,6 +118,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 9. **Confirm.** A press on `Tidy up` looks whether the grid is tidy (decision 8), by the state this tab holds. What a narrow window shows wrapped is not what is stored, so there the dialog may open although the grid looks compact.
    - **Already tidy:** no dialog. The chip says, in its neutral look, `The grid is already tidy.` for its usual 8 seconds. The focus stays on the button. If the strip is shown at that moment, the chip stays away: the strip stays and its 10 full seconds start again, the snapshot stays, and the same words are only announced.
    - **Otherwise** the dialog `Tidy up the grid?` opens: a title in one tone, the text (see Texts), `Cancel` and the primary `Tidy up`. The focus is on `Cancel`. The line about a narrow window is there only while C is less than 12, and follows a resize while the dialog is open.
+   - **Amended by `docs/size-for-all.md`:** the two guards below hold for the dialog of `Size for all…` too, where the second click chooses no size either.
    - The second click of a double click on the panel's button neither confirms nor closes the dialog: the guard of Reset grid (300 ms, and any click that is not the first of a series). After the dialog closes, the second click on its button does nothing to what lies under it (the post-close guard).
    - While the write is in flight the dialog stays open and is `aria-busy`; its buttons, Escape and the backdrop do nothing.
    - A failed write closes the dialog; the chip shows the message of the failure; the grid stays as it was; `Tidy up` can be pressed again.
@@ -121,7 +126,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
    - However the dialog closes, the focus goes to `Tidy up` in the panel.
    - In a window too low for the dialog it opens at its title, not scrolled to `Cancel` (the footer with the buttons is always in view). The same for the other confirms.
 
-10. **The strip and Undo.** After a successful tidy the strip `Grid tidied.` with the button `Undo` appears where the chip stands. It is `.action-strip` in a container with `role="status"` that is always in the document, so it is announced politely; it does not take the focus. In edit mode it follows the panel in the Tab order: Tab from `Tidy up` leads to `Undo`.
+10. **The strip and Undo.** (**Amended by `docs/size-for-all.md`** decision 7: the strip also serves `Size for all…`, with `Sizes changed.`, its own refusal text and the focus on that button.) After a successful tidy the strip `Grid tidied.` with the button `Undo` appears where the chip stands. It is `.action-strip` in a container with `role="status"` that is always in the document, so it is announced politely; it does not take the focus. In edit mode it follows the panel in the Tab order: Tab from `Tidy up` leads to `Undo`.
     - **How long.** 10 seconds from the moment it appears, however long the write took. While the pointer is over the strip, the focus is inside it, or the strip is not painted (below), the time stands still; 10 full seconds start again when that is over. Nothing else stops it: it runs on under the Add menu, outside edit mode and while the tab is hidden.
     - **What ends it earlier:** the start of any other change of the tiles (a drop on another cell, an add, a save in a dialog, a delete, a hide or a restore, a reset), or a message in the chip. A dialog that is closed without a change does not end it: the strip is back when the dialog is gone. The strip and the chip are never shown together. It is **not** ended by leaving or entering edit mode, a render, a resize, a scroll, weather data, a return to the tab, or a late automatic colour of a link. It is not painted while a tile is dragged or a dialog or the city window is open. A reload ends it: the snapshot lives in the page. If the strip ends while the focus is on `Undo` and the person did not press it, the focus goes where it goes after a press: to `Tidy up` in edit mode, to Settings outside it, never to the body.
     - **What Undo does.** Under the mutation lock it reads the stored state and compares it with the one the tidy wrote: the same set of tiles, each with the same cell, size and shown or hidden state. If they are equal, it writes back the `grid` every tile had in the storage before the tidy and nothing else: names, addresses, colours and icons stay as they are now. The columns are not converted, so an arrangement made in a wide window and tidied in a narrow one comes back whole. The row offset O comes back too (decision 8). A tile that had no valid stored cell gets the cell it was shown in.
@@ -351,7 +356,7 @@ The full list is taken by a search on the head of the branch. No expectation is 
 ## Non-goals
 
 - The visible lattice of the grid and its switch (part B of idea 13).
-- One size for all tiles (idea 9). The panel, the snapshot and the strip leave room for it; nothing of it is built or shown.
+- One size for all tiles (idea 9). The panel, the snapshot and the strip leave room for it; nothing of it is built or shown. (**Amended by `docs/size-for-all.md`:** built there.)
 - A redo, a history of more than one step, Undo for other changes.
 - Moving tiles with an animation.
 - Tidying by itself, without a press.
