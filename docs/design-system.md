@@ -21,7 +21,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 
 1. **Tokens only.** A colour, a radius, a shadow, a font family and an icon stroke are written once, in `src/design-tokens.css`.
    Every other stylesheet uses `var(--...)`. `test/tokenOnly.test.js` fails on a raw value (see [Adding new UI](#adding-new-ui)).
-2. **Fill before line.** A tile is told from the page by its fill (and, for a neutral tile in the light theme, a soft shadow), and a control by
+2. **Fill before line.** A tile is told from the page by its fill (and, for every tile in the light theme, a soft shadow), and a control by
    its own (`docs/visual-style-fill.md`): a line at rest stays on a few controls, listed here. In the dark theme lightness shows elevation and a tile has
    no shadow. A line is the exception: a text field, the colour field, a choice row and its mark, the check box of a starter row, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
 3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a control whose edge is its main sign (see Two border roles) and holds 3:1. With
@@ -66,11 +66,11 @@ semantic names; old rules use them, new rules use the semantic names.
 | Token | Role |
 |-------|------|
 | `--color-bg` | Page background (alias `--bg`) |
-| `--color-surface` | Panels, modals, inputs, a neutral tile (alias `--panel`) |
+| `--color-surface` | Panels, modals, inputs (alias `--panel`) |
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
-| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the checkbox of a starter row, of a choice row that is not chosen and its mark, of the `Reset grid` button on the unreadable-grid screen, and the standing dashed edge of the first-run hint tile; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
+| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the checkbox of a starter row, of a choice row that is not chosen and its mark, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
 | `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
 | `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
 | `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the outline and tint of a valid drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
@@ -79,13 +79,13 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
 | `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
-| `--color-fill-quiet` | Fill of the system tiles (Edit grid, Add, Settings) and of the first-run hint tile: a little darker than the page in light, darker than the page in dark |
+| `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
 | `--color-accent` | The pressed Edit grid tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
 | `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
-| `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile: `--color-text` at 60 % over transparent (`color-mix`), 3:1 or more against every tile fill and the page |
+| `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: `--color-text` at 64 % over transparent (`color-mix`; `docs/tile-groups.md` K6), 3:1 or more against every tile fill and the page |
 | `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest: `var(--soft-fill-strong)` in both themes, one step from the `--soft-fill` of the row |
 | `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
 | `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
@@ -119,17 +119,18 @@ fails when the three lists differ. A dark value lives only there: no other style
 |-------|-------|------|
 | `--color-bg` | `#f3f1ed` | `#151310` |
 | `--color-surface` | `#ffffff` | `#25221d` |
+| `--color-surface-tile` | `#ffffff` | `#2d2a23` |
 | `--color-text` | `#15130f` | `#f5f2ec` |
 | `--color-text-muted` | `#625d55` | `#a9a297` |
 | `--color-border` | `#e2ded6` | `#38342d` |
 | `--color-border-control` | `#827c72` | `#8d867a` |
 | `--color-primary` / `--color-primary-hover` / `--color-on-primary` | `#15130f` / `#34302a` / `#ffffff` | `#f5f2ec` / `#dcd8d0` / `#151310` |
 | `--color-danger` | `#b3261e` | `#ff8f85` |
-| `--color-fill-soft` / `--color-fill-soft-strong` / `--color-fill-quiet` | `#ece9e3` / `#e0dcd4` / `#e8e5df` | `#2f2b25` / `#3a362f` / `#1e1b17` |
+| `--color-fill-soft` / `--color-fill-soft-strong` | `#ece9e3` / `#e0dcd4` | `#2f2b25` / `#3a362f` |
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
 | `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
-| `--tile-edge` | `color-mix(in srgb, var(--color-text) 60%, transparent)` | the same formula |
+| `--tile-edge` | `color-mix(in srgb, var(--color-text) 64%, transparent)` | the same formula |
 | `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill-strong)` / `var(--chip-fill-included-hover)` | the same aliases |
 | `--stage-image` | two `radial-gradient`s of `--page-glow-cool` and `--page-glow-warm` mixed with transparent by `--page-glow-strength` times `--page-texture` | the same formula |
 | `--stage-fade` | `linear-gradient(transparent, var(--color-bg))` | the same formula |
@@ -145,21 +146,21 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--soft-ring` | `rgb(21 19 15 / 55%)` | `rgb(245 242 236 / 60%)` |
 | `--focus-overlay-ring` | `var(--soft-ring)` | `var(--soft-ring)` |
 
-Weather scale, solid soft fills (a tile with a tone; the value and the tile's description still carry the meaning):
+Weather scale, solid soft fills (a tile with a tone; the value and the tile's description still carry the meaning; in the light theme the tile casts a shadow of the tone's own colour, see [Elevation and backdrop](#elevation-and-backdrop)):
 
 | Token | Light | Dark |
 |-------|-------|------|
-| `--tone-green` | `#cfeccd` | `#26402a` |
-| `--tone-yellow` | `#f8e9a6` | `#4a4018` |
-| `--tone-orange` | `#fbd7b0` | `#4d3218` |
-| `--tone-red` | `#f9c9c4` | `#522622` |
-| `--tone-purple` | `#e4d3f5` | `#3b2a52` |
-| `--tone-maroon` | `#e3b4ba` | `#5c1f29` |
-| `--tone-rain-1` | `#e3edfc` | `#1b2940` |
-| `--tone-rain-2` | `#cfe0fa` | `#1f3354` |
-| `--tone-rain-3` | `#bcd3f7` | `#213a63` |
-| `--tone-rain-4` | `#a8c5f4` | `#264476` |
-| `--tone-rain-5` | `#93b7f0` | `#2a4d85` |
+| `--tone-green` | `#ddf1da` | `#22331f` |
+| `--tone-yellow` | `#fbefbc` | `#3a331a` |
+| `--tone-orange` | `#fde5c8` | `#3c2b1a` |
+| `--tone-red` | `#fbdcd8` | `#3e2522` |
+| `--tone-purple` | `#ede1f9` | `#30263d` |
+| `--tone-maroon` | `#efcacf` | `#45212a` |
+| `--tone-rain-1` | `#eef4fe` | `#1d2838` |
+| `--tone-rain-2` | `#dfeafc` | `#202e47` |
+| `--tone-rain-3` | `#cfe0fa` | `#223454` |
+| `--tone-rain-4` | `#bfd5f7` | `#253a60` |
+| `--tone-rain-5` | `#adc9f5` | `#28406c` |
 
 Soft fill of a link tile and of the letter circle. The stored colour supplies only the hue and a share of the saturation (`--tile-hue`,
 `--tile-saturation`, set on the tile by `newtab.js`); the theme says how light and how vivid the fill is:
@@ -172,8 +173,7 @@ Soft fill of a link tile and of the letter circle. The stored colour supplies on
 **Two border roles.** `--color-border` is the quiet decorative line: card and popover edges, row dividers. WCAG 1.4.11 does not require it to
 reach 3:1. `--color-border-control` marks the boundary of a control whose edge is its main affordance: text fields, the colour field, the check
 box of a starter row, a choice row with its mark and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
-light, `#8d867a` dark). The first-run hint tile keeps its dashed edge in the same token, and it holds 3:1 against the glowing page too (see
-Page layers). A new field uses `--color-border-control`; a separator uses `--color-border`.
+light, `#8d867a` dark). No tile uses it: the dashed edge of the first-run hint tile is `--tile-edge` (`docs/tile-groups.md` K5). A new field uses `--color-border-control`; a separator uses `--color-border`.
 
 **Filled controls.** Secondary and danger buttons, the segmented track and its thumb, the chips, the city field and the starter rows have a 1 px
 edge that is transparent at rest (`--control-edge`, `--control-edge-selected`), so their size does not depend on the contrast mode and forced
@@ -181,12 +181,12 @@ colors draw a system edge. They are told from the card by `--color-fill-soft` (1
 their text holds 4.5:1 on every fill and state). With `prefers-contrast: more` the edges come back at 3:1 or more. A new filled control takes
 these two tokens, never a colour of its own (`docs/visual-style-fill.md` decisions 1, 2 and 11).
 
-**Tiles have no border at rest.** A link, weather or system tile is told from the page by its fill (and, for a neutral tile in the
-light theme, a soft shadow). Its edge is a 1 px `outline` inside the border box, transparent at rest (so forced colors draw a system edge),
-`--tile-edge` while a pointer hovers the tile and on every tile in edit mode; keyboard focus keeps the 3 px ring. Only the hint tile and a
-stale weather tile have a standing edge (a dashed 1 px `border`, in `--color-border-control` and `--tile-edge`). Deliberate exception: the
-resting boundary of a tile is under 3:1 against the page (WCAG 1.4.11); the content of a tile and its edge on hover, focus and in edit mode
-are not.
+**Tiles have no border at rest.** A link, weather or system tile is told from the page by its fill (and, in the light theme, a soft
+shadow, of its own colour on a tile with a fill of its own). Its edge is a 1 px `outline` inside the border box, transparent at rest (so forced
+colors draw a system edge), `--tile-edge` while a pointer hovers the tile and on every tile in edit mode; keyboard focus keeps the 3 px ring. Only
+the hint tile and a stale weather tile have a standing edge (a dashed 1 px `border` in `--tile-edge`). Deliberate exception: the resting boundary
+of a tile is under 3:1 against the page (WCAG 1.4.11; the card is 1.13:1 light and 1.30:1 dark, the tones 1.02 to 1.50 and 1.25 to 1.80); the
+content of a tile and its edge on hover, focus and in edit mode are not.
 
 ### Text
 
@@ -278,10 +278,11 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 8%)` | The near layer of a neutral tile's resting shadow |
-| `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 10%)` | The far layer |
-| `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | A neutral link or weather tile (lightness shows elevation in dark) |
-| `--shadow-added` | the two layers and `0 0 0 3px var(--focus-ring)` in light, the ring alone in dark | A neutral link just added, with reduced motion |
+| `--shadow-tile-near` | `0 1px 2px rgb(60 50 30 / 8%)` | The near layer of a tile's resting shadow; a filled tile sets its own (below) |
+| `--shadow-tile-far` | `0 6px 18px rgb(60 50 30 / 10%)` | The far layer; a filled tile sets its own (below) |
+| `--shadow-tile` | `var(--shadow-tile-near), var(--shadow-tile-far)` in light, `none` in dark | Every tile at rest (lightness shows elevation in dark); a toned or filled tile sets both layers from its own colour |
+| `--shadow-added` | the two layers and `0 0 0 3px var(--focus-ring)` in light, the ring alone in dark | A link just added, with reduced motion; a filled tile redeclares it over its own layers |
+| `--tile-shade` | `1` in light, `0` in dark | The strength of the shadow of a toned or filled tile |
 | `--added-keyframes` | `tile-added-lifted` in light, `tile-added` in dark | The same with motion: the name of the keyframes |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
@@ -291,14 +292,16 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--shadow-thumb` | `0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)` in light, `none` in dark | The thumb of a segmented control (the token is the whole `box-shadow`, so `none` is valid) |
 | `--shadow-status` | `var(--shadow-popover)` | Page status chip (same elevation as popovers) |
 
-The tile shadow was 5 % and 7 % before run 62 and is 8 % and 10 % now (row 201 of the backlog: the neutral tile is told from the glow
+**The shadow of a filled tile** (`docs/tile-groups.md` decision 3). A link with a colour and a weather tile with a tone cast a shadow of their own fill, with the offsets and the blur of the grey one: `0 1px 2px oklch(from <fill> 0.55 calc(c * 1.6) h / 0.16)` and `0 6px 18px oklch(from <fill> 0.6 calc(c * 1.6) h / 0.22)`, each opacity times `--tile-shade` (in the dark theme the layers are there at 0 and draw nothing). The fill is `--tile-fill`, set on the tile in `newtab.css`; the layers are declared on the tile itself at the end of `design-tokens.css`, because a token of `:root` cannot read it, and inside `@supports (color: oklch(from red l c h))`: a Chrome before 119 keeps the grey layers. A black, white or grey colour gives a grey shadow.
+
+The grey tile shadow was 5 % and 7 % before run 62 and is 8 % and 10 % now (row 201 of the backlog: the neutral tile is told from the glow
 under it by its edge shadow, since its fill cannot change without changing the glow or the card colour). The darkening of the page
 under the middle of a tile's bottom edge at 2 px is about 1.45 times what it was, and 24 px away it is still under half a level. The
-ceiling a review may use is 10 % and 12 %, so the shadow can never become a dark rim. The dark theme has no shadow.
+ceiling a review may use for the grey shadow is 10 % and 12 %, so it can never become a dark rim; the shadow of a tile's own colour has its own numbers, above. The dark theme has no shadow.
 
 The two layers of the tile shadow are separate tokens because the keyframes of a new tile and its reduced-motion rule list them before the
-focus ring, and a `none` cannot be one layer of a list (`box-shadow: none, 0 0 0 3px red` computes to `none`). The dark theme lists the
-ring alone and never mentions the layer tokens.
+focus ring, and a `none` cannot be one layer of a list (`box-shadow: none, 0 0 0 3px red` computes to `none`). In the dark theme the keyframes
+of a new tile and the `:root` value of `--shadow-added` list the ring alone; a filled tile there lists its layers at an opacity of 0 under the ring with reduced motion.
 
 The page status chip `.desktop-status` has two looks: the danger look (text and border `--danger`) for every error, and
 `.desktop-status--info` (text `--text`, border `--border`) for a neutral notice such as the grid reset message. The failure chip holds a
@@ -417,30 +420,31 @@ widened by `docs/visual-language-font-glow.md`). Spec `docs/typography-copy.md`.
 
 ## Tiles
 
-A tile is told from the page by its fill alone at rest; it has no border at rest. The edge is a 1 px `outline`
+At rest a tile is told from the page by its fill and, in the light theme, a shadow; it has no border at rest. The edge is a 1 px `outline`
 (`outline: 1px solid transparent; outline-offset: -1px`, a 160 ms colour transition, no other animation) and is `--tile-edge` on hover and
 in edit mode; keyboard focus replaces it with the focus ring (no transition on the ring).
 
 | Tile | At rest | Edge on hover and in edit mode |
 |------|---------|--------------------------------|
-| Link, source `none` (neutral) | `--color-surface`, no border, `--shadow-tile`; name `--color-text`, host `--color-text-muted`; the letter and the pending favicon chip are a circle of the soft colour of the link's domain (`--chip-hue`, `--chip-saturation`, `--chip-fill-lightness`, `--chip-fill-saturation`; not `--chip-fill-included-hover`, which is the hover fill of an `On tile` chip) | `--tile-edge` |
-| Link, source `auto` or `manual` (filled, `data-fill="color"`) | A soft fill `hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`, no border, no shadow; host `--color-text-on-fill`; the letter circle is `--letter-fill` | `--tile-edge` |
+| Link, source `none` (neutral) | `--color-surface-tile`, no border, `--shadow-tile`; name `--color-text`, host `--color-text-muted`; the letter and the pending favicon chip are a circle of the soft colour of the link's domain (`--chip-hue`, `--chip-saturation`, `--chip-fill-lightness`, `--chip-fill-saturation`; not `--chip-fill-included-hover`, which is the hover fill of an `On tile` chip) | `--tile-edge` |
+| Link, source `auto` or `manual` (filled, `data-fill="color"`) | A soft fill `hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))` (the property `--tile-fill`), no border; in the light theme a shadow of the fill's colour, none in dark; host `--color-text-on-fill`; the letter circle is `--letter-fill` | `--tile-edge` |
 | Weather, no tone or tone `neutral` | As a neutral link tile; the city and the metric glyph `--color-text-muted`, the values `--color-text` | `--tile-edge` |
-| Weather, with a tone | A solid `--tone-*` fill, no border, no shadow; every text and the glyph `--color-text` | `--tile-edge` |
+| Weather, with a tone | A solid `--tone-*` fill (`--tile-fill`), no border; in the light theme a shadow of the tone's colour, none in dark; every text and the glyph `--color-text` | `--tile-edge` |
 | Weather, stale (`data-stale="true"`) | Its fill (the tone or the card) and a dashed 1 px `border` in `--tile-edge` in every state; no outline | none (the dashed border is its edge) |
 | Weather, error (a retry tile, not stale) | As a neutral tile | `--tile-edge` in the `ready` phase only; none in `retrying` and `cooldown` (`aria-disabled="true"`) |
-| Edit grid (`grid3x3`), Add (`plus`), Settings (`settings`, the gear) | `--color-fill-quiet`, no border, no shadow, the icon `--color-text` (20 px, so stroke `--icon-stroke-lg`) | `--tile-edge` |
-| Edit grid while edit mode is on (`aria-pressed="true"`) | `--color-accent`, the icon and the edge `--color-on-accent`; no hover edge | its own `--color-on-accent` edge |
-| Hint tile (`.city-hint-tile`) | `--color-fill-quiet` and a dashed 1 px `border` in `--color-border-control` in every state; no outline | none |
+| Edit grid (`grid3x3`), Add (`plus`), Settings (`settings`, the gear) | The card: `--color-surface-tile`, `--shadow-tile`, no border, the icon `--color-text` (20 px, so stroke `--icon-stroke-lg`) | `--tile-edge` |
+| Edit grid while edit mode is on (`aria-pressed="true"`) | `--color-accent` with `--shadow-tile`, the icon and the edge `--color-on-accent`; no hover edge | its own `--color-on-accent` edge |
+| Hint tile (`.city-hint-tile`) | The card with `--shadow-tile` and a dashed 1 px `border` in `--tile-edge` in every state; no outline | none |
 
-The hint tile's edge is `--color-border-control`, not `--tile-edge`: it was measured at 3:1 or more against the glowing, grained page
-(`docs/visual-language-font-glow.md` AS-VLG-16), so it did not need to change.
+The hint tile's edge is `--tile-edge`, the colour of every other edge of a tile (`docs/tile-groups.md` K5): the shadow darkens the page next
+to it, and `--color-border-control` fell to 2.57:1 there in the light theme. On the screen, with the glow, the grain and the shadow, the worst
+cell is 5.57:1 against the card and 3.25:1 against the page (light), 6.18:1 and 5.60:1 (dark).
 
 Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Edit grid
 tile the dashed outline is drawn inside the tile (`outline-offset: -6px`, `--color-on-accent`), since outside it would sit on the page,
 which in the dark theme is the colour of `--color-on-accent`. The tile that was just added keeps its 3 px `--focus-ring` ring as one more
-`box-shadow` layer, in two sets of keyframes: a neutral tile in the light theme lists `--shadow-tile-near` and `--shadow-tile-far` first,
-then the ring; a neutral tile in the dark theme and every filled tile list the ring alone.
+`box-shadow` layer, in two sets of keyframes chosen by the theme: in the light theme every tile lists `--shadow-tile-near` and
+`--shadow-tile-far` first (grey on a neutral tile, its own colour on a filled one), then the ring; in the dark theme the ring alone.
 
 **The icon cell of a link** holds the site icon, a custom image, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
 tile. An emoji (`span.favorite-emoji`, `aria-hidden`, a text node) has no circle and no backing and is drawn by the system's colour emoji
@@ -534,9 +538,8 @@ test, nothing announced). The centre of the page stays flat: the four ellipses a
   raised: the peak alpha of a grain pixel is `0.9 * strength`, and every text and edge ratio of AS-VLG-12 holds on the grained page with
   the starting values. The grain shows only where the glow is.
 - **Contrast on the glow.** Text, muted text and danger text keep 4.5:1, the hover edge of a tile, the dashed edge of a stale tile and of
-  the hint tile (`--color-border-control`) and the focus ring keep 3:1, measured on the pixels of the glowing page. The smallest margin is
-  the light-theme hint edge (3.16 at its worst measured position, floor 3). Spec `docs/visual-language-font-glow.md` AS-VLG-12 and
-  AS-VLG-16.
+  the hint tile (`--tile-edge`) and the focus ring keep 3:1, measured on the pixels of the glowing page. The smallest margin is
+  the light-theme hint edge against the page with its shadow (3.25 at the bottom side in the top left corner, floor 3). Spec `docs/visual-language-font-glow.md` AS-VLG-12 and `docs/tile-groups.md` AS-TG-05.
 - **Pixel comparisons.** A test that compares the pixels of a tile or a dialog with another build sets `--page-texture: 0`, or it sees
   glow pixels around the subject.
 
@@ -767,7 +770,7 @@ of an import written beside each link (the tag) and the number of links used out
 | `.choice-row` | At least **48px** high, `--radius-control` (14px), 1px `--color-border-control` edge; the mark is a **20px** circle at the end of the row | Rest `--color-surface`; hover `--color-fill-soft`; chosen: **2px** `--color-text` edge (padding 11px 13px, so nothing moves), weight 600, filled mark with a check; focus: the soft ring of the dialogs (`--focus-overlay-ring`) and a transparent 2px outline; disabled `--control-disabled-opacity`, no hover | A `label` around a native `input[type="radio"]` (hidden from the eye, not from the keyboard or a screen reader) and one `.choice-row__text` that holds the words twice: in `data-text` (it reserves the width of the bold weight, so the row does not change width when chosen) and in the nested `.choice-row__label`. The radios of one name sit in a `fieldset` with a `legend`: one Tab stop, the arrows choose |
 | `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and `--radius-control` (14px) on the buttons, so the corners stay concentric | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
 | `.action-strip` | `--radius-modal` (28px) panel with `--shadow-popover`, wraps; one **36px** `.button--primary`, never stretched; the text takes the rest and wraps under it at 280px | `--color-surface` with `--action-strip-image` over it (the text holds 12.57:1 light and 5.97:1 dark on the worst stop); plain with `prefers-contrast: more` | `div.action-strip` holding `p.action-strip__text` and one `button.button.button--primary` |
-| `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (12.53:1 light on the weakest, 10.16:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
+| `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (14.43:1 light on the weakest, 12.04:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
 | `.counter` | At least **24px** high, **10px** at the sides, a capsule, **13px**, weight 600, tabular digits, one line | `--color-accent` with `--color-on-accent` (12.08:1 in both themes) | `span.counter` with the whole text, for example "23 of 25" |
 
 Neither the counter nor the tag wraps: a long number makes the pill wider, and at a large browser font it grows with the text instead of cutting it. In forced colors each of the
@@ -884,7 +887,8 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 | `.tile-remove` `border-radius` | **50%** | Circular badge, not `--radius-tile` |
 | Tile focus `outline` / `outline-offset` | **3px** / **2px** (weather and hint pair **2px**) | Locked by `focusTokens.test.js`; not custom properties |
 | Runtime grid custom properties | set in JS | Documented above; not duplicated in `design-tokens.css` |
-| The resting boundary of a tile | under 3:1 against the page | Deliberate: told by fill and content (`docs/visual-language-foundation.md` decision 9) |
+| The resting boundary of a tile | under 3:1 against the page | Deliberate: told by fill, the light theme's shadow and content (`docs/visual-language-foundation.md` decision 9, numbers in `docs/tile-groups.md`) |
+| The shadow of a filled tile over the focus ring of its neighbour | tints it a little; the ring keeps at least 7:1 against the page | Lifting the focused tile would be one more layer for no visible gain |
 | Grain on the page | at most `0.035` light, `0.05` dark | A ceiling by rule, see Page layers |
 | The thumb's fill against the track | **1.21:1** light, **1.50:1** dark | The weight 600, the text colour and the light theme's shadow carry the state beside it; more contrast draws a `--color-text` ring |
 | The thumb does not slide | appears on the chosen option at once | A slide needs script that measures the options and a second path for reduced motion |

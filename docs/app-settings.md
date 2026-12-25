@@ -8,6 +8,8 @@
 
 > **Amended by `docs/title-group-spacing.md`** (run 74): the first section stands 20px under the title, as two sections do; the head keeps its height.
 
+> **Amended by `docs/tile-groups.md`** (run 77): decision 1: the look of the three system tiles.
+
 Run №70 (`app-settings`), idea 6, the first of two plans. The second plan (the theme) is a later run.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new item id, `chrome:edit`; no field and no meta version changes.

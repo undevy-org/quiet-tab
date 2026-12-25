@@ -228,7 +228,7 @@
   white-space: nowrap;
 }
 
-/* The tag, "Added": a label of one word that does not wrap (nowrap, as the counter's); the soft fill or one of three tones (data-tone green, orange, red), the text colour on every one (12.53:1 or more in light, 10.16:1 or more in dark). */
+/* The tag, "Added": a label of one word that does not wrap (nowrap, as the counter's); the soft fill or one of three tones (data-tone green, orange, red), the text colour on every one (14.43:1 or more in light, 12.04:1 or more in dark). */
 .tag {
   display: inline-flex;
   align-items: center;
