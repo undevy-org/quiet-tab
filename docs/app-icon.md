@@ -14,7 +14,7 @@ Amends:
 
 Related: `docs/tile-groups.md` (run №77), `docs/icon-upload.md` (run №78), `docs/tile-text-align.md` (run №75), `docs/size-for-all.md` (run №76), `docs/grid-backup.md` (run №80, the pair of this run); `store/listing.md`, `README.md`.
 
-Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved icon files and the small promo tile) and `superpowers/mockups/2026-12-25-app-icon-promo/` (`marquee-real-549.png`, the approved marquee, and the check that led to it). The look of the 14 clean marks: `2026-12-24-app-icon/screenshots-clean/` and `2026-12-24-app-icon/promo-src/swap-glyphs.mjs`. The approved files are never edited.
+Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved icon files and the small promo tile) and `superpowers/mockups/2026-12-25-app-icon-promo/` (`marquee-real-549.png`, the approved marquee, and the check that led to it). The look of the clean marks (samples made before `GitHub` was added in the wizard): `2026-12-24-app-icon/screenshots-clean/` and `2026-12-24-app-icon/promo-src/swap-glyphs.mjs`. The approved files are never edited.
 
 ## Problem
 
@@ -58,7 +58,7 @@ The icon is a black rounded square with a white dot. The product has a design sy
    | `store/promo/promo-small-440x280.png` | `a2532c4783a304c7b0a5380411419ebbf1323e4af6b0d323f92021d7dfdd6143` | the icon with its own light and the name under it, no other words |
 
    The marquee is the second approved file (K7). The first one, of 2026-12-24, was made before run №75: the names of `YouTube`, `Linear`, `MDN`, `Duolingo`, `Letterboxd` and `Spotify` stood at the left of their tiles, and the product centers them now. The second one is the same composition with the present grid; the grid and the icon stand 11 px further left, so that the round icon of `Spotify` is whole at the right edge. The small tile has no grid and stays the file of 2026-12-24. All 29 site icons of the grid that the marquee is cut from (18 of them are seen on it) are one-colour marks of the same set (`#f3f1ed`), so that the icon of the extension is the only colour there.
-4. **Site icons in the six pictures.** The pictures show the real icons of the sites. Fourteen of them, whose file has a square behind the mark (white, dark or coloured), are drawn as clean marks: `Notion`, `Wikipedia`, `Vercel`, `MDN`, `Substack`, `Linear`, `Claude`, `Airbnb`, `Dropbox`, `Hacker News` and `IMDb` in the grid (11), `ChatGPT`, `X` and `Amazon` in the first-run wizard (3). The list is closed and chosen by the author, not by Kier: he sees the result in the six pictures (AS-ICN-07). Other icons with a coloured square (`Stripe`, `Trello`, `Duolingo`) stay as the sites give them. `Substack`, `Linear`, `Claude`, `Airbnb` and `Dropbox` are in the colour of the brand; the marks that are black by themselves are `#111111` in the light theme and `#f3f1ed` in the dark one. For `Hacker News` and `IMDb` the square is the mark itself; it stays, with rounded corners. The marks are of Simple Icons (CC0); the trademarks belong to their owners, and `store/listing.md` says so.
+4. **Site icons in the six pictures.** The pictures show the real icons of the sites. Fifteen of them, whose file has a square behind the mark (white, dark or coloured), are drawn as clean marks: `Notion`, `Wikipedia`, `Vercel`, `MDN`, `Substack`, `Linear`, `Claude`, `Airbnb`, `Dropbox`, `Hacker News` and `IMDb` in the grid (11), `ChatGPT`, `X`, `GitHub` and `Amazon` in the first-run wizard (4; `GitHub` of the grid has no square, its address gives another file). The list is closed and chosen by the author, not by Kier: he sees the result in the six pictures (AS-ICN-07). Other icons with a coloured square (`Stripe`, `Trello`, `Duolingo`) stay as the sites give them. `Substack`, `Linear`, `Claude`, `Airbnb` and `Dropbox` are in the colour of the brand; the marks that are black by themselves are `#111111` in the light theme and `#f3f1ed` in the dark one. For `Hacker News` and `IMDb` the square is the mark itself; it stays, with rounded corners. The marks are of Simple Icons (CC0); the trademarks belong to their owners, and `store/listing.md` says so.
 5. **The six pictures** replace the files of the same names. They are taken by the script of the private notes from the built extension at the head of this branch, after runs №77 and №78 are in it, with the tiles of `store/screenshots/layout.json` (not changed).
 
    | File | Size | Scene |
@@ -133,8 +133,8 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 ### AS-ICN-06 The six pictures show the page as it is
 - Given: the six files of decision 5.
 - When: they are looked at next to the page of this branch, seeded with the same tiles.
-- Then: sizes as in the table, 8-bit RGB with no alpha; the surfaces, the tones of the weather, the place of the names and the system tiles are those of the page; the 14 icons of decision 4 are clean marks (11 in each picture of the grid, 3 in the wizard), and no site icon stands on a white or dark square of its own; no waiting ring, no letter in place of an icon, no status text, no tooltip; the third picture has `Edit link` open on YouTube, the fourth has eight starter rows.
-- Verified by: `test/storeAssets.test.js` (sizes, no alpha); the checks of the capture script (it stops when it did not change exactly 11 or 3 icons); design review for the look.
+- Then: sizes as in the table, 8-bit RGB with no alpha; the surfaces, the tones of the weather, the place of the names and the system tiles are those of the page; the 15 icons of decision 4 are clean marks (11 in each picture of the grid, 4 in the wizard), and no site icon stands on a white or dark square of its own; no waiting ring, no letter in place of an icon, no status text, no tooltip; the third picture has `Edit link` open on YouTube, the fourth has eight starter rows.
+- Verified by: `test/storeAssets.test.js` (sizes, no alpha); the checks of the capture script (it stops when it did not change exactly 11 or 4 icons); design review for the look.
 
 ### AS-ICN-07 Kier has seen the six pictures
 - Given: the six files at the head of the branch.
@@ -158,8 +158,8 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 
 1. The contrast of the icon is under 3:1 on the light tab strip (2.7 worst, 2.9 median) and on a dark active tab (2.8 and 2.9). Kier approved the files with these numbers.
 2. The white dot is at 3.6 to 4.0 against the gradient; the aim of the idea was 7. Same approval.
-3. The six pictures show 14 site icons that differ from what Chrome shows for these sites (decision 4). Kier asked for it.
-4. `Gmail` in the wizard has the grey `G` of Google: this is what the icon service gives for its address, and the page shows the same. It is not a letter in place of an icon.
+3. The six pictures show 15 site icons that differ from what Chrome shows for these sites (decision 4). Kier asked for it.
+4. `Gmail` in the wizard has the grey `G` of Google on a light circle: this is what the icon service gives for its address, and the page shows the same. It is not a letter in place of an icon.
 
 ## Non-goals
 
