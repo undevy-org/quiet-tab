@@ -52,7 +52,7 @@ it nowhere, and it makes one only when you ask.
 What you import is then stored as described below, so links and the city follow Chrome
 sync, pictures stay in this profile, and the tiles load their icons and weather as usual:
 for example, an icon given by address is loaded from that address, and weather is asked
-for the city of the file.
+for the city of the file if you replaced your grid and the file has a city.
 
 ## Data Stored
 
@@ -125,7 +125,7 @@ open and its weather failed to load or is 30 minutes old or more; the browser
 reports that the network is back while the tab is visible and its weather is in
 that state; a weather tile is shown again and its weather is missing, failed to
 load, or is 30 minutes old or more; you press a weather tile to try again; you
-explicitly change the city (also by importing a grid file with another one); the first-run wizard is open, and your grid and
+explicitly change the city (also by replacing your grid from a file with another one); the first-run wizard is open, and your grid and
 city arrive from another device or from another tab of this browser without
 fresh saved weather. These requests go to the same Open-Meteo endpoints listed
 under Data Sent, for the city you chose, and send nothing new. A Nominatim
