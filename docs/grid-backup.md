@@ -96,6 +96,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - a failed write, or a grid that cannot be read at that moment, changes nothing: the window stays with the message, as in decision 6.
 
 6. **Replace my grid.** One write, under the lock of the grid. The new tiles, the new order, the city, and the emptying of the old keys go to Chrome sync in a single `set`. Chrome takes such a write whole or not at all, so the grid is never half replaced, and the room of the old tiles is free for the new ones.
+   - The order of the tiles is that of the file, also when the grid has tiles with the same ids in another order: at a narrow width the order decides which tile gives way.
    - Tiles stand where they stood, on any window width. Tiles that overlap in an edited file are moved apart by the usual rule; a tile without a valid place gets a free one.
    - Weather and system tiles come from the file; a system tile the file lacks gets its usual place, in the same write.
    - A link that was on its way from Chrome sync is replaced too, though this tab has not read it: the whole grid is replaced. This is the one exception to `docs/late-links.md` decision 1.
@@ -118,12 +119,12 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - not JSON, without `app` and `format`, or without a list of tiles: refused as not ours; with a `format` above 1: refused with advice to update;
    - only known fields are taken from a tile, each kind of tile (link, weather, system) having its own list, so a weather tile brings no address and a link no field of a weather tile; each tile passes the validators of the storage; a link is accepted with an `http:` or `https:` address only, the address of its icon likewise;
    - names are cut off nowhere: a link with a name over 100 characters, or one that takes more than 8,000 bytes in Chrome sync (a key holds 8,192 with its name; bytes, not characters, and `<` takes six), counts as one that cannot be read;
-   - a value of the wrong kind, or nested however deep, makes that one tile unreadable, never the whole file;
-   - an id outside `A-Z a-z 0-9 _ -`, longer than 64 characters, or used twice is replaced by a new one;
+   - a value of the wrong kind, or nested however deep, makes that one tile, the city or that one picture unreadable, never the whole file;
+   - an id outside `A-Z a-z 0-9 _ -`, longer than 36 characters (those that the extension makes have about 30), or used twice is replaced by a new one: the order of 200 links stands in one key of Chrome sync, and with ids of 37 characters it takes more than the 8,192 bytes of a key;
    - a place more than 1,000 cells away from the center is not taken: the tile gets a free place;
    - at most 200 links are read; the rest counts as links that cannot be read;
    - a city outside the ranges of latitude and longitude, or over the same 8,000 bytes, is ignored;
-   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; its bytes are taken from the text itself, the import loads no address from the file; the name of a picture is cut to 255 characters;
+   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; its bytes are taken from the text itself, the import loads no address from the file; the name of a picture is cut to 255 characters; an entry of `images` with another key, or without such a text and a name, is not a picture of the file and is counted nowhere;
    - every text of the file goes to the page through text nodes.
 
 9. **Other tabs and devices.** Another open tab shows the new grid at its next return, as after any change. On another device a replaced grid arrives as a new grid does; if the first-run wizard is open there, it gives way to it. A dialog open in another tab on a link that is gone answers as it does for a deleted link. `Undo` of Tidy up or Size for all, pressed after an import, answers with its usual refusal.
@@ -151,8 +152,8 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 | Import, not ours | `This isn't a Quiet Tab grid file.` |
 | Import, newer format | `This file was made by a newer version of Quiet Tab. Update Quiet Tab to import it.` |
 | Import, no link in it that can be read | `There are no links in this file.` |
-| Import, the file or the storage cannot be read | `Couldn't read this file — choose it again.` |
-| Add, Replace: the grid cannot be read before the write | `Couldn't read your grid — try again.` |
+| Import, the file cannot be read | `Couldn't read this file — choose it again.` |
+| Import, the file is read, but the grid or the pictures of this computer cannot be; Add, Replace: the grid cannot be read before the write | `Couldn't read your grid — try again.` |
 | Window title | `Import grid` |
 | What the file holds | `quiet-tab-grid-2026-12-20.json: 12 links, 1 picture, city Berlin.` (parts that are zero are left out) |
 | … links that cannot be read | `1 link couldn't be read.` |
@@ -169,7 +170,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 One of a thing is singular: `1 link`, `2 links`. The messages about an unreadable grid, a newer grid and a failed write to Chrome sync are the existing ones, word for word.
 
-Documents that change with the code: `docs/privacy.md` (what the file holds, that it is made and read on the computer only), `store/privacy-disclosure.md`, `store/listing.md` (one line), `README.md` (one line of the list of features, no picture), `docs/architecture.md`, `docs/design-system.md` and the sample page, `CHANGELOG.md`.
+Documents that change with the code: `docs/privacy.md` (what the file holds, that it is made and read on the computer only), `store/privacy-disclosure.md`, `store/listing.md` (one line), `README.md` (one line of the list of features, no picture), `docs/architecture.md`, `docs/design-system.md` and the sample page, `CHANGELOG.md`. The sentences there that say a chosen picture stays on its computer (`store/listing.md`, and the same claim in `docs/privacy.md` and `store/privacy-disclosure.md` where it stands) are amended: the picture also goes into the file that the person exports.
 
 ## Controls
 
@@ -209,7 +210,7 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-02 There and back
 - Given: the file of AS-GBK-01 and a second profile with another grid of 3 links and another city.
 - When: Import grid…, the file, Replace my grid, Replace.
-- Then: the stored tiles and the city are equal to those of the first profile, the time stamps of the grid itself aside; the pictures are on the tiles; the grid looks the same at 1280 px; no key of the old grid is left and no key is `null`; the chip says "8 links and 1 picture imported."; all is the same after a reload.
+- Then: the stored tiles and the city are equal to those of the first profile, the time stamps of the grid itself aside; the pictures are on the tiles; the grid looks the same at 1280 px; no key of the old grid is left and no key is `null`; the chip says "8 links and 1 picture imported."; all is the same after a reload. The same file over the first grid itself, whose links were put in another order meanwhile: the stored order is that of the file.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-03 Add missing links
@@ -255,15 +256,15 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-10 A hostile file
-- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, a picture with a name of 300 characters, unknown fields, a weather tile and a system tile with `url`, `customIconUrl` and `iconUpload` (`javascript:` among them), a link with `role`, `enabled` and `showCity`, each known field in turn as 100,000 nested arrays, the id `__proto__`, an id of 10,000 characters, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a city at latitude 500, in a second file a city with a name of 2,700 `<` (over 8,000 bytes in Chrome sync, under them in characters), and in `images` an SVG, an outside address, a broken WebP and a key that is not a mark.
+- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, a picture with a name of 300 characters, unknown fields, a weather tile and a system tile with `url`, `customIconUrl` and `iconUpload` (`javascript:` among them), a link with `role`, `enabled` and `showCity`, each known field in turn as 100,000 nested arrays, the id `__proto__`, an id of 37 characters and one of 10,000, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a city at latitude 500, in a second file a city with a name of 2,700 `<` (over 8,000 bytes in Chrome sync, under them in characters), and in `images` an SVG, an outside address, a broken WebP, a key that is not a mark, and a `name` and a `data` of 100,000 nested arrays. In a third file 200 links, each with its own id of 64 characters.
 - When: Replace.
-- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored, and no field of another kind of tile; the nested values cost at most their own tile; the city with the long name does not make the write fail; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored, with a name of at most 255 characters; the number of links that could not be read is told.
+- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored, and no field of another kind of tile; the nested values cost at most their own tile or picture; the 200 links of the third file are all imported; the city with the long name does not make the write fail; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored, with a name of at most 255 characters; the number of links that could not be read is told.
 - Verified by: E2E `dg-115-grid-backup.mjs` and unit tests of `gridFile`
 
 ### AS-GBK-11 The write fails
-- Given: the write to Chrome sync fails; in a second run, the file is too heavy for the area; in a third, reading Chrome sync fails before the write.
+- Given: the write to Chrome sync fails; in a second run, the file is too heavy for the area; in a third, reading Chrome sync fails before the write: when the file is chosen, and (Add, Replace) when the action is pressed.
 - When: Replace; the same with Add; the same with a starter grid.
-- Then: the sync area, the city and the pictures are exactly as before; the usual message is in the open window (in the third run "Couldn't read your grid — try again."), never a text of Chrome; for a starter grid it is also the description of Import grid…; the focus is where it was; when the fault is gone the next press succeeds.
+- Then: the sync area, the city and the pictures are exactly as before; the usual message is in the open window (in the third run "Couldn't read your grid — try again.", at the choice of the file in the settings window, for a starter grid too), never a text of Chrome; for a starter grid it is also the description of Import grid…; the focus is where it was; when the fault is gone the next press succeeds.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-12 A full grid over a full grid
