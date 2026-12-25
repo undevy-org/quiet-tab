@@ -819,9 +819,11 @@ function createPictureControl(item, urlField) {
     choose.removeAttribute("aria-busy");
     chooseText.data = PICTURE_COPY.choose;
   };
+  // The one way the row is left (another Icon option, Remove picture): the read, a waiting press and a shown error all go.
   const drop = () => {
     read.drop();
     endReading();
+    fail("");
   };
 
   choose.addEventListener("click", () => file.click());
@@ -857,7 +859,6 @@ function createPictureControl(item, urlField) {
   });
   remove.addEventListener("click", () => {
     drop();
-    fail("");
     chosen = stored ? null : undefined;
     draw();
     choose.focus();

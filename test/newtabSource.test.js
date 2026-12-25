@@ -5975,6 +5975,16 @@ describe("icon upload: the row and the return to the tab, run", () => {
     assert.deepEqual(r.calls.announced, []);
   });
 
+  it("another Icon option takes the file error out, and nothing brings it back (decision 3)", async () => {
+    const r = await row();
+    r.choose();
+    r.reads[0].reject(new Error("bad"));
+    await settle();
+    assert.equal(errorNodes(r), 1);
+    r.control.drop(); // what the change of the Icon option calls
+    assert.equal(errorNodes(r), 0);
+  });
+
   it("a choice that hides an address field in error clears the slot; an error of another field stays (decision 2)", async () => {
     for (const [urlInvalid, cleared] of [[true, 1], [false, 0]]) {
       const r = await row({ urlInvalid });
