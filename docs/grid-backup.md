@@ -8,9 +8,9 @@ Run №80 (`grid-backup`), idea 5, part 1. A new section `Backup` in the setting
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added. The file has a format number of its own.
 
-Amends: `docs/app-settings.md` decision 7 and `docs/app-theme.md` (a third section, two more Tab stops), `docs/icon-upload.md` (pictures travel in this file, a separate file of icons is not needed; "Storage format", Writing: an import writes the links first, see decision 7 here).
+Amends: `docs/app-settings.md` decision 7 and `docs/app-theme.md` (a third section, two more Tab stops), `docs/icon-upload.md` (pictures travel in this file, a separate file of icons is not needed; "Storage format": "Writing", "Functions" and the table of `src/iconPictureStore.js` get the rule and the function of decision 7 here, in the same pull request as the code).
 
-Related: `docs/icon-upload.md` (run №78, not merged yet: see "To check after №78"), `docs/late-links.md`, `docs/unreadable-grid-reset.md`, `docs/tab-return-refresh.md`, `docs/new-device-onboarding.md`, `docs/design-system.md`; code: `src/gridFile.js` (new), `src/widgetsService.js`, `src/widgetsStore.js`, `src/widgetsShared.js`, `src/iconPictureStore.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/surfaces.css`, `src/icons.js`.
+Related: `docs/icon-upload.md` (run №78, merged; checked against its code, see "Checked against №78"), `docs/late-links.md`, `docs/unreadable-grid-reset.md`, `docs/tab-return-refresh.md`, `docs/new-device-onboarding.md`, `docs/design-system.md`; code: `src/gridFile.js` (new), `src/widgetsService.js`, `src/widgetsStore.js`, `src/widgetsShared.js`, `src/iconPictureStore.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/surfaces.css`, `src/icons.js`.
 
 Visual reference: private notes, `superpowers/mockups/2026-12-25-grid-backup/`: `settings-*.png`, `import-*.png`, `replace-*.png`. Everything is built from existing components. Where a picture and this text differ, this text is right.
 
@@ -33,8 +33,9 @@ Links live only in Chrome's own storage. Without Chrome sync they are lost with 
 | K9 | 2026-12-25 | Q-44: the import window has two choices and one action button, `Add missing links` is marked; not two action buttons. | decision 4 |
 | K10 | 2026-12-25 | Q-45: the theme is not in the file. | decision 2 |
 | K11 | 2026-12-25 | Q-39 (`docs/icon-upload.md`): a link keeps its picture and mark with `Site`, `Letter` and `Emoji` too. It follows (not said by Kier) that the file carries them for such links as well. | decisions 2, 7 |
+| K12 | 2026-12-25 | The text of Replace says exactly what is replaced where: links, weather tiles and city on all devices, the pictures on this computer only. The form without a city follows from it (not said by Kier). | decision 4, Texts |
 
-K8-K11: "Да, все семь" to the recommendations, with the pictures of the variants (chat of the coordinating session, no message id).
+K8-K11: "Да, все семь" to the recommendations, with the pictures of the variants. K12: "Да, меняем" to "Меняем текст замены сетки при импорте на точный?" (chat of the coordinating session, no message id).
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. Links are compared by address, the way the extension already finds duplicates. A link that is on the grid is never changed by `Add missing links`, also when its name in the file differs. Cost: a person who wants the file's names uses Replace.
@@ -44,6 +45,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 - R5. A link that cannot be read is skipped and counted; the rest of the file is imported. Cost: a damaged file is imported in part, and the text says so.
 - R6. Added links take free places by the rule of Add link, with the size they have in the file. Their places in the file are not used: they are about another grid. Cost: the order of the file is kept, its layout is not.
 - R7. The file is not encrypted. The text says so in plain words. Cost: a person who shares the file shares the links.
+- R8. The texts of Edit link about a picture that is missing here stay as run №78 wrote them ("…until you choose the same file there"), though the file of this run is now a second way. They are Kier's words, their advice still works, and Edit link stands on a store picture. Cost: a person may choose files by hand where one import would do.
 
 ## Terms
 
@@ -53,7 +55,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 ## Decisions
 
-1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty. A held Enter is one press. A new action clears the previous result and error.
+1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty. An error is also the description of the row that was pressed, as long as it is shown (the way of `docs/icon-upload.md` decision 3). A held Enter is one press. A new action clears the previous result and error.
 
 2. **The file.** `Export grid` makes a download through a link of the page: no new permission. The name is `quiet-tab-grid-YYYY-MM-DD.json` with the local date.
 
@@ -81,6 +83,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - With nothing to add, neither link nor picture, `Add` is disabled and the text says so.
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
    - Cancel, Escape and a click on the backdrop close the window without a change; the focus goes to the Settings tile. The settings window does not come back.
+   - While the import runs the window has `aria-busy="true"` and the wait cursor over its buttons and its choice rows, Cancel and Escape do nothing, and the marked row cannot be changed.
    - The numbers are counted when the window opens. The action counts again on the stored grid, and the final message tells what was really done.
 
 5. **Add missing links.** The links go in one write, under the lock of the grid:
@@ -99,8 +102,11 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - The emptied keys are removed right after the write. If that fails, nothing is said: an empty key takes about 30 bytes and is in no order.
 
 7. **Pictures** follow the links, in a second hold of the lock: for every link on the stored grid, with any icon, whose mark is in the file and whose picture is not on this computer, the picture is stored under the mark of the file, unchanged. Both ways use this one rule, and R2 comes with it.
-   - The links are written first and the pictures after them, unlike a save in Edit link, where both go in one hold of the lock with the picture first. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7), and the room of the old pictures must be free before the new ones come: 200 old and 200 new ones do not fit together. A picture is written only for a link that is already stored, so no other tab takes it for an unused one.
-   - A picture that cannot be read or stored is counted in the final message; the others go on. A second import with `Add missing links` brings it again.
+   - The general rule, which this run adds to `docs/icon-upload.md`, "Writing": a picture may also be written later than its link, in another hold of the lock, if its mark is on a stored link, checked in that same hold. So no other tab takes it for an unused one, and a link that was deleted or got another picture meanwhile brings nothing back.
+   - Why not the picture first: the room of the old pictures must be free before the new ones come, since 200 old and 200 new ones do not fit together; and with R2 no link is written at all. A link whose picture is missing is a normal state that the extension already explains (`docs/icon-upload.md` decision 7).
+   - "Not on this computer" is asked of the storage, not of the memory of the page (`missing(marks)` of `src/iconPictureStore.js`, new): another tab may have removed what this page still remembers.
+   - If the storage refuses a picture, unused pictures are removed and the write is tried once more, once per import (as in `docs/icon-upload.md` decision 5).
+   - A picture that cannot be read (too large, not readable, nothing visible) or stored is counted in the final message; the others go on. A second import with `Add missing links` brings it again. Until then the stored colour of a link with `Color: Auto` stays (`docs/icon-upload.md` decision 9).
    - Both ways draw the grid once, after the pictures.
 
 8. **A file is not trusted.** Whatever is in it:
@@ -112,7 +118,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - a place more than 1,000 cells away from the center is not taken: the tile gets a free place;
    - at most 200 links are read; the rest counts as links that cannot be read;
    - a city outside the ranges of latitude and longitude is ignored;
-   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; the import loads no address from the file;
+   - a picture is accepted only as text that begins with `data:image/webp;base64,`, and only the copy redrawn by the rules of `docs/icon-upload.md` decision 3 is stored; its bytes are taken from the text itself, the import loads no address from the file; the name of a picture is cut to 255 characters;
    - every text of the file goes to the page through text nodes.
 
 9. **Other tabs and devices.** Another open tab shows the new grid at its next return, as after any change. On another device a replaced grid arrives as a new grid does; if the first-run wizard is open there, it gives way to it. A dialog open in another tab on a link that is gone answers as it does for a deleted link. `Undo` of Tidy up or Size for all, pressed after an import, answers with its usual refusal.
@@ -141,7 +147,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 | Rows | `Add missing links`, `Replace my grid` |
 | Text of Add | `4 links and 1 picture will be added. Already on your grid: 8 links. No room for 3: a grid holds up to 200 links.` (parts that are zero are left out) |
 | … nothing to add | `Nothing new to add. Already on your grid: 12 links.` |
-| Text of Replace | `Your links, pictures, weather tiles and city are replaced on all your devices. This can't be undone.` Without a city in the file it begins `Your links, pictures and weather tiles are replaced` |
+| Text of Replace | `Your links, weather tiles and city are replaced on all your devices, and the pictures on this computer. This can't be undone.` Without a city in the file: `Your links and weather tiles are replaced on all your devices, and the pictures on this computer. This can't be undone.` (K12) |
 | Button | `Export current grid first` |
 | Actions | `Cancel`, `Add`, `Replace` |
 | After Add, in the status chip | `4 links and 1 picture added. Already on your grid: 8 links.` and the same further parts |
@@ -232,13 +238,13 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-09 Files that are not ours
 - Given: the settings window.
 - When: these are chosen in turn: a picture named `.json`, an empty file, `[]`, `{}`, a file with `format` 2, a file with no link, a file over 12 MB, a good file.
-- Then: the texts of the table, each right under the section and announced, one at a time; the window and the storage are unchanged; the good file after them opens the import window and the error is gone.
+- Then: the texts of the table, each right under the section and announced, one at a time, and it is the description of Import grid… while it is shown; the window and the storage are unchanged; the good file after them opens the import window and the error is gone.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-10 A hostile file
-- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, unknown fields, the id `__proto__`, an id of 10,000 characters, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a city at latitude 500, and in `images` an SVG, an outside address, a broken WebP and a key that is not a mark.
+- Given: a file with links to `javascript:`, `data:` and `file:`, a name with `<img onerror>`, an icon address `javascript:`, a picture with a name of 300 characters, unknown fields, the id `__proto__`, an id of 10,000 characters, two equal ids, a name of 101 characters, a link of 9 KB, a place at 10^9, sizes 0 and 99, a city at latitude 500, and in `images` an SVG, an outside address, a broken WebP and a key that is not a mark.
 - When: Replace.
-- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored; the number of links that could not be read is told.
+- Then: only links with `http:` and `https:` are on the grid; the name is shown as text; no script runs and no request leaves the page for anything in `images`; no unknown field is stored; ids are unique and of the allowed form; every tile has a place within 1,000 cells; the city is unchanged; nothing but redrawn WebP is stored, with a name of at most 255 characters; the number of links that could not be read is told.
 - Verified by: E2E `dg-115-grid-backup.mjs` and unit tests of `gridFile`
 
 ### AS-GBK-11 The write fails
@@ -266,9 +272,9 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-15 A picture that cannot be stored
-- Given: a file with three pictures; the write of the second one fails.
-- When: Replace.
-- Then: all links are there; the chip ends with "1 picture couldn't be saved."; that tile shows the letter and its explanation; an import with Add brings the picture.
+- Given: a file with three pictures on links with `Color: Auto`; the write of the second one fails, also when it is tried again. In a second run every write of a picture fails until an unused picture is removed.
+- When: Replace; in the second run Add.
+- Then: all links are there; the chip ends with "1 picture couldn't be saved."; that tile shows the letter and its explanation, and its stored colour is the one of the file, also after a reload; an import with Add brings the picture. In the second run all three pictures are stored and the unused one is gone.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-16 200 pictures over 200 pictures
@@ -322,11 +328,11 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 ### AS-GBK-24 Quick and repeated actions
 - Given: the settings window, then the import window.
 - When: a double click on the Settings tile when it lies where ×, Export grid or Import grid… will be; a double click on Export grid; a double click on the action; Escape while the import runs; a press in the first 300 ms of the import window; `Undo` of Tidy up after an import.
-- Then: the first opens the window and nothing else; at most one download per press and no error; one import; the early press does nothing; `Undo` gives its usual refusal and the imported grid stays.
+- Then: the first opens the window and nothing else; at most one download per press and no error; one import; while it runs the cursor over each button and each choice row is `wait`, Escape leaves the window and a click on a row leaves the marked one; the early press does nothing; `Undo` gives its usual refusal and the imported grid stays.
 - Verified by: E2E `dg-115-grid-backup.mjs`
 
 ### AS-GBK-25 The pictures of the store and the README stay true
-- Given: the build of `main` before this run and the build of this run, the same data (`store/screenshots/layout.json`), stopped motion.
+- Given: the build of `main` before this run and the build of this run, the same data (`store/screenshots/layout.json`), stopped motion, the site icons answered by the test itself (from the network their edges differ from one capture to the next).
 - When: the four scenes of the store are shown in both, at 1280×800: the grid light, the grid dark, edit mode with Edit link, step 2 of the first-run wizard.
 - Then: each pair is equal in every pixel, and the text of the page is equal.
 - Verified by: E2E `dg-115-grid-backup.mjs`
@@ -351,44 +357,48 @@ The settings window is on none of them. The settings tile keeps its icon, name a
 
 ## Affected earlier scenarios
 
-Tried with the prototype on 2026-12-25.
+Eighteen scenarios were run with the prototype over `main` `f9605aa` on 2026-12-26: 6,779 of 6,835 checks passed, no error; every red one is in this list.
 
-- `dg-105`: the list of sections (g5), the rows (g5), the Tab circle (g7, g17: two stops more after the theme), the number of texts in the contrast check (g18). The window is taller, so the cell under its × is another one: g9 puts the Settings tile there, and in the test's grid that cell is taken by Edit grid. The double click itself is safe: checked on the prototype with the Settings tile under ×, Export grid and Import grid….
+- `dg-105`: the list of sections, the number of buttons and of rows (g5), the Tab circle (g7, g17: two stops more after the theme), the number of texts, icons and rings in the contrast check (g18; each value holds its limit). The window is taller, so the cell under its × is another one: g9 puts the Settings tile there, and in the test's grid that cell is taken by Edit grid. The double click itself is safe: checked on the prototype with the Settings tile under ×, Export grid and Import grid….
 - `dg-108`: the list of sections and the Tab circle (g6); g16 looks for cut text in every `role="status"` and takes the new empty line for a cut one: an empty line is left out.
-- `dg-109`: the list of windows and of what opens them gets `import-grid` (g1); g6 counts the stops of Tab in a low window: two more.
+- `dg-109`: the list of windows and of what opens them gets `import-grid` (g1); g6 counts the stops of Tab in a low window (two more) and compares the height of the settings window with that of `main` (687 px instead of 503).
 - `dg-111` g4b: the full round of Tab in the settings window has two stops more.
 - `dg-97` g1: one more file in the package.
-- Green without a change: `dg-65`, `dg-90`, `dg-106`.
-- Not tried: `dg-01`, `23`, `56`, `59`, `89`, `96`, `98b`, `99`, `100`. They open the settings window or take its rows; `dg-100` g14 compares the sample page with the source, and the page is built again.
+- Green without a change: `dg-01`, `23`, `56`, `59`, `65`, `89`, `90`, `96`, `98b`, `99`, `100`, `106`, `113`. `dg-100` g14 compares the sample page with the source: the page was built again.
 
 No expectation is weakened: a changed one is replaced by the number of this spec.
 
 ## Measured
 
-On a prototype (private notes, `prototype.patch`) over the prototype of №78, `main` `7afe141`, Chromium 153:
-- `chrome.storage.sync.set` with many keys is atomic: over the total quota, with one key over 8 KB or over 512 keys it writes nothing. `null` for an old key frees its room within the same `set`: with 98,060 bytes in use, 14 new keys of 7 KB fail without it and pass with it.
-- Replace of 200 links by 200: 60 ms. With 200 pictures of 26,087 characters over 200 others (a file of 5.3 MB): 830 ms.
-- Pictures kept under `Site`, `Letter` and `Emoji` are exported and come back in all three ways of AS-GBK-28.
-- The settings window is 687 px high at 1280×800, without a scroll; the import window 296 px with Add and 368 px with Replace.
-- The five views of AS-GBK-25 (the grid and Edit link in both themes, the wizard) are equal in every pixel with and without this run.
-- The package: 291,273 bytes, 51 files. `main` has 280,074, №78 adds 5,387, this run **5,812**. The limit is 300,000; the guides are №77 2,000, №78 7,000, №79 4,000, this run 6,500 (set by the coordinator, 2026-12-25). The limit is raised only when a run does not fit.
+On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with №77 and №78), 2026-12-26, Chromium 153:
+- `chrome.storage.sync.set` with many keys is atomic: over the total quota, with one key over 8 KB or over 512 keys it writes nothing. `null` for an old key frees its room within the same `set`: with 98,060 bytes in use, 14 new keys of 7 KB fail without it and pass with it (2026-12-25, `probe.mjs`).
+- Replace of 200 links by 200: about 70 ms. With 200 pictures of 26,087 characters over 200 others (a file of 5.3 MB): about 0.9 s.
+- Pictures kept under `Site`, `Letter` and `Emoji` are exported and come back in all three ways of AS-GBK-28; a link of `Letter` set to `Custom` shows its own picture at once.
+- The second try after a refused write, a write that fails for good, a broken picture on a link with `Color: Auto`, a name of 300 characters: as decisions 7 and 8 say.
+- The settings window is 687 px high at 1280×800, without a scroll. The import window is 296 px with Add and 388 px with Replace; at 320×568 336 and 428 px without a scroll; at 640×400 Replace scrolls, with its buttons visible.
+- **Kier's condition K7.** All eight pictures (four of the store, two of the README, two of the promo) were captured by the script that makes them, from `main` and from `main` with the prototype, with the site icons answered by the test: the files are equal byte for byte. With icons from the network two captures of one and the same `main` differ at the edges of icons already.
+- The package: `main` 288,753 bytes, 50 files; with the prototype **294,940**, 51 files: **6,187** more. The guide of this run is 6,500. The prototype of №79 adds 3,256 to the same `main`; with both the limit of 300,000 holds by about 1,800 bytes. The run that does not fit raises it (Q-25 of the private notes).
 
-## To check after №78
+## Checked against №78
 
-`docs/icon-upload.md` is a draft of another run. Everything here that rests on it, in one list; it is checked against `main` before the first task of this run:
+`docs/icon-upload.md` is merged. Everything here that rests on it was compared with the code of `main` `f9605aa` on 2026-12-26:
 
-1. The field of a link: `iconUpload`, 16 hexadecimal digits, optional (decisions 2, 7, 8; the list of known fields).
-2. The key `quietTabIcon:<mark>` in `chrome.storage.local` with `{ name, data }` (decisions 2, 8).
-3. `src/iconPictureStore.js`: `load`, `get`, `put`, `sweep`. This run adds `missing(marks)`, which asks the storage and not the memory of the page.
-4. `src/iconPicture.js`: `redrawPicture(blob)` gives `data` and refuses what cannot be drawn (decision 8). The mark of the file is kept, not computed again.
-5. `src/widgetsService.js` alone calls `put` and `sweep`; `getState` loads the pictures; unused ones are removed after a write of the links, never while a link is on its way.
-6. "Storage format", Writing, says "the picture first, the links second". This run adds the exception of decision 7 to that section.
-7. The limits: 40,000 characters as a goal for one picture, 10 MB of `chrome.storage.local`. The 12 MB of decision 8 follow from them.
-8. The state "not on this computer" with its tooltip and its text in Edit link (decision 7). Its text stays as №78 wrote it.
-9. A link with `Site`, `Letter` or `Emoji` keeps its mark and its picture (K11; decisions 2, 7; AS-GBK-28).
-10. The non-goal about a file of icons, and the sentences of `docs/privacy.md` and `store/*` that №78 writes.
-11. The icon `upload` in `src/icons.js`; this run adds only `download`.
-12. The size of the package and the number of its files.
+| # | What this run needs | On `main` |
+|---|---|---|
+| 1 | the field `iconUpload`, 16 hexadecimal digits, optional | as expected |
+| 2 | the key `quietTabIcon:<mark>` in `chrome.storage.local` with `{ name, data }` | as expected |
+| 3 | `src/iconPictureStore.js` | `load(items)`, `get(mark)`, `put`, `sweep(used)`; `get` knows only what was loaded. This run adds `missing(marks)` |
+| 4 | `src/iconPicture.js` draws a picture of the file anew | `redrawPicture(blob, { loadImage, createCanvas })` gives `data` only and refuses with a `PictureError`; the `Blob` must have its type. The name is cut by `shortName`, which this run exports |
+| 5 | the service alone calls `put` and `sweep`; the pictures are there when the grid is read | `getState` of the service loads them, so the export calls it and nothing else |
+| 6 | the order of the writes | "Writing" says the picture first; this run adds the rule of decision 7 there |
+| 7 | the sizes | 40,000 characters is where the quality changes, not a limit; the worst picture has 41,111, 200 of them 8.2 MB. The 12 MB of decision 8 hold |
+| 8 | a missing picture is a normal state with its own texts | as expected; the texts stay (R8) |
+| 9 | the mark and the picture stay with `Site`, `Letter` and `Emoji` | as expected |
+| 10 | the non-goal about a file of icons; the sentences of `docs/privacy.md` and `store/*` | written without a promise of a file; this run adds its own sentences |
+| 11 | the icon `upload` | is there; this run adds only `download` |
+| 12 | the fields of a tile after №77 and №78 | №77 adds none, №78 adds `iconUpload` |
+| 13 | keys left as `null` when a removal failed | the marks in use are collected from sync with such keys tolerated (`getUploads`); a unit test of this run holds it |
+| 14 | the wait cursor of a busy window | the rule covers the buttons of every window; this run adds the choice rows of its own |
 
 ## Review focus
 
@@ -407,6 +417,7 @@ On a prototype (private notes, `prototype.patch`) over the prototype of №78, `
 6. A file changed by hand may hold one picture under the mark of another, or a picture of another size, which is then fitted into the square. The person sees it on their own tile and can change it.
 7. The system dialog and the place of the download belong to Chrome; if Chrome asks where to save and the person cancels, the line still says "exported". The page is not told.
 8. The unit "12 MB" is 12 × 1024 × 1024 bytes.
+9. A picture that is stored here with the right beginning but cannot be drawn by Chrome counts as being on this computer: an import does not replace it. Only a storage changed by hand gives one.
 
 ## Non-goals
 
