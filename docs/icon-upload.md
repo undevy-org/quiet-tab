@@ -28,16 +28,11 @@ Visual reference: private notes, `superpowers/mockups/2026-12-25-icon-upload/`: 
 | K5 | 2026-12-06 | The whole picture is fitted into 128×128 with transparent space around it, no crop and no editor. The rule is said before the choice; the thumbnail shows the result before saving. | decisions 1, 3 |
 | K6 | 2026-12-06 | Every format Chrome draws is redrawn into a still picture; an animation keeps its first frame. An unsupported format or a file that is too large gives an error at the button that says what to do. The rules are written under the button beforehand. | decisions 1, 3 |
 | K7 | 2026-12-06 | The person is told about everything that will happen, limits and rules included, not only errors. | Texts |
+| K8 | 2026-12-25 | The button "Choose file…" stands under the address field, at full width, not beside it. | decision 1 |
+| K9 | 2026-12-25 | On the grid a missing picture is the letter, with the explanation in the tooltip and in Edit link; no badge on the tile. | decision 7 |
+| K10 | 2026-12-25 | Saving with `Site`, `Letter` or `Emoji` keeps the picture for a return to `Custom`. | decision 6 |
 
 K3 of the idea (a file that carries pictures to another computer) is not in this run, and no text promises it.
-
-**Waiting for an answer of Kier.** The text below is written by the recommendation; an answer may change only the named place.
-
-| Question | Recommendation, as written here | Place |
-|---|---|---|
-| Q-37 | The button stands under the address field, full width (A), not beside it (B) | decision 1 |
-| Q-38 | On the grid a missing picture is explained by the tooltip of the tile (A), not by a badge (B) | decision 7 |
-| Q-39 | Saving with `Site`, `Letter` or `Emoji` keeps the picture for a return to `Custom` | decision 6 |
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The row label is `Picture`: the row now holds an address or a file, and "Custom" already stands in the row above.
@@ -49,7 +44,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 
 ## Decisions
 
-1. **The row `Picture`.** In the layout only while `Custom` is chosen, in the place of the row `Custom icon`, in Add link and Edit link. From top to bottom, 6 px apart: the address field (named `customIconUrl`, as before), the button **Choose file…** (`.button`, the icon `upload`, full width of the column, 40 px high), the place of an error, the rules, the sentence about this computer. The two texts have the style of the Emoji hint and are the description of the button. `[Q-37]` The label `Picture` stands level with the first control of the row. Choosing `Custom` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the row, by the rule of `Manual color`.
+1. **The row `Picture`.** In the layout only while `Custom` is chosen, in the place of the row `Custom icon`, in Add link and Edit link. From top to bottom, 6 px apart: the address field (named `customIconUrl`, as before), the button **Choose file…** (`.button`, the icon `upload`, full width of the column, 40 px high), the place of an error, the rules, the sentence about this computer. The two texts have the style of the Emoji hint and are the description of the button. The label `Picture` stands level with the first control of the row. Choosing `Custom` leaves the focus on the option; where the dialog scrolls, it scrolls just enough to show the row, by the rule of `Manual color`.
 
 2. **A chosen file.** The address field, the button and the rules are replaced by a card, 40 px high: a 40×40 px thumbnail on the soft fill with the picture at 28×28 px, the name of the file on one line (cut with an ellipsis, whole in its tooltip), and a 36 px button **Remove picture** (`x`) without a border at rest. The sentence about this computer stays under it.
    - The focus goes to Remove picture and "Picture chosen: <name>" is announced.
@@ -74,13 +69,13 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
    - the second write fails: the usual text about sync; the new picture is removed again, the old one stays;
    - after both: pictures that no link uses are removed.
 
-6. **When a picture goes.** After a save that put a new picture or dropped a mark (replace, Remove picture and Save, delete of the link), every picture whose mark is on no link is removed. `[Q-39]` Saving with another Icon option keeps the mark and the picture, as the address and the emoji are kept.
+6. **When a picture goes.** After a save that put a new picture or dropped a mark (replace, Remove picture and Save, delete of the link), every picture whose mark is on no link is removed. Saving with another Icon option keeps the mark and the picture, as the address and the emoji are kept.
    - Links are counted in the stored grid, not in the page. While a link of the order has not arrived yet, nothing is removed (its mark is not known).
    - Reset grid removes all pictures of this computer.
    - A link deleted on another device leaves its picture here until the next such save; a read never deletes. A failed removal says nothing and is repeated by the next one.
    - Undo of Tidy up and Size for all brings back places and sizes only; a picture changed in between stays. There is no Undo for a deleted link, so its picture goes at once.
 
-7. **The picture is not on this computer** (another device, a new installation, a cleared storage). The tile shows the letter of the name. `[Q-38]` Its tooltip has a second line: "Its picture isn't on this computer. Edit the link to choose it here." The tooltip is also the description of the tile for assistive technology. In Edit link the row shows the card with the letter, "Not on this computer" and Remove picture, then Choose file… and the explanation; the address field is hidden. Saving without touching the row keeps the mark, so the picture on the other computer is not lost. Choosing the same file gives the same mark and changes nothing for the other computers; another file gives a new mark, and the computers that had the old one show the letter.
+7. **The picture is not on this computer** (another device, a new installation, a cleared storage). The tile shows the letter of the name. Its tooltip has a second line: "Its picture isn't on this computer. Edit the link to choose it here." The tooltip is also the description of the tile for assistive technology. In Edit link the row shows the card with the letter, "Not on this computer" and Remove picture, then Choose file… and the explanation; the address field is hidden. Saving without touching the row keeps the mark, so the picture on the other computer is not lost. Choosing the same file gives the same mark and changes nothing for the other computers; another file gives a new mark, and the computers that had the old one show the letter.
 
 8. **The tile.** The picture is drawn as the custom image is: 28, 32 or 40 px, no backing, an empty `alt`. It is read together with the grid, before the first drawing, so there is no letter or empty cell before it. The picture in the window of Size for all… is the same one.
 
@@ -97,7 +92,7 @@ This section is the contract for any other code that reads or writes these pictu
 | Form | a string of 16 lowercase hexadecimal digits, `/^[0-9a-f]{16}$/`; absent when the link has no picture of its own, never `null` or empty |
 | Meaning | the first 8 bytes of the SHA-256 of the file the person chose, as it was, before the redraw |
 | Checked | by the validator of a link: a link with a mark of another form is not valid |
-| With `iconMode` | drawn only with `custom`; kept with the other modes `[Q-39]` |
+| With `iconMode` | drawn only with `custom`; kept with the other modes |
 | Size | about 32 of the 8,192 bytes of the item |
 
 The mark cannot be computed from the stored picture, and nothing checks that they belong together. Code that carries a picture from one place to another carries its mark with it, unchanged.
@@ -289,7 +284,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 ### AS-ICU-23 The package
 - Given: the build.
 - When: `npm run zip`.
-- Then: two more files than in `main` and at most 300,000 bytes; this run adds at most 7,000.
+- Then: two more files than in `main`, and a size within the limit of the build test: 300,000 bytes. If the package does not fit, the run raises the limit to 340,000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
 - Verified by: `test/buildZip.test.js`, `dg-97`
 
 ### Affected earlier scenarios
