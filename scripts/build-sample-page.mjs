@@ -30,6 +30,7 @@ import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
 import { ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
+import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
 
 export const COMMAND = "node scripts/build-sample-page.mjs";
@@ -999,7 +1000,7 @@ function statusChips(c) {
 
 // The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
 function actionPanel(c) {
-  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}</div></div>`;
+  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}${button(P("Size for all…"), { iconName: "scaling", state })}</div></div>`;
   return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
 }
 
@@ -1169,6 +1170,27 @@ function tiles(c) {
   return out.join("");
 }
 
+// The dialog of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, four captions in one place.
+function sizeForAllDialog(c, marked) {
+  const link = (domain, label, x, w, h) => ({ id: domain, type: "favorite", label, domain, showName: true, showLink: true, grid: { x, y: 0, w, h } });
+  const items = [link("example.com", "Example", -5, 2, 1), link("example.org", "Archive", -3, 2, 1), link("example.net", "Notes", -1, 1, 1), { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 0, y: 0, w: 2, h: 1 } }];
+  const [w, h] = [Number(marked[0]), Number(marked[2])];
+  const perRow = 4 / w;
+  const pictureTiles = sampleTiles(items, 14, true).map((item, i) => {
+    const tile = item.type === "favorite" ? linkTile({ ...item, w, h }) : weatherTile(c, { metric: "temperature", w, h });
+    return tile.replace("--x:0;--y:0;", `--x:${(i % perRow) * w};--y:${Math.floor(i / perRow) * h};`).replace(/ data-(?:widget-id|favorite-id|favorite-action|tooltip-trigger)(?:="[^"]*")?/g, "");
+  });
+  const texts = sizeOptions().map(([value]) => {
+    const { name, text } = sizeForAllText(items, { w: Number(value[0]), h: Number(value[2]) }, { columns: 14, rows: 9, city: true });
+    return `<p class="desktop-dialog__body size-for-all__text" data-size="${value}"${value === marked ? ` id="${c.id("size-for-all-text")}"` : " data-off"}>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</p>`;
+  });
+  const titleId = c.id("desktop-dialog-title");
+  const describedBy = texts.join("").match(/id="([^"]+)"/)[1];
+  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(pictureTiles.length, perRow) * w};--stage-rows:${Math.ceil(pictureTiles.length / perRow) * h}">${pictureTiles.join("")}</div>`;
+  const sizes = segmented(c, "size", sizeOptions(), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
+  return cellBox(72, dialogStage(`<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${describedBy}" data-dialog="confirm-size-for-all">${plainTitle("desktop-dialog__title", P("Size for all tiles"), { id: titleId })}${stage}${sizes}<div class="size-for-all__texts">${texts.join("")}</div>${footer(cancelButton(), button(P("Change sizes"), { variant: "button--primary", iconName: "scaling" }))}</div>`));
+}
+
 function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
   const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
@@ -1202,6 +1224,7 @@ function dialogs(c) {
       fig(c, "Reset grid (danger)", dialogStage(reset)),
       fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
     ]),
+    row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
     row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
     row(c, "Change city window (city modal)", () => [
       fig(c, "suggestions open over the card", `<div class="sample-stage sample-stage--modal sample-stage--list">${cityModal(c)}</div>`),

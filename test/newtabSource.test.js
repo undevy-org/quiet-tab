@@ -264,7 +264,7 @@ describe("newtab favorites source", () => {
   });
 
   it("createFavoriteTile sets data-fill, --tile-hue and --tile-saturation from tileFillChannels(item.backgroundColor) for auto and manual only, and --chip-hue and --chip-saturation from the domain colour for the rest (decisions 4 and 5)", async () => {
-    const fn = (await source()).match(/function createFavoriteTile\(item, cell\) \{[\s\S]*?\n\}\n/)[0];
+    const fn = (await source()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, \{ faviconBaseUrl \}\), item\)\) \{[\s\S]*?\n\}\n/)[0];
     const filled = fn.match(/if \(item\.backgroundColorSource === "auto" \|\| item\.backgroundColorSource === "manual"\) \{([\s\S]*?)\} else \{([\s\S]*?)\}\n/);
     assert.ok(filled, "the branch on the colour source");
     assert.match(filled[1], /tileFillChannels\(item\.backgroundColor\)/);
@@ -1056,8 +1056,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row"\)/); // the rows of the theme too (docs/app-theme.md decision 2)
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -3113,6 +3114,12 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     assert.equal(selector[1], 'input, a[href], button:not([role="option"]), [data-starters-locked="true"]', "exactly the old selector plus the links of the settings window and the locked list, no tabindex selector");
     assert.match(trap, /if \(el\.disabled \|\| el\.hidden\) return false;/);
     assert.match(trap, /if \(node\.inert \|\| node\.hidden\) return false;/);
+  });
+
+  it("AS-SFA-04: a radio group is one stop of the trap, its marked radio; a group with none marked stays whole", async () => {
+    const code = await strippedSource();
+    const trap = topLevelFunction(code, "tabTrapFocusables");
+    assert.match(trap, /return controls\.filter\(\(el\) => el\.type !== "radio" \|\| el\.checked \|\| !controls\.some\(\(other\) => other\.name === el\.name && other\.checked\)\);/);
   });
 
   it("AS-CSL-12: .city-location-link:focus-visible pads the text by 1px with an equal negative margin, so the ring reaches 3px", async () => {
@@ -5742,5 +5749,31 @@ describe("the theme on the page", () => {
   it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
     assert.match(topLevelFunction(await code(), "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void theme\.refresh\(\);/);
     assert.match(topLevelFunction(await code(), "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
+  });
+});
+
+describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", () => {
+  const code = async () => stripComments(await source());
+
+  it("the second button of the action panel, after Tidy up, with the icon scaling", async () => {
+    const text = await code();
+    assert.match(text, /createIconButton\("button", "Size for all…", "scaling"\)/);
+    assert.match(text, /gridActions\.append\(tidyButton, sizeForAllButton\);/);
+  });
+
+  it("a press opens the dialog only while there is a tile to resize, else the chip says so", async () => {
+    const press = topLevelFunction(await code(), "pressSizeForAll");
+    assert.match(press, /if \(favoritesBusy \|\| desktopDialogRoot \|\| !widgetsState\) return;/);
+    assert.match(press, /commonSize\(widgetsState\.items, currentColumns\(\)\)/);
+    assert.match(press, /showDesktopStatus\("There are no links or weather tiles on the grid\.", \{ tone: "info" \}\);/);
+  });
+
+  it("the picture frame is inert and hidden from assistive technology, the captions are text nodes, only a choice is announced and never an empty text", async () => {
+    const text = await code();
+    assert.match(text, /stage\.inert = true;\s*stage\.setAttribute\("aria-hidden", "true"\);/);
+    const sync = topLevelFunction(text, "syncSizeForAllDialog");
+    assert.match(sync, /createNode\("b", null, name\)/);
+    assert.match(sync, /if \(spoken && told\) announce\(told\);/);
+    assert.doesNotMatch(sync, /innerHTML/);
   });
 });

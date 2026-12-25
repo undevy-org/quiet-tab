@@ -237,6 +237,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Size for all (`docs/size-for-all.md`): the panel of edit mode has a second button, `Size for all…`. It gives every link and weather tile one size
+  (1×1, 1×2, 2×1 or 2×2) and arranges the grid in one compact block, keeping the order.
+  - A hidden weather tile keeps its size and comes back with it.
+  - The dialog shows a picture of your own tiles at the chosen size and says what will stay visible; `Change sizes` is off when nothing would change.
+  - `Sizes changed.` with `Undo` stays for about 10 seconds and brings back every size and place. The change is made on all your devices.
 - `Alignment` in Add link, Edit link and Edit weather (`docs/tile-text-align.md`): the icon and the text of a tile stand at the left, in the center or at the right.
   - Each tile has its own choice, and it stays when the size changes. A 1×1 tile is always centered.
   - No new permission.

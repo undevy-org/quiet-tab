@@ -1270,3 +1270,105 @@ describe("displayLayout: late links (AS-LTL-02, 03)", () => {
     }
   });
 });
+
+// Run 76 (docs/size-for-all.md decisions 2 and 6). The expectations are literals of the spec, not calls of the functions under test.
+describe("one size for all tiles: the packing (AS-SFA-02, 03)", () => {
+  const SIZES = { "1x1": { w: 1, h: 1 }, "1x2": { w: 1, h: 2 }, "2x1": { w: 2, h: 1 }, "2x2": { w: 2, h: 2 } };
+  const cells = (map) => Object.fromEntries([...map].map(([id, { x, y, w, h }]) => [id, [x, y, w, h]]));
+  // A drawing of the spec: one letter per cell, `.` is empty; [left, top] is the stored cell of the left top corner.
+  const drawn = ([left, top], rows) => {
+    const out = {};
+    rows.forEach((row, y) => row.split(" ").forEach((id, x) => {
+      if (id === ".") return;
+      out[id] ??= [left + x, top + y, 1, 1];
+      out[id][2] = left + x - out[id][0] + 1;
+      out[id][3] = top + y - out[id][1] + 1;
+    }));
+    return out;
+  };
+
+  const TABLE = { // temperature, precipitation, air quality, UV, Edit grid, Add, Settings
+    "1x1": [[-2, -1], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0]],
+    "1x2": [[-2, -1], [-1, -1], [0, -1], [1, -1], [-2, 1], [-1, 1], [0, 1]],
+    "2x1": [[-2, -1], [0, -1], [-2, 0], [0, 0], [-2, 1], [-1, 1], [0, 1]],
+    "2x2": [[-3, -2], [-1, -2], [1, -2], [-3, 0], [-1, 0], [0, 0], [1, 0]]
+  };
+  for (const [key, places] of Object.entries(TABLE)) {
+    it(`the seven default tiles at ${key}, the system tiles stay 1×1`, () => {
+      const size = SIZES[key];
+      const expected = Object.fromEntries(defaultRow().map((item, i) =>
+        [item.id, [...places[i], ...(item.type === "chrome" ? [1, 1] : [size.w, size.h])]]));
+      assert.deepEqual(cells(engine.tidyLayout(defaultRow(), 14, 9, size)), expected);
+    });
+  }
+
+  // A, B, C, Edit grid (#), Add (+), Settings (*), D, E, F of mixed sizes, each in a row of its own.
+  const SIX = [["A", 2, 2], ["B", 1, 1], ["C", 2, 1], ["#"], ["+"], ["*"], ["D", 1, 2], ["E", 1, 1], ["F", 2, 2]]
+    .map(([id, w = 1, h = 1], i) => (w === 1 && "#+*".includes(id) ? chromeItem(id, g(-1, 2 * i)) : fav(id, g(-1, 2 * i, w, h))));
+  const DRAWINGS = {
+    "1x1": [[-2, -1], ["A B C #", "+ * D E", "F . . ."]],
+    "1x2": [[-3, -1], ["A B C # + *", "A B C D E F", ". . . D E F"]],
+    "2x1": [[-3, -1], ["A A B B C C", "# + * D D .", "E E F F . ."]],
+    "2x2": [[-4, -2], ["A A B B C C # +", "A A B B C C * .", "D D E E F F . .", "D D E E F F . ."]]
+  };
+  for (const [key, [corner, rows]] of Object.entries(DRAWINGS)) {
+    it(`six links of mixed sizes at ${key}`, () => {
+      assert.deepEqual(cells(engine.tidyLayout(SIX, 14, 9, SIZES[key])), drawn(corner, rows));
+    });
+  }
+
+  it("the order is read before the sizes change: a tile that grows does not push its neighbour behind a system tile", () => {
+    const items = [fav("A", g(-1, 0)), chromeItem("#", g(1, 0)), fav("B", g(0, 0))];
+    assert.deepEqual(cells(engine.tidyLayout(items, 4, 3, SIZES["2x2"])), drawn([-2, -1], ["A A B B", "A A B B", "# . . ."]));
+  });
+
+  it("a hidden weather tile takes no part", () => {
+    const items = [metricItem("weather:uv", g(-1, 0), false), fav("A", g(0, 0))];
+    assert.deepEqual(cells(engine.tidyLayout(items, 14, 9, SIZES["2x2"])), { A: [-1, -1, 2, 2] });
+  });
+
+  it("links and weather tiles are resizable, the system tiles are not", () => {
+    assert.deepEqual([fav("A", g(0, 0)), metricItem("weather:uv", g(1, 0)), chromeItem("chrome:add", g(2, 0))].map(engine.isResizable), [true, true, false]);
+  });
+
+  it("isTidy with a size asks for the packing at that size", () => {
+    const items = [fav("A", g(-1, 0))];
+    assert.equal(engine.isTidy(items, 14, 9), true);
+    assert.equal(engine.isTidy(items, 14, 9, SIZES["2x1"]), false);
+    assert.equal(engine.isTidy([fav("A", g(-1, 0, 2, 1))], 14, 9, SIZES["2x1"]), true);
+  });
+
+  // A fixed seed, so a failure repeats.
+  it("random grids: sizes, no overlap, the order of the links and weather tiles, a second application changes nothing", () => {
+    let seed = 76;
+    const next = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+    const reading = (map) => [...map].sort(([, a], [, b]) => a.y - b.y || a.x - b.x).map(([id]) => id).filter((id) => !id.startsWith("chrome:"));
+    for (let round = 0; round < 300; round += 1) {
+      const [columns, rows] = [[14, 9], [22, 13], [12, 7], [8, 12], [6, 10], [4, 9], [4, 3], [2, 5]][next(8)];
+      const size = Object.values(SIZES)[next(4)];
+      const place = () => g(next(30) - 15, next(20) - 10, 1 + next(2), 1 + next(2));
+      const items = [
+        ...Array.from({ length: 1 + next(40) }, (_, i) => fav(`t${i}`, place())),
+        ...["weather:uv", "weather:airQuality"].map((id) => metricItem(id, place(), next(3) > 0)),
+        ...Object.values(CHROME_IDS).map((id) => chromeItem(id, g(next(30) - 15, next(20) - 10)))
+      ];
+      const out = engine.tidyLayout(items, columns, rows, size);
+      const shown = displayLayout(items, columns);
+      assert.deepEqual([...out.keys()].sort(), [...shown.keys()].sort(), `round ${round}: tiles`);
+      const taken = new Set();
+      for (const [id, cell] of out) {
+        assert.deepEqual([cell.w, cell.h], id.startsWith("chrome:") ? [1, 1] : [size.w, size.h], `round ${round}: size of ${id}`);
+        for (let dx = 0; dx < cell.w; dx += 1) for (let dy = 0; dy < cell.h; dy += 1) {
+          const key = `${cell.x + dx},${cell.y + dy}`;
+          assert.ok(!taken.has(key), `round ${round}: ${key} twice`);
+          taken.add(key);
+        }
+      }
+      assert.deepEqual(reading(out), reading(shown), `round ${round}: order`);
+      const sized = items.map((item) => ({ ...item, grid: out.get(item.id) ?? item.grid }));
+      assert.deepEqual(plain(engine.tidyLayout(sized, columns, rows, size)), plain(out), `round ${round}: stable`);
+      assert.equal(engine.isTidy(sized, columns, rows, size), true, `round ${round}: tidy with the size`);
+      assert.equal(engine.isTidy(sized, columns, rows), true, `round ${round}: tidy`);
+    }
+  });
+});
