@@ -64,9 +64,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
    - the orientation written in a photo is respected; an SVG without a size is drawn at Chrome's default size;
    - errors: larger than 10 MB or 100,000,000 pixels; not readable by Chrome; nothing visible. The text appears right under the button (`role="alert"`), the focus stays on the button, a picture chosen earlier stays. The next choice clears it.
 
-4. **Storage.**
-   - A link gets an optional field `iconUpload`: the first 16 hexadecimal digits of the SHA-256 of the file. The validator accepts it absent or of the form `/^[0-9a-f]{16}$/`. It costs about 32 of the 8,192 bytes of a link.
-   - `chrome.storage.local` gets a key `` quietTabIcon:<fingerprint> `` with `{ name, data }`; `name` is at most 255 characters, `data` a `data:image/webp;base64,` address. Two links with the same file share one key. 200 pictures of 40,000 characters take 8.0 of the 10 MB.
+4. **Storage.** The link in sync gets a mark, `iconUpload`; the picture lies in `chrome.storage.local` under that mark. The exact format is in "Storage format" below.
    - `iconMode` stays `custom`. With a mark the picture is drawn and `customIconUrl` waits: while the picture is there the hidden address is neither checked nor saved, and the stored one stays.
    - A save sends the picture only if the person changed it in this dialog. A dialog that was open while another tab changed the picture does not bring the old one back.
 
@@ -87,6 +85,42 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 8. **The tile.** The picture is drawn as the custom image is: 28, 32 or 40 px, no backing, an empty `alt`. It is read together with the grid, before the first drawing, so there is no letter or empty cell before it. The picture in the window of Size for all… is the same one.
 
 9. **Auto colour.** With `Color: Auto` the colour is sampled from the picture itself, by the function used for site icons; if it gives none, the colour of the domain. A picture by address is still never sampled. On a computer without the picture the stored colour stays, also after an edit.
+
+## Storage format
+
+This section is the contract for any other code that reads or writes these pictures. A change of it changes this section first.
+
+**The mark, in sync.** A link item (`` quietTabWidget:<id> ``, type `favorite`) has the optional field `iconUpload`.
+
+| Property | Value |
+|---|---|
+| Form | a string of 16 lowercase hexadecimal digits, `/^[0-9a-f]{16}$/`; absent when the link has no picture of its own, never `null` or empty |
+| Meaning | the first 8 bytes of the SHA-256 of the file the person chose, as it was, before the redraw |
+| Checked | by the validator of a link: a link with a mark of another form is not valid |
+| With `iconMode` | drawn only with `custom`; kept with the other modes `[Q-39]` |
+| Size | about 32 of the 8,192 bytes of the item |
+
+The mark cannot be computed from the stored picture, and nothing checks that they belong together. Code that carries a picture from one place to another carries its mark with it, unchanged.
+
+**The picture, in local.** One key per mark: `` quietTabIcon:<mark> ``. There is no list of pictures and no version; the keys themselves are the list.
+
+| Field | Value |
+|---|---|
+| `name` | the name of the file, a string of at most 255 characters, for the dialog only |
+| `data` | the picture: a string that begins with `data:image/webp;base64,`, a still WebP of 128×128 px with transparency |
+
+- Length of `data`: lossless up to 40,000 characters; a picture that would be longer is stored at quality 0.9 instead. The worst picture tried (random noise with random transparency) then has 41,111 characters. 200 of 40,000 take 8.0 MB of the 10 MB of the area.
+- A value whose `data` does not begin as above is read as no picture: the tile shows the letter as in decision 7.
+- Links with the same mark share the key.
+- The area also holds other keys of the extension. Only keys with the prefix `quietTabIcon:` are pictures.
+
+**Reading.** A link with a mark and no such key is a normal state (decision 7), not an error. Reads never write or remove.
+
+**Writing.** Under the lock of the grid, the picture first, the links second (decision 5). A picture written before its link and outside the same hold of the lock is on no link yet and may be removed by a save in another tab.
+
+**Removing.** After a write of the links, under the same lock, every key of a picture is removed whose mark is in no stored item; the marks are taken from all `quietTabWidget:` keys of sync, also from an item that is not in the order. Nothing is removed while the meta is not valid or an item of the order has no key yet. It runs after a save that put a new picture or dropped a mark, after a failed sync write that left a new picture behind, and never on a read. Reset grid removes all of them.
+
+**Functions.** `src/iconPicture.js`: `redrawPicture(blob)` gives `data` from any `Blob`, with the limits and errors of decision 3; `fingerprintOf(blob)` gives the mark; `readPicture(file)` is the two together with the name. `src/iconPictureStore.js`: `load(items)`, `get(mark)`, `put({ fingerprint, name, data })`, `sweep(marks)`. The service alone calls `put` and `sweep`.
 
 ## Texts
 
@@ -269,7 +303,7 @@ On a prototype (private notes, `prototype.patch`), `main` `7afe141`, Chromium of
 - an SVG with `foreignObject` read through a `blob:` address makes the canvas unreadable, through `data:` it does not;
 - 200 pictures of 40,000 characters: 8,015,600 bytes, written in 42 ms, read in 12 ms; Chrome refuses at about 10 MB;
 - the height of Edit link: 793 px before a choice, 673 px with a picture, 736 px when it is missing; at 1280×800 the first one scrolls;
-- the package: 285,461 bytes, 5,387 more than the 280,074 of `main`.
+- the package: 285,461 bytes, 5,387 more than the 280,074 of `main`; the two new modules are 2,309 of them compressed, `src/newtab.js` 1,678.
 
 ## Review focus
 
