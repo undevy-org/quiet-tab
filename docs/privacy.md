@@ -59,6 +59,7 @@ The extension stores the following in `chrome.storage.sync`:
 - icon mode, the emoji you chose for a link's icon (kept if you later choose another icon) and optional custom image URLs;
 - tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
+- whether the icon and the text of a tile stand at its left or right (saved only when you choose one of the two);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
 - creation and update timestamps;
 - the theme you chose in the settings (`quietTabTheme`: System, Light or Dark, and the time of the

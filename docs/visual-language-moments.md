@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/tile-text-align.md`** (run 75): at `Right` in a 1×2 and a 2×2 tile the small ring of decision 3 stands in the left upper corner, where the refresh sign is.
+
 > **Amended by `docs/app-theme.md`** (run 73): the dark theme is that of the system or the one chosen in the settings; decision 5: `.choice-row` has its first consumer, the theme.
 >
 > **Amended by `docs/app-settings.md`** (run 70): the pressed yellow tile is `Edit grid`; the empty grid is a grid with the three system tiles only.

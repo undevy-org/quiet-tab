@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/tile-text-align.md`** (run 75): the text of a 2×2 link is centered under the icon by default (decision 2 and AS-LP-03 had it at the left), and the icon and the text move together to the side chosen in `Alignment`.
+
 Decision: **do it**. Owner request 2026-10-07 (pipeline stage 0, run #19 / `dg-61`): two small UI fixes in one run — restore the **Size** row on **Add link**, and **center the favicon/letter horizontally** on **2×2** favorite tiles (label/host block stays left-aligned).
 
 Owner decision (2026-10-07): combine ideas 2 and 3 into a single run (no separate specs).

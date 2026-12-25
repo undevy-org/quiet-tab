@@ -366,7 +366,7 @@ describe("newtab favorites source", () => {
 
   it("reads a single form payload shape shared by add and edit submits", async () => {
     const code = await source();
-    assert.match(code, /function readFavoriteFormPayload\(data\)/);
+    assert.match(code, /function readFavoriteFormPayload\(data, item\)/);
     assert.doesNotMatch(code, /tileSize: data\.get/);
     assert.doesNotMatch(code, /createSegmentedControl\(\s*"tileSize"/);
   });
@@ -1089,7 +1089,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(tile, /button\.dataset\.favoriteAction = editing \? "edit" : "open";/);
     // what the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2); 1×1 tiles carry no text (the label is the accessible name)
     assert.match(tile, /const lines = favoriteTileText\(item, cell\);/);
-    assert.match(tile, /if \(lines\.name\) text\.appendChild\(createNode\("span", "favorite-tile__label", item\.label\)\);/);
+    assert.match(tile, /if \(lines\.name\) text\.appendChild\(createNode\("span", "favorite-tile__label", item\.label\)\)\.dataset\.text = item\.label;/);
     assert.match(tile, /if \(lines\.host\) text\.appendChild\(createNode\("span", "favorite-tile__host", item\.domain\)\);/);
     assert.match(tile, /if \(lines\.name \|\| lines\.host\) \{/);
   });
@@ -1137,7 +1137,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const tile = fn(await source(), "createWeatherMetricTile");
     assert.match(tile, /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/); // docs/tile-size-1x2.md decision 6
     // run 58 (docs/tile-text-options.md decision 5): replaces the pin on `if (cell.h === 2 && cityName)`; the old condition is the tail of the new one
-    assert.match(tile, /if \(item\.showCity !== false && cell\.h === 2 && cityName\) tile\.appendChild\(createNode\("span", "weather-tile__city", cityName\)\);/);
+    assert.match(tile, /if \(item\.showCity !== false && cell\.h === 2 && cityName\) tile\.appendChild\(createNode\("span", "weather-tile__city", cityName\)\)\.dataset\.text = cityName;/);
     assert.doesNotMatch(tile, /showCity === true|showCity \? /, "a missing field means shown: the test is `!== false`, never `=== true`");
   });
 
@@ -1218,7 +1218,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
-    assert.match(build, /save\.disabled = true; \/\/ enabled only when the size or the city label differs from what the dialog opened with/);
+    assert.match(build, /save\.disabled = true; \/\/ enabled only when the size, the city label or the alignment differs from what the dialog opened with/);
     assert.match(build, /showCityModal\("change", WEATHER_DIALOG_CITY_SELECTOR\)/);
     assert.match(code, /const WEATHER_DIALOG_CITY_SELECTOR = '\[data-dialog="edit-weather"\] \[data-weather-action="open-city-modal"\]';/);
     // AS-MO-10 (updated by run 44, AS-CMF-11/22): the city-field is one button; with a city the hint is `Change`; with no city the value line
@@ -1450,13 +1450,39 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(tile, /cell\.h === 2\) text\.appendChild/, "the old size-only rule for the host line is gone");
   });
 
-  it("centers the icon of a 2x1 tile with no text with one rule and adds none for 1x2 and 2x2 (docs/tile-text-options.md decision 3)", async () => {
+  it("a link tile is centered by its own rule, a tile with no text needs none (docs/tile-text-align.md decision 1)", async () => {
+    const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = (selector) => [...styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((x) => x.trim() === selector)).map((m) => m[2]).join(";");
+    assert.doesNotMatch(styles, /data-tile-text/);
+    assert.match(rules(".favorite-tile"), /justify-content:\s*center;[\s\S]*text-align:\s*center;/);
+    for (const selector of ['.favorite-tile[data-w="2"]', '.favorite-tile[data-w="2"][data-h="2"]']) assert.doesNotMatch(rules(selector), /justify-content|align-items|text-align/, selector);
+    assert.match(rules(".favorite-tile__text"), /flex:\s*0 1 auto;/, "the pair of a 2x1 tile is as wide as its text");
+  });
+
+  it("marks left and right on both kinds of tiles through markTextAlign, not at 1x1; center has no rule, and no rule asks for the grid or the id (docs/tile-text-align.md)", async () => {
+    const code = await source();
+    assert.match(topLevelFunction(code, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
+    assert.match(topLevelFunction(code, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
+    assert.match(topLevelFunction(code, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
+    assert.equal(code.match(/dataset\.textAlign/g).length, 1);
+    const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((x) => x.includes("data-text-align"));
+    assert.ok(selectors.length >= 4, `${selectors.length} rules`);
+    for (const selector of selectors) assert.doesNotMatch(selector, /data-text-align="center"|data-widget-id|desktop-grid|#/, selector);
+  });
+
+  it("a cut name or city keeps room for its ellipsis only while it does not fit, and an unseen copy of the text tells that, never the text with the room in it (docs/tile-text-align.md decision 1)", async () => {
     const styles = await css();
-    const rules = [...styles.matchAll(/([^{}]*\[data-tile-text="none"\][^{}]*)\{([^}]*)\}/g)];
-    assert.equal(rules.length, 1, "one rule names data-tile-text");
-    assert.match(rules[0][1], /\.favorite-tile\[data-w="2"\]\[data-h="1"\]\[data-tile-text="none"\]/);
-    assert.match(rules[0][2], /justify-content:\s*center;/);
-    assert.match(styles, /\.favorite-tile\[data-w="2"\]\s*\{\s*justify-content:\s*flex-start;/, "the left alignment of a 2-wide tile with text is unchanged");
+    const code = await source();
+    assert.match(styles, /@keyframes text-cut \{ from, to \{ --text-cut: block; \} \}/);
+    // `infinite`: this animation never finishes, and what waits for the end of the animations of the page skips the endless ones
+    assert.match(styles, /timeline-scope: --text-copy; animation: text-cut linear infinite both; animation-timeline: --text-copy; \}/);
+    assert.match(styles, /::after \{ content: attr\(data-text\) \/ ""; position: absolute; inset: -4px 0 0; padding: inherit; overflow: hidden; visibility: hidden; scroll-timeline: --text-copy; \}/);
+    assert.match(styles, /@supports \(timeline-scope: --text-copy\) \{[^@]*animation-timeline: --text-copy;[^@]*scroll-timeline: --text-copy;/, "an older browser runs the animation without the timeline: the room would always be there");
+    assert.doesNotMatch(styles, /scroll\(self\)/, "the room makes the text itself too long, so the text would keep the room for ever");
+    assert.match(styles, /::before \{ content: "…"; display: var\(--text-cut, none\); float: right; height: 2lh; shape-outside: inset\(calc\(100% - 1lh\) 0 0\); visibility: hidden; \}/);
+    assert.match(styles, /\.favorite-tile\[data-w="1"\]\[data-h="2"\] \.favorite-tile__label::before \{ height: 3lh; \}/, "a 1×2 name has three lines");
+    assert.match(code, /createNode\("span", "favorite-tile__label", item\.label\)\)\.dataset\.text = item\.label;/);
   });
 
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
@@ -3817,6 +3843,17 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(form, /form\.append\(\.\.\.rows, createDialogErrorSlot\(\), footer\);/, "the alert slot and the footer still follow the rows");
   });
 
+  it("the Alignment row: one builder for the three forms, Center without a stored value, the last row; the link form sends only a change (docs/tile-text-align.md decisions 3 and 4)", async () => {
+    const code = await source();
+    assert.match(topLevelFunction(code, "createTextAlignRow"), /createFormRow\("Alignment", createSegmentedControl\("textAlign", \[\["left", "Left"\], \["center", "Center"\], \["right", "Right"\]\], item\?\.textAlign \?\? "center"\)\)/);
+    const form = stripComments(topLevelFunction(code, "createFavoriteForm"));
+    const at = ['"On tile"', "rows.push(createTextAlignRow(item));", "form.append(...rows,"].map((needle) => form.indexOf(needle));
+    assert.ok(at[0] !== -1 && at[0] < at[1] && at[1] < at[2], String(at));
+    assert.doesNotMatch(form.slice(at[1] + 1, at[2]), /rows\.(push|unshift|splice)/, "no row after it");
+    assert.match(topLevelFunction(code, "readFavoriteFormPayload"), /if \(data\.get\("textAlign"\) !== \(item\?\.textAlign \?\? "center"\)\) payload\.textAlign = data\.get\("textAlign"\);/);
+    assert.match(topLevelFunction(code, "buildDialogContent"), /readFavoriteFormPayload\(data, item\)/, "Edit link compares with the item it opened");
+  });
+
   it("readFavoriteFormPayload reads the two checkboxes as booleans with data.has, never as undefined", async () => {
     const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
     assert.match(payload, /showName: data\.has\("showName"\)/);
@@ -3897,14 +3934,16 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
 });
 
 describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-options.md decision 5, AS-TTO-12..14)", () => {
-  it("Edit weather (run 58, decision 5): the rows stand City, City label, Size; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size and the label with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
+  it("Edit weather (run 58, decision 5; run 75, docs/tile-text-align.md decisions 3 and 4): the rows stand City, City label, Size, Alignment; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size, the label and the alignment with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
     const build = topLevelFunction(await source(), "buildDialogContent");
     const edit = build.slice(build.indexOf('case "edit-weather"'), build.indexOf("default:", build.indexOf('case "edit-weather"')));
-    const order = ['createFormRow("City", cityField)', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))'].map((needle) => edit.indexOf(needle));
-    assert.ok(order.every((i) => i !== -1) && order[0] < order[1] && order[1] < order[2], `the order of the rows: ${order}`);
+    const order = ['createFormRow("City", cityField)', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))', "createTextAlignRow(item)", "createDialogErrorSlot()"].map((needle) => edit.indexOf(needle));
+    assert.ok(order.every((i, k) => i !== -1 && (k === 0 || order[k - 1] < i)), `the order of the rows: ${order}`);
     assert.match(edit, /createFormRow\("City label", createSegmentedControl\("cityLabel", \[\["shown", "Shown"\], \["hidden", "Hidden"\]\], initialLabel\)\)/);
     assert.match(edit, /const initialLabel = item\.showCity === false \? "hidden" : "shown";/);
-    assert.match(edit, /save\.disabled = data\.get\("size"\) === initialSize && data\.get\("cityLabel"\) === initialLabel;/);
+    assert.match(edit, /save\.disabled = data\.get\("size"\) === initialSize && data\.get\("cityLabel"\) === initialLabel && data\.get\("textAlign"\) === initialAlign;/);
+    assert.match(edit, /const initialAlign = item\.textAlign \?\? "center";/);
+    assert.match(edit, /if \(data\.get\("textAlign"\) !== initialAlign\) input\.textAlign = data\.get\("textAlign"\);/);
     // a stale tab that changes one thing must not overwrite the other thing another tab wrote since the dialog opened: an absent key leaves the stored value alone
     assert.match(edit, /const input = \{\};/);
     assert.match(edit, /if \(data\.get\("size"\) !== initialSize\) \{ input\.w = picked\.w; input\.h = picked\.h; \}/);
@@ -5622,7 +5661,7 @@ describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
     const big = rule('.favorite-tile[data-h="2"][data-w="2"] .favorite-emoji');
     assert.match(big, /width:\s*40px/);
     assert.match(big, /font-size:\s*34px/);
-    assert.match(big, /align-self:\s*center/);
+    assert.doesNotMatch(big, /align-self/, "the tile centers its icon, or puts it at the chosen side (docs/tile-text-align.md)");
   });
 });
 

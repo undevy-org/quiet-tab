@@ -34,6 +34,7 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Links of the sizes 2×1 and 2×2 are centered now, the icon together with the text (`docs/tile-text-align.md`). They were at the left. Weather and links of the other sizes look as before.
 - A title and the text right under it read as one group (`docs/title-group-spacing.md`).
   - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.
   - The field or the list under the group stands 20px lower than it (it was 12px); the buttons of a confirm dialog stay 16px under the text, so these dialogs are 8px shorter.
@@ -241,6 +242,9 @@ weather are tiles in four sizes that you place yourself.
   - A hidden weather tile keeps its size and comes back with it.
   - The dialog shows a picture of your own tiles at the chosen size and says what will stay visible; `Change sizes` is off when nothing would change.
   - `Sizes changed.` with `Undo` stays for about 10 seconds and brings back every size and place. The change is made on all your devices.
+- `Alignment` in Add link, Edit link and Edit weather (`docs/tile-text-align.md`): the icon and the text of a tile stand at the left, in the center or at the right.
+  - Each tile has its own choice, and it stays when the size changes. A 1×1 tile is always centered.
+  - No new permission.
 - Tidy up (`docs/tidy-up.md`): in edit mode a panel at the bottom of the window holds the button `Tidy up`. After a confirm all tiles move into
   one compact block in the middle of the window, in their reading order; a small tile may move up to fill a gap. The strip "Grid tidied." with
   `Undo` stays for about 10 seconds (its time stands still while the pointer or the focus is on it) and brings the previous grid back, unless the
@@ -283,7 +287,7 @@ weather are tiles in four sizes that you place yourself.
   your city" (the 8 s reverse timer starts when the position arrives). E2E `dg-62-use-my-location.mjs` (AS-UL-26)
   and a source assertion in `test/newtabSource.test.js`.
 - Add link dialog includes a Size row (default 1×1); 2×2 link tiles center the favicon or letter
-  horizontally while labels stay left-aligned. E2E: `dg-61-link-tile-polish.mjs`.
+  horizontally (their labels are centered too since `docs/tile-text-align.md`, above). E2E: `dg-61-link-tile-polish.mjs`.
 - First-run onboarding wizard: two steps (city, then starter links), progress pills, and
   `quietTabOnboardingWizardComplete` in local storage. The change-mode city modal is unchanged.
   E2E: `dg-60-onboarding-wizard.mjs`; existing first-run scenarios adapted.

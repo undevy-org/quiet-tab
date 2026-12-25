@@ -15,7 +15,7 @@ import {
   tidyLayout,
   toStored
 } from "./desktopLayout.js";
-import { MAX_FAVORITE_WIDGETS } from "./widgetsShared.js";
+import { MAX_FAVORITE_WIDGETS, TEXT_ALIGNS } from "./widgetsShared.js";
 import { isFreshDesk, islandPlacements } from "./onboardingLayout.js";
 import { hasLinks } from "./onboardingSync.js";
 import {
@@ -277,6 +277,15 @@ function applyShowField(item, payload, key, message, field) {
   }
 }
 
+// docs/tile-text-align.md: a payload without the key leaves the target as it is; center is the default and is not stored.
+function applyTextAlign(item, payload) {
+  if (!Object.hasOwn(payload, "textAlign")) return item;
+  if (!TEXT_ALIGNS.has(payload.textAlign)) throw new Error("Choose how the text of the tile is aligned");
+  if (payload.textAlign === "center") delete item.textAlign;
+  else item.textAlign = payload.textAlign;
+  return item;
+}
+
 function inputObject(input) {
   return input !== null && typeof input === "object" && !Array.isArray(input)
     ? input
@@ -447,7 +456,7 @@ export function createWidgetsService({
               defaultBackgroundColor
             ),
             backgroundColorSource: deriveBackgroundColorSource(payload, "none"),
-            ...newShowFields(payload),
+            ...applyTextAlign(newShowFields(payload), payload),
             grid: toStored(placeNew(layout, size, columns), columns),
             createdAt: updatedAt,
             updatedAt
@@ -490,7 +499,7 @@ export function createWidgetsService({
             defaultBackgroundColor
           ),
           backgroundColorSource: deriveBackgroundColorSource(payload, "none"),
-          ...newShowFields(payload),
+          ...applyTextAlign(newShowFields(payload), payload),
           grid: toStored(placeNew(layout, size, columns), columns),
           createdAt: updatedAt,
           updatedAt
@@ -545,6 +554,7 @@ export function createWidgetsService({
         for (const [key, message] of LINK_SHOW_FIELDS) {
           applyShowField(nextItem, payload, key, message, key);
         }
+        applyTextAlign(nextItem, payload);
         if (Object.hasOwn(payload, "w") || Object.hasOwn(payload, "h")) {
           const size = {
             w: normalizeSpan(payload.w ?? nextItem.grid.w, "width"),
@@ -625,6 +635,7 @@ export function createWidgetsService({
           next.enabled = payload.enabled;
         }
         applyShowField(next, payload, "showCity", "Choose whether the weather tile shows the city");
+        applyTextAlign(next, payload);
 
         const layout = displayLayout(base.items, columns);
         if (next.enabled && !current.enabled) {

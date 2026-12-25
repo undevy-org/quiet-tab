@@ -2030,6 +2030,104 @@ describe("widgetsService tile text options (run 58)", () => {
   });
 });
 
+describe("widgetsService: the alignment of a tile (docs/tile-text-align.md, AS-TTA-08, 10, 11, 12, 13, 19)", () => {
+  const MESSAGE = "Choose how the text of the tile is aligned";
+  const itemOf = (state, id) => state.items.find((item) => item.id === id);
+  const link = (overrides = {}) => favorite({ id: "f0", url: "https://f0.example.com/", domain: "f0.example.com", grid: g(0, 0), ...overrides });
+  const T = "weather:temperature";
+
+  it("an added link stores left and right, never center, and nothing without the key", async () => {
+    for (const [textAlign, want] of [["left", "left"], ["right", "right"], ["center", undefined], [null, undefined]]) {
+      const { service } = await createHarness();
+      const item = itemOf(await service.addFavorite({ url: "https://a.example.com", ...(textAlign ? { textAlign } : {}) }, COLS), "fav-1");
+      assert.equal(item.textAlign, want, String(textAlign));
+      assert.equal(Object.hasOwn(item, "textAlign"), want !== undefined, String(textAlign));
+    }
+  });
+
+  it("addFavorites takes it too; a starter link (no key) gets none", async () => {
+    const { service } = await createHarness();
+    const ids = await service.addFavorites([{ url: "https://a.example.com", textAlign: "right" }, { url: "https://b.example.com" }], COLS);
+    const state = await service.getState();
+    assert.equal(itemOf(state, ids[0]).textAlign, "right");
+    assert.equal(Object.hasOwn(itemOf(state, ids[1]), "textAlign"), false);
+  });
+
+  it("an edit of a link sets it, center removes it, a payload without the key leaves it or its absence", async () => {
+    const { service, store } = await createHarness();
+    await seed(store, [link()]);
+    let item = itemOf(await service.updateFavorite("f0", { label: "One" }, COLS), "f0");
+    assert.equal(Object.hasOwn(item, "textAlign"), false);
+    item = itemOf(await service.updateFavorite("f0", { textAlign: "right" }, COLS), "f0");
+    assert.equal(item.textAlign, "right");
+    item = itemOf(await service.updateFavorite("f0", { label: "Two", w: 2, h: 2 }, COLS), "f0");
+    assert.equal(item.textAlign, "right");
+    item = itemOf(await service.updateFavorite("f0", { textAlign: "center" }, COLS), "f0");
+    assert.equal(Object.hasOwn(item, "textAlign"), false);
+  });
+
+  it("an edit of a weather tile: the same", async () => {
+    const { service } = await serviceWithMetrics();
+    assert.equal(itemOf(await service.updateWeatherMetric(T, { textAlign: "left" }, COLS), T).textAlign, "left");
+    assert.equal(itemOf(await service.updateWeatherMetric(T, { w: 2, showCity: false }, COLS), T).textAlign, "left");
+    const state = await service.updateWeatherMetric(T, { textAlign: "center" }, COLS);
+    assert.equal(Object.hasOwn(itemOf(state, T), "textAlign"), false);
+    assert.equal(Object.hasOwn(itemOf(await service.updateWeatherMetric(T, { h: 2 }, COLS), T), "textAlign"), false);
+  });
+
+  it("another value is refused by every writer and nothing is written", async () => {
+    const { service, store } = await createHarness();
+    await seed(store, [link({ textAlign: "right" })]);
+    const metrics = await serviceWithMetrics();
+    const before = [await service.getState(), await metrics.service.getState()];
+    for (const textAlign of ["middle", "", null, undefined, 1]) {
+      await assert.rejects(service.addFavorite({ url: "https://a.example.com", textAlign }, COLS), { message: MESSAGE }, String(textAlign));
+      await assert.rejects(service.addFavorites([{ url: "https://a.example.com", textAlign }], COLS), { message: MESSAGE }, String(textAlign));
+      await assert.rejects(service.updateFavorite("f0", { textAlign }, COLS), { message: MESSAGE }, String(textAlign));
+      await assert.rejects(metrics.service.updateWeatherMetric(T, { textAlign }, COLS), { message: MESSAGE }, String(textAlign));
+    }
+    assert.deepEqual([await service.getState(), await metrics.service.getState()], before);
+  });
+
+  it("every other write carries it, or its absence: a move, hide and restore, Tidy up, Undo, a late colour", async () => {
+    const WINDOW = { ...COLS, viewportRows: 9 };
+    const auto = { backgroundColorSource: "auto", backgroundColor: "#24292f" };
+    const { service, store } = await createHarness();
+    await seed(store, [
+      link({ textAlign: "right", grid: g(0, 0, 2, 1), ...auto }), link({ id: "f1", url: "https://f1.example.com/", domain: "f1.example.com", grid: g(5, 3), ...auto }),
+      metric(T, { textAlign: "left", grid: g(9, 1) }), metric("weather:uv", { grid: g(9, 4) }),
+      { id: "chrome:edit", type: "chrome", role: "edit", grid: g(0, 7) }
+    ]);
+    const kept = (state, step) => assert.deepEqual(["f0", "f1", T, "weather:uv"].map((id) => itemOf(state, id).textAlign), ["right", undefined, "left", undefined], step);
+    kept(await service.getState(), "seeded");
+    kept(await service.moveWidget("f0", { x: 3, y: 5 }, { ...WINDOW, rowOffset: 0 }), "moved");
+    await service.updateWeatherMetric(T, { enabled: false }, COLS);
+    kept(await service.updateWeatherMetric(T, { enabled: true }, COLS), "hidden and brought back");
+    const tidied = await service.tidy(WINDOW);
+    assert.equal(tidied.outcome, "written");
+    kept(tidied.state, "tidied up");
+    kept((await service.undoTidy(tidied.undo, WINDOW)).state, "undone");
+    for (const id of ["f0", "f1"]) {
+      const { url, iconMode, customIconUrl, emoji } = itemOf(await service.getState(), id);
+      const late = await service.writeAutoAccent(id, { url, iconMode, customIconUrl: customIconUrl ?? null, emoji: emoji ?? null }, "#1a7f64", COLS);
+      assert.equal(late.outcome, "written");
+      kept(late.state, `late colour of ${id}`);
+    }
+  });
+
+  it("the longest link with it stays 1000 bytes under the 8192 of one key", async () => {
+    const service = createWidgetsService({ store: createWidgetsStore(createMemoryStorageArea(), { now: () => NOW }), now: () => NOW });
+    const host = ("a".repeat(49) + ".").repeat(41).slice(0, 1984);
+    const { items: [item] } = await service.addFavorite({
+      url: `https://${host}/`, label: "\u0001".repeat(100), iconMode: "custom", customIconUrl: "https://example.com/i" + "b".repeat(2000 - "https://example.com/i".length),
+      showName: false, showLink: false, backgroundColorSource: "manual", backgroundColor: "#ff3b30", textAlign: "right"
+    }, COLS);
+    assert.deepEqual([item.textAlign, item.manualColor, item.domain.length], ["right", "#ff3b30", 1984]);
+    const bytes = new TextEncoder().encode(`quietTabWidget:${item.id}` + JSON.stringify(item)).length;
+    assert.equal(bytes <= 8192 - 1000, true, `${bytes} bytes`);
+  });
+});
+
 describe("widgetsService.writeAutoAccent: a late Auto colour never overwrites a newer choice (docs/small-defects.md decision 4, AS-SD-11)", () => {
   const FROM = { url: "https://example.com/", iconMode: "favicon", customIconUrl: null };
   const LATER = "2026-12-19T12:00:00.000Z";
