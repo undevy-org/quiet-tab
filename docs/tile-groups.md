@@ -14,6 +14,7 @@ Amends:
 - `docs/visual-language-font-glow.md` decision 11, Ruling 10, Accepted exception 8 and AS-VLG-16: the colour of the edge of the hint tile and its margin.
 - `docs/visual-language-controls.md` decision 9: "the filled tiles (none)", they have a shadow now.
 - `docs/border-contrast.md` AS-CT-04: the token of the dashed edge of the hint tile.
+- `docs/design-system.md`: the tables of tokens, principle 2 and every paragraph that names the fill, the edge or the missing shadow of a tile; `docs/design-system-sample.html` is built again with it. Both change in this run.
 
 Related: `docs/design-system.md`, `docs/app-theme.md` (the theme of the page), `docs/size-for-all.md` (the picture in its dialog), `docs/link-dialog-validation.md` (the ring of a new link); code: `src/design-tokens.css`, `src/newtab.css`.
 
@@ -91,7 +92,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
    - The fill of a coloured link does not change. A black, white or grey colour gives a grey fill, and so a grey shadow.
    - The shadow follows the fill: when the colour of a link is changed, or an `Auto` colour is read from the icon after the tile is drawn, or the weather gets another tone, both change together.
    - In the dark theme nothing is drawn (R5).
-   - In Chrome before 119 the layers are those of `--shadow-tile` (R2).
+   - In Chrome before 119 the layers are those of `--shadow-tile` (R2). So the coloured layers stand inside `@supports (color: oklch(from red l c h))`, and no `oklch(from …)` is declared outside it. Such a Chrome does not drop a token with a value it does not know: every `box-shadow` that reads the token becomes `none`, and the tile would lose its shadow and a new link its ring.
 
 4. **What does not change:** the radius and its corner, the sizes and the places, the fonts, the icons and their colour, the accent, the focus ring, the edge on hover and in edit mode, the width and the dashes of the edge of the hint tile, the edge of a stale weather tile, the look of a retry tile, every text and every accessible name. Hover does not change a fill or a shadow.
 
@@ -103,7 +104,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 
 8. **The picture in `Size for all…`** (`docs/size-for-all.md` decision 4) shows tiles as they look on the grid, so its links, weather and hint tile get the same cards, fills and shadows with no work of its own. A shadow that reaches the frame is cut by it, as before.
 
-9. **The tokens.** New: `--color-surface-tile`; `--tile-shade`, the strength of the shadow of a coloured tile, `1` in the light theme and `0` in the dark one. Gone: `--color-fill-quiet`. Changed: the eleven `--tone-*`. The layers of decision 3 are declared in `src/design-tokens.css` too, on the tile and not on `:root`, because a token of `:root` cannot read the fill of a tile. No other sheet gets a colour or a shadow of its own.
+9. **The tokens.** New: `--color-surface-tile`; `--tile-shade`, the strength of the shadow of a coloured tile, `1` in the light theme and `0` in the dark one. Gone: `--color-fill-quiet`. Changed: the eleven `--tone-*`. The layers of decision 3 are declared in `src/design-tokens.css` too, on the tile and not on `:root`, because a token of `:root` cannot read the fill of a tile, and inside `@supports` (decision 3). No other sheet gets a colour or a shadow of its own.
 
 10. **The package.** This run adds no file and is expected to add up to 2000 bytes (AS-TG-16). The limit of the package (300 000) stays while the package fits; if the merged head does not fit, the run raises it to 340 000 (Kier, 2026-12-25) and cuts neither code nor texts for it.
 
@@ -149,9 +150,9 @@ Not checked: Kier's own Chrome and screen; a Chrome before 119 (read from the co
 
 Unless said otherwise: 1280×800, the default font, a city is stored, both themes. "The shadow of a white card" is the two layers of `--shadow-tile`: `0 1px 2px rgb(60 50 30 / 8%)`, `0 6px 18px rgb(60 50 30 / 10%)`. "No shadow" is met by `none` or by layers that all have an opacity of 0. The expected values are the literals of this spec, not values read from the stylesheet.
 
-**How a coloured shadow is compared.** The fill is the computed `background-color` of the tile. Each layer is computed from it by the formula of decision 3 and compared with the computed `box-shadow` in OKLab: lightness, a and b within 0.005, the opacity within 0.005; the offsets and the blur exactly. The hue is not compared by itself: the browser gives the fill rounded to 8 bits, which moves the hue of a pale colour by up to 2 degrees and hardly moves a and b, and a grey has no hue.
+**How a coloured shadow is compared.** The fill is the computed `background-color` of the tile. Each layer is computed from it by the formula of decision 3 and compared with the computed `box-shadow` in OKLab: lightness, a and b within 0.005, the opacity within 0.005; the offsets and the blur exactly. The hue is not compared by itself: the browser gives the fill rounded to 8 bits, which moves the hue of a pale colour by a little over 2 degrees and hardly moves a and b, and a grey has no hue.
 
-**How an edge is measured against the page.** At scale 1, for each of the four sides of a tile: the page is the mean relative luminance of the twelve pixels in the row or column 1px outside the border box, at the middle of the side; the edge is `--tile-edge` composited over the fill of the tile (computed, because a dashed line has gaps); the ratio is rounded to two decimals. Against the fill the same computed colour is used.
+**How an edge is measured against the page.** At scale 1, for each of the four sides of a tile: the page is the mean relative luminance of the twelve pixels in the row or column 1px outside the border box, at the middle of the side; the edge is `--tile-edge` composited over the fill of the tile (computed, because a dashed line has gaps); the ratio is rounded to two decimals. Against the fill the same computed colour is used. In edit mode the jiggle is stopped at its start. The pressed `Edit grid` is not measured: its edge is `--color-on-accent`, as before.
 
 ### AS-TG-01 Neutral tiles are one card
 - Given: links without a colour at 1×1, 2×1, 1×2 and 2×2, the three system tiles, a weather tile that waits for its data and one with an error; then a fresh install with only its default tiles.
@@ -258,9 +259,9 @@ Unless said otherwise: 1280×800, the default font, a city is stored, both theme
 
 ### AS-TG-14 A Chrome without relative colours
 - Given: the stylesheets.
-- When: the rule that holds `oklch(from …)` is left out, as a Chrome before 119 leaves it out.
-- Then: a coloured tile has its fill and the shadow of a white card in the light theme, none in the dark one; a new coloured link has its ring.
-- Verified by: E2E `dg-112-tile-groups.mjs` (the rule is removed from the loaded sheet)
+- When: the `@supports` block of decision 3 is left out, as a Chrome before 119 leaves it out.
+- Then: a coloured tile has its fill and the shadow of a white card in the light theme, none in the dark one; a new coloured link has its ring. In the sheets no `oklch(from …)` stands outside `@supports (color: oklch(from red l c h))`.
+- Verified by: E2E `dg-112-tile-groups.mjs` (the block is removed from the loaded sheet); a unit test of `src/*.css` for the last sentence
 
 ### AS-TG-15 A full grid
 - Given: 200 coloured links and the four weather tiles.
