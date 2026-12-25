@@ -85,7 +85,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
-| `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: `--color-text` at 60 % over transparent (`color-mix`), 3:1 or more against every tile fill and the page |
+| `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: `--color-text` at 64 % over transparent (`color-mix`; `docs/tile-groups.md` K6), 3:1 or more against every tile fill and the page |
 | `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest: `var(--soft-fill-strong)` in both themes, one step from the `--soft-fill` of the row |
 | `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
 | `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
@@ -130,7 +130,7 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
 | `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
-| `--tile-edge` | `color-mix(in srgb, var(--color-text) 60%, transparent)` | the same formula |
+| `--tile-edge` | `color-mix(in srgb, var(--color-text) 64%, transparent)` | the same formula |
 | `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill-strong)` / `var(--chip-fill-included-hover)` | the same aliases |
 | `--stage-image` | two `radial-gradient`s of `--page-glow-cool` and `--page-glow-warm` mixed with transparent by `--page-glow-strength` times `--page-texture` | the same formula |
 | `--stage-fade` | `linear-gradient(transparent, var(--color-bg))` | the same formula |
@@ -438,7 +438,7 @@ in edit mode; keyboard focus replaces it with the focus ring (no transition on t
 
 The hint tile's edge is `--tile-edge`, the colour of every other edge of a tile (`docs/tile-groups.md` K5): the shadow darkens the page next
 to it, and `--color-border-control` fell to 2.57:1 there in the light theme. On the screen, with the glow, the grain and the shadow, the worst
-cell is 4.88:1 against the card and 3.00:1 against the page (light), 5.62:1 and 5.78:1 (dark).
+cell is 5.57:1 against the card and 3.25:1 against the page (light), 6.18:1 and 5.73:1 (dark).
 
 Reduced motion keeps the static dashed 2 px outline of edit mode on every tile and replaces the solid edge there; on the pressed Edit grid
 tile the dashed outline is drawn inside the tile (`outline-offset: -6px`, `--color-on-accent`), since outside it would sit on the page,
@@ -539,8 +539,7 @@ test, nothing announced). The centre of the page stays flat: the four ellipses a
   the starting values. The grain shows only where the glow is.
 - **Contrast on the glow.** Text, muted text and danger text keep 4.5:1, the hover edge of a tile, the dashed edge of a stale tile and of
   the hint tile (`--tile-edge`) and the focus ring keep 3:1, measured on the pixels of the glowing page. The smallest margin is
-  the light-theme hint edge against the page with its shadow (3.00 at the bottom side in the top left corner, floor 3: there is no margin
-  there). Spec `docs/visual-language-font-glow.md` AS-VLG-12 and `docs/tile-groups.md` AS-TG-05.
+  the light-theme hint edge against the page with its shadow (3.25 at the bottom side in the top left corner, floor 3). Spec `docs/visual-language-font-glow.md` AS-VLG-12 and `docs/tile-groups.md` AS-TG-05.
 - **Pixel comparisons.** A test that compares the pixels of a tile or a dialog with another build sets `--page-texture: 0`, or it sees
   glow pixels around the subject.
 

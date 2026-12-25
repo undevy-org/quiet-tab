@@ -296,7 +296,7 @@ describe("visual language tokens (run 60)", () => {
     "--color-accent-hover": "#e6c02f",
     "--color-accent-pressed": "#d6b01c",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
-    "--tile-edge": "color-mix(in srgb, var(--color-text) 60%, transparent)",
+    "--tile-edge": "color-mix(in srgb, var(--color-text) 64%, transparent)",
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
     "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 8%)",
     "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 10%)",
@@ -1192,8 +1192,8 @@ describe("the card, the tones and the coloured shadow of a tile (run 77)", () =>
       const text = get(scope, "--color-text"), muted = get(scope, "--color-text-muted"), page = get(scope, "--color-bg");
       const card = get(scope, "--color-surface-tile");
       const tones = NEW.filter((n) => n.startsWith("--tone-")).map((n) => get(scope, n));
-      // --tile-edge is --color-text at 60 % over the fill
-      const edge = (fill) => text.map((v, i) => v * 0.6 + fill[i] * 0.4);
+      // --tile-edge is --color-text at 64 % over the fill
+      const edge = (fill) => text.map((v, i) => v * 0.64 + fill[i] * 0.36);
       const fixed = (x) => Number(x.toFixed(2));
       out[theme] = {
         text: fixed(ratio(text, card)), muted: fixed(ratio(muted, card)),
@@ -1209,8 +1209,8 @@ describe("the card, the tones and the coloured shadow of a tile (run 77)", () =>
 
   it("the card and the tones hold the contrast figures of the spec for text, muted text, the edge and the page", async () => {
     assert.deepEqual(await figures(), {
-      light: { text: 18.55, muted: 6.53, tonesText: [11, 16.79], edgeFill: 4.02, edgePage: 4.3, cardPage: 1.13, tonesPage: [1.02, 1.5] },
-      dark: { text: 12.81, muted: 5.66, tonesText: [9.21, 13.3], edgeFill: 4.44, edgePage: 7.16, cardPage: 1.3, tonesPage: [1.25, 1.8] }
+      light: { text: 18.55, muted: 6.53, tonesText: [11, 16.79], edgeFill: 4.5, edgePage: 4.94, cardPage: 1.13, tonesPage: [1.02, 1.5] },
+      dark: { text: 12.81, muted: 5.66, tonesText: [9.21, 13.3], edgeFill: 4.82, edgePage: 7.89, cardPage: 1.3, tonesPage: [1.25, 1.8] }
     });
   });
 });
