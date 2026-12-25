@@ -25,7 +25,7 @@ weather are tiles in four sizes that you place yourself.
 - A new icon, after the published 0.2.0: a rounded square with a blue, violet, pink and orange gradient and a white dot
   takes the place of the dark rounded square, in all four sizes. The two promo tiles are dark and show it, and the four
   screenshots of the store and the two of the README are taken again: the present look of the tiles, and clean marks
-  for the site icons that had a square behind them (`docs/app-icon.md`).
+  for fifteen site icons whose file has a square behind the mark (`docs/app-icon.md`).
 
 ### Security
 

@@ -60,8 +60,8 @@ https://github.com/undevy-org/quiet-tab
 
 `store/screenshots/layout.json` is the tile layout the shots were taken with (displayed cells of a 14-column window:
 `[x, y, w, h]`). The site icons and names in the screenshots belong to their owners and are shown only as examples of
-links a user might add. Fifteen of the site icons are drawn as clean marks of Simple Icons (CC0), with no square
-behind them, so they can differ from what Chrome shows for the site (`docs/app-icon.md` decision 4).
+links a user might add. Fifteen of the site icons are drawn as clean marks of Simple Icons (CC0) instead of the file
+of the site with its square, so they can differ from what Chrome shows for the site (`docs/app-icon.md` decision 4).
 
 ## Promo tiles (PNG, no alpha)
 
