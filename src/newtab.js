@@ -3342,10 +3342,10 @@ function buildImportDialog(root, title, { name, content, plan, pictures }) {
     clearFileResult(root);
     sync();
   });
-  // While a file is made or the import runs the marked row stays: a press and an arrow both end in a click on the radio button.
-  group.addEventListener("click", (event) => {
-    if (favoritesBusy || fileBusy(root)) event.preventDefault();
-  });
+  // While a file is made or the import runs the marked row stays. An arrow is stopped at the key: its click comes after the focus has moved.
+  const holdRow = (event) => (favoritesBusy || fileBusy(root)) && (event.type === "click" || event.key.startsWith("Arrow")) && event.preventDefault();
+  group.addEventListener("click", holdRow);
+  group.addEventListener("keydown", holdRow);
   root.append(
     title,
     createNode("p", "desktop-dialog__body", sentences(`${name}: ${holds}.`, unread(skipped))),
@@ -3706,8 +3706,8 @@ function followWizardOnResize() {
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
   closeAddMenu();
-  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
-  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window, and the one of its import, leave the message of a failed start in place
+  if (!["settings", "import-grid"].includes(dialog.kind) || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");

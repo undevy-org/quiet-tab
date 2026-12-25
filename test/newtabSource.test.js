@@ -1058,7 +1058,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(about, /const version = chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;\s*if \(version\)/);
     assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
     const open = fn(code, "openDesktopDialog");
-    assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(!\["settings", "import-grid"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings" \|\| dialog\.kind === "import-grid"\) \{[\s\S]*?guardDialogPresses\(root\);/);
     // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
     assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
