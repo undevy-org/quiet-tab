@@ -1470,6 +1470,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     for (const selector of selectors) assert.doesNotMatch(selector, /data-text-align="center"|data-widget-id|desktop-grid|#/, selector);
   });
 
+  it("a cut name or city keeps room for its ellipsis only while it does not fit: a scroll timeline of its own box switches the room on (docs/tile-text-align.md decision 1)", async () => {
+    const styles = await css();
+    assert.match(styles, /@keyframes text-cut \{ from, to \{ --text-cut: block; \} \}/);
+    // `infinite`: this animation never finishes, and what waits for the end of the animations of the page skips the endless ones
+    assert.match(styles, /\{ animation: text-cut linear infinite both; animation-timeline: scroll\(self\); \}/);
+    assert.match(styles, /::before \{ content: "…"; display: var\(--text-cut, none\); float: right; height: 2lh; shape-outside: inset\(calc\(100% - 1lh\) 0 0\); visibility: hidden; \}/);
+    assert.match(styles, /\.favorite-tile\[data-w="1"\]\[data-h="2"\] \.favorite-tile__label::before \{ height: 3lh; \}/, "a 1×2 name has three lines");
+  });
+
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
     const code = await source();
     assert.match(fn(code, "createWeatherMetricTile"), /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/);

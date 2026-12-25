@@ -447,7 +447,8 @@ text of the tile (`docs/emoji-icon.md` decision 6).
 side together. Centered is the default and has no rule of its own; `data-text-align="left"` or `"right"` is on a tile only when it was chosen and the tile is
 larger than 1×1. Only the horizontal place changes. From the chosen edge: a link **12px** at 2×1 and 2×2, **6px** at 1×2 (3px in the 56px cell); weather **10px** at
 2×1 and 2×2, **8px** at 1×2. In a tile 2 high the strokes of the metric glyph stand on the line of the text: the empty margin of the drawing (`--glyph-inset`, in units of
-its 24: temperature 7, precipitation 4, the others 1) is taken off. The rules read the tile alone, never the grid around it.
+its 24: temperature 7, precipitation 4, the others 1) is taken off. The rules read the tile alone, never the grid around it. The last line of a cut
+name or city of several lines keeps room for its ellipsis (`text-cut`, on a scroll timeline that has a value only while the text does not fit) at `Right`, and in a 2×2 link at the center too.
 
 Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 

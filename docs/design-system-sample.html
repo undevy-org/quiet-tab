@@ -2927,6 +2927,30 @@ button.weather-tile {
 .wait-ring--corner) {
   left: 6px;
 }
+@keyframes text-cut {
+  from,
+  to {
+    --text-cut: block;
+  }
+}
+.favorite-tile[data-w="2"][data-h="2"]:not([data-text-align="left"]) .favorite-tile__label,
+.favorite-tile[data-h="2"][data-text-align="right"] .favorite-tile__label,
+.weather-tile[data-text-align="right"][data-w="1"][data-h="2"] .weather-tile__city {
+  animation: text-cut linear infinite both;
+  animation-timeline: scroll(self);
+}
+.favorite-tile[data-h="2"] .favorite-tile__label::before,
+.weather-tile[data-w="1"][data-h="2"] .weather-tile__city::before {
+  content: "…";
+  display: var(--text-cut, none);
+  float: right;
+  height: 2lh;
+  shape-outside: inset(calc(100% - 1lh) 0 0);
+  visibility: hidden;
+}
+.favorite-tile[data-w="1"][data-h="2"] .favorite-tile__label::before {
+  height: 3lh;
+}
 :where([data-sample-cell="64"]) .weather-tile__primary {
   font-size: var(--font-size-weather-primary-cell-64);
 }

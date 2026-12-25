@@ -69,6 +69,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
    | 2×2 | the icon and every line stand 12px from the chosen edge | the icon as today, the lines centered under it. **New look** |
 
    - Only the horizontal place changes. The vertical places, the sizes, the wrapping, the ellipsis and the number of lines are those of today at every alignment.
+   - A name of several lines that is cut ends with a whole ellipsis at every alignment. The browser adds the ellipsis after it has aligned the line, so at `Right`, and in a 2×2 tile at `Center`, the last line of a cut name keeps room for it and may end a few pixels before the edge, as the address does when it is cut. A name that fits has no such room. At 1×2 and `Center` the tile is as today.
    - A name that does not fit a 2×1 tile fills it: the pair reaches both margins of 12px, the name ends with an ellipsis, and the tile looks as today at every alignment.
    - The distances are those of the box of the icon (28, 32 or 40px). An emoji or a picture that is not square is smaller than its box, and what is drawn then stands further in, as today.
    - A tile that draws no text (both `On tile` switches off) is a group of one icon: it follows the same table, and is centered by default as today.
@@ -89,7 +90,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
    - A ring that stands in for the value while it loads stands where the value will.
    - The corner sign (retry, or the small ring) is in the right upper corner as today. At `Right` in a 1×2 and a 2×2 tile it is in the left upper corner, at the same distances. It never touches the glyph or the value.
    - A tile drawn outside the grid (the picture of `docs/size-for-all.md`) looks the same: these rules, and those of decision 1, depend on the tile alone, not on the grid around it or on the id of the tile.
-   - The city line keeps its ellipsis. A city that fills the line looks the same at every alignment.
+   - The city line keeps its ellipsis, and it is whole at `Left` and `Right`: a cut city of two lines (1×2) follows the rule for a cut name in decision 1. A city that fills the line looks the same at every alignment.
    - The number is always whole. The end of the longest air quality unit is cut in the smallest cells (see Measured).
    - The accessible name and the description of the tile do not change.
    - The tile `Set a city` (weather without a city) looks the same at every alignment. The choice made in its form is kept and shows when there is a city.
@@ -155,7 +156,7 @@ All widths are of the window; light and dark theme where a look is checked. "The
 ### AS-TTA-03 A long name, one line, no text
 - Given: 2×1, 1×2 and 2×2 with a name of 100 characters; a link with only the name; a link with only the address; a link with both switches off; a 1×1 link. Each with `left`, `right` and without the field.
 - When: the page is opened.
-- Then: the long name ends with an ellipsis in as many lines as before, and nothing sticks out of the tile more than before; the 2×1 tile with it is the same at all three. A single line stands with its icon. The icon without text stands at the edge at 2×1, 1×2 and 2×2, and in the middle without the field. The 1×1 link is the same at all three, pixel by pixel.
+- Then: the long name ends with a whole ellipsis (none of its dots is cut off; 1×2 without the field is as before) in as many lines as before, and nothing sticks out of the tile more than before; the 2×1 tile with it is the same at all three. A single line stands with its icon. The icon without text stands at the edge at 2×1, 1×2 and 2×2, and in the middle without the field. The 1×1 link is the same at all three, pixel by pixel.
 - Verified by: E2E `dg-110-tile-text-align.mjs`
 
 ### AS-TTA-04 Weather, three alignments
