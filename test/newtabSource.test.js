@@ -3116,6 +3116,12 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     assert.match(trap, /if \(node\.inert \|\| node\.hidden\) return false;/);
   });
 
+  it("AS-SFA-04: a radio group is one stop of the trap, its marked radio; a group with none marked stays whole", async () => {
+    const code = await strippedSource();
+    const trap = topLevelFunction(code, "tabTrapFocusables");
+    assert.match(trap, /return controls\.filter\(\(el\) => el\.type !== "radio" \|\| el\.checked \|\| !controls\.some\(\(other\) => other\.name === el\.name && other\.checked\)\);/);
+  });
+
   it("AS-CSL-12: .city-location-link:focus-visible pads the text by 1px with an equal negative margin, so the ring reaches 3px", async () => {
     const rule = ruleFor(await surfaces(), ".city-location-link:focus-visible");
     assert.ok(rule, "the focus-visible rule exists");

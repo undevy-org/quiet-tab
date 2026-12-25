@@ -4938,7 +4938,8 @@ function tabTrapFocusables(trapRoot) {
     const title = titleSelector ? trapRoot.querySelector(titleSelector) : null;
     if (title instanceof HTMLElement) return [title];
   }
-  return controls;
+  // A radio group is one stop, its marked radio; a group with none marked stays whole.
+  return controls.filter((el) => el.type !== "radio" || el.checked || !controls.some((other) => other.name === el.name && other.checked));
 }
 
 function applyPendingFocus() {

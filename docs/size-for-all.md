@@ -243,7 +243,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-SFA-04 The dialog
 - Given: three links at 2×1, two at 1×1 and one at 2×2, the weather tiles hidden; the same with two at 2×1 and two at 1×1.
 - When: the dialog opens.
-- Then: title, picture, options, caption and buttons stand in this order, with the texts of Texts; 2×1 is marked, in the second case 1×1; the focus is on the marked option; the title has 12px under it, the picture 14px, the options 12px, the caption 16px; the group of options has the name `Size`; the description of the dialog is the caption of the marked size and nothing more. Tab leads to `Cancel`, then to `Change sizes`. Cancel, Escape and the backdrop close it, write nothing and return the focus to `Size for all…`.
+- Then: title, picture, options, caption and buttons stand in this order, with the texts of Texts; 2×1 is marked, in the second case 1×1; the focus is on the marked option; the title has 12px under it, the picture 14px, the options 12px, the caption 16px; the group of options has the name `Size`; the description of the dialog is the caption of the marked size and nothing more. Tab leads to `Cancel`, then to `Change sizes`. A full round of Tab or of Shift+Tab stays in the dialog, with the group as one stop, also after a press on the picture or the title. Cancel, Escape and the backdrop close it, write nothing and return the focus to `Size for all…`.
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-05 The caption follows the size
