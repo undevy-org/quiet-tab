@@ -54,9 +54,10 @@ export function writeGridFile({ items, city, images, now }) {
 function readItem(raw) {
   try {
     const item = pick(raw, FIELDS.get(raw.type));
+    if (typeof item.id !== "string") return null; // an array would pass the validator, whose table takes its text for a key
     let newId = false;
     if (item.type === "favorite") {
-      newId = typeof item.id === "string" && !LINK_ID.test(item.id);
+      newId = !LINK_ID.test(item.id);
       if (newId) item.id = "-"; // for the checks below
       Object.assign(item, normalizeFavoriteUrl(item.url));
       // a value that is not text stays, for the validator to refuse

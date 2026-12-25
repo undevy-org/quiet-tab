@@ -269,6 +269,12 @@ describe("gridFile: a hostile file (AS-GBK-10)", () => {
     assert.deepEqual(readOne(link("a", { iconUpload: "NOTAMARK" })), []);
   });
 
+  it("refuses an id that only reads as text: as a key of an object an array turns into its text", () => {
+    for (const id of [["chrome:add"], [[["chrome:add"]]]]) assert.deepEqual(readOne(chrome({ id })), []);
+    assert.deepEqual(readOne(weather({ id: ["weather:uv"] })), []);
+    assert.deepEqual(readOne(link("a", { id: ["a"] })), []);
+  });
+
   it("lets 100,000 nested arrays in a field cost at most that tile", () => {
     for (const tile of [FULL_LINK, FULL_WEATHER, FULL_CHROME]) {
       for (const field of Object.keys(tile)) {
