@@ -6136,10 +6136,11 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
     }
   });
 
-  it("the cache of the old city goes before the new grid is drawn", async () => {
+  it("the cache of the old city goes right after the write: before the pictures, which take their time, and before the new grid is drawn", async () => {
     const run = topLevelFunction(await code(), "importGrid");
     const clear = run.indexOf("if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});");
-    assert.ok(clear > -1 && clear < run.indexOf("takeStoredDesk("));
+    assert.ok(clear > -1 && clear < run.indexOf("restorePictures(") && clear < run.indexOf("takeStoredDesk("));
+    assert.match(run, /if \(!layoutFailureChipShown\) showDesktopStatus\(text, \{ tone: "info" \}\);/);
   });
 
   it("the theme is shown only in the settings window: the window of the import holds its choices with the same class", async () => {

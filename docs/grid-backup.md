@@ -461,6 +461,7 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 13. A link that is on its way is known by its id only. If the file comes from another profile and has the same address under another id, Add brings it, and the address stands on the grid twice once the key arrives.
 14. While Replace is being written, the emptied keys still count: 200 of them take about 9.6 KB, so a grid of more than about 92 KB does not go over another full one. Nothing is changed then, and the usual message about Chrome sync is shown. A grid made by hand is far below that.
 15. On another device, or in a request that was already running, a city with the name of the old one and other coordinates may show the old weather until its stored copy ends (30 minutes), as after a change of the city today.
+16. In a file changed by hand, tiles that lie on one another at the very edge of the 1,000 cells are moved apart by the usual rule and may end a few cells beyond it. The grid works; a later import of that grid gives such a tile a free place.
 
 ## Non-goals
 

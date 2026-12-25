@@ -3288,8 +3288,8 @@ async function importGrid(content, replace, button) {
       throw new Error(ownMessage(error, GRID_READ_ERROR));
     }
     const { state } = done;
-    const { added, present, lost } = await widgetsService.restorePictures(content.images, redrawFilePicture, state.items);
     if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});
+    const { added, present, lost } = await widgetsService.restorePictures(content.images, redrawFilePicture, state.items);
     if (replace) takeStoredDesk({ metaKind: "valid", itemIds: state.items.map(({ id }) => id), state, city: content.city ?? weatherLocation });
     text = sentences(
       importSummary((replace ? content.links : done.missing).length, replace ? present : added, replace ? "imported" : "added", done, lost),
@@ -3305,7 +3305,7 @@ async function importGrid(content, replace, button) {
   }
   closeDesktopDialog();
   if (replace) window.scrollTo(0, 0);
-  showDesktopStatus(text, { tone: "info" });
+  if (!layoutFailureChipShown) showDesktopStatus(text, { tone: "info" }); // that chip has the button Reload
 }
 
 function buildImportDialog(root, title, { name, content, plan, pictures }) {
