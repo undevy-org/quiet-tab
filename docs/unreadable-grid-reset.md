@@ -17,6 +17,8 @@ Visual reference: notes `superpowers/mockups/2026-10-28-unreadable-grid-reset/` 
 > **Amended by `docs/new-device-onboarding.md`** (run 71, decision 5): Accepted exception 16 no longer happens; the page reloads and shows
 > the `Reset grid` screen.
 
+> **Amended by `docs/icon-upload.md`** (run 78): decision 6: the reset also removes the pictures of this computer, and the text of its dialog is `Your links and their pictures will be removed.`
+
 ## Terms
 
 - **Unreadable**: the stored widgets meta is `invalid` in the sense of `inspectWidgetsMeta` (`src/widgetsStore.js`): present and neither a valid version 3 meta nor a meta of a newer version. That includes a malformed meta, a value that is not an object, and a version 1 or 2 meta of an older build (decision 3 of `docs/remove-migrations.md`). `newer` is not unreadable: it is a rollback case and keeps its own message.

@@ -706,9 +706,9 @@ In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favor
 | Part | No picture | A picture | The picture is not on this computer |
 |---|---|---|---|
 | `.favorite-input` named `customIconUrl` | shown | hidden | hidden |
-| The card, 40px high (a 40x40 thumbnail on `--color-fill-soft` with the picture at 28x28; the file name on one line with an ellipsis, whole in `title`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
+| `.picture-card`, 40px high (`.picture-card__thumb`, a 40x40 thumbnail on `--color-fill-soft` with the picture at 28x28; `.picture-card__name`, the file name on one line with an ellipsis, whole in `title`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
 | `.button.picture-choose` (full width, 40px, icon `upload`; `Reading the file…` after 300 ms of a read) | shown | hidden | shown |
-| `p.picture-error` (`--danger`, `role="alert"`, in the page only while there is an error) | under the button | - | between the button and the explanation |
+| `.picture-error` (`--danger`, `role="alert"`, in the page only while there is an error) | under the button | - | between the button and the explanation |
 | `p.picture-rules` | shown | hidden | hidden |
 | `p.picture-stays` (with a stored picture it ends with the warning about the other devices) | shown | shown | hidden |
 | `p.picture-missing` | hidden | hidden | shown |

@@ -237,6 +237,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- A picture from a file for a link (`docs/icon-upload.md`): with `Custom` chosen, the row `Picture` (before: `Custom icon`) takes an address, as before, or a file (`Choose file…`).
+  - The whole picture is redrawn at 128×128, without a crop; PNG, JPEG, WebP, GIF and SVG, up to 10 MB; an animation keeps its first frame.
+  - The file is read on your computer and sent nowhere. The picture stays on that computer; sync carries only a short fingerprint of the file.
+  - A device without the picture shows the first letter of the name, and says why in the tooltip and in Edit link.
+  - `Color: Auto` takes the colour of the picture. `Reset grid` now removes the pictures too, and its dialog says so.
 - Size for all (`docs/size-for-all.md`): the panel of edit mode has a second button, `Size for all…`. It gives every link and weather tile one size
   (1×1, 1×2, 2×1 or 2×2) and arranges the grid in one compact block, keeping the order.
   - A hidden weather tile keeps its size and comes back with it.

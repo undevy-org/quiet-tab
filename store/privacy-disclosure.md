@@ -17,7 +17,12 @@ local weather tiles.
   (`chrome.storage.local`, and the `quietTabOnboardingComplete` mark in
   `chrome.storage.sync`, so another device of the user does not show it again). A copy of the theme is
   kept in the page's `localStorage`, so that a new tab is drawn in it from the
-  start.
+  start. A picture the user chooses from a file for a link is read on the device,
+  sent nowhere, redrawn at 128×128 pixels and kept with the file name in
+  `chrome.storage.local` only; `chrome.storage.sync` holds a short fingerprint
+  of the file (16 hexadecimal digits of its SHA-256), not the picture or the name.
+  A picture no link uses is removed at a later save of pictures or by **Reset
+  grid**, and all of them go with the extension or its data.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
@@ -72,7 +77,9 @@ Answer "No, I am not using Remote code" — no justification field needed.
 - **User activity:** not collected.
 - **Website content:** link URLs/labels the user explicitly saves are
   stored (via Chrome's own sync infrastructure, not a project-run server)
-  and are never transmitted anywhere except to Chrome's own sync.
+  and are never transmitted anywhere except to Chrome's own sync. Pictures the
+  user chooses from files, and their file names, stay in the device's extension
+  storage and are never transmitted.
 
 ## Certifications
 
