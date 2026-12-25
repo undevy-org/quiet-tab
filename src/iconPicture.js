@@ -97,7 +97,8 @@ export async function readPicture(file, tools) {
 
 // The reading of the chosen files of one dialog (decision 2): only the latest choice counts, and one Add or Save waits for it.
 // `press()`: true = nothing is being read, save at once; false = an earlier press is already waiting; else a promise of
-// whether to go on. `drop()` forgets the read and the waiting press (another Icon option, Remove picture).
+// whether to go on. `drop()` forgets the read and the waiting press (another Icon option, Remove picture). `start` gives the
+// promise of the handling: a throw of `done` or `fail` ends the read all the same and is left to be reported.
 export function createLatestRead() {
   let latest = null;
   let answer = null; // of the waiting press
@@ -109,18 +110,17 @@ export function createLatestRead() {
   return {
     start(reading, { done, fail }) {
       const own = (latest = {});
-      reading.then(
-        (value) => {
-          if (latest !== own) return;
-          done(value);
-          end(true);
-        },
-        (error) => {
-          if (latest !== own) return;
-          fail(error);
-          end(false);
+      const handle = (take, goOn) => (value) => {
+        if (latest !== own) return;
+        let taken = false;
+        try {
+          take(value);
+          taken = true;
+        } finally {
+          end(taken && goOn); // a throw must not leave Add or Save waiting
         }
-      );
+      };
+      return reading.then(handle(done, true), handle(fail, false));
     },
     press() {
       if (!latest) return true;

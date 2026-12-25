@@ -361,4 +361,20 @@ describe("createLatestRead", () => {
     await tick();
     assert.deepEqual(seen.seen, []);
   });
+
+  for (const [name, outcome] of [["done", "resolve"], ["fail", "reject"]]) {
+    it(`a throwing ${name} still ends the read: the waiting press gets false, the next goes on, and the error is not swallowed`, async () => {
+      const read = createLatestRead();
+      const file = deferred();
+      const throws = () => {
+        throw new Error("boom");
+      };
+      const reading = read.start(file.promise, { done: throws, fail: throws });
+      const press = read.press();
+      file[outcome]("a");
+      await assert.rejects(reading, /boom/);
+      assert.equal(await press, false);
+      assert.equal(read.press(), true);
+    });
+  }
 });

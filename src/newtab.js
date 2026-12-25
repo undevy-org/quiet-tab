@@ -557,6 +557,9 @@ function attachDefaultFaviconCheck(image, url, makeLetter) {
   return null;
 }
 
+// Marks of own pictures that are here but that Chrome could not decode: their letter is final (see pictureHasArrived).
+const brokenPictures = new Set();
+
 // docs/emoji-icon.md decision 6: the emoji is text in the icon cell; the tile's aria-label already names the link.
 function createFavoriteEmojiNode(emoji) {
   const span = createNode("span", "favorite-emoji", emoji);
@@ -576,6 +579,7 @@ function createFavoriteIconNode(model, item) {
     image.dataset.iconSource = model.own ? "upload" : item.iconMode === "custom" ? "custom" : "favicon";
     image.addEventListener("error", () => {
       image.replaceWith(createFavoriteLetterNode(item, "letter"));
+      if (model.own) brokenPictures.add(item.iconUpload);
     });
     if (item.iconMode !== "custom") {
       const letter = attachDefaultFaviconCheck(image, model.src, () => createFavoriteLetterNode(item, "letter"));
@@ -839,6 +843,8 @@ function createPictureControl(item, urlField) {
         const atRest = [choose, urlField, document.body, null].includes(document.activeElement);
         chosen = picture;
         draw();
+        // An error of the address has no field to point at any more (as when another Icon option hides it).
+        if (urlField.getAttribute("aria-invalid") === "true") clearDialogError(desktopDialogRoot);
         if (atRest) remove.focus();
         announce(`Picture chosen: ${picture.name}`);
       },
@@ -4410,9 +4416,10 @@ async function refreshDeskOnReturn() {
   }
 }
 
-// The same file chosen in another tab changes nothing in sync: the picture is here now, and the drawn tile still shows the letter.
+// A drawn letter can have its picture by now with an equal state: the picture was written but the sync write failed while the
+// stored link already had the mark, or an earlier read of local storage failed here (docs/icon-upload.md decision 8).
 const pictureHasArrived = (items) =>
-  items.some((item) => item.iconMode === "custom" && item.iconUpload && !isPictureMissing(item) &&
+  items.some((item) => item.iconMode === "custom" && item.iconUpload && !isPictureMissing(item) && !brokenPictures.has(item.iconUpload) &&
     favoritesRoot?.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(item.id)}"] > [data-icon-source="letter"]`));
 
 // A healthy state, synchronously (nothing may change between the decision and the render): equal means nothing happens, no DOM change at all;

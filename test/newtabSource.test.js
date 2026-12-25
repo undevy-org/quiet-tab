@@ -3,6 +3,8 @@ import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
 import vm from "node:vm";
 import { themeBlocks } from "./themeBlocks.js";
+import { getFavoriteIconModel } from "../src/favoriteIcon.js";
+import { createLatestRead } from "../src/iconPicture.js";
 
 const NEWTAB_SOURCE = new URL("../src/newtab.js", import.meta.url);
 
@@ -5826,7 +5828,7 @@ describe("icon upload: the row Picture and the tile", () => {
 
   it("moves the focus to Remove picture only from Choose file\u2026, the hidden address or nothing, and announces the choice", async () => {
     const control = await fn("createPictureControl");
-    assert.match(control, /const atRest = \[choose, urlField, document\.body, null\]\.includes\(document\.activeElement\);[\s\S]*?draw\(\);\s*if \(atRest\) remove\.focus\(\);\s*announce\(`Picture chosen: \$\{picture\.name\}`\);/);
+    assert.match(control, /const atRest = \[choose, urlField, document\.body, null\]\.includes\(document\.activeElement\);[\s\S]*?draw\(\);[\s\S]*?if \(atRest\) remove\.focus\(\);\s*announce\(`Picture chosen: \$\{picture\.name\}`\);/);
     assert.match(await fn("createFavoriteForm"), /if \(chosen !== "custom"\) picture\.drop\(\);/);
     assert.match(await fn("createFavoriteForm"), /if \(chosen === "custom"\) scrollDialogRowIntoView\(root, customIconRow\);/);
   });
@@ -5863,5 +5865,160 @@ describe("icon upload: the row Picture and the tile", () => {
     const refresh = await fn("refreshAutoAccent");
     assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
     assert.match(await fn("resolveAutoBackgroundColor"), /getFavoriteIconModel\(item, iconSources\)/);
+  });
+});
+
+// The real functions of the row and of the return to the tab, run over small fake nodes (no DOM in this repo).
+function fakeNode(tag = "div", className = "", text = "") {
+  const listeners = {};
+  const attributes = {};
+  const node = {
+    tag, className, textContent: text, dataset: {}, children: [], hidden: false, isConnected: true, parent: null,
+    classList: { add: (name) => (node.className += ` ${name}`) },
+    append: (...items) => items.forEach((item) => node.children.push(Object.assign(item, { parent: node }))),
+    after: (item) => node.parent.children.splice(node.parent.children.indexOf(node) + 1, 0, Object.assign(item, { parent: node.parent })),
+    remove: () => node.parent?.children.splice(node.parent.children.indexOf(node), 1),
+    replaceChildren: (...items) => (node.children = items),
+    replaceWith: (item) => (node.replacedWith = item),
+    setAttribute: (name, value) => (attributes[name] = String(value)),
+    getAttribute: (name) => attributes[name] ?? null,
+    removeAttribute: (name) => delete attributes[name],
+    addEventListener: (type, listener) => (listeners[type] = listener),
+    fire: (type) => listeners[type]?.(),
+    focus: () => (node.focused = true),
+    click: () => listeners.click?.()
+  };
+  return node;
+}
+
+describe("icon upload: the row and the return to the tab, run", () => {
+  const code = async () => stripComments(await source());
+  const fn = async (name) => topLevelFunction(await code(), name);
+  const statement = async (pattern) => (await code()).match(pattern)[0];
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const MARK = "0123456789abcdef";
+
+  async function row({ stored = null, urlInvalid = false } = {}) {
+    const calls = { announced: [], cleared: 0, errors: 0 };
+    const reads = [];
+    const made = [];
+    const createNode = (tag, className, text) => {
+      const node = fakeNode(tag, className, text);
+      made.push(node);
+      return node;
+    };
+    const body = fakeNode("body");
+    const sandbox = {
+      createNode,
+      document: { createElement: (tag) => createNode(tag), createTextNode: (data) => ({ data }), body, activeElement: body },
+      createIconNode: () => fakeNode("span"),
+      createFavoriteLetterNode: () => fakeNode("span"),
+      createLatestRead,
+      readPicture: () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+      iconPictures: null,
+      desktopDialogRoot: { contains: () => false },
+      syncDialogScrolls: () => {},
+      scrollDialogErrorIntoView: () => (calls.errors += 1),
+      clearDialogError: () => (calls.cleared += 1),
+      announce: (text) => calls.announced.push(text),
+      decodePicture: null,
+      createBrowserCanvas: null,
+      setTimeout,
+      clearTimeout
+    };
+    vm.createContext(sandbox);
+    const prelude = `let formRowIdSeq = 0;\n${await statement(/^const PICTURE_COPY = \{[\s\S]*?^\};$/m)}\n${await statement(/^const PICTURE_SLOW_READ_MS = \d+;/m)}`;
+    const create = vm.runInContext(`${prelude}\n${await fn("createPictureControl")}\n;createPictureControl`, sandbox);
+    const url = fakeNode("input");
+    if (urlInvalid) url.setAttribute("aria-invalid", "true");
+    const control = create(stored ? { iconUpload: stored, iconMode: "custom" } : null, url);
+    const find = (name) => made.find((node) => node.className.split(" ").includes(name));
+    const file = made.find((node) => node.type === "file");
+    const choose = () => {
+      file.files = [{}];
+      file.fire("change");
+    };
+    const picture = { fingerprint: MARK, name: "a.png", data: "data:image/webp;base64,AAAA" };
+    return { control, calls, reads, picture, choose, url, remove: find("icon-button"), node: control.node };
+  }
+  const errorNodes = (r) => r.node.children.filter((child) => child.className === "picture-error").length;
+
+  it("a dialog closed during a good read: nothing is taken, announced or focused", async () => {
+    const r = await row();
+    r.choose();
+    r.node.isConnected = false;
+    r.reads[0].resolve(r.picture);
+    await settle();
+    assert.equal(r.control.change(), undefined);
+    assert.deepEqual(r.calls.announced, []);
+    assert.equal(r.remove.focused, undefined);
+  });
+
+  it("a dialog closed during a bad read: no error is shown and no slot is cleared", async () => {
+    const r = await row();
+    r.choose();
+    r.node.isConnected = false;
+    r.reads[0].reject(new Error("bad"));
+    await settle();
+    assert.equal(errorNodes(r), 0);
+    assert.equal(r.calls.cleared, 0);
+  });
+
+  it("Remove picture during a read drops it: nothing is announced and the next press goes on at once", async () => {
+    const r = await row({ stored: MARK });
+    r.choose();
+    r.remove.click();
+    assert.equal(r.control.press(), true);
+    r.reads[0].resolve(r.picture);
+    await settle();
+    assert.equal(r.control.change(), null);
+    assert.deepEqual(r.calls.announced, []);
+  });
+
+  it("a choice that hides an address field in error clears the slot; an error of another field stays (decision 2)", async () => {
+    for (const [urlInvalid, cleared] of [[true, 1], [false, 0]]) {
+      const r = await row({ urlInvalid });
+      r.choose();
+      r.reads[0].resolve(r.picture);
+      await settle();
+      assert.equal(r.url.hidden, true);
+      assert.equal(r.calls.cleared, cleared, `address in error: ${urlInvalid}`);
+    }
+  });
+
+  it("an equal state is redrawn only for a letter whose picture has arrived, not for one Chrome cannot decode", async () => {
+    const known = new Map();
+    const drawn = new Map();
+    const item = { id: "a", iconMode: "custom", iconUpload: MARK, label: "A", domain: "a.example" };
+    const sandbox = {
+      getFavoriteIconModel,
+      iconSources: { getPicture: (mark) => known.get(mark) ?? null },
+      createNode: (tag, className) => fakeNode(tag, className),
+      createFavoriteEmojiNode: null,
+      createFavoriteLetterNode: (_item, from) => Object.assign(fakeNode("span"), { dataset: { iconSource: from } }),
+      attachDefaultFaviconCheck: () => null,
+      CSS: { escape: (value) => value },
+      favoritesRoot: { querySelector: (selector) => (drawn.get(item.id)?.dataset.iconSource === "letter" && selector.includes('[data-icon-source="letter"]') ? drawn.get(item.id) : null) }
+    };
+    vm.createContext(sandbox);
+    const parts = [
+      await statement(/^const isPictureMissing = .*$/m),
+      await statement(/^const brokenPictures = new Set\(\);/m),
+      await fn("createFavoriteIconNode"),
+      await statement(/^const pictureHasArrived = [\s\S]*?;$/m)
+    ];
+    const { draw, arrived } = vm.runInContext(`${parts.join("\n")}\n;({ draw: (item) => createFavoriteIconNode(getFavoriteIconModel(item, iconSources), item), arrived: pictureHasArrived })`, sandbox);
+
+    drawn.set(item.id, draw(item));
+    assert.equal(arrived([item]), false, "still missing");
+    known.set(MARK, { data: "data:image/webp;base64,AAAA" });
+    assert.equal(arrived([item]), true, "missing, then arrived");
+
+    const image = draw(item);
+    drawn.set(item.id, image);
+    assert.equal(arrived([item]), false, "nothing missing");
+    image.fire("error");
+    drawn.set(item.id, image.replacedWith);
+    assert.equal(arrived([item]), false, "a picture that cannot be decoded");
   });
 });
