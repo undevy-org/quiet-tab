@@ -3408,12 +3408,13 @@ function copyDrawnIcon(item) {
   return come ? drawn.cloneNode(true) : createFavoriteLetterNode(item, "letter");
 }
 
-// The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, without ids or data that find a tile of the grid. A new size keeps the
-// nodes, so their boxes move (CSS), and the icon of a link, so it is not loaded again.
-function syncSizeStage(stage, size, { columns, city }) {
+// The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, with no id and only the data of the look. A new size keeps a tile's
+// node, so its box moves (CSS), and its first child while the fresh copy equals it, so an icon is not loaded again.
+function syncSizeStage(stage, size, columns) {
   const view = weatherService ? effectiveWeatherResult() : undefined;
-  const tiles = sampleTiles(widgetsState.items, columns, city)
-    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : city ? createWeatherMetricTile(item, size, view) : createCityHintTile(size, item)])
+  const noCity = view?.status === "no-location"; // as the grid
+  const tiles = sampleTiles(widgetsState.items, columns, !noCity)
+    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item) : createWeatherMetricTile(item, size, view)])
     .filter(([, fresh]) => fresh);
   const shown = tiles.map(([item, fresh]) => item.id + fresh.className).join();
   if (stage.dataset.tiles !== shown) stage.replaceChildren(); // a narrower window reads the grid in another order
@@ -3423,16 +3424,16 @@ function syncSizeStage(stage, size, { columns, city }) {
   stage.style.setProperty("--stage-rows", String(Math.ceil(tiles.length / perRow) * size.h));
   tiles.forEach(([item, fresh], i) => {
     for (const node of fresh.querySelectorAll("[id]")) node.removeAttribute("id");
-    for (const key of ["widgetId", "favoriteId", "favoriteAction", "metricId", "tooltipTrigger"]) delete fresh.dataset[key];
+    for (const key of Object.keys(fresh.dataset)) if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete fresh.dataset[key];
+    fresh.removeAttribute("aria-describedby");
     fresh.disabled = false;
     const old = stage.children[i];
     if (!old) stage.append(fresh);
     else {
-      const kept = item.type === "favorite" ? 1 : 0; // the icon of a link
-      while (old.childNodes.length > kept) old.lastChild.remove();
-      old.append(...[...fresh.childNodes].slice(kept));
-      for (const key of Object.keys(old.dataset)) delete old.dataset[key]; // the marks of the look are those of the new size
-      Object.assign(old.dataset, fresh.dataset);
+      if (old.firstChild.isEqualNode(fresh.firstChild)) fresh.firstChild.replaceWith(old.firstChild);
+      old.replaceChildren(...fresh.childNodes);
+      for (const name of old.getAttributeNames()) old.removeAttribute(name);
+      for (const { name, value } of fresh.attributes) old.setAttribute(name, value);
     }
     placeTile(old ?? fresh, { x: (i % perRow) * size.w, y: Math.floor(i / perRow) * size.h, ...size });
   });
@@ -3445,7 +3446,7 @@ function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
   const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
   const change = root.querySelector('[data-dialog-action="size-for-all"]');
   const held = document.activeElement === change; // read before the button is disabled
-  syncSizeStage(root.querySelector(".size-stage"), readSize(marked.value), place);
+  syncSizeStage(root.querySelector(".size-stage"), readSize(marked.value), place.columns);
   for (const node of root.querySelectorAll(".size-for-all__text")) {
     const { same, name, text, told } = sizeForAllText(widgetsState.items, readSize(node.dataset.size), place);
     node.replaceChildren(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
