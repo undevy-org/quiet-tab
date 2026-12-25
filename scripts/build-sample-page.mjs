@@ -1042,9 +1042,10 @@ function tiles(c) {
     ])
   );
   out.push(
-    row(c, "Link: Alignment, Left and Right (Center is every other tile here)", () =>
-      [[2, 1], [1, 2], [2, 2]].flatMap(([w, h]) => ["left", "right"].map((align) => fig(c, `${w}\u00d7${h}, ${align}`, one(link({ w, h, align }), { w, h }))))
-    )
+    row(c, "Link: Alignment, Left and Right (Center is every other tile here)", () => [
+      ...[[2, 1], [1, 2], [2, 2]].flatMap(([w, h]) => ["left", "right"].map((align) => fig(c, `${w}\u00d7${h}, ${align}`, one(link({ w, h, align }), { w, h })))),
+      ...["", "right"].map((align) => fig(c, `2\u00d72, ${align || "center"}, a name that is cut`, one(link({ w: 2, h: 2, align, label: "Quarterly planning notes and the calendar" }), { w: 2, h: 2 })))
+    ])
   );
   out.push(
     row(c, "Link with an emoji: the icon cell at every size", () => [
@@ -1073,7 +1074,9 @@ function tiles(c) {
   out.push(
     row(c, "Weather: Alignment, Left and Right (Center is every other tile here)", () => [
       ...[["precipitation", 2, 1], ["uv", 1, 2], ["temperature", 2, 2]].flatMap(([metric, w, h]) => ["left", "right"].map((align) => fig(c, `${metricName(metric)} ${w}\u00d7${h}, ${align}`, one(weatherTile(c, { metric, w, h, align }), { w, h })))),
-      fig(c, "2\u00d72, right, with the refresh sign", one(weatherTile(c, { metric: "temperature", w: 2, h: 2, align: "right", result: "stale" }), { w: 2, h: 2 }))
+      fig(c, "2\u00d72, right, with the refresh sign", one(weatherTile(c, { metric: "temperature", w: 2, h: 2, align: "right", result: "stale" }), { w: 2, h: 2 })),
+      fig(c, "2\u00d72, right, retrying (the ring in the left corner)", one(weatherTile(c, { metric: "temperature", w: 2, h: 2, align: "right", result: "stale", retry: "retrying" }), { w: 2, h: 2 })),
+      fig(c, "1\u00d72, right, a city that is cut", one(weatherTile(c, { metric: "temperature", w: 1, h: 2, align: "right", city: "Petropavlovsk-Kamchatsky" }), { w: 1, h: 2 }))
     ])
   );
   out.push(row(c, "Weather: the tone scale", () => tones.map((tone) => fig(c, tone, one(weatherTile(c, { metric: "temperature", w: 1, h: 1, tone, forceTone: true }), { w: 1, h: 1 })))));

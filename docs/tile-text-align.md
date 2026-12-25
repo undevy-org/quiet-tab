@@ -69,7 +69,7 @@ The place of the content in a tile is fixed and differs from tile to tile: a 2×
    | 2×2 | the icon and every line stand 12px from the chosen edge | the icon as today, the lines centered under it. **New look** |
 
    - Only the horizontal place changes. The vertical places, the sizes, the wrapping, the ellipsis and the number of lines are those of today at every alignment.
-   - A name of several lines that is cut ends with a whole ellipsis at every alignment, except at 1×2 and `Center`, where the tile is as today. The browser adds the ellipsis after it has aligned the line, so at `Right`, and in a 2×2 tile at `Center`, the last line of a cut name keeps room for it and may end a few pixels before the edge, as the address does when it is cut. A name that fits has no such room.
+   - A name of several lines that is cut ends with a whole ellipsis at every alignment, except at 1×2 and `Center`, where the tile is as today. The browser adds the ellipsis after it has aligned the line, so at `Right`, and in a 2×2 tile at `Center`, the last line of a cut name keeps room for it and may end a few pixels before the edge, as the address does when it is cut. A name that fits has no such room, at every zoom of the browser.
    - A name that does not fit a 2×1 tile fills it: the pair reaches both margins of 12px, the name ends with an ellipsis, and the tile looks as today at every alignment.
    - The distances are those of the box of the icon (28, 32 or 40px). An emoji or a picture that is not square is smaller than its box, and what is drawn then stands further in, as today.
    - A tile that draws no text (both `On tile` switches off) is a group of one icon: it follows the same table, and is centered by default as today.

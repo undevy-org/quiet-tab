@@ -448,7 +448,7 @@ side together. Centered is the default and has no rule of its own; `data-text-al
 larger than 1×1. Only the horizontal place changes. From the chosen edge: a link **12px** at 2×1 and 2×2, **6px** at 1×2 (3px in the 56px cell); weather **10px** at
 2×1 and 2×2, **8px** at 1×2. In a tile 2 high the strokes of the metric glyph stand on the line of the text: the empty margin of the drawing (`--glyph-inset`, in units of
 its 24: temperature 7, precipitation 4, the others 1) is taken off. The rules read the tile alone, never the grid around it. The last line of a cut
-name or city of several lines keeps room for its ellipsis (`text-cut`, on the scroll timeline of an unseen copy of the text, `data-text`, which has a value only while the text does not fit) at `Right`, and in a 2×2 link at the center too.
+name or city of several lines keeps room for its ellipsis (`text-cut`, on the scroll timeline of an unseen copy of the text, `data-text`, which has a value only while the text does not fit; the copy is 4px higher, so letters that reach under their line at a zoom of 150% do not count) at `Right`, and in a 2×2 link at the center too.
 
 Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 
@@ -756,7 +756,7 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 
 ### Form chrome (classes unchanged)
 
-- `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour
+- `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour. A label with a word that is wider (`Alignment` from a browser font of 28px: 106px, 121px at 32) takes the width of the word, and its control is narrower by as much
 - `.desktop-dialog .favorite-form`: no outer border (the legacy `.favorite-form` box reset inside dialogs)
 - `.city-field`: the City row of Edit weather (see `.city-field`); the row is the first `.favorite-form__row` inside the form
 
