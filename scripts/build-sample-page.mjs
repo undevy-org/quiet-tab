@@ -666,7 +666,7 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } 
     formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
     formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
     emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
-    formRow(c, P("Custom icon"), (id) => textInput({ value: customInvalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid: customInvalid, describedBy: customInvalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
+    formRow(c, P("Picture"), (id) => textInput({ value: customInvalid ? "icon" : "", placeholder: P("https://example.com/icon"), labelId: id, invalid: customInvalid, describedBy: customInvalid ? errorId : "" }), { extra: "favorite-form__row--custom-icon" }),
     formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
     formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
@@ -1194,7 +1194,7 @@ function sizeForAllDialog(c, marked) {
 function dialogs(c) {
   const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
   const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
+  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links and their pictures will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
   const tidy = confirmDialog(c, {
     title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
     body: [

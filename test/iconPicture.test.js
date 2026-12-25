@@ -10,7 +10,8 @@ import {
   containBox,
   fingerprintOf,
   readPicture,
-  redrawPicture
+  redrawPicture,
+  createLatestRead
 } from "../src/iconPicture.js";
 
 // docs/icon-upload.md, decision 3 and "Storage format"; every expected value here is a literal of the spec
@@ -258,5 +259,106 @@ describe("readPicture", () => {
       }
     }
     assert.deepEqual(touched, []);
+  });
+});
+
+// docs/icon-upload.md, decision 2: the latest choice decides, and a waiting Add or Save waits for it.
+describe("createLatestRead", () => {
+  const deferred = () => {
+    let resolve;
+    let reject;
+    const promise = new Promise((a, b) => {
+      resolve = a;
+      reject = b;
+    });
+    return { promise, resolve, reject };
+  };
+  const log = () => {
+    const seen = [];
+    return { seen, done: (value) => seen.push(["done", value]), fail: (error) => seen.push(["fail", error]) };
+  };
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+  it("lets a press go on at once when nothing is being read, also after a read has ended", async () => {
+    const read = createLatestRead();
+    assert.equal(read.press(), true);
+    const file = deferred();
+    read.start(file.promise, log());
+    file.resolve("a");
+    await tick();
+    assert.equal(read.press(), true);
+  });
+
+  it("holds a press until a good read ends; more presses do nothing", async () => {
+    const read = createLatestRead();
+    const file = deferred();
+    const seen = log();
+    read.start(file.promise, seen);
+    const first = read.press();
+    assert.equal(read.press(), false);
+    file.resolve("a");
+    assert.equal(await first, true);
+    assert.deepEqual(seen.seen, [["done", "a"]]);
+  });
+
+  it("a bad read reports its error and the press does not go on; the next one does", async () => {
+    const read = createLatestRead();
+    const file = deferred();
+    const seen = log();
+    read.start(file.promise, seen);
+    const press = read.press();
+    file.reject("bad");
+    assert.equal(await press, false);
+    assert.deepEqual(seen.seen, [["fail", "bad"]]);
+    assert.equal(read.press(), true);
+  });
+
+  for (const [name, settleEarlier] of [["good", "resolve"], ["bad", "reject"]]) {
+    it(`drops a ${name} earlier read that ends last, and the press waits for the latest`, async () => {
+      const read = createLatestRead();
+      const slow = deferred();
+      const fast = deferred();
+      const seen = log();
+      read.start(slow.promise, seen);
+      const press = read.press();
+      read.start(fast.promise, seen);
+      fast.resolve("second");
+      assert.equal(await press, true);
+      slow[settleEarlier]("first");
+      await tick();
+      assert.deepEqual(seen.seen, [["done", "second"]]);
+    });
+  }
+
+  it("an earlier read that ends first does not end the wait: the latest, a bad one, decides", async () => {
+    const read = createLatestRead();
+    const slow = deferred();
+    const latest = deferred();
+    const seen = log();
+    read.start(slow.promise, seen);
+    const press = read.press();
+    let answered;
+    void press.then((value) => (answered = value));
+    read.start(latest.promise, seen);
+    slow.resolve("first");
+    await tick();
+    assert.equal(answered, undefined);
+    latest.reject("second");
+    assert.equal(await press, false);
+    assert.deepEqual(seen.seen, [["fail", "second"]]);
+  });
+
+  it("drop forgets the read and the waiting press: nothing is reported, the next press goes on at once", async () => {
+    const read = createLatestRead();
+    const file = deferred();
+    const seen = log();
+    read.start(file.promise, seen);
+    const press = read.press();
+    read.drop();
+    assert.equal(await press, false);
+    assert.equal(read.press(), true);
+    file.resolve("a");
+    await tick();
+    assert.deepEqual(seen.seen, []);
   });
 });

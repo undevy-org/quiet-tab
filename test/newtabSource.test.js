@@ -264,7 +264,7 @@ describe("newtab favorites source", () => {
   });
 
   it("createFavoriteTile sets data-fill, --tile-hue and --tile-saturation from tileFillChannels(item.backgroundColor) for auto and manual only, and --chip-hue and --chip-saturation from the domain colour for the rest (decisions 4 and 5)", async () => {
-    const fn = (await source()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, \{ faviconBaseUrl \}\), item\)\) \{[\s\S]*?\n\}\n/)[0];
+    const fn = (await source()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, iconSources\), item\)\) \{[\s\S]*?\n\}\n/)[0];
     const filled = fn.match(/if \(item\.backgroundColorSource === "auto" \|\| item\.backgroundColorSource === "manual"\) \{([\s\S]*?)\} else \{([\s\S]*?)\}\n/);
     assert.ok(filled, "the branch on the colour source");
     assert.match(filled[1], /tileFillChannels\(item\.backgroundColor\)/);
@@ -366,7 +366,7 @@ describe("newtab favorites source", () => {
 
   it("reads a single form payload shape shared by add and edit submits", async () => {
     const code = await source();
-    assert.match(code, /function readFavoriteFormPayload\(data, item\)/);
+    assert.match(code, /function readFavoriteFormPayload\(data, item, picture\)/);
     assert.doesNotMatch(code, /tileSize: data\.get/);
     assert.doesNotMatch(code, /createSegmentedControl\(\s*"tileSize"/);
   });
@@ -2601,7 +2601,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   it("the hidden Custom icon address takes no part in saving: the payload carries customIconUrl only with Custom, and another Icon option clears an error that belongs to that field only (decision 5 of run 64)", async () => {
     const code = await source();
     const payload = stripComments(topLevelFunction(code, "readFavoriteFormPayload"));
-    assert.match(payload, /if \(payload\.iconMode === "custom"\) \{\s*payload\.customIconUrl = data\.get\("customIconUrl"\);\s*\}/);
+    assert.match(payload, /if \(payload\.iconMode === "custom"\) \{\s*const change = picture\.change\(\);\s*if \(change !== undefined\) payload\.picture = change;\s*if \(!picture\.covers\(\)\) payload\.customIconUrl = data\.get\("customIconUrl"\);\s*\}/);
     assert.equal((payload.match(/customIconUrl/g) ?? []).length, 2, "the key is set in one place only, never in the object literal");
     const form = stripComments(functionText(code, "createFavoriteForm"));
     const listener = form.match(/iconMode\.addEventListener\("change", \(\) => \{([\s\S]*?)\n  \}\);/);
@@ -3493,7 +3493,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.equal(re.split("healReadDesk(").length - 1, 1, "one heal call");
     const apply = await strippedFn("applyReadDesk");
     assert.equal(apply.includes("await"), false);
-    assert.match(apply, /if \(isSameValue\(fresh, widgetsState\)\) return;/);
+    assert.match(apply, /if \(isSameValue\(fresh, widgetsState\) && !pictureHasArrived\(fresh\.items\)\) return;/); // docs/icon-upload.md decision 8
     assert.ok(apply.indexOf("isSameValue(") < apply.indexOf("renderFavorites()"), "an equal state returns before any render");
     assert.match(apply, /widgetsState = fresh;\s*renderFavorites\(\);/);
   });
@@ -3596,7 +3596,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     const build = topLevelFunction(await code(), "buildDialogContent");
     const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
     assert.match(body, /title\.textContent = "Reset grid\?";/); // one tone (docs/visual-style-fill.md decision 8)
-    assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links will be removed\."\)/);
+    assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links and their pictures will be removed\."\)/);
     assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
     assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);
     assert.match(body, /dataset\.dialogAction = "reset-grid";/);
@@ -3625,7 +3625,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     const reset = topLevelFunction(src, "resetGrid");
     assert.match(reset, /^async function resetGrid\(\) \{\s*if \(favoritesBusy\) return;/);
     assert.match(reset, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
-    assert.match(reset, /await resetUnreadableWidgets\(syncStorageArea\);\s*location\.reload\(\);/);
+    assert.match(reset, /await resetUnreadableWidgets\(syncStorageArea, \{ onReset: \(\) => iconPictures\?\.sweep\(new Set\(\)\) \}\);\s*location\.reload\(\);/);
     const tryPart = reset.slice(0, reset.indexOf("catch"));
     assert.doesNotMatch(tryPart, /RESET_FAILED_MESSAGE|showDesktopStatus/);
     assert.match(reset.slice(reset.indexOf("catch")), /if \(generation === favoritesGeneration\) setFavoritesBusy\(false\);\s*closeDesktopDialog\(\{ restoreFocusTo: null \}\);\s*showDesktopStatus\(RESET_FAILED_MESSAGE\);/);
@@ -3857,7 +3857,7 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.ok(at[0] !== -1 && at[0] < at[1] && at[1] < at[2], String(at));
     assert.doesNotMatch(form.slice(at[1] + 1, at[2]), /rows\.(push|unshift|splice)/, "no row after it");
     assert.match(topLevelFunction(code, "readFavoriteFormPayload"), /if \(data\.get\("textAlign"\) !== \(item\?\.textAlign \?\? "center"\)\) payload\.textAlign = data\.get\("textAlign"\);/);
-    assert.match(topLevelFunction(code, "buildDialogContent"), /readFavoriteFormPayload\(data, item\)/, "Edit link compares with the item it opened");
+    assert.match(topLevelFunction(code, "buildDialogContent"), /readFavoriteFormPayload\(data, item, form\.picture\)/, "Edit link compares with the item it opened");
   });
 
   it("readFavoriteFormPayload reads the two checkboxes as booleans with data.has, never as undefined", async () => {
@@ -3970,7 +3970,7 @@ describe("run 58 task 5: the custom icon hint and the plain image (docs/tile-tex
   it("a custom icon is a plain <img> of the typed link: the letter on error, no canvas or network read of the image, and the globe check only for a favicon", async () => {
     const node = stripComments(topLevelFunction(await source(), "createFavoriteIconNode"));
     assert.match(node, /image\.addEventListener\("error", \(\) => \{\s*image\.replaceWith\(createFavoriteLetterNode\(item, "letter"\)\);/);
-    assert.match(node, /image\.dataset\.iconSource = item\.iconMode === "custom" \? "custom" : "favicon";/);
+    assert.match(node, /image\.dataset\.iconSource = model\.own \? "upload" : item\.iconMode === "custom" \? "custom" : "favicon";/);
     assert.match(node, /if \(item\.iconMode !== "custom"\) \{\s*const letter = attachDefaultFaviconCheck/);
     assert.match(node, /image\.src = model\.src;/);
     assert.doesNotMatch(node, /canvas|drawImage|getImageData|fetch\(|XMLHttpRequest|crossOrigin|createImageBitmap/, "the image is never read: no canvas, no request of our own, no CORS mode");
@@ -4456,7 +4456,7 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
   it("refreshAutoAccent returns before any favicon read unless the item is Auto, then hands the decision to the service on the snapshot taken before the await (decision 4 of run 64)", async () => {
     const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
     const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
-    const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null, emoji: item\.emoji \?\? null \};/);
+    const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null, emoji: item\.emoji \?\? null, iconUpload: item\.iconUpload \?\? null \};/);
     const read = f.indexOf("resolveAutoBackgroundColor(item)");
     const write = f.indexOf("widgetsService.writeAutoAccent(id, from, autoColor,");
     assert.ok(firstCheck > -1 && snapshot > -1 && read > -1 && write > -1, "the check, the snapshot, the read and the service call exist");
@@ -5775,5 +5775,93 @@ describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", 
     assert.match(sync, /createNode\("b", null, name\)/);
     assert.match(sync, /if \(spoken && told\) announce\(told\);/);
     assert.doesNotMatch(sync, /innerHTML/);
+  });
+});
+
+// docs/icon-upload.md (run 78): the row Picture and the tile. The pure part of the payload is run; the rest pins the wiring.
+describe("icon upload: the row Picture and the tile", () => {
+  const code = async () => stripComments(await source());
+  const fn = async (name) => topLevelFunction(await code(), name);
+  const payloadOf = async ({ change, covers, item = null }) => {
+    const read = new Function(`return (${await fn("readFavoriteFormPayload")})`)();
+    const data = new Map([["url", "https://a.example"], ["label", "A"], ["iconMode", "custom"], ["textAlign", "center"], ["customIconUrl", "typed"]]);
+    return read(data, item, { change: () => change, covers: () => covers });
+  };
+
+  it("sends the picture only when it was changed in this dialog, and no address under a picture (decision 4)", async () => {
+    const untouched = await payloadOf({ change: undefined, covers: true });
+    assert.equal("picture" in untouched, false);
+    assert.equal("customIconUrl" in untouched, false);
+    const address = await payloadOf({ change: undefined, covers: false });
+    assert.equal("picture" in address, false);
+    assert.equal(address.customIconUrl, "typed");
+    const removed = await payloadOf({ change: null, covers: false });
+    assert.equal(removed.picture, null);
+    assert.equal(removed.customIconUrl, "typed");
+    const picture = { fingerprint: "0123456789abcdef", name: "a.png", data: "data:image/webp;base64,AAAA" };
+    const chosen = await payloadOf({ change: picture, covers: true });
+    assert.deepEqual(chosen.picture, picture);
+    assert.equal("customIconUrl" in chosen, false);
+  });
+
+  it("builds the row Picture with the texts of the spec and an error node only while there is an error", async () => {
+    const all = (await code()).replaceAll("\\u2026", "\u2026"); // the source writes the ellipsis as an escape
+    for (const text of [
+      "Choose file\u2026",
+      "Reading the file\u2026",
+      "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.",
+      "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.",
+      "Another file, or removing the picture, takes it off your other devices too.",
+      "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.",
+      "Not on this computer",
+      "Its picture isn't on this computer. Edit the link to choose it here."
+    ]) assert.ok(all.includes(text), text);
+    assert.match(await fn("createFavoriteForm"), /createFormRow\("Picture", picture\.node\)/);
+    const control = await fn("createPictureControl");
+    assert.equal(control.split('"picture-error"').length - 1, 1, "one place makes the error node");
+    assert.match(control, /if \(!text\) return;[\s\S]*?clearDialogError\(root\);\s*error = createNode\("p", "picture-error", text\);\s*error\.setAttribute\("role", "alert"\);\s*choose\.after\(error\);/);
+    assert.match(control, /file\.accept = "image\/\*";/);
+    assert.match(control, /file\.value = "";/);
+  });
+
+  it("moves the focus to Remove picture only from Choose file\u2026, the hidden address or nothing, and announces the choice", async () => {
+    const control = await fn("createPictureControl");
+    assert.match(control, /const atRest = \[choose, urlField, document\.body, null\]\.includes\(document\.activeElement\);[\s\S]*?draw\(\);\s*if \(atRest\) remove\.focus\(\);\s*announce\(`Picture chosen: \$\{picture\.name\}`\);/);
+    assert.match(await fn("createFavoriteForm"), /if \(chosen !== "custom"\) picture\.drop\(\);/);
+    assert.match(await fn("createFavoriteForm"), /if \(chosen === "custom"\) scrollDialogRowIntoView\(root, customIconRow\);/);
+  });
+
+  it("both link forms wait for a read: without one the save starts in the same task", async () => {
+    const wait = await fn("submitAfterRead");
+    assert.match(wait, /const ready = form\.picture\.press\(\);\s*if \(ready === true\) return save\(\);\s*if \(ready === false\) return;/);
+    assert.match(wait, /root\.setAttribute\("aria-busy", "true"\);\s*announce\(PICTURE_COPY\.reading\);/);
+    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected\) save\(\);/);
+    assert.equal((await fn("buildDialogContent")).split("submitAfterRead(root, form, ").length - 1, 2);
+  });
+
+  it("decodes a chosen file without a CORS mode", async () => {
+    const decode = await fn("decodePicture");
+    assert.match(decode, /image\.onerror = \(\) => reject\(/);
+    assert.doesNotMatch(decode, /crossOrigin/);
+  });
+
+  it("reads the pictures wherever the grid is read, before anything is decided, and Reset grid removes them all (decisions 6 and 8)", async () => {
+    const all = await code();
+    assert.match(all, /createIconPictureStore\(localStorageArea\)/);
+    assert.match(all, /createWidgetsService\(\{[^}]*pictures: iconPictures\s*\}\)/);
+    assert.match(await fn("readStoredDesk"), /const state = await createWidgetsStore\(area\)\.getState\(\);\s*await iconPictures\?\.load\(state\.items\);/);
+    assert.match(await fn("resetGrid"), /onReset: \(\) => iconPictures\?\.sweep\(new Set\(\)\)/);
+    assert.match(await fn("applyReadDesk"), /if \(isSameValue\(fresh, widgetsState\) && !pictureHasArrived\(fresh\.items\)\) return;/);
+  });
+
+  it("the tile: the second tooltip line, its own picture not lazy, the same source everywhere, the colour (decisions 7 to 9)", async () => {
+    const tile = await fn("createFavoriteTile");
+    assert.match(tile, /button\.title = isPictureMissing\(item\) \? `\$\{item\.label\}\\n\$\{PICTURE_COPY\.missingTitle\}` : item\.label;/);
+    assert.match(tile, /getFavoriteIconModel\(item, iconSources\)/);
+    const icon = await fn("createFavoriteIconNode");
+    assert.match(icon, /if \(!model\.own\) image\.loading = "lazy";/);
+    const refresh = await fn("refreshAutoAccent");
+    assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
+    assert.match(await fn("resolveAutoBackgroundColor"), /getFavoriteIconModel\(item, iconSources\)/);
   });
 });

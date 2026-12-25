@@ -15,8 +15,16 @@ export function getFaviconUrl({ baseUrl, pageUrl, size = FAVICON_SIZE }) {
   return `${baseUrl}?${params.toString()}`;
 }
 
-export function getFavoriteIconModel(item, { faviconBaseUrl } = {}) {
+export function getFavoriteIconModel(item, { faviconBaseUrl, getPicture = () => null } = {}) {
   const alt = getAltText(item);
+
+  // The link's own picture (docs/icon-upload.md, decisions 4 and 7) wins over the address; on a computer without it the link draws its letter.
+  if (item.iconMode === "custom" && item.iconUpload) {
+    const picture = getPicture(item.iconUpload);
+    return picture
+      ? { type: "image", src: picture.data, alt, sampleable: true, own: true }
+      : { type: "letter", letter: getFavoriteLetter(item), alt, missingPicture: true };
+  }
 
   if (item.iconMode === "custom" && item.customIconUrl) {
     return {

@@ -442,7 +442,7 @@ which in the dark theme is the colour of `--color-on-accent`. The tile that was 
 `box-shadow` layer, in two sets of keyframes: a neutral tile in the light theme lists `--shadow-tile-near` and `--shadow-tile-far` first,
 then the ring; a neutral tile in the dark theme and every filled tile list the ring alone.
 
-**The icon cell of a link** holds the site icon, a custom image, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
+**The icon cell of a link** holds the site icon, a custom image, the link's own picture, the letter circle or the emoji: 28px, 32px on a 1×2 tile, 40px on a 2×2
 tile. An emoji (`span.favorite-emoji`, `aria-hidden`, a text node) has no circle and no backing and is drawn by the system's colour emoji
 font. It is moved down as the letter is (`padding-top` 2px, 3px in the 40px cell) so that it is centred, never wraps, and what is painted
 more than 4px outside the cell is cut (`overflow: clip; overflow-clip-margin: 4px`), so a sign the system draws as several never covers the
@@ -602,6 +602,7 @@ while Finish writes. Add link, Edit link and Edit weather show no disabled contr
 
 ### `.icon-button`
 
+- Two users with a muted icon and no line at rest besides the Close of the settings window: the clear control of the city field and **Remove picture** on the card of the `Picture` row
 - Clear control in the city field: **36x36px**, `border-radius: var(--radius-control)` (**14px**)
 - Position inside the 40px field: **2px** inset from top and right (centred vertically)
 - The slot rule (`docs/visual-style-fill.md` decision 7): an action inside a field is one 36px slot at its right end with a muted icon. A button of its own (this one) has its own hover fill (`--color-fill-soft-strong`) and ring, and its icon turns `--color-text` on hover and focus; a hint for the whole field (the chevron of `.city-field`) has no states of its own
@@ -690,13 +691,29 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 
 ### The `Emoji` row (`.favorite-form__row--emoji`)
 
-- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Custom icon` row): a `.favorite-input` named `emoji`
+- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Picture` row): a `.favorite-input` named `emoji`
   (no placeholder, autocomplete and spelling check off) and, 6px below it, `p.favorite-form__emoji-hint` in the style of the `Color` hint. Both
   stand in `.favorite-form__control-column`, and the row aligns its label with the field, as the `Color` row does.
 - The hint: `Press Control + Command + Space to pick one.` on macOS, `Press Windows + period to pick one.` on Windows, `Type or paste one emoji.`
   elsewhere. It is the field's description; an error of the field comes before it.
 - One emoji stays in the field after every edit. When `Emoji` is chosen in a dialog that scrolls, the dialog scrolls by the least amount to
   show the whole row (`scrollDialogRowIntoView`, the rule of the `Manual color` row). Spec `docs/emoji-icon.md` decisions 2 to 4.
+
+### The `Picture` row (`.favorite-form__row--custom-icon`)
+
+In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favorite-form__control-column`, 6px apart. The label stands level with the first control. Spec `docs/icon-upload.md` decisions 1, 2, 3 and 7.
+
+| Part | No picture | A picture | The picture is not on this computer |
+|---|---|---|---|
+| `.favorite-input` named `customIconUrl` | shown | hidden | hidden |
+| The card, 40px high (a 40x40 thumbnail on `--color-fill-soft` with the picture at 28x28; the file name on one line with an ellipsis, whole in `title`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
+| `.button.picture-choose` (full width, 40px, icon `upload`; `Reading the file…` after 300 ms of a read) | shown | hidden | shown |
+| `p.picture-error` (`--danger`, `role="alert"`, in the page only while there is an error) | under the button | - | between the button and the explanation |
+| `p.picture-rules` | shown | hidden | hidden |
+| `p.picture-stays` (with a stored picture it ends with the warning about the other devices) | shown | shown | hidden |
+| `p.picture-missing` | hidden | hidden | shown |
+
+The three texts take the look of the `Emoji` hint. Choosing `Custom` in a dialog that scrolls shows the whole row (`scrollDialogRowIntoView`).
 
 ### `.city-field`
 
@@ -827,7 +844,7 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Custom icon` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
+| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Picture` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
 | Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` and `Alignment` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |

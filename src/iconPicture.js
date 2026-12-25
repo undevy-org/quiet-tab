@@ -94,3 +94,41 @@ export async function readPicture(file, tools) {
   }
   return { fingerprint, name: shortName(file.name), data };
 }
+
+// The reading of the chosen files of one dialog (decision 2): only the latest choice counts, and one Add or Save waits for it.
+// `press()`: true = nothing is being read, save at once; false = an earlier press is already waiting; else a promise of
+// whether to go on. `drop()` forgets the read and the waiting press (another Icon option, Remove picture).
+export function createLatestRead() {
+  let latest = null;
+  let answer = null; // of the waiting press
+  const end = (goOn) => {
+    latest = null;
+    answer?.(goOn);
+    answer = null;
+  };
+  return {
+    start(reading, { done, fail }) {
+      const own = (latest = {});
+      reading.then(
+        (value) => {
+          if (latest !== own) return;
+          done(value);
+          end(true);
+        },
+        (error) => {
+          if (latest !== own) return;
+          fail(error);
+          end(false);
+        }
+      );
+    },
+    press() {
+      if (!latest) return true;
+      if (answer) return false;
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    },
+    drop: () => end(false)
+  };
+}

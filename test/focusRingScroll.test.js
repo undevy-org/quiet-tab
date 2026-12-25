@@ -7,7 +7,8 @@ import { describe, it } from "node:test";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-const stripJs = (js) => js.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+// Comments only: a string is matched first and kept, so the slash-star inside "image/*" opens no comment.
+const stripJs = (js) => js.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, (match, string) => string ?? "");
 
 async function allCss() {
   const names = ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"];
