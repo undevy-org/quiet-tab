@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { themeBlocks } from "./themeBlocks.js";
 
@@ -1171,7 +1171,9 @@ describe("the card, the tones and the coloured shadow of a tile (run 77)", () =>
   });
 
   it("no oklch(from ...) stands outside @supports (color: oklch(from red l c h)) in any sheet of src (AS-TG-14: an older Chrome would lose the shadow and the ring)", async () => {
-    for (const file of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]) {
+    const sheets = (await readdir(new URL("../src/", import.meta.url))).filter((file) => file.endsWith(".css"));
+    assert.ok(sheets.includes("design-tokens.css") && sheets.includes("newtab.css"), sheets.join());
+    for (const file of sheets) {
       let css = await read(file);
       if (css.includes(SUPPORTS)) css = css.replace(supportsBlock(css), "");
       assert.doesNotMatch(css, /oklch\(\s*from/, file);

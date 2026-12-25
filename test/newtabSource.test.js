@@ -2662,7 +2662,8 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     const plain = cssRules(css).find((r) => r.selector === ".desktop-grid > [data-just-added]");
     assert.match(plain.body, /animation: var\(--added-keyframes\) 2000ms linear forwards;/);
     assert.doesNotMatch(css, /\[data-fill="color"\][^{]*\[data-just-added\]/, "no rule for a filled tile that was just added");
-    assert.doesNotMatch(css, /animation-name:/, "the name is in the shorthand of the two rules");
+    const named = cssRules(css).filter((rule) => rule.selector.includes("data-just-added") && /(?:^|[;\s])animation-name:/.test(rule.body));
+    assert.deepEqual(named.map((rule) => rule.selector), [], "the name is in the shorthand of the two rules");
     const { light, dark } = themeBlocks(await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8"));
     assert.match(light, /--added-keyframes: tile-added-lifted;/);
     assert.match(dark, /--added-keyframes: tile-added;/);

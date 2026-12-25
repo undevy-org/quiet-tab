@@ -78,12 +78,6 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       assert.match(borderDecl(rule), /var\(--border-control\)/);
     });
   }
-  it(".city-hint-tile draws its standing dashed border with var(--tile-edge), not var(--border-control) (docs/tile-groups.md K5)", () => {
-    const rule = all.find((r) => r.selector === ".city-hint-tile" && /(?:^|[;\s])border:/.test(r.body));
-    assert.ok(rule);
-    assert.match(borderDecl(rule), /border:\s*1px dashed var\(--tile-edge\)$/);
-    assert.doesNotMatch(rule.body, /--border-control/);
-  });
   for (const selector of filled) {
     it(`${selector} keeps a 1px border drawn with var(--control-edge), so its geometry holds and prefers-contrast: more gives it a line`, () => {
       const rule = all.find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
@@ -135,6 +129,7 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
   it("the hint tile keeps its standing dashed edge and takes no hover outline (Ruling 11)", () => {
     const hint = all.find((r) => r.selector === ".city-hint-tile" && /border:/.test(r.body));
     assert.match(hint.body, /border:\s*1px dashed var\(--tile-edge\)/);
+    assert.doesNotMatch(hint.body, /--border-control/, "the dashed edge is not --border-control (docs/tile-groups.md K5)");
     assert.match(hint.body, /background:\s*var\(--color-surface-tile\);/);
     assert.match(hint.body, /box-shadow:\s*var\(--shadow-tile\);/);
     assert.doesNotMatch(hint.body, /outline:/);
