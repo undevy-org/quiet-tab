@@ -60,7 +60,8 @@ https://github.com/undevy-org/quiet-tab
 
 `store/screenshots/layout.json` is the tile layout the shots were taken with (displayed cells of a 14-column window:
 `[x, y, w, h]`). The site icons and names in the screenshots belong to their owners and are shown only as examples of
-links a user might add.
+links a user might add. Fifteen of the site icons are drawn as clean marks of Simple Icons (CC0), with no square
+behind them, so they can differ from what Chrome shows for the site (`docs/app-icon.md` decision 4).
 
 ## Promo tiles (PNG, no alpha)
 
@@ -68,7 +69,8 @@ links a user might add.
 2. `store/promo/promo-marquee-1400x560.png`: marquee promo tile, 1400×560.
 
 The site icons and names on the marquee tile belong to their owners and are shown only as examples of links a user
-might add.
+might add. The site icons are one-colour marks of Simple Icons (CC0). Both tiles show the icon of the extension, so they
+go to the store together with the package that has it.
 
 ## Package
 

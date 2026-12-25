@@ -22,6 +22,10 @@ weather are tiles in four sizes that you place yourself.
 - `icons/icon.svg` is the drawing of the PNG icons (dark rounded square, white dot); the two promo tiles are in
   `store/promo/`; the listing says which tile sizes show the name and the address; `README.md` and `docs/privacy.md`
   say links and grid.
+- A new icon, after the published 0.2.0: a rounded square with a blue, violet, pink and orange gradient and a white dot
+  takes the place of the dark rounded square, in all four sizes. The two promo tiles are dark and show it, and the four
+  screenshots of the store and the two of the README are taken again: the present look of the tiles, and clean marks
+  for the site icons that had a square behind them (`docs/app-icon.md`).
 
 ### Security
 
