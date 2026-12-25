@@ -1056,8 +1056,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row"\)/); // the rows of the theme too (docs/app-theme.md decision 2)
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -5703,5 +5704,31 @@ describe("the theme on the page", () => {
   it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
     assert.match(topLevelFunction(await code(), "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void theme\.refresh\(\);/);
     assert.match(topLevelFunction(await code(), "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
+  });
+});
+
+describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", () => {
+  const code = async () => stripComments(await source());
+
+  it("the second button of the action panel, after Tidy up, with the icon scaling", async () => {
+    const text = await code();
+    assert.match(text, /createIconButton\("button", "Size for all…", "scaling"\)/);
+    assert.match(text, /gridActions\.append\(tidyButton, sizeForAllButton\);/);
+  });
+
+  it("a press opens the dialog only while there is a tile to resize, else the chip says so", async () => {
+    const press = topLevelFunction(await code(), "pressSizeForAll");
+    assert.match(press, /if \(favoritesBusy \|\| desktopDialogRoot \|\| !widgetsState\) return;/);
+    assert.match(press, /commonSize\(widgetsState\.items, currentColumns\(\)\)/);
+    assert.match(press, /showDesktopStatus\("There are no links or weather tiles on the grid\.", \{ tone: "info" \}\);/);
+  });
+
+  it("the picture frame is inert and hidden from assistive technology, the captions are text nodes, only a choice is announced and never an empty text", async () => {
+    const text = await code();
+    assert.match(text, /stage\.inert = true;\s*stage\.setAttribute\("aria-hidden", "true"\);/);
+    const sync = topLevelFunction(text, "syncSizeForAllDialog");
+    assert.match(sync, /createNode\("b", null, name\)/);
+    assert.match(sync, /if \(spoken && told\) announce\(told\);/);
+    assert.doesNotMatch(sync, /innerHTML/);
   });
 });

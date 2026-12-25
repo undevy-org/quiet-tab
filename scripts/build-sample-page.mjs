@@ -993,7 +993,7 @@ function statusChips(c) {
 
 // The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
 function actionPanel(c) {
-  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}</div></div>`;
+  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}${button(P("Size for all…"), { iconName: "scaling", state })}</div></div>`;
   return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
 }
 

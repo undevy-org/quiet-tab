@@ -35,6 +35,7 @@ import {
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
 import { createTheme } from "./theme.js";
+import { commonSize, sizeForAllText } from "./sizeForAll.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
   INVALID_WIDGETS_MESSAGE,
@@ -2986,6 +2987,29 @@ function buildDialogContent(root, dialog) {
       syncTidyDialog(root);
       break;
     }
+    case "confirm-size-for-all": {
+      title.textContent = "Size for all tiles";
+      const texts = createNode("div", "size-for-all__texts");
+      for (const [value] of SIZE_OPTIONS) {
+        const text = createNode("p", "desktop-dialog__body");
+        text.classList.add("size-for-all__text");
+        text.dataset.size = value;
+        texts.append(text);
+      }
+      const change = createIconButton("button button--primary", "Change sizes", "scaling");
+      change.type = "button";
+      change.dataset.dialogAction = "size-for-all";
+      change.addEventListener("click", () => void confirmTidy(readSize(root.querySelector('[name="size"]:checked').value)));
+      const stage = createNode("div", "size-stage"); // only a picture (docs/size-for-all.md decision 4)
+      stage.inert = true;
+      stage.setAttribute("aria-hidden", "true");
+      const sizes = createSizeControl(commonSize(widgetsState.items, currentColumns()));
+      sizes.setAttribute("aria-label", "Size");
+      root.append(title, stage, sizes, texts, createDialogFooter(createDialogCancel(), change));
+      root.addEventListener("change", () => syncSizeForAllDialog(root, true));
+      syncSizeForAllDialog(root);
+      break;
+    }
     case "settings": {
       title.textContent = "Settings";
       const head = createNode("div", "settings-head");
@@ -3230,7 +3254,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "settings") {
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings") {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     guardDialogPresses(root);
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
@@ -3258,7 +3282,9 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   watchDialogScrolls(root);
   // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
   // taller than the window opens at its title.
-  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
+  // The sizes dialog opens on the marked option instead. The kind is part of the selector: other dialogs have radios named "size" too.
+  const first = root.querySelector('[data-dialog="confirm-size-for-all"] [name="size"]:checked') ?? root.querySelector("input:not(:disabled), button:not(:disabled)");
+  first?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
   return true;
 }
 
@@ -3270,7 +3296,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
-  const wasTidyConfirm = desktopUi.dialog?.kind === "confirm-tidy";
+  const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasSettings = desktopUi.dialog?.kind === "settings";
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
@@ -3286,9 +3312,9 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     armPostCloseClickGuard();
     favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
   }
-  if (wasTidyConfirm) {
+  if (panelButton) {
     armPostCloseClickGuard();
-    tidyButton.focus({ preventScroll: true });
+    panelButton.focus({ preventScroll: true });
   }
   if (wasSettings) {
     armPostCloseClickGuard();
@@ -3318,7 +3344,7 @@ function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button, a[href], .choice-row") !== null;
+    event.target.closest("button, a[href], .choice-row, [role=radiogroup] label") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();
@@ -3358,7 +3384,10 @@ const TIDY_STRIP_MS = 10000;
 const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
 tidyButton.type = "button";
 tidyButton.addEventListener("click", pressTidy);
-gridActions.append(tidyButton);
+const sizeForAllButton = createIconButton("button", "Size for all…", "scaling");
+sizeForAllButton.type = "button";
+sizeForAllButton.addEventListener("click", pressSizeForAll);
+gridActions.append(tidyButton, sizeForAllButton);
 const gridStrip = document.querySelector("#grid-strip");
 // The shown strip: { undo, row, at, until, timer }: the service's snapshot, the row offset held before the tidy and the window it was held for, the end.
 let tidyStrip = null;
@@ -3370,6 +3399,36 @@ function syncTidyDialog(root = desktopDialogRoot) {
   if (!line) return;
   line.hidden = currentColumns() >= 12;
   line.textContent = line.hidden ? "" : TIDY_COPY[2];
+}
+
+// The dialog of `Size for all…` (docs/size-for-all.md decisions 3 and 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
+function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
+  if (root?.dataset.dialog !== "confirm-size-for-all") return;
+  const marked = root.querySelector('[name="size"]:checked');
+  const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
+  const change = root.querySelector('[data-dialog-action="size-for-all"]');
+  const held = document.activeElement === change; // read before the button is disabled
+  for (const node of root.querySelectorAll(".size-for-all__text")) {
+    const { same, name, text, told } = sizeForAllText(widgetsState.items, readSize(node.dataset.size), place);
+    node.replaceChildren(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
+    const on = node.dataset.size === marked.value;
+    node.toggleAttribute("data-off", !on);
+    if (!on) {
+      node.removeAttribute("id");
+      continue;
+    }
+    node.id = "size-for-all-text";
+    root.setAttribute("aria-describedby", node.id);
+    change.disabled = same;
+    if (spoken && told) announce(told);
+  }
+  if (held && change.disabled) marked.focus({ preventScroll: true }); // docs/size-for-all.md decision 3
+}
+
+function pressSizeForAll() {
+  if (favoritesBusy || desktopDialogRoot || !widgetsState) return;
+  if (commonSize(widgetsState.items, currentColumns())) openDesktopDialog({ kind: "confirm-size-for-all" }, { opener: null });
+  else showDesktopStatus("There are no links or weather tiles on the grid.", { tone: "info" });
 }
 
 function pressTidy() {
@@ -3386,13 +3445,14 @@ function pressTidy() {
   } else showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
 }
 
-async function confirmTidy() {
+// `size`: the one of `Size for all…`; without it the tiles keep theirs.
+async function confirmTidy(size = null) {
   if (favoritesBusy) return;
   desktopDialogRoot.setAttribute("aria-busy", "true");
   let result = null;
   const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
   const ok = await runDesktopMutation(async (columns) => {
-    result = await widgetsService.tidy({ columns, viewportRows: windowRows() });
+    result = await widgetsService.tidy({ columns, viewportRows: windowRows(), size });
     held.undo = result.undo;
     rowOffsetStale = true;
     return result.state;
@@ -3402,7 +3462,7 @@ async function confirmTidy() {
   if (result.outcome === "tidy") showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
   if (result.outcome !== "written") return;
   window.scrollTo(0, 0);
-  showTidyStrip(held, "Grid tidied.");
+  showTidyStrip(held, size ? "Sizes changed." : "Grid tidied.");
 }
 
 async function undoTidy() {
@@ -4441,6 +4501,7 @@ let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
   syncTidyDialog();
+  syncSizeForAllDialog();
   followDialogErrorOnResize();
   followWizardOnResize();
   cancelAnimationFrame(resizeFrame);
