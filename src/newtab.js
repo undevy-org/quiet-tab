@@ -35,7 +35,7 @@ import {
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
 import { createTheme } from "./theme.js";
-import { commonSize, sizeForAllText } from "./sizeForAll.js";
+import { commonSize, sampleTiles, sizeForAllText } from "./sizeForAll.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
   INVALID_WIDGETS_MESSAGE,
@@ -566,9 +566,8 @@ function createFavoriteIconNode(model, item) {
 }
 
 // Spec § Tile content by size: the lines come from favoriteTileText (docs/tile-text-options.md decision 2); text only via text nodes.
-function createFavoriteTile(item, cell) {
+function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavoriteIconModel(item, { faviconBaseUrl }), item)) {
   const button = createNode("button", "favorite-tile");
-  const iconModel = getFavoriteIconModel(item, { faviconBaseUrl });
   const editing = desktopUi.editMode;
 
   button.type = "button";
@@ -590,7 +589,7 @@ function createFavoriteTile(item, cell) {
     button.style.setProperty("--chip-hue", String(hue));
     button.style.setProperty("--chip-saturation", String(saturation));
   }
-  button.appendChild(createFavoriteIconNode(iconModel, item));
+  button.appendChild(icon);
   // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
   // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
   // and draws no line is marked, so its icon is centered (decision 3).
@@ -3401,13 +3400,51 @@ function syncTidyDialog(root = desktopDialogRoot) {
   line.textContent = line.hidden ? "" : TIDY_COPY[2];
 }
 
-// The dialog of `Size for all…` (docs/size-for-all.md decisions 3 and 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
+// The icon as the grid has drawn it, so the picture requests nothing; the letter while the image has not come (docs/size-for-all.md decision 4).
+function copyDrawnIcon(item) {
+  const drawn = favoritesRoot.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(item.id)}"]`)?.firstElementChild;
+  const come = drawn && (drawn.tagName !== "IMG" || (drawn.naturalWidth && drawn.dataset.iconCheck !== "pending"));
+  return come ? drawn.cloneNode(true) : createFavoriteLetterNode(item, "letter");
+}
+
+// The picture of the dialog (docs/size-for-all.md decision 4): tiles of the grid at their real size, in rows four cells wide. The nodes stay when another size is
+// chosen, so their boxes move (CSS); the icon of a link stays too, or its image would be loaded again. Copies: no ids and no data that find a tile of the grid.
+function syncSizeStage(stage, size, { columns, city }) {
+  const view = weatherService ? effectiveWeatherResult() : undefined;
+  const tiles = sampleTiles(widgetsState.items, columns, city)
+    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : city ? createWeatherMetricTile(item, size, view) : createCityHintTile(size, item)])
+    .filter(([, fresh]) => fresh);
+  const shown = tiles.map(([item, fresh]) => item.id + fresh.className).join();
+  if (stage.dataset.tiles !== shown) stage.replaceChildren(); // a narrower window reads the grid in another order
+  stage.dataset.tiles = shown;
+  const perRow = 4 / size.w;
+  stage.style.setProperty("--stage-columns", String(Math.min(tiles.length, perRow) * size.w)); // a block smaller than the picture stands in its middle
+  stage.style.setProperty("--stage-rows", String(Math.ceil(tiles.length / perRow) * size.h));
+  tiles.forEach(([item, fresh], i) => {
+    for (const node of fresh.querySelectorAll("[id]")) node.removeAttribute("id");
+    for (const key of ["widgetId", "favoriteId", "favoriteAction", "metricId", "tooltipTrigger"]) delete fresh.dataset[key];
+    fresh.disabled = false;
+    const old = stage.children[i];
+    if (!old) stage.append(fresh);
+    else {
+      const kept = item.type === "favorite" ? 1 : 0; // the icon of a link
+      while (old.childNodes.length > kept) old.lastChild.remove();
+      old.append(...[...fresh.childNodes].slice(kept));
+      for (const key of Object.keys(old.dataset)) delete old.dataset[key]; // the marks of the look are those of the new size
+      Object.assign(old.dataset, fresh.dataset);
+    }
+    placeTile(old ?? fresh, { x: (i % perRow) * size.w, y: Math.floor(i / perRow) * size.h, ...size });
+  });
+}
+
+// The dialog of `Size for all…` (docs/size-for-all.md decisions 3 to 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
 function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
   if (root?.dataset.dialog !== "confirm-size-for-all") return;
   const marked = root.querySelector('[name="size"]:checked');
   const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
   const change = root.querySelector('[data-dialog-action="size-for-all"]');
   const held = document.activeElement === change; // read before the button is disabled
+  syncSizeStage(root.querySelector(".size-stage"), readSize(marked.value), place);
   for (const node of root.querySelectorAll(".size-for-all__text")) {
     const { same, name, text, told } = sizeForAllText(widgetsState.items, readSize(node.dataset.size), place);
     node.replaceChildren(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));

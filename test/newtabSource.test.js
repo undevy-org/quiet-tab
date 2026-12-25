@@ -264,7 +264,7 @@ describe("newtab favorites source", () => {
   });
 
   it("createFavoriteTile sets data-fill, --tile-hue and --tile-saturation from tileFillChannels(item.backgroundColor) for auto and manual only, and --chip-hue and --chip-saturation from the domain colour for the rest (decisions 4 and 5)", async () => {
-    const fn = (await source()).match(/function createFavoriteTile\(item, cell\) \{[\s\S]*?\n\}\n/)[0];
+    const fn = (await source()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, \{ faviconBaseUrl \}\), item\)\) \{[\s\S]*?\n\}\n/)[0];
     const filled = fn.match(/if \(item\.backgroundColorSource === "auto" \|\| item\.backgroundColorSource === "manual"\) \{([\s\S]*?)\} else \{([\s\S]*?)\}\n/);
     assert.ok(filled, "the branch on the colour source");
     assert.match(filled[1], /tileFillChannels\(item\.backgroundColor\)/);

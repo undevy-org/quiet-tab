@@ -450,6 +450,23 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
+.size-stage > [data-w] {
+  --step: calc(var(--cell-size) + var(--grid-gap));
+  position: absolute;
+  box-sizing: border-box;
+  top: calc(max(8px, (100% + var(--grid-gap) - var(--stage-rows) * var(--step)) / 2) + var(--y) * var(--step));
+  left: calc((100% + var(--grid-gap) - var(--stage-columns) * var(--step)) / 2 + var(--x) * var(--step));
+  width: calc(var(--w) * var(--step) - var(--grid-gap));
+  height: calc(var(--h) * var(--step) - var(--grid-gap));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .size-stage > [data-w] {
+    transition: 420ms cubic-bezier(0.3, 0.9, 0.3, 1);
+    transition-property: top, left, width, height;
+  }
+}
+
 .size-stage::after {
   position: absolute;
   inset: auto 0 0;
