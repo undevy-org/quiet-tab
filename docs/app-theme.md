@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/grid-backup.md`** (run 80): a third section, `Backup`, stands between `Appearance` and `About`; Tab has two stops more.
+
 Run №73 (`app-theme`), idea 6, the second of two plans. The first plan, the window itself, is `docs/app-settings.md` (run №70).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new key; no key that exists changes.

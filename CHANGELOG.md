@@ -34,6 +34,13 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- Your grid can be saved to a file and read back (`docs/grid-backup.md`): the settings window has a new section, `Backup`.
+  - `Export grid` saves one file with your links, the weather and system tiles, the city and the pictures you chose from
+    files. It is not encrypted: keep it private. It is made on your computer, and the extension sends it nowhere.
+  - `Import grid…` reads such a file: `Add missing links` adds what your grid lacks, `Replace my grid` replaces your
+    links, weather tiles and city on all your devices and the pictures on this computer, and can't be undone. You can
+    export the current grid first. A grid without links, or with untouched starter links only, is replaced at once.
+  - No new permission.
 - Every tile is now one kind of card (`docs/tile-groups.md`): the system tiles and `Set a city` look like links, the weather colours are softer, and in the
   light theme a coloured link or weather tile casts a shadow of its own colour. In the dark theme the cards are a little lighter.
   The thin edge of a tile (hover, edit mode, `Set a city`, old weather) is a little stronger: `--tile-edge` is 64 % of the text colour, not 60 %.
@@ -244,7 +251,7 @@ weather are tiles in four sizes that you place yourself.
 
 - A picture from a file for a link (`docs/icon-upload.md`): with `Custom` chosen, the row `Picture` (before: `Custom icon`) takes an address, as before, or a file (`Choose file…`).
   - The whole picture is redrawn at 128×128, without a crop; PNG, JPEG, WebP, GIF and SVG, up to 10 MB; an animation keeps its first frame.
-  - The file is read on your computer and sent nowhere. The picture stays on that computer; sync carries only a short fingerprint of the file.
+  - The file is read on your computer and sent nowhere. The picture stays on that computer (and goes into the grid file, if you export one); sync carries only a short fingerprint of the file.
   - A device without the picture shows the first letter of the name, and says why in the tooltip and in Edit link.
   - `Color: Auto` takes the colour of the picture. `Reset grid` now removes the pictures too, and its dialog says so.
 - Size for all (`docs/size-for-all.md`): the panel of edit mode has a second button, `Size for all…`. It gives every link and weather tile one size

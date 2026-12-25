@@ -9,18 +9,19 @@ tiles (Edit grid, Add and Settings) are widgets placed on 2D cells (widgets stor
 service); live weather data has its own small service/store pair. The widgets
 layout, the chosen weather city and the theme persist to `chrome.storage.sync` (a copy of the theme to `localStorage`); the weather
 forecast cache, a per-device "city prompt dismissed" flag and the pictures of
-links chosen from files persist to `chrome.storage.local`.
+links chosen from files persist to `chrome.storage.local`. The whole setup can be
+saved to a file and read back (`docs/grid-backup.md`).
 
 ## Components
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all, the window `Import grid`), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`; both take an optional `size` that every link and weather tile (`isResizable`) gets (`docs/size-for-all.md`). |
 | `src/sizeForAll.js` | Pure, for the dialog of `Size for all…` (`docs/size-for-all.md`): the size marked at first (`commonSize`), the tiles of the picture (`sampleTiles`, at most 12) and the caption of a size (`sizeForAllText`). No DOM, no storage. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
-| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`, a write keeps the ids whose items have not come yet. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). `getUploads` gives the marks of the pictures of all stored links, or nothing while they are not all known. Also `ENSURED_IDS` (the seven system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
-| `src/widgetsService.js` | Add/update/delete for links, the order of the writes of a link's own picture and the removal of unused pictures (see "Pictures of links"), `writeAutoAccent` (the colour sampled from a favicon, an emoji or the link's own picture, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label), `moveWidget` (drop at a cell, `PlacementError` when the block is taken), `tidy` (every shown tile into one block, with `size` every link and weather tile on the grid takes it too; only `grid` is written; returned with what `undoTidy` needs) and `undoTidy` (the previous grids, only if the stored tiles are still the ones the tidy wrote). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
+| `src/widgetsStore.js` | Validates, reads, and writes persisted widgets state (links, weather metrics and chrome tiles, each with a `grid`), sharded across `chrome.storage.sync` keys; reads are lenient about a missing or malformed `grid`, a write keeps the ids whose items have not come yet. Also holds `ensureWidgetsLayout` (defaults and self-heal), `inspectWidgetsMeta` (`missing\|valid\|newer\|invalid`; a v1/v2 meta is `invalid`), `resetUnreadableWidgets` and the write guard (`assertWritable`) that refuses `newer` and `invalid` metas (only `valid` and `missing` are writable). `getUploads` gives the marks of the pictures of all stored links, or nothing while they are not all known. A replacement from a grid file is one `set`: the city with it, `null` for the removed item keys. Also `newSystemItem`, `ENSURED_IDS` (the seven system ids) and `hasEverySystemTile` (a state has an item for each of them, a hidden metric counts). |
+| `src/widgetsService.js` | Add/update/delete for links, the order of the writes of a link's own picture and the removal of unused pictures (see "Pictures of links"), `writeAutoAccent` (the colour sampled from a favicon, an emoji or the link's own picture, written only if the link is still the Auto link it was sampled from: `written`, `equal` or `changed`, `docs/small-defects.md` decision 4), `updateWeatherMetric` (size, shown/hidden, city label), `moveWidget` (drop at a cell, `PlacementError` when the block is taken), `tidy` (every shown tile into one block, with `size` every link and weather tile on the grid takes it too; only `grid` is written; returned with what `undoTidy` needs) the two ways of an import (`missingLinks` and `addMissing`, `replaceGrid`) and `restorePictures` (the pictures of a grid file, after its links), and `undoTidy` (the previous grids, only if the stored tiles are still the ones the tidy wrote). Every mutation takes the current column count, runs under the mutation lock, checks `assertWritable` first, applies the action to the displayed layout of fresh storage and persists the displayed grid of every widget. |
 | `src/widgetsShared.js` | Shared widget constants (types, weather metric ids, caps, lock name, newer-version message). |
 | `src/widgetsLayout.js` | `placeTooltip` (edge-aware tooltip placement), `tooltipOverlapsTrigger` (does the placed tooltip cover its trigger), `tooltipCoversTile` (does it cover any other tile) and `tooltipPassesThrough` (must it be pass-through, by overlap, by a gap under 8px or by covering another tile). |
 | `src/favoritesShared.js` | Shared favorites constants (icon modes, color sources, the link and name limits) and helpers, including the emoji recogniser `toEmoji(text)` and `keepOneEmoji(text, caret)` (`docs/emoji-icon.md` decisions 3 and 4), the pure `favoriteTileText(item, { w, h })` that says which lines (name, host) a link tile draws and `favoriteTileName(item, size, editing)` that builds its accessible name (`Open <label>` / `Edit <label>`, with `, <domain>` added when the host is the only line drawn and the label is not already the host). |
@@ -28,7 +29,8 @@ links chosen from files persist to `chrome.storage.local`.
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
-| `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `put` and `sweep` (removes every picture whose mark is not in the given set). |
+| `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid…` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
+| `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `read` (from the storage, for export and import), `put` and `sweep` (removes every picture whose mark is not in the given set). |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
 | `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
 | `src/weatherApi.js` | Calls Open-Meteo's forecast, air-quality, and geocoding endpoints, reverse-geocodes coordinates via Nominatim (`reverseGeocodeCoordinates`), normalizes responses, maps UV index and US AQI values to scale labels, and classifies failures (`details.kind`) into fixed user-facing texts via `weatherErrorMessage`. |
@@ -118,7 +120,19 @@ marks are known. A save that put a picture or dropped a mark, a
 delete included, removes every picture whose mark is on no stored item; nothing
 is removed while the meta is not valid or an item of the order has no key. A
 read never removes. **Reset grid** removes all of them, after the removal from
-sync has succeeded.
+sync has succeeded. The pictures of a grid file are the one case of a picture
+written later than its link, in a second hold of the lock, and only for a mark
+that is on a stored link at that moment (`docs/grid-backup.md` decision 7).
+
+### Grid file
+
+`Export grid` writes all tiles, the city and the pictures of the links into one
+JSON file with its own format number (not the meta version). `Import grid…`
+either adds the links whose address the grid lacks, or replaces the grid. Both
+write the links in one `set` under the mutation lock; Replace takes the whole
+stored order, links still on their way included, and empties old keys with
+`null` in the same `set`, so Chrome takes it whole or not at all. Pictures
+follow; after the links are written nothing fails the import.
 
 **Reading a grid.** An item whose other fields are valid but whose `grid` is
 missing, malformed or out of range is kept and shown "unplaced": the read drops
@@ -612,6 +626,13 @@ nothing needs to be reconciled). Do not remove it from the repository.
 
 ## Security Boundaries
 
+- An imported grid file is not trusted (`docs/grid-backup.md` decision 8). A file
+  over 12 MB is refused unread; only listed fields of each kind of tile are taken
+  and pass the validators of the storage; link and icon addresses must be `http:`
+  or `https:`, and the stored domain is made from the address; a picture is taken
+  only as `data:image/webp;base64,` text and only its redraw is stored; the import
+  loads no address from the file; its texts go to the page as text nodes, and a
+  message of Chrome is never shown. An exported file is not encrypted.
 - User-provided text (favorite labels, city names) is rendered with DOM text
   nodes, never `innerHTML`. The only `innerHTML` use is `icons.js` inserting
   its own static, vendored SVG paths.
@@ -619,7 +640,8 @@ nothing needs to be reconciled). Do not remove it from the repository.
   is rejected during normalization.
 - Images given by address are never sampled into a canvas, since arbitrary hosts
   rarely send CORS headers.
-- A file chosen as a link's picture is read on the page and sent nowhere. It is
+- A file chosen as a link's picture is read on the page and sent nowhere (its
+  redraw also goes into a grid file the person exports). It is
   loaded as an image from a `data:` URL (in an SVG no script runs and no outside
   address loads; its text never enters the page), drawn on a canvas, and only that
   redraw is stored and shown; Auto colour samples the redraw. The file name is
