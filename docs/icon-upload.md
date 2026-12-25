@@ -289,7 +289,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 ### AS-ICU-23 The package
 - Given: the build.
 - When: `npm run zip`.
-- Then: two more files than in `main` and at most 300,000 bytes; this run adds at most 8,000.
+- Then: two more files than in `main` and at most 300,000 bytes; this run adds at most 7,000.
 - Verified by: `test/buildZip.test.js`, `dg-97`
 
 ### Affected earlier scenarios
