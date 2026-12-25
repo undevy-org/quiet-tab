@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №76 (`size-for-all`), idea 9. A second action in the panel of edit mode: every link and every weather tile takes one chosen size, and the grid is packed at once.
 
@@ -44,6 +44,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 - R3. The card keeps one height for all four sizes, so nothing but the tiles of the picture moves while sizes are compared.
 - R4. What the draft left open, and Kier was told on 2026-12-24 without an objection: up to 12 tiles in the picture, the weather brought forward; one `Set a city` tile without a city; no movement under reduced motion; one row of the picture in a low window; the two conditional sentences of the caption; the promise of K4 that hidden text comes back is no longer said, and the words about the compact block are no longer said when sizes change.
 - R5. The icons in the picture are copies of what the grid has drawn (decision 4), so the window requests nothing from any site.
+- R6. When only the places changed, the strip says `Grid tidied.` though the person pressed `Change sizes`: the words name what happened, and K5 speaks of a change of size.
 
 ## Terms
 
@@ -77,7 +78,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
    - **What is in it.** Up to 12 resizable tiles of the grid, in the order the grid shows them. The weather tiles are brought forward to the 2nd, the 5th and the 9th place while there are both links and weather, so that both kinds are seen; when one kind runs out, the other goes on. System tiles and hidden weather tiles are not in it. Without a stored city there is one `Set a city` tile for all the weather tiles, as on the grid.
    - **How a tile looks.** As on the grid at that size, with its own name, address, icon, colour, choice of `On tile`, city label and alignment, in the size of a cell of the present window (72, 64 or 56px) with the gap of the grid; without the remove button and the jiggle of edit mode. A weather tile shows what the page has: a value, or the state of waiting or of an error.
    - **Icons.** The icon is a copy of what the grid has drawn: an image, an emoji or a letter. If the image has not come by then, it is the letter. Opening the dialog and choosing sizes make no request: no icon, no weather.
-   - **Layout.** Rows of four cells, one row after another, no gaps left. A block smaller than the picture stands in its middle, also when it is one tile. The frame is as wide as the card and as high as three rows of cells with their gaps plus 8px above and 8px below (248px at 72px cells, 224 at 64, 196 at 56), with a round corner, a thin edge and the ground of the page with two hues of its glow. What does not fit is cut at the bottom under a fade to the ground.
+   - **Layout.** Rows of four cells, one row after another, no gaps left. A block smaller than the picture stands in its middle, also when it is one tile. The frame is as wide as the card and as high as three rows of cells with their gaps plus 8px above and 8px below (248px at 72px cells, 224 at 64, 196 at 56), with a round corner, a thin edge and the ground of the page with two hues of its glow. What does not fit is cut at the bottom under a fade to the ground. The edge lies over the fade, so it is seen along the cut side too, and it stays in forced colors.
    - **A low window.** The frame gets lower, down to one row of cells plus 12px (84px at 72px cells, 68 at 56), so that at the default font the options are in view above the footer without scrolling in every window from 320px of height.
    - **Movement.** When another size is chosen, the tiles go to their new places and sizes in 420ms, with a quick start and a soft end; the text in them changes at once. A second choice on the way starts from where the tiles are. Nothing moves when the dialog opens. With `prefers-reduced-motion: reduce` the new places are there at once.
    - **It is only a picture.** No tile in it takes the focus, a press, a hover or a tooltip; a press on it does nothing and does not close the dialog. It is not in the accessibility tree: the caption says in words what matters. It carries no id and no data of the grid, so nothing that looks a tile up finds a copy.
@@ -185,7 +186,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Measured
 
-A prototype of this spec, Chromium, on `main` `2ec0a89` and again on `97aab46` with run №74 merged: the table, the way back with `Undo`, the requests, the 200 links, the motion and the alignment gave the same results. The panel and the empty cells were measured on `2ec0a89` only; run №74 does not touch them. The grid: 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. The two prototypes were also run together, for the alignment.
+Chromium. The table, the panel, the two distances, the options above the footer and the package are measured on the finished code (head `d5732f3`, with `main` `97aab46` in it). The other lines are measurements of a prototype of this spec and were not repeated: it ran on `main` `2ec0a89` and again on `97aab46` with run №74 merged, and the way back with `Undo`, the requests, the 200 links, the motion and the alignment gave the same results; the empty cells were counted on `2ec0a89` only, and run №74 does not touch them. The grid: 12 links of mixed sizes, three weather tiles, a city; the look of a tile is the one before run №75. For the alignment the prototypes of the two runs were run together.
 
 | Window | Font | Card, h | Picture, h | Sideways scroll | Moves when another size is chosen |
 |---|---|---|---|---|---|
@@ -196,7 +197,7 @@ A prototype of this spec, Chromium, on `main` `2ec0a89` and again on `97aab46` w
 | 1280×320 | 16 | 288, scrolls | 84 | no | 0px |
 | 320×320 | 16 | 288, scrolls | 68 | no | 0px |
 
-- The panel with two buttons: 257 × 52px at font 16 in every window; 288 × 100px, two lines, at 320px with font 24.
+- The panel with two buttons: 257 × 52px at font 16 in every window; 288 × 100px, two lines, at 320px with font 24. At 360px and wider with font 24 it is one line, 321 × 52px.
 - From the title to the picture 12px, from the picture to the options 14px: at 1280×800, 500×800 and 1280×320 with font 16, and at 320×568 with font 24.
 - In 1280×320 and in 320×320 the options are whole above the footer without scrolling.
 - `Change sizes` and `Undo` brought every size and place back: links with an image, an emoji, a letter, a manual colour; one tile; only weather; hidden weather; 200 links.
@@ -205,7 +206,7 @@ A prototype of this spec, Chromium, on `main` `2ec0a89` and again on `97aab46` w
 - With reduced motion no transition ran; without it the tiles moved.
 - With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 277 750 bytes against 272 970 of `97aab46`, that is 4780 more. The share of decision 9 is this plus about a quarter for what review adds.
+- The package: 278 346 bytes against 272 970 of `97aab46`, that is 5376 more, within the 6000 of decision 9. The number after run №75 is merged in is written into the pull request.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
@@ -266,7 +267,7 @@ Unless said otherwise: 1280×800 (C = 14, R = 9), default browser font, a city i
 ### AS-SFA-08 Nothing to change
 - Given: 2×1 was applied in this window.
 - When: the dialog is opened again, and another size and then 2×1 are chosen; then one tile is dragged away and the dialog is opened again.
-- Then: at 2×1 the only text is `All links and weather tiles are already 2×1, in one compact block.` and `Change sizes` is disabled; at another size it is enabled. The picture is there in both. After the drag, at 2×1, the caption has the sentence "only places", and is announced when 2×1 is chosen again after another size; `Change sizes` packs the grid, the strip says `Grid tidied.`, and `Undo` in it brings the dragged tile back to its place with the focus on `Size for all…`; refused after a change in another tab, it has the text of `docs/tidy-up.md`. `Tidy up` pressed right after a change of sizes says `The grid is already tidy.` by the rules of that spec.
+- Then: at 2×1 the only text is `All links and weather tiles are already 2×1, in one compact block.` and `Change sizes` is disabled; at another size it is enabled. The picture is there in both. After the drag, at 2×1, the caption has the sentence "only places", and is announced when 2×1 is chosen again after another size; `Change sizes` packs the grid, the strip says `Grid tidied.` and the focus is on `Size for all…`; `Undo` in it brings the dragged tile back to its place, with the focus on `Size for all…` again; refused after a change in another tab, it has the text of `docs/tidy-up.md`. `Tidy up` pressed right after a change of sizes says `The grid is already tidy.` by the rules of that spec.
 - Verified by: E2E `dg-111-size-for-all.mjs`
 
 ### AS-SFA-09 Undo
@@ -415,7 +416,7 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 - **A link that Chrome Sync has not brought yet** is not resized: it comes later with its old size and takes the nearest free place (`docs/late-links.md`). A tile added or restored later has its own size too. This is an action done once, not a mode.
 - **Without a city** the cells reserved for the weather tiles look like a gap in the block, a larger one at larger sizes, until a city is chosen.
 - **A different window, a different block,** as in `docs/tidy-up.md`. "Already 2×1, in one compact block" is said about the present window.
-- **`Change sizes` takes two lines where it is wider than its half of the footer,** by the rule of the footer (`docs/design-system.md`, which gets the words that this may happen at the default font too): the halves stay equal and nothing is cut. At font 16 that is in windows of 320 and 360px, and both buttons are 40px high; at 500px and wider it is one line. At font 20 it is in the same two windows, and the button is 44px high beside a `Cancel` of 40px; at font 24 it is about 52px high in every window. The label is not shortened: `Change` alone does not say what changes.
+- **`Change sizes` takes two lines where it is wider than its half of the footer,** by the rule of the footer (`docs/design-system.md`, which gets the words that this may happen at the default font too): the halves stay equal and nothing is cut. At font 16 that is in windows of 320 and 360px, and both buttons are 40px high; from 400px it is one line. At font 20 it is in windows of 320, 360 and 400px, one line from 420px, and in two lines the button is 44px high beside a `Cancel` of 40px; at font 24 it takes two lines in every window and is about 52px high. The label is not shortened: `Change` alone does not say what changes.
 - **A browser font above 150%** (24px). At 32px in a window 320px wide the word `Change` is a little wider than its button, and the last option of the size is cut at its end, as the segmented choices of the other dialogs do at that font (`docs/design-system.md`, the exceptions). The picture, the title, the caption and both buttons are in place, and nothing scrolls sideways.
 - **A press on the picture takes the focus from the option,** as a press on any text of a dialog does. The dialog stays, and Tab brings the focus back to the marked option.
 
