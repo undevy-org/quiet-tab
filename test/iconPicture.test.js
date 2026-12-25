@@ -1,0 +1,230 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  PICTURE_ERRORS,
+  PICTURE_MAX_BYTES,
+  PICTURE_MAX_CHARS,
+  PICTURE_MAX_PIXELS,
+  PICTURE_SIZE,
+  PictureError,
+  containBox,
+  fingerprintOf,
+  readPicture,
+  redrawPicture
+} from "../src/iconPicture.js";
+
+// docs/icon-upload.md, decision 3 and "Storage format"; every expected value here is a literal of the spec
+const PREFIX = "data:image/webp;base64,";
+const webp = (length) => PREFIX + "A".repeat(length - PREFIX.length);
+
+// A loader and a canvas that record what the module asked of them
+function fakeTools({ width = 64, height = 64, alpha = 255, lossless = webp(100), lossy = webp(50), loadError, drawError, pixelError } = {}) {
+  const calls = { loaded: [], canvases: [], drawn: [], encoded: [] };
+  const image = { naturalWidth: width, naturalHeight: height };
+  return {
+    calls,
+    image,
+    loadImage: async (src) => {
+      calls.loaded.push(src);
+      if (loadError) throw loadError;
+      return image;
+    },
+    createCanvas: (w, h) => {
+      calls.canvases.push([w, h]);
+      return {
+        getContext: () => ({
+          drawImage: (...args) => {
+            if (drawError) throw drawError;
+            calls.drawn.push(args);
+          },
+          getImageData: (x, y, gw, gh) => {
+            if (pixelError) throw pixelError;
+            const data = new Uint8ClampedArray(gw * gh * 4);
+            data[data.length - 1] = alpha;
+            return { data };
+          }
+        }),
+        toDataURL: (type, quality) => {
+          calls.encoded.push([type, quality]);
+          return quality === 1 ? lossless : lossy;
+        }
+      };
+    }
+  };
+}
+
+const picture = (parts = ["abc"], name = "cat.png", type = "image/png") => new File(parts, name, { type });
+
+const refuses = (promise, kind, text) =>
+  assert.rejects(promise, (error) => {
+    assert.ok(error instanceof PictureError, `not a PictureError: ${error}`);
+    assert.equal(error.kind, kind);
+    assert.equal(error.message, text);
+    return true;
+  });
+
+const LARGE = "This picture is too large. Choose one under 10 MB and 100 megapixels.";
+const UNREADABLE = "Chrome can't open this picture. Choose a PNG, JPEG, WebP, GIF or SVG file.";
+const BLANK = "This picture looks empty. Choose another one.";
+
+describe("iconPicture: limits and texts", () => {
+  it("states the limits of decision 3", () => {
+    assert.equal(PICTURE_SIZE, 128);
+    assert.equal(PICTURE_MAX_BYTES, 10485760);
+    assert.equal(PICTURE_MAX_PIXELS, 100000000);
+    assert.equal(PICTURE_MAX_CHARS, 40000);
+  });
+
+  it("has the three texts of the spec", () => {
+    assert.deepEqual(PICTURE_ERRORS, { large: LARGE, unreadable: UNREADABLE, blank: BLANK });
+  });
+});
+
+describe("containBox: the whole picture, centred, never cropped", () => {
+  it("fits a wide picture", () => assert.deepEqual(containBox(400, 200), { x: 0, y: 32, w: 128, h: 64 }));
+  it("fits a tall picture", () => assert.deepEqual(containBox(200, 600), { x: (128 - 200 * (128 / 600)) / 2, y: 0, w: 200 * (128 / 600), h: 128 }));
+  it("enlarges a small one", () => assert.deepEqual(containBox(16, 16), { x: 0, y: 0, w: 128, h: 128 }));
+  it("leaves a 128 square as it is", () => assert.deepEqual(containBox(128, 128), { x: 0, y: 0, w: 128, h: 128 }));
+});
+
+describe("fingerprintOf", () => {
+  it("is the first 8 bytes of the SHA-256 of the file, in lowercase hex", async () => {
+    // FIPS 180 vectors: "abc" and the empty message
+    assert.equal(await fingerprintOf(new Blob(["abc"])), "ba7816bf8f01cfea");
+    assert.equal(await fingerprintOf(new Blob([])), "e3b0c44298fc1c14");
+  });
+});
+
+describe("redrawPicture", () => {
+  it("decodes through a data: address with the type of the file", async () => {
+    const tools = fakeTools();
+    await redrawPicture(new Blob(["abc"], { type: "image/svg+xml" }), tools);
+    assert.deepEqual(tools.calls.loaded, ["data:image/svg+xml;base64,YWJj"]);
+  });
+
+  it("keeps every byte of a long file in the address", async () => {
+    const bytes = Uint8Array.from({ length: 100001 }, (_, i) => i % 256);
+    const tools = fakeTools();
+    await redrawPicture(new Blob([bytes], { type: "image/png" }), tools);
+    assert.equal(tools.calls.loaded[0], `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`);
+  });
+
+  it("draws the whole picture on a 128x128 canvas and gives its lossless WebP", async () => {
+    const tools = fakeTools({ width: 400, height: 200 });
+    assert.equal(await redrawPicture(picture(), tools), webp(100));
+    assert.deepEqual(tools.calls.canvases, [[128, 128]]);
+    assert.deepEqual(tools.calls.drawn, [[tools.image, 0, 32, 128, 64]]);
+    assert.deepEqual(tools.calls.encoded, [["image/webp", 1]]);
+  });
+
+  it("draws an image without a size into the whole square", async () => {
+    const tools = fakeTools({ width: 0, height: 0 });
+    await redrawPicture(picture(), tools);
+    assert.deepEqual(tools.calls.drawn, [[tools.image, 0, 0, 128, 128]]);
+  });
+
+  it("keeps the lossless one at 40,000 characters", async () => {
+    const tools = fakeTools({ lossless: webp(40000) });
+    assert.equal((await redrawPicture(picture(), tools)).length, 40000);
+    assert.deepEqual(tools.calls.encoded, [["image/webp", 1]]);
+  });
+
+  it("compresses at 0.9 only above 40,000 characters", async () => {
+    const tools = fakeTools({ lossless: webp(40001), lossy: webp(30000) });
+    assert.equal(await redrawPicture(picture(), tools), webp(30000));
+    assert.deepEqual(tools.calls.encoded, [["image/webp", 1], ["image/webp", 0.9]]);
+  });
+
+  it("lets a file of exactly 10 MB through", async () => {
+    const tools = fakeTools();
+    assert.equal(await redrawPicture(picture([new Uint8Array(10485760)]), tools), webp(100));
+  });
+
+  it("refuses a file one byte larger before it is read", async () => {
+    const tools = fakeTools();
+    let reads = 0;
+    const file = { size: 10485761, type: "image/png", name: "big.png", arrayBuffer: async () => { reads += 1; return new ArrayBuffer(0); } };
+    await refuses(redrawPicture(file, tools), "large", LARGE);
+    await refuses(readPicture(file, tools), "large", LARGE);
+    assert.equal(reads, 0);
+    assert.deepEqual(tools.calls.loaded, []);
+  });
+
+  it("draws a picture of exactly 100,000,000 pixels", async () => {
+    const tools = fakeTools({ width: 10000, height: 10000 });
+    await redrawPicture(picture(), tools);
+    assert.equal(tools.calls.drawn.length, 1);
+  });
+
+  it("refuses more than 100,000,000 pixels before drawing", async () => {
+    const tools = fakeTools({ width: 10001, height: 10000 });
+    await refuses(redrawPicture(picture(), tools), "large", LARGE);
+    assert.deepEqual(tools.calls.canvases, []);
+    assert.deepEqual(tools.calls.drawn, []);
+  });
+
+  it("is unreadable when the image does not load", async () => {
+    await refuses(redrawPicture(picture(), fakeTools({ loadError: new Error("decode") })), "unreadable", UNREADABLE);
+  });
+
+  it("is unreadable when the file cannot be read", async () => {
+    const file = { size: 3, type: "image/png", name: "gone.png", arrayBuffer: async () => { throw new Error("NotReadableError"); } };
+    await refuses(redrawPicture(file, fakeTools()), "unreadable", UNREADABLE);
+  });
+
+  it("is unreadable when the canvas refuses the drawing or its pixels", async () => {
+    await refuses(redrawPicture(picture(), fakeTools({ drawError: new Error("InvalidStateError") })), "unreadable", UNREADABLE);
+    await refuses(redrawPicture(picture(), fakeTools({ pixelError: new Error("SecurityError") })), "unreadable", UNREADABLE);
+  });
+
+  it("is blank when no pixel is visible, and not when one is barely visible", async () => {
+    await refuses(redrawPicture(picture(), fakeTools({ alpha: 0 })), "blank", BLANK);
+    assert.equal(await redrawPicture(picture(), fakeTools({ alpha: 1 })), webp(100));
+  });
+});
+
+describe("readPicture", () => {
+  it("gives the fingerprint of the file, its name and the redrawn picture", async () => {
+    assert.deepEqual(await readPicture(picture(), fakeTools()), { fingerprint: "ba7816bf8f01cfea", name: "cat.png", data: webp(100) });
+  });
+
+  it("cuts the name to 255 characters", async () => {
+    const { name } = await readPicture(picture(["abc"], "n".repeat(300)), fakeTools());
+    assert.equal(name, "n".repeat(255));
+  });
+
+  it("does not split a surrogate pair at the cut", async () => {
+    const cat = "\u{1F431}";
+    const cut = await readPicture(picture(["abc"], `${"n".repeat(254)}${cat}.png`), fakeTools());
+    assert.equal(cut.name, "n".repeat(254));
+    const whole = await readPicture(picture(["abc"], `${"n".repeat(253)}${cat}.png`), fakeTools());
+    assert.equal(whole.name, `${"n".repeat(253)}${cat}`);
+  });
+
+  it("refuses with the same errors as the redraw", async () => {
+    await refuses(readPicture(picture(), fakeTools({ alpha: 0 })), "blank", BLANK);
+  });
+
+  it("is unreadable when the file is lost between the redraw and the fingerprint", async () => {
+    let reads = 0;
+    const file = { size: 3, type: "image/png", name: "gone.png", arrayBuffer: async () => { if ((reads += 1) > 1) throw new Error("NotReadableError"); return new ArrayBuffer(3); } };
+    await refuses(readPicture(file, fakeTools()), "unreadable", UNREADABLE);
+  });
+
+  it("does not touch the page or the storage", async () => {
+    const touched = [];
+    const trap = (name) => new Proxy({}, { get: (_, key) => { touched.push(`${name}.${String(key)}`); throw new Error("touched"); } });
+    const names = ["document", "window", "chrome", "localStorage"];
+    const before = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+    try {
+      for (const name of names) Object.defineProperty(globalThis, name, { value: trap(name), configurable: true });
+      await readPicture(picture(), fakeTools());
+    } finally {
+      for (const [name, descriptor] of before) {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else delete globalThis[name];
+      }
+    }
+    assert.deepEqual(touched, []);
+  });
+});

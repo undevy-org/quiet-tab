@@ -57,6 +57,10 @@ describe("icons", () => {
     assert.ok(ICON_PATHS.plus.startsWith(ICON_PATHS.minus));
   });
 
+  it("has the upload glyph of the Choose file button (docs/icon-upload.md, decision 1)", () => {
+    assert.equal(ICON_PATHS.upload, '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>');
+  });
+
   // run 61, decision 5 (AS-VLG-15): the stroke is a CSS token, set by the class, never an attribute in the markup
   it("writes no stroke-width into the svg markup", async () => {
     const code = await readFile(new URL("../src/icons.js", import.meta.url), "utf8");
