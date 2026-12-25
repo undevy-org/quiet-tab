@@ -14,7 +14,7 @@ Amends:
 
 Related: `docs/tile-groups.md` (run №77), `docs/icon-upload.md` (run №78), `docs/tile-text-align.md` (run №75), `docs/size-for-all.md` (run №76), `docs/grid-backup.md` (run №80, the pair of this run); `store/listing.md`, `README.md`.
 
-Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved files; never edited) and `superpowers/mockups/2026-12-25-app-icon-promo/` (the check of the promo tile against the present look).
+Visual reference, in the private notes: `superpowers/mockups/2026-12-24-app-icon/` (the approved icon files and the small promo tile) and `superpowers/mockups/2026-12-25-app-icon-promo/` (`marquee-real-549.png`, the approved marquee, and the check that led to it). The approved files are never edited.
 
 ## Problem
 
@@ -25,15 +25,16 @@ The icon is a black rounded square with a white dot. The product has a design sy
 | # | Date | Decision | Where it lands |
 |---|------|----------|----------------|
 | K1 | 2026-12-24 | The five icon files are approved as they are (translated: "I like everything except the trial promo tiles"; "All correct"). | decision 1, AS-ICN-01 |
-| K2 | 2026-12-24 | The promo pair is approved as two files (translated: "This pair of promo tiles I approve"). | decision 3, AS-ICN-05 |
+| K2 | 2026-12-24 | The promo pair is approved as two files (translated: "This pair of promo tiles I approve"). The marquee of this pair is replaced by K7. | decision 3, AS-ICN-05 |
 | K3 | 2026-12-24 | The pictures of the store and the README are cleaned too: no site icon on a white square (translated: "All correct, that has to be cleaned as well"). | decision 4, AS-ICN-06 |
-| K4 | 2026-12-24 | The approved promo is checked against the tiles after run №75 and after idea 17; a visible difference is a question to him, and without his word the file does not change. | decision 3, AS-ICN-05, `[Q-40]` |
+| K4 | 2026-12-24 | The approved promo is checked against the tiles after run №75 and after idea 17; a visible difference is a question to him, and without his word the file does not change. | decision 3, AS-ICN-05, K7 |
 | K5 | 2026-12-24 | The six pictures are taken once, in this run, for all the runs before it. He looks at them before the merge. | decision 5, AS-ICN-07 |
 | K6 | 2026-12-25 | The run goes in a pair with run №80, after runs №77 and №78. | "To check after №77 and №78" |
+| K7 | 2026-12-25 | Q-40: the marquee is rebuilt with the present look of the tiles, and the new file is approved (translated: "Yes, I take B", to the question "Do you approve the new promo file (B)?", with the comparison and the file itself seen). | decision 3, AS-ICN-05 |
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. No `<link rel="icon">` on the page. Chrome shows the icon of the manifest on the tab of the extension's own page, and the approved set has no separate tab icon. Cost if wrong: one file and one line.
-- R2. The two promo files are copied, not rendered in this run. A render of the same composition on another machine differs from the approved file by the smoothing of the letters (229 of 784 000 pixels, 24 of them by more than 8 of 255), so its hash could not be the approved one. Cost if wrong: none for the user.
+- R2. The two promo files are copied, not rendered in this run. A second render of the same composition can differ from the approved file by the smoothing of the letters (on the first marquee 229 of 784 000 pixels, 24 of them by more than 8 of 255), so its hash could not be the approved one. Cost if wrong: none for the user.
 - R3. The capture script never writes into `store/promo/`. It builds the pair into a folder of its own and compares it with the files there. Cost if wrong: a flag of a private script.
 
 ## Decisions
@@ -53,14 +54,10 @@ The icon is a black rounded square with a white dot. The product has a design sy
 
    | File | SHA-256 | What it shows |
    |---|---|---|
-   | `store/promo/promo-marquee-1400x560.png` | `8486485488f6ebc5f2f70ee6da2c8ba95667c3abaf4743453038c844ba6da999` | the icon in the grid, in the place of a 2×2 tile, with its own light; the other tiles are grey; the name and "Your links and local weather. Nothing else." at the left |
+   | `store/promo/promo-marquee-1400x560.png` | `9f06a670414c02110d23dff006434584e4b7393ce4f17250c19e2a7e0e1e9ca2` | the icon in the grid, in the place of a 2×2 tile, with its own light; the other tiles are grey; the name and "Your links and local weather. Nothing else." at the left |
    | `store/promo/promo-small-440x280.png` | `a2532c4783a304c7b0a5380411419ebbf1323e4af6b0d323f92021d7dfdd6143` | the icon with its own light and the name under it, no other words |
 
-   `[Q-40]` **waits for Kier.** The marquee was made before run №75. On it the names of `YouTube`, `Linear`, `MDN`, `Duolingo`, `Letterboxd` and `Spotify` stand at the left of their tiles; the product centers them now. The difference is visible. The small tile has no grid and no difference. Two answers are possible:
-   - **keep** the approved file: this specification stays as it is, and the difference is Accepted exception 4;
-   - **rebuild** (the recommendation): the same composition with the present grid, the grid and the icon 11 px further left so that the round icon of `Spotify` is whole at the right edge. The candidate is `marquee-real-549.png` in the notes, SHA-256 `9f06a670414c02110d23dff006434584e4b7393ce4f17250c19e2a7e0e1e9ca2`. If he approves it, its hash replaces the first row of the table here and in AS-ICN-05, and Accepted exception 4 goes.
-
-   Until he answers, the approved file stands.
+   The marquee is the second approved file (K7). The first one, of 2026-12-24, was made before run №75: the names of `YouTube`, `Linear`, `MDN`, `Duolingo`, `Letterboxd` and `Spotify` stood at the left of their tiles, and the product centers them now. The second one is the same composition with the present grid; the grid and the icon stand 11 px further left, so that the round icon of `Spotify` is whole at the right edge. The small tile has no grid and stays the file of 2026-12-24.
 4. **Site icons in the six pictures.** The pictures show the real icons of the sites. The icons that have a white or dark square behind them are drawn as clean marks: `Notion`, `Wikipedia`, `Vercel`, `MDN`, `Substack`, `Linear`, `Claude`, `Airbnb`, `Dropbox`, `Hacker News` and `IMDb` in the grid (11), `ChatGPT`, `X` and `Amazon` in the first-run wizard (3). For `Hacker News` and `IMDb` the square is the mark itself; it stays, with rounded corners. The marks are of Simple Icons (CC0); the trademarks belong to their owners, and `store/listing.md` says so.
 5. **The six pictures** replace the files of the same names. They are taken by the script of the private notes from the built extension at the head of this branch, after runs №77 and №78 are in it, with the tiles of `store/screenshots/layout.json` (not changed).
 
@@ -93,7 +90,7 @@ The old icon had 1.1 on the dark strip and 1.7 on the dark active tab. The white
 ## To check after №77 and №78
 
 This specification was written on `main` `7afe141` with prototypes of both runs. Once they are merged and before the specification review:
-1. Take the grid of the promo tile again from the real `main` and compare it with `grid-dark-real.png` of the notes. The two shots of one build are equal to the pixel. Any difference that the eye can see on the finished marquee is a question to Kier, with a picture.
+1. Take the grid of the promo tile again from the real `main` and compare it with `grid-dark-real.png` of the notes. The two shots of one build are equal to the pixel. The approved marquee was built from that grid, taken with the prototypes. Any difference that the eye can see on the finished marquee is a question to Kier, with a picture; without his word the file does not change.
 2. The six scenes: the wizard still has eight rows, `Edit link` still opens with `Icon` at `Site`, the grid still has 14 columns and 36 tiles (29 links, 4 weather, 3 system).
 3. The size of the archive: the head of `main` plus 3 256 bytes against the guard.
 
@@ -128,7 +125,7 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 ### AS-ICN-05 The promo tiles are the approved files
 - Given: the head of the branch.
 - When: SHA-256 of the two files in `store/promo/` is computed, and their headers are read.
-- Then: each hash equals its row in decision 3 (`[Q-40]`: the row of the marquee is the file Kier names); 1400×560 and 440×280, 8-bit RGB with no alpha.
+- Then: each hash equals its row in decision 3; 1400×560 and 440×280, 8-bit RGB with no alpha.
 - Verified by: E2E `dg-114-app-icon.mjs`.
 
 ### AS-ICN-06 The six pictures show the page as it is
@@ -160,7 +157,6 @@ The width of the window, the keyboard, an empty grid, errors and repeated action
 1. The contrast of the icon is under 3:1 on the light tab strip (2.7 worst, 2.9 median) and on a dark active tab (2.8 and 2.9). Kier approved the files with these numbers.
 2. The white dot is at 3.6 to 4.0 against the gradient; the aim of the idea was 7. Same approval.
 3. The six pictures show 14 site icons that differ from what Chrome shows for these sites (decision 4). Kier asked for it.
-4. `[Q-40]`, only if the approved marquee is kept: six tiles on it have the name at the left, the product centers it.
 
 ## Non-goals
 
