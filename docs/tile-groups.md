@@ -32,7 +32,7 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 | K3 | 2026-12-24 | The system tiles: the same card as a link (translated: "We take С1"). | decision 1 |
 | K4 | 2026-12-24 | "Yes" to the final frames, the table of values and `final.css`. | all, AS-TG-13 |
 
-**Ruling** (chosen by the author, not said by Kier; the approved look is the same either way):
+**Ruling** (chosen by the author, not said by Kier; the approved look is the same either way, except R8, which asks):
 - R1. The shadow of a tile's own colour is computed in CSS from the fill (`oklch(from …)`), not written down as values. A link can have any hue, so a list of values would need a computation in JavaScript for links and 22 more tokens for the weather. Cost if wrong: one block of CSS.
 - R2. No `minimum_chrome_version`. Relative colours came with Chrome 119; an older one keeps the grey shadow of a white card under a coloured tile, and nothing else is different there. Cost if wrong: one line in the manifest.
 - R3. A new token `--color-surface-tile` holds the card of a tile. `--color-surface` stays as it is, because dialogs, menus and fields use it, and in the dark theme only the tile gets lighter.
@@ -40,7 +40,6 @@ In the light theme a link is a white card with a shadow, a system tile is a grey
 - R5. In the dark theme the shadow of a coloured tile is there with an opacity of 0. It draws nothing. A `none` would need a second copy of the rule for each of the three dark lists.
 - R6. A coloured link that has just been added shows the ring over its resting shadow, as a white one does. Before, a coloured tile had no shadow, so its ring stood alone.
 - R7. The component `.tag`, drawn ahead and used by nothing yet, takes three weather tones and gets softer with them.
-
 - R8. `[Q-34]` The dashed edge of the hint tile takes `--tile-edge`, the colour of every other edge of a tile, instead of `--color-border-control`. `values.md` leaves that edge as it was, but the approved shadow darkens the page around it, and in the light theme the old colour falls to 2.57:1 against the page, under the 3:1 of this project. With `--tile-edge` it is 3.03 or more. To the eye the two are nearly the same (`hint-edge.png`). Cost if wrong: one line of CSS, and an accepted exception in place of the rule.
 
 ## Terms
