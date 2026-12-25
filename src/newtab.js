@@ -3388,7 +3388,8 @@ sizeForAllButton.type = "button";
 sizeForAllButton.addEventListener("click", pressSizeForAll);
 gridActions.append(tidyButton, sizeForAllButton);
 const gridStrip = document.querySelector("#grid-strip");
-// The shown strip: { undo, row, at, until, timer }: the service's snapshot, the row offset held before the tidy and the window it was held for, the end.
+// The shown strip: { undo, resized, button, row, at, until, timer }: the service's snapshot and answer, the panel button of the action, the row offset held before
+// the write and the window it was held for, the end.
 let tidyStrip = null;
 const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
 
@@ -3486,20 +3487,24 @@ function pressTidy() {
 async function confirmTidy(size = null) {
   if (favoritesBusy) return;
   desktopDialogRoot.setAttribute("aria-busy", "true");
+  if (size) desktopDialogRoot.querySelector('[role="radiogroup"]').inert = true; // no other choice during the write
   let result = null;
   const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
   const ok = await runDesktopMutation(async (columns) => {
     result = await widgetsService.tidy({ columns, viewportRows: windowRows(), size });
-    held.undo = result.undo;
+    Object.assign(held, { undo: result.undo, resized: result.resized, button: size ? sizeForAllButton : tidyButton });
     rowOffsetStale = true;
     return result.state;
   });
   if (desktopDialogRoot) closeDesktopDialog(); // a failed heal has closed it
   if (!ok) return;
-  if (result.outcome === "tidy") showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
+  if (result.outcome === "empty") showDesktopStatus("There are no links or weather tiles on the grid.", { tone: "info" });
+  if (result.outcome === "tidy") {
+    showDesktopStatus(size ? `All links and weather tiles are already ${size.w}×${size.h}.` : ALREADY_TIDY_MESSAGE, { tone: "info" });
+  }
   if (result.outcome !== "written") return;
   window.scrollTo(0, 0);
-  showTidyStrip(held, size ? "Sizes changed." : "Grid tidied.");
+  showTidyStrip(held, result.resized ? "Sizes changed." : "Grid tidied.");
 }
 
 async function undoTidy() {
@@ -3524,7 +3529,8 @@ async function undoTidy() {
   if (!ok) return;
   if (outcome === "written") announce("Previous grid restored.");
   if (outcome === "changed") {
-    showDesktopStatus("The grid has changed since it was tidied, maybe in another tab or on another device, so this can't be undone.", { tone: "info" });
+    const since = held.resized ? "the sizes were changed" : "it was tidied";
+    showDesktopStatus(`The grid has changed since ${since}, maybe in another tab or on another device, so this can't be undone.`, { tone: "info" });
   }
 }
 
@@ -3548,16 +3554,17 @@ function showTidyStrip(held, text) {
   writeActionRoom();
 }
 
-// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to the panel's button, outside edit mode to Edit grid.
+// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to its panel button, outside edit mode to Edit grid.
 function endTidyStrip() {
   if (!tidyStrip) return;
-  clearTimeout(tidyStrip.timer);
+  const { button, timer } = tidyStrip;
+  clearTimeout(timer);
   tidyStrip = null;
   const hadFocus = gridStrip.contains(document.activeElement);
   gridStrip.replaceChildren();
   writeActionRoom();
   if (!hadFocus) return;
-  if (desktopUi.editMode) tidyButton.focus({ preventScroll: true });
+  if (desktopUi.editMode) button.focus({ preventScroll: true });
   else focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
 }
 
