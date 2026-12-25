@@ -51,13 +51,17 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
    - Remove picture brings back the field with its address, the button and the rules; the focus goes to Choose file….
    - Nothing is stored before Add or Save. Cancel, Escape and a click on the backdrop leave everything as it was.
    - Closing the system dialog without a choice changes nothing. The same file can be chosen twice in a row.
-   - While a file is being read the button has `aria-busy="true"`. Add or Save pressed then waits for it: a good file is saved with the link, a bad one shows its error and the dialog stays. The next press saves without that file.
+   - While a file is being read the button has `aria-busy="true"`. Add or Save pressed then waits for it: a good file is saved with the link, a bad one shows its error and the dialog stays. The next press saves without that file. Presses made while one is waiting do nothing.
+   - Closing the dialog cancels a waiting Add or Save: nothing is stored, nothing is announced and the focus is not moved again.
+   - Only the latest choice counts: the result of an earlier read, good or bad, is dropped, and a waiting Add or Save waits for the latest file. Remove picture pressed during a read drops that read too.
+   - The row takes part in a save only with `Custom`, as the address does: with another Icon option Add or Save does not wait for a file, and a file chosen or a picture taken off in this dialog is not saved.
 
 3. **From a file to a picture** (`src/iconPicture.js`). The file is read through a `data:` address into an image, drawn on a 128×128 canvas, whole and centred, larger or smaller as needed, and stored as WebP: lossless, or at quality 0.9 when the lossless one is longer than 40,000 characters. Only this redrawn picture is stored. So:
    - what else the file holds (place, camera, scripts of an SVG) is not kept;
    - an SVG is drawn as an image, where Chrome runs no script and loads no outside address; its text never goes into the page;
    - the orientation written in a photo is respected; an SVG without a size is drawn at Chrome's default size;
-   - errors: larger than 10 MB or 100,000,000 pixels; not readable by Chrome; nothing visible. The text appears right under the button (`role="alert"`), the focus stays on the button, a picture chosen earlier stays. The next choice clears it.
+   - errors: larger than 10 MB or 100,000,000 pixels; not readable by Chrome; nothing visible. The text appears right under the button, the focus stays on the button, a picture chosen earlier stays.
+   - the element of this error exists only while there is an error: it is put into the page together with its text and `role="alert"`, and the next choice of a file, Remove picture, and Add or Save take it out. When it appears, it takes the place of an error in the dialog's own error slot, which is cleared. So at rest that slot is the only `role="alert"` of the dialog, as AS-MO-01 of `docs/modal-overlay-design.md` says, and there are never two error texts at once.
 
 4. **Storage.** The link in sync gets a mark, `iconUpload`; the picture lies in `chrome.storage.local` under that mark. The exact format is in "Storage format" below.
    - `iconMode` stays `custom`. With a mark the picture is drawn and `customIconUrl` waits: while the picture is there the hidden address is neither checked nor saved, and the stored one stays.
@@ -66,7 +70,7 @@ K3 of the idea (a file that carries pictures to another computer) is not in this
 5. **The order of the writes**, all under the lock of the grid:
    - the picture goes to this computer first, the link to sync second;
    - the first write fails: nothing is written, the dialog stays with "Couldn't keep the picture on this computer. Nothing was saved.";
-   - the second write fails: the usual text about sync; the new picture is removed again, the old one stays;
+   - the second write fails: the usual text about sync; the new picture is removed again, the old one stays (while a link of the order has not arrived yet, the new one stays too, by decision 6, and goes with the next such save);
    - after both: pictures that no link uses are removed.
 
 6. **When a picture goes.** After a save that put a new picture or dropped a mark (replace, Remove picture and Save, delete of the link), every picture whose mark is on no link is removed. Saving with another Icon option keeps the mark and the picture, as the address and the emoji are kept.
@@ -145,7 +149,7 @@ Documents of this repository that change with the code: `docs/privacy.md` ("Data
 | Choose file… | "Choose file…", described by the rules and the sentence, or by the explanation | the ring of `.button` | tokens of `.button` | full width, 40 px |
 | Remove picture | "Remove picture", described by the sentence, or by the explanation | the ring of `.icon-button` | `--color-text-muted` on the panel; hover `--color-fill-soft-strong` and `--text` | 36×36 px |
 
-The `input type="file"` itself is hidden and not a stop. Tab order in Edit link: Link, Name, Icon, then the row, then Color, Size, Name on tile, Link on tile, Alignment, Cancel, Save. The row gives: address, Choose file… (no picture); Remove picture (a picture); Remove picture, Choose file… (missing).
+The `input type="file"` itself is hidden and not a stop. Tab order in Add link and Edit link: Link, Name, Icon, then the row of the chosen Icon option, then Color, Manual color (only with `Manual`), Size, Name on tile, Link on tile, Alignment, Cancel, Add or Save. The row of the option gives: nothing (`Site`, `Letter`); the Emoji field (`Emoji`); with `Custom`: address, Choose file… (no picture); Remove picture (a picture); Remove picture, Choose file… (missing).
 
 ## Acceptance scenarios
 
@@ -177,6 +181,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 - Given: the row is open with no picture; in a second run, a computer where the picture is missing.
 - When: a HEIC, a text file named `.png`, an empty file, a file over 10 MB, a 20,000×20,000 PNG, a transparent PNG and a PNG cut in half are chosen.
 - Then: the texts are "Chrome can't open…" for the first three, "…too large…" for the next two, "…looks empty…" for the last two; the text is right under the button and announced; the focus is on the button; nothing is stored; a good file chosen next removes the text.
+- And: at rest, before any file and after the good one, the dialog has one `role="alert"`, its own error slot. With a file error shown, Save with the address `ftp://x` in Link leaves one visible error text, the one of the slot; a bad file chosen after that leaves one, the one under the button.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-06 An SVG brings nothing with it
@@ -252,7 +257,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-18 Keyboard, the full circle
-- Given: Add link and Edit link in the three states of the row (no picture, a picture, missing), each Icon option chosen in turn.
+- Given: Add link and Edit link in the three states of the row (no picture, a picture, missing), each Icon option chosen in turn, with Color `None` and `Manual`.
 - When: Tab and Shift+Tab are pressed through the whole circle, starting at the first and at the last stop.
 - Then: the stops are those of Controls, each once, in both directions; Enter and Space on Choose file… open the system dialog; Escape there leaves the link dialog open; Escape in the dialog closes it and returns the focus to the tile.
 - Verified by: E2E `dg-113-icon-upload.mjs` (Escape in the system dialog: design review only, E2E cannot drive that dialog)
@@ -265,8 +270,8 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 
 ### AS-ICU-20 Quick and repeated actions
 - Given: a large file (24 megapixels) is being read.
-- When: Save is pressed at once, twice; in a second run the file is a HEIC; in a third the dialog is closed while the file is read.
-- Then: one save with the picture; the error and the dialog open, and the next Save saves without a file; nothing is stored and no error is thrown.
+- When: (a) Save is pressed at once, twice; (b) the same with a HEIC; (c) Save is pressed and the dialog is closed with Cancel while the file is read, then the read ends; (d) a second file is chosen while the first is read, and the first read ends last; (e) as (d), with Save pressed between the two choices; (f) `Letter` is chosen while the file is read, and Save is pressed.
+- Then: (a) one save, with the picture; (b) the error, the dialog stays open, and the next Save saves without a file; (c) neither storage area changes, the focus stays where the close put it, nothing is announced and no error is thrown; (d) the card shows the second file; (e) one save, with the second file; (f) the link is saved at once with `Letter` and without the file.
 - Verified by: E2E `dg-113-icon-upload.mjs`
 
 ### AS-ICU-21 A full grid
@@ -289,7 +294,7 @@ The `input type="file"` itself is hidden and not a stop. Tab order in Edit link:
 
 ### Affected earlier scenarios
 
-The row changes only while `Custom` is chosen: `dg-39`, `dg-40`, `dg-50`, `dg-83`, `dg-86`, `dg-92`, `dg-94`, `dg-98b`, `dg-99`, `dg-102` touch it by its name, height or Tab order. The number of files: `dg-97`. The list with what each one expects is in the plan.
+The row changes only while `Custom` is chosen. Expectations change in seven scenarios (a full run on the prototype): `dg-86`, `dg-92`, `dg-94`, `dg-110` (the name, the height or the Tab order of the row), `dg-51` (it takes the first ordinary button of the form for Cancel; Choose file… comes earlier now), `dg-100` (the text of the row on the sample page), `dg-97` (the number of files). The others that use `Custom` stay green, and so do those that look for the error of a dialog by `role="alert"` (`dg-17`, `dg-24`, `dg-25`, `dg-57`, `dg-58`, `dg-101`): none of them is rewritten.
 
 ## Measured
 
@@ -298,12 +303,12 @@ On a prototype (private notes, `prototype.patch`), `main` `7afe141`, Chromium of
 - an SVG with `foreignObject` read through a `blob:` address makes the canvas unreadable, through `data:` it does not;
 - 200 pictures of 40,000 characters: 8,015,600 bytes, written in 42 ms, read in 12 ms; Chrome refuses at about 10 MB;
 - the height of Edit link: 793 px before a choice, 673 px with a picture, 736 px when it is missing; at 1280×800 the first one scrolls;
-- the package: 285,461 bytes, 5,387 more than the 280,074 of `main`; the two new modules are 2,309 of them compressed, `src/newtab.js` 1,678.
+- the package: 285,848 bytes, 5,774 more than the 280,074 of `main`; the two new modules are 2,309 of them compressed, `src/newtab.js` 2,065.
 
 ## Review focus
 
-- **Scenarios and states:** the order of the two writes and what is left after a failure of each; the removal of pictures with two tabs and with a link on its way; a dialog open over a change of another tab; Save during the reading of a file.
-- **Look and layout:** the height of the dialog before a choice; the card in both themes; the error between the button and the rules; 320 px and low windows.
+- **Scenarios and states:** the order of the two writes and what is left after a failure of each; the removal of pictures with two tabs and with a link on its way; a dialog open over a change of another tab; Save, Cancel and a second choice during the reading of a file.
+- **Look and layout:** the height of the dialog before a choice; the card in both themes; the error between the button and the rules, never two errors at once; 320 px and low windows.
 - **Accessibility and texts:** is it clear before the choice that the picture stays on this computer, and on the other computer why there is a letter and what to do; the focus after a choice and after a removal; the full circle of Tab in three states.
 - **Safety:** nothing of a file reaches the page except the redrawn picture; the file name goes through `textContent`.
 
