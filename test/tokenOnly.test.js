@@ -277,7 +277,7 @@ const ALLOWLIST = [
     reason: "A computed colour: the hue and the shares come from tokens, the product of a stored number and a token has no literal."
   },
   {
-    file: "newtab.css", selector: '.favorite-tile[data-fill="color"]', property: "background", valueContains: "hsl(var(--tile-hue",
+    file: "newtab.css", selector: '.favorite-tile[data-fill="color"]', property: "--tile-fill", valueContains: "hsl(var(--tile-hue",
     reason: "A computed colour: the hue and the shares come from tokens, the product of a stored number and a token has no literal."
   },
   {

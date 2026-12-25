@@ -24,6 +24,8 @@ your IP address on those HTTPS requests, like any public API.
 For links, the extension may ask Chromium for a site's favicon through
 the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
+A file you choose as the picture of a link is read on this computer and is sent
+nowhere: the page redraws it into a small picture and keeps that here.
 The check that replaces Chromium's default grey globe with a letter runs locally
 on the page and still requests only `_favicon`. The favicon is also sampled on the
 page, through the same `_favicon` endpoint, to choose a tile's colour, and only for a
@@ -43,7 +45,18 @@ browser profile only:
 - a short-lived weather forecast cache;
 - one flag recording that you closed the first-run city prompt on this device
   (it holds no personal data and is not synced);
-- one flag recording that the first-run wizard is finished on this device.
+- one flag recording that the first-run wizard is finished on this device;
+- the pictures you chose from files for your links: for each, the picture redrawn at
+  128×128 pixels (the file itself is not kept, nor what else it holds, such as the place
+  where a photo was taken) and the name of the file.
+
+When you replace a picture, take it off with **Remove picture** or delete its link, it is
+removed once no other link uses it. One that is not used any more may stay until your next
+save here that changes a picture: for example, when its link was deleted or got another
+picture on another device, when some links of the grid have not arrived from sync yet, or
+when a removal failed. Choosing another kind of icon for a link keeps its picture.
+**Reset grid**, offered only when the stored grid can't be read, removes all of them.
+The pictures also go with the extension or its data.
 
 It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
 the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in
@@ -57,6 +70,8 @@ The extension stores the following in `chrome.storage.sync`:
 - labels;
 - domains;
 - icon mode, the emoji you chose for a link's icon (kept if you later choose another icon) and optional custom image URLs;
+- for a link with a picture from a file, a short fingerprint of that file (16 hexadecimal digits taken from its SHA-256),
+  so that choosing the same file on another device is recognised; neither the picture nor the name of the file is synced;
 - tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - whether the icon and the text of a tile stand at its left or right (saved only when you choose one of the two);
@@ -75,7 +90,9 @@ signed-in Chromium browsers running this same extension. There is no synchroniza
 project backend, telemetry, or analytics endpoint operated by this
 extension — sync, when it happens, is entirely Chrome's own infrastructure.
 If sync is off or unavailable, links, the chosen city and the theme still work
-locally, just without cross-device propagation.
+locally, just without cross-device propagation. The pictures chosen from files are not
+part of it: a device that does not have a link's picture shows the first letter of the
+name instead.
 
 ## Background Activity
 
@@ -98,8 +115,8 @@ request happens only when you activate **use your location** and the browser
 returns a position.
 
 Removing the extension through the browser's extension manager removes its
-local extension storage according to the browser's normal extension-data
-behavior.
+local extension storage according to the browser's normal
+extension-data behavior.
 
 ## OpenStreetMap
 

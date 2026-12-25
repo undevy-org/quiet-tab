@@ -4,6 +4,8 @@
 
 `implemented` (merged in `b263cc8`)
 
+> **Amended by `docs/tile-groups.md`** (run 77): AS-CT-04: the token of the dashed edge of the hint tile.
+>
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decisions 3 and 9):** tiles no longer have a border at rest, so the parts of this spec that
 > give a tile a `--color-border-control` border no longer hold: **AS-CT-02** (the Settings and Add tiles draw no border; their edge is a 1 px outline
 > in `--tile-edge`, shown on hover, on keyboard focus replaced by the ring, and in edit mode, 3:1 against the tile fill and the page; the pressed Settings tile

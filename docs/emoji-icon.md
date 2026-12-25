@@ -14,6 +14,8 @@ Related: `docs/design-system.md`, `docs/visual-language-foundation.md` (the Colo
 
 Visual reference: the numbers in decisions 1, 3 and 6. Everything new is built from existing components: the segmented control, a form row, a text field, the hint.
 
+> **Amended by `docs/icon-upload.md`** (run 78): the "pattern of the Custom icon row" is that of the row `Picture`, its new name.
+
 ## Problem
 
 The Icon row offers the site icon, a letter taken from the name, and an image by address. A person who wants their own sign on a tile must find and host an image. Every system already has a picker with thousands of signs: emoji.

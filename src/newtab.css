@@ -209,8 +209,9 @@ html[data-page-moment] body::after {
    one more box-shadow layer (the tile's own overflow: hidden would clip a pseudo-element), full strength until 60 % and then
    fading out. --added-delay (negative ms, set inline by newtab.js) keeps the fade going across a re-render.
    Two sets of keyframes (docs/visual-language-foundation.md decision 13): a `none` cannot be one layer of a box-shadow list (the whole
-   list computes to `none` and the ring is lost), so a neutral tile in the light theme lists the two layer tokens of --shadow-tile (--shadow-tile-near, --shadow-tile-far,
-   docs/visual-language-font-glow.md Ruling 13), then the ring; a neutral tile in the dark theme and every filled tile (resting shadow none) list the ring alone. */
+   list computes to `none` and the ring is lost), so in the light theme a tile lists the two layer tokens of its --shadow-tile (--shadow-tile-near, --shadow-tile-far,
+   docs/visual-language-font-glow.md Ruling 13), then the ring, and in the dark theme the ring alone. A filled tile takes the same set as a neutral one: its two
+   layer tokens are its own colour (docs/tile-groups.md decisions 3 and 5). */
 @keyframes tile-added {
   0%, 60% { box-shadow: 0 0 0 3px var(--focus-ring); }
   100% { box-shadow: 0 0 0 3px transparent; }
@@ -232,31 +233,19 @@ html[data-page-moment] body::after {
 }
 
 .desktop-grid > [data-just-added] {
-  animation: tile-added 2000ms linear forwards;
+  animation: var(--added-keyframes) 2000ms linear forwards;
   animation-delay: var(--added-delay);
 }
 
 /* Edit mode: the jiggle shorthand above would replace the animation list, so both animations are listed here with one delay
    each (animation-delay is a list aligned with animation-name). Must stay after the jiggle rules and before the reduced-motion block. */
 .desktop[data-edit="true"] .desktop-grid > [data-just-added] {
-  animation: tile-jiggle 0.28s ease-in-out infinite, tile-added 2000ms linear forwards;
+  animation: tile-jiggle 0.28s ease-in-out infinite, var(--added-keyframes) 2000ms linear forwards;
   animation-delay: 0s, var(--added-delay);
 }
 
 .desktop[data-edit="true"] .desktop-grid > [data-just-added]:nth-child(2n) {
   animation-delay: -0.14s, var(--added-delay);
-}
-
-/* A neutral link tile takes the keyframes of its theme (--added-keyframes: in the light one they list the resting layers); a filled tile keeps the ring alone.
-   Only where motion is allowed: the reduced-motion rules below set `animation: none` with a weaker selector. */
-@media (prefers-reduced-motion: no-preference) {
-  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-    animation-name: var(--added-keyframes);
-  }
-
-  .desktop[data-edit="true"] .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
-    animation-name: tile-jiggle, var(--added-keyframes);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -565,13 +554,14 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   align-items: center;
   justify-content: center;
   padding: 0;
-  /* A system tile (docs/visual-language-foundation.md decisions 3 and 9): the quiet fill, no border, no shadow, the transparent 1 px outline that is
+  /* A system tile (docs/tile-groups.md decision 1): the card of a tile with its shadow, no border, the transparent 1 px outline that is
      its edge (--tile-edge on hover and in edit mode, see the edge rules below). */
   border: 0;
   outline: 1px solid transparent;
   outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--color-fill-quiet);
+  background: var(--color-surface-tile);
+  box-shadow: var(--shadow-tile);
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
@@ -614,7 +604,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   outline: 1px solid transparent;
   outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--color-surface);
+  background: var(--color-surface-tile);
   color: var(--text);
   font: inherit;
   text-align: center;
@@ -623,11 +613,12 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   transition: outline-color 160ms ease;
 }
 
-/* A filled tile (decision 4): the stored colour picks the hue and a share of the saturation, the theme tokens pick the lightness. No border, no shadow. */
+/* A filled tile (docs/visual-language-foundation.md decision 4): the stored colour picks the hue and a share of the saturation, the theme tokens pick the
+   lightness. No border; the shadow is that of the fill, --tile-fill (docs/tile-groups.md decision 3, the end of design-tokens.css). */
 .favorite-tile[data-fill="color"] {
   --letter-circle: var(--letter-fill);
-  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
-  box-shadow: none;
+  --tile-fill: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  background: var(--tile-fill);
 }
 
 .favorite-tile[data-w="2"] {
@@ -712,15 +703,11 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   opacity: 0.55;
 }
 
-/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s). The same two sets of
-   shadow lists as the keyframes (decision 13): a neutral tile takes the list of its theme (--shadow-added), a filled tile the ring alone. */
+/* Reduced motion: the ring of a new tile is static at full strength (the timer in newtab.js removes the attribute after 2 s), over the resting layers of its
+   theme and of its fill: --shadow-added (docs/tile-groups.md decision 5). */
 @media (prefers-reduced-motion: reduce) {
   .desktop-grid > .favorite-tile[data-just-added] {
     animation: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-
-  .desktop-grid > .favorite-tile:not([data-fill="color"])[data-just-added] {
     box-shadow: var(--shadow-added);
   }
 }
@@ -973,13 +960,13 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   gap: 2px;
   min-width: 0;
   overflow: hidden;
-  /* A neutral weather tile (decision 8) is drawn as a neutral link tile: the card colour, no border, the soft shadow. The solid edge is the transparent
+  /* A neutral weather tile (decision 8) is drawn as a neutral link tile: the card of a tile, no border, the soft shadow. The solid edge is the transparent
      1 px outline of decision 3; a tone fill and the standing dashed edge of a stale tile are set below. */
   border: 0;
   outline: 1px solid transparent;
   outline-offset: -1px;
   border-radius: var(--radius-tile);
-  background: var(--color-surface);
+  background: var(--color-surface-tile);
   box-shadow: var(--shadow-tile);
   transition: outline-color 160ms ease;
 }
@@ -1260,10 +1247,12 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   align-items: center;
   justify-content: center;
   padding: 0;
-  /* The hint tile (decisions 3 and 9): the quiet fill and a standing dashed 1 px edge in --color-border-control; no outline, no hover or edit-mode edge. */
-  border: 1px dashed var(--border-control); /* = --color-border-control */
+  /* The hint tile (docs/tile-groups.md decision 1 and K5): the card of a tile with its shadow and a standing dashed 1 px edge in --tile-edge; no outline, no
+     hover or edit-mode edge. */
+  border: 1px dashed var(--tile-edge);
   border-radius: var(--radius-tile);
-  background: var(--color-fill-quiet);
+  background: var(--color-surface-tile);
+  box-shadow: var(--shadow-tile);
   color: var(--color-text);
   font: inherit;
   font-size: 13px;
@@ -1303,22 +1292,22 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   color: var(--color-text);
 }
 
-/* Decision 8: a tile with a tone is a filled tile, a solid fill from the tokens, no border, no shadow, no gradient. The tone `neutral` (and a tile with no
-   tone) is drawn as a neutral link tile above. */
-.weather-tile[data-weather-tone="green"] { background: var(--tone-green); }
-.weather-tile[data-weather-tone="yellow"] { background: var(--tone-yellow); }
-.weather-tile[data-weather-tone="orange"] { background: var(--tone-orange); }
-.weather-tile[data-weather-tone="red"] { background: var(--tone-red); }
-.weather-tile[data-weather-tone="purple"] { background: var(--tone-purple); }
-.weather-tile[data-weather-tone="maroon"] { background: var(--tone-maroon); }
-.weather-tile[data-weather-tone="rain-1"] { background: var(--tone-rain-1); }
-.weather-tile[data-weather-tone="rain-2"] { background: var(--tone-rain-2); }
-.weather-tile[data-weather-tone="rain-3"] { background: var(--tone-rain-3); }
-.weather-tile[data-weather-tone="rain-4"] { background: var(--tone-rain-4); }
-.weather-tile[data-weather-tone="rain-5"] { background: var(--tone-rain-5); }
+/* Decision 8: a tile with a tone is a filled tile, a solid fill from the tokens, no border, no gradient, a shadow of its own colour (docs/tile-groups.md
+   decision 3). The tone `neutral` (and a tile with no tone) is drawn as a neutral link tile above. */
+.weather-tile[data-weather-tone="green"] { --tile-fill: var(--tone-green); }
+.weather-tile[data-weather-tone="yellow"] { --tile-fill: var(--tone-yellow); }
+.weather-tile[data-weather-tone="orange"] { --tile-fill: var(--tone-orange); }
+.weather-tile[data-weather-tone="red"] { --tile-fill: var(--tone-red); }
+.weather-tile[data-weather-tone="purple"] { --tile-fill: var(--tone-purple); }
+.weather-tile[data-weather-tone="maroon"] { --tile-fill: var(--tone-maroon); }
+.weather-tile[data-weather-tone="rain-1"] { --tile-fill: var(--tone-rain-1); }
+.weather-tile[data-weather-tone="rain-2"] { --tile-fill: var(--tone-rain-2); }
+.weather-tile[data-weather-tone="rain-3"] { --tile-fill: var(--tone-rain-3); }
+.weather-tile[data-weather-tone="rain-4"] { --tile-fill: var(--tone-rain-4); }
+.weather-tile[data-weather-tone="rain-5"] { --tile-fill: var(--tone-rain-5); }
 
 .weather-tile[data-weather-tone]:not([data-weather-tone="neutral"]) {
-  box-shadow: none;
+  background: var(--tile-fill);
 }
 
 /* docs/tile-size-followups.md decision 4: the muted city line and metric glyph fail WCAG contrast on a toned background

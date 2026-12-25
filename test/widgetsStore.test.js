@@ -1075,3 +1075,86 @@ describe("the stored alignment: textAlign (docs/tile-text-align.md, AS-TTA-14)",
     assert.equal(Object.hasOwn(item, "textAlign"), false);
   });
 });
+
+describe("the mark of an own picture: iconUpload (docs/icon-upload.md, Storage format)", () => {
+  const MARK = "0123456789abcdef";
+  const key = widgetItemStorageKey;
+  const metaFor = (order, extra = {}) => ({ version: 3, order, createdAt: NOW, updatedAt: NOW, ...extra });
+
+  it("16 lowercase hexadecimal digits or no field; any other form is not a link", () => {
+    assert.equal(isWidgetItem(favorite({ iconUpload: MARK })), true);
+    assert.equal(isWidgetItem(favorite()), true);
+    for (const value of [null, "", undefined, 7, "0123456789abcde", "0123456789abcdef0", "0123456789ABCDEF", "0123456789abcdeg", [MARK], `${MARK}\n`]) {
+      assert.equal(isWidgetItem(favorite({ iconUpload: value })), false, JSON.stringify(value));
+    }
+    assert.equal(isWidgetsState(currentState([placed({ iconUpload: "x" })])), false);
+  });
+
+  it("a write and a read keep the mark, also on an unplaced and on a late link", async () => {
+    const area = createMemoryStorageArea();
+    const store = createWidgetsStore(area, { now: () => NOW });
+    const written = await store.setState(currentState([placed({ iconUpload: MARK })]));
+    assert.equal(written.items[0].iconUpload, MARK);
+    assert.equal((await area.get(key("fav-1")))[key("fav-1")].iconUpload, MARK);
+    assert.equal((await store.getState()).items[0].iconUpload, MARK);
+    await area.set({ [WIDGETS_META_KEY]: metaFor(["fav-1"], { late: [0] }), [key("fav-1")]: favorite({ iconUpload: MARK }) });
+    const [item] = (await store.getState()).items;
+    assert.deepEqual([item.late, item.grid, item.iconUpload], [true, undefined, MARK]);
+  });
+
+  it("getUploads gives the marks of every item key, also of an item that is not in the order", async () => {
+    const area = createMemoryStorageArea({
+      [WIDGETS_META_KEY]: metaFor(["a", "b"]),
+      [key("a")]: placed({ id: "a", iconUpload: MARK }),
+      [key("b")]: placed({ id: "b" }, 1),
+      [key("stray")]: placed({ id: "stray", iconUpload: "00000000000000cc" }, 2),
+      quietTabOther: { iconUpload: "00000000000000dd" }
+    });
+    const store = createWidgetsStore(area);
+    assert.deepEqual([...(await store.getUploads())].sort(), ["00000000000000cc", MARK]);
+    await area.remove([key("a"), key("stray")]);
+    await area.set({ [WIDGETS_META_KEY]: metaFor(["b"]) });
+    assert.deepEqual(await store.getUploads(), new Set());
+  });
+
+  it("getUploads is null while a key of the order has not come, and without a valid meta", async () => {
+    const item = { [key("a")]: placed({ id: "a", iconUpload: MARK }) };
+    const cases = {
+      waiting: { [WIDGETS_META_KEY]: metaFor(["a", "b"]), ...item },
+      missing: item,
+      invalid: { [WIDGETS_META_KEY]: { version: 3 }, ...item },
+      newer: { [WIDGETS_META_KEY]: { ...metaFor(["a"]), version: 4 }, ...item }
+    };
+    for (const [name, values] of Object.entries(cases)) {
+      assert.equal(await createWidgetsStore(createMemoryStorageArea(values)).getUploads(), null, name);
+    }
+  });
+
+  it("resetUnreadableWidgets calls onReset after the removal from sync, still under the lock", async () => {
+    const area = createMemoryStorageArea({ [WIDGETS_META_KEY]: { version: 3 }, [key("a")]: placed({ id: "a" }) });
+    const log = [];
+    let other;
+    const result = await resetUnreadableWidgets(area, {
+      onReset: async () => {
+        other = withWidgetsMutationLock(async () => log.push("next holder"));
+        await new Promise((resolve) => setImmediate(resolve));
+        log.push(`onReset, sync keys: ${Object.keys(await area.get(null)).length}`);
+      }
+    });
+    await other;
+    assert.deepEqual(result, { reset: true, meta: "invalid" });
+    assert.deepEqual(log, ["onReset, sync keys: 0", "next holder"]);
+  });
+
+  it("onReset is not called when the removal fails or there is nothing to reset", async () => {
+    let calls = 0;
+    const onReset = async () => { calls += 1; };
+    const area = createMemoryStorageArea({ [WIDGETS_META_KEY]: { version: 3 } });
+    await assert.rejects(resetUnreadableWidgets({ ...area, remove: async () => { throw new Error("offline"); } }, { onReset }), { message: "offline" });
+    for (const meta of [metaFor([]), { ...metaFor([]), version: 4 }]) {
+      await resetUnreadableWidgets(createMemoryStorageArea({ [WIDGETS_META_KEY]: meta }), { onReset });
+    }
+    await resetUnreadableWidgets(createMemoryStorageArea(), { onReset });
+    assert.equal(calls, 0);
+  });
+});

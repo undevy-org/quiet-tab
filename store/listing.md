@@ -13,7 +13,7 @@ A quiet new tab: a grid of your links and local weather tiles, nothing else.
 Quiet Tab turns your new tab page into a calm, full-window grid of your own links and local weather. No news feed, no search box, no ads, no tracking.
 
 YOUR LINKS, YOUR LAYOUT
-• Add any site as a tile. Icons come from the site itself, a letter, an emoji, or your own image.
+• Add any site as a tile. Icons come from the site itself, a letter, an emoji, or your own picture: an image address, or a file from your computer.
 • Four tile sizes: 1×1, 2×1, 1×2 and 2×2. Small tiles show just the icon, wide ones add the name, tall and large ones add the name and the address.
 • Drag tiles to any free cell. The grid fills the window and stays centered when the window changes.
 • Edit mode in one click: tiles jiggle, a − badge removes a link, a tap opens its settings.
@@ -28,6 +28,7 @@ QUIET BY DESIGN
 • Light and dark themes: follow your system, or choose one.
 • Works with the keyboard and screen readers.
 • Your links, city and theme sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
+• A picture you choose from a file stays on that computer and is sent nowhere.
 
 PRIVATE
 • No analytics, no tracking, no background activity.

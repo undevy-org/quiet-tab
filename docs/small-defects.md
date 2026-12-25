@@ -12,6 +12,8 @@ Run №64 (`small-defects`), backlog rows 185, 194, 200, 205, 206, 207, 208, 209
 
 > **Amended by `docs/emoji-icon.md` (run 67, decisions 4 and 7):** the rule of the hidden field (decision 5) covers two fields, `Custom icon` and `Emoji`, each checked, stored and marked only while its own `Icon` option is chosen; the check of the late Auto colour (decision 4) also compares the emoji. The option `From site` is now `Site`.
 
+> **Amended by `docs/icon-upload.md`** (run 78): decision 5: the row `Custom icon` is now `Picture`; its address is also out of the save while a picture is there.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No key, field or schema changes. Two writes become narrower: the late Auto colour write (decision 4) and the icon address of a link whose icon mode is not Custom (decision 5).
 
 Related: `docs/layers-low-window.md` (the sticky footer of `.desktop-dialog`, decisions 5, 6 and 13, the model of decision 1), `docs/onboarding-wizard.md`, `docs/onboarding-wizard-polish.md`, `docs/visual-language-controls.md` (Ruling 5 and Accepted exception 3, replaced by decision 2), `docs/visual-language-font-glow.md` (Ruling 3 and its exception, replaced for the weather by decision 3), `docs/backlog-closeout.md` (decision 3, the silent heal), `docs/tab-return-refresh.md`, `docs/stale-tab-recovery-followups.md`, `docs/link-dialog-validation.md`, `docs/weather-tile-retry.md`, `docs/design-system.md`; code: `src/newtab.js`, `src/widgetsService.js`, `src/surfaces.css`, `src/controls.css`, `src/newtab.css`, `src/design-tokens.css`.

@@ -90,6 +90,11 @@ function isOptionalEmoji(value) {
   );
 }
 
+// `iconUpload` (docs/icon-upload.md, Storage format): the mark of the file behind the link's own picture, which stays on the computer it was chosen on.
+function isOptionalIconUpload(value) {
+  return !Object.hasOwn(value, "iconUpload") || (typeof value.iconUpload === "string" && /^[0-9a-f]{16}$/.test(value.iconUpload));
+}
+
 function isOptionalTextAlign(value) {
   return !Object.hasOwn(value, "textAlign") || TEXT_ALIGNS.has(value.textAlign);
 }
@@ -124,6 +129,7 @@ function isFavoriteWidgetItem(value) {
     BACKGROUND_COLOR_SOURCES.has(value.backgroundColorSource) &&
     isOptionalManualColor(value) &&
     isOptionalEmoji(value) &&
+    isOptionalIconUpload(value) &&
     isParseableTimestamp(value.createdAt) &&
     isParseableTimestamp(value.updatedAt) &&
     isOptionalBoolean(value, "showName") &&
@@ -287,6 +293,16 @@ export function createWidgetsStore(
       return (await readMeta(storageArea))?.order ?? [];
     },
 
+    // The marks of all item keys, the ones outside the order included, from one read of the area. null while the meta is not valid or an item of the
+    // order has no key: its mark is not known, so no picture may be removed (docs/icon-upload.md, Storage format).
+    async getUploads() {
+      const values = await storageArea.get(null);
+      if (inspectWidgetsMeta(values) !== "valid") return null;
+      if (values[WIDGETS_META_KEY].order.some((id) => !Object.hasOwn(values, widgetItemStorageKey(id)))) return null;
+      const itemKeys = Object.keys(values).filter((key) => key.startsWith(WIDGET_ITEM_KEY_PREFIX));
+      return new Set(itemKeys.map((key) => values[key]?.iconUpload).filter(Boolean));
+    },
+
     // Items may lack `grid` (unplaced); callers lay them out with displayLayout. Order is `meta.order`.
     // `waiting` (only when there are some): the ids without a readable item, or all of them when the items do not make a valid grid together.
     // An item that the last edit was made without has `late: true`, in memory only (docs/late-links.md decisions 2-4).
@@ -428,14 +444,17 @@ export function ensureWidgetsLayout(storageArea, { now = () => new Date().toISOS
 // trusted, and a leftover system item would come back through ensureWidgetsLayout). Every other key stays, the city and the first-run flags
 // included. The one window left open is between that `get` and the `remove` (the lock is local to the
 // extension's pages): a readable meta that Chrome Sync brings in meanwhile is erased with the rest, and nothing closes it.
+// `onReset` runs only after that `remove` has succeeded, under the same hold of the lock: the pictures of this computer go there
+// (docs/icon-upload.md decision 6).
 // ---------------------------------------------------------------------------
-export function resetUnreadableWidgets(storageArea) {
+export function resetUnreadableWidgets(storageArea, { onReset = async () => {} } = {}) {
   return withWidgetsMutationLock(async () => {
     const snapshot = await storageArea.get(null);
     const kind = inspectWidgetsMeta(snapshot);
     if (kind !== "invalid") return { reset: false, meta: kind };
     const itemKeys = Object.keys(snapshot).filter((key) => key.startsWith(WIDGET_ITEM_KEY_PREFIX));
     await storageArea.remove([WIDGETS_META_KEY, ...itemKeys]);
+    await onReset();
     return { reset: true, meta: "invalid" };
   });
 }
