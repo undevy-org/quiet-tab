@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №80 (`grid-backup`), idea 5, part 1. A new section `Backup` in the settings window saves the whole setup to one file and reads it back: links, weather and system tiles, the city, and the pictures people chose from their own files. Import either adds the links that are missing or replaces the grid.
 
@@ -404,16 +404,16 @@ No expectation is weakened: a changed one is replaced by the number of this spec
 
 ## Measured
 
-On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with №77 and №78), 2026-12-26, Chromium 153:
+On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with №77 and №78), 2026-12-26, Chromium 153; the sizes of the windows and of the package are those of the finished code:
 - `chrome.storage.sync.set` with many keys is atomic: over the total quota, with one key over 8 KB or over 512 keys it writes nothing. `null` for an old key frees its room within the same `set`: with 98,060 bytes in use, 14 new keys of 7 KB fail without it and pass with it (2026-12-25, `probe.mjs`).
 - A key of Chrome sync is counted in bytes of UTF-8, and `<`, U+2028 and U+2029 take six each (`getBytesInUse`). The heaviest link a person can make has about 4,700.
 - Faults after the links are written, at each of the places of decision 10, for Replace, Add and an empty grid: the page shows the new grid, the window is closed, the chip tells the pictures that were not saved. The links that the wizard writes, 0 to 8 of them, with its layout and without it, are a starter grid; any other value of any field is not.
 - Replace of 200 links by 200: about 70 ms. With 200 pictures of 26,087 characters over 200 others (a file of 5.3 MB): about 0.9 s.
 - Pictures kept under `Site`, `Letter` and `Emoji` are exported and come back in all three ways of AS-GBK-28; a link of `Letter` set to `Custom` shows its own picture at once.
 - The second try after a refused write, a write that fails for good, a broken picture on a link with `Color: Auto`, a name of 300 characters: as decisions 7 and 8 say.
-- The settings window is 687 px high at 1280×800, without a scroll. The import window is 296 px with Add and 388 px with Replace; at 320×568 336 and 428 px without a scroll; at 640×400 Replace scrolls, with its buttons visible.
+- The settings window is 687 px high at 1280×800, without a scroll. The import window is 296 px with Add and 388 px with Replace; at 320×568 316 and 428 px without a scroll; at 640×400 Replace scrolls, with its buttons visible.
 - **Kier's condition K7.** All eight pictures (four of the store, two of the README, two of the promo) were captured by the script that makes them, from `main` and from `main` with the prototype, with the site icons answered by the test: the files are equal byte for byte. With icons from the network two captures of one and the same `main` differ at the edges of icons already.
-- The package: `main` 288,753 bytes, 50 files; with the prototype **295,978**, 51 files: **7,225** more, 725 over the guide of this run (the checks of the review of stage 0). The prototype of №79 adds 3,256 to the same `main`; with both the limit of 300,000 holds by about 770 bytes. The run that does not fit raises it (Q-25 of the private notes).
+- The package: `main` 288,753 bytes, 50 files; with this run **297,765**, 51 files: **9,012** more (the prototype 295,978). The limit is 300,000. The prototype of №79 adds 3,256 to the same `main`, so the second of the two raises the limit (Q-25 of the private notes).
 
 ## Checked against №78
 
