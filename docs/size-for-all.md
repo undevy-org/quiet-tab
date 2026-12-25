@@ -206,7 +206,7 @@ Chromium. The table, the panel, the two distances, the options above the footer 
 - With reduced motion no transition ran; without it the tiles moved.
 - With the prototype of run №75: links and weather tiles with a left, a right and no alignment, five chains of choices with 1×1 between larger sizes. Each of the 8 tiles of the picture was equal to its tile on the grid after `Change sizes`, by the size, the marks and the places of the icon and the text, 40 of 40.
 - 2000 random grids (1 to 40 links, five values of C, four of R, all sizes): no overlap, the links in their order in every one, the second application and `Tidy up` changed nothing in every one.
-- The package: 279 987 bytes against 274 616 of `main` `2771f34`, with run №75 in it, that is 5371 more, within the 6000 of decision 9.
+- The package: 280 074 bytes against 274 616 of `main` `2771f34`, with run №75 in it, that is 5458 more, within the 6000 of decision 9.
 - Empty cells inside the block (K9), counted with the packing of Tidy up as it is in `main`: for each size 1200 packings, that is five windows (C and R: 20 and 8, 16 and 8, 12 and 7, 4 and 6, 2 and 5), 1 to 60 tiles, and four places of the system tiles in the order. A cell counts when it is empty and above the last band of tiles.
 
   | Size | Packings with an empty cell, system tiles first | in the middle | last | spread | Most empty cells in one packing |
