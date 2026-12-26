@@ -128,6 +128,7 @@ Accepted by Kier on 2026-12-26. "New" is a text that the product does not have t
 | The dialog closes, or the value changes, before the clipboard answers | nothing is shown and nothing is said |
 | The clipboard answers late, or never | nothing until the answer; then the check mark for its whole 1.5 s. Without an answer nothing, and the next press works |
 | Another error comes (the link, a picture file) | it is the only one; a value that did not read gives way to the last good colour |
+| Typing a value that does not read yet while the error of a copy or of the picker is shown | that error goes and the preview is back; the error of the value comes on leaving the field, as usual |
 
 ## Controls
 
@@ -324,7 +325,7 @@ Not checked: the picker on Windows and Linux, a real screen reader, a page on a 
 ## Accepted exceptions
 
 1. In a narrow window (320 px and less) or with large text a long RGB or HSL value is longer than the field: it scrolls inside the field, and Copy takes all of it.
-2. At 320 px the longest error takes two lines and what is under it moves by 2 px; with a text of 24 px it moves by 20 px. The footer stands still. In the usual window a font more than 10 px wider than the one measured would do the same.
+2. At 320 px the longest error takes two lines and what is under it moves by 2 px; with a text of 24 px it moves by 20 px. The footer stands still in a dialog that scrolls; one that fits its window (24 px of text in a window about 850 px high or more) grows by those 20 px, half of them up and half down, so a press within 10 px of the edge of a button can be lost and has to be repeated. In the usual window a font more than 10 px wider than the one measured would do the same.
 3. HSL is written in whole numbers, so a value copied as HSL and pasted back can differ by up to 4 of 255 per channel. HEX and RGB are exact.
 4. The preview has no edge: a light half on a white dialog is told by its text and its neighbour, not by a line.
 5. White, greys and black give the same grey tile, as before; now the preview shows it.

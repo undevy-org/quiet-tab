@@ -1056,7 +1056,10 @@ function createColorControl(item) {
     show(settled);
     copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
     if (pasted) fail(COLOR_COPY.unreadable);
-    else if (!error.isConnected) clearOtherErrors(); // now, not on leaving the field: they have height of their own, and leaving may be a press
+    else if (!text.hasAttribute("aria-invalid")) {
+      clearError(); // of a copy or of the picker: `Try again` beside a Copy that is unavailable now
+      clearOtherErrors(); // now, not on leaving the field: they have height of their own, and leaving may be a press
+    }
   });
   // Untouched text is not read back: HSL has whole numbers only, and the colour would drift.
   const settle = () => {
