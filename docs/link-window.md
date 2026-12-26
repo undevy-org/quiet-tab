@@ -8,9 +8,9 @@ Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `db9e699` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P6).
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `6fda0f4` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P6).
 
-**Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture), and three questions of run №85 that this window follows: Q-58 (Escape on a step), Q-59 (the place of the window), Q-60 (the change of a step). The text is written for the recommended answers; every place that changes with another answer is marked with the number of the question.
+**Nothing waits for Kier.** His answers of 2026-12-26 are K5 to K7.
 
 Amends, in the look, the place and the order of the controls; the rules of values, storage and errors stay where they are unless a decision below names them:
 
@@ -24,7 +24,7 @@ Amends, in the look, the place and the order of the controls; the rules of value
 | `docs/modal-overlay-design.md`, `docs/visual-language-font-glow.md` decision 8, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about the link windows remains there: rows, footer with two buttons, scroll to a row |
 | `docs/privacy.md` | a picture by address is loaded for the preview, before the link is saved |
 
-Visual reference: private notes, `superpowers/mockups/2026-12-26-link-window-redesign/` (61 frames in `future/png/`, accepted), `superpowers/mockups/2026-12-26-link-window-questions/` (Q-65, Q-66), `superpowers/mockups/2026-12-26-link-window-spec/` (the pair of tiles in two themes, on the real styles). Where a picture and this text differ, this text is right.
+Visual reference: private notes, `superpowers/mockups/2026-12-26-link-window-redesign/` (61 frames in `future/png/`, accepted), `superpowers/mockups/2026-12-26-link-window-questions/` (Q-65, Q-66; `Q-65-tabs-top.png` replaces the order of rows on the accepted frames of `Custom color`), `superpowers/mockups/2026-12-26-link-window-spec/` (the pair of tiles in two themes, on the real styles). Where a picture and this text differ, this text is right.
 
 ## Problem
 
@@ -37,7 +37,10 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 | K1 | 2026-12-26 | Of three structures, A: the tile on a stage, two fields, three rows that open steps. All frames accepted ("Принимаю"). | decisions 1-8 |
 | K2 | 2026-12-26 | What the chosen size cannot show is not hidden: it is dimmed and says why. Choosing a size does not change the height of the window. The tile is rebuilt on the stage as in `Size for all…` (420 ms). | decisions 2, 8 |
 | K3 | 2026-12-26 | Texts of the interface are decided by the author of the spec. | Texts |
-| K4 | 2026-12-21 | A click on the swatch opens Chrome's own colour window (`docs/manual-color.md` K2). The accepted frame of `Custom color` has no swatch. | decision 7, Q-65 |
+| K4 | 2026-12-21 | A click on the swatch opens Chrome's own colour window (`docs/manual-color.md` K2). The accepted frame of `Custom color` has no swatch; K5 settles it. | decision 7 |
+| K5 | 2026-12-26 | Q-65: a square of the chosen colour at the left of the field opens Chrome's colour window. The switch of the formats stands above the row with the field: first the format is chosen, then the value is typed. Confirmed on `Q-65-tabs-top.png`. Not taken: a third button with a palette; no way in at all. | decision 7 |
+| K6 | 2026-12-26 | Q-66: with `Picture` and no picture, `Add` opens the step `Icon` with an error and saves nothing. Not taken: a silent save with the letter on the tile. | decision 9 |
+| K7 | 2026-12-26 | Q-58, Q-59, Q-60 of run №85: Escape on a step goes one level back; the top edge of the window stays; a step fades in within 120 ms. | decisions 2, 12 |
 
 ## Decisions
 
@@ -59,7 +62,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    | `Color` | `None`; `Auto` or `Custom` after a circle of 16 px with the fill of the tile in the theme of the page |
    | `Size and text` | the size: `1×1`, `1×2`, `2×1` or `2×2` |
 
-2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5, Q-60). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, Q-59). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
+2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, K7). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
    - The name is drawn as it is typed. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
    - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
    - A site Chrome has no icon for shows the letter, by the rule of the grid.
@@ -83,7 +86,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    Everything `docs/icon-upload.md` says about files stays: the limits, the texts, the latest read wins, the focus after a choice and after `Remove picture`. The sentence about this computer is shown with a file, not before one: the rules are what a person needs to choose. One exception: a link whose stored picture was removed in this window keeps the sentence with its end about other devices (`docs/icon-upload.md` K11), until `Save`. The focus stays on the choice tile; the next Tab goes into the field.
    - **A read is part of the draft, not of the step.** Back during a read does not stop it. Another icon and `Remove picture` do, and with them a waiting `Add` or `Save`.
    - A read that ends well after the step was left changes the tile and announces `Picture chosen: <name>`; the focus does not move.
-   - A read that fails after the step was left shows its error on the screen that is open then, in the line for a result (Q-66 has the frame). The picture chosen before stays.
+   - A read that fails after the step was left shows its error on the screen that is open then, in the line for a result (the frame is in `Q-66-picture-empty.png`). The picture chosen before stays.
 
 5. **The step `Color`.** One group of rows, `None`, `Auto`, `Custom color`, and under it, when other links have own colours, the label `In your grid` and up to 8 squares in one line.
    - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour that gives a tile the same fill as a square marks that square; any other own colour marks the row `Custom color`.
@@ -96,11 +99,12 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on, else `#24292f`. Back keeps it.
 
-7. **The step `Custom color`.** From top to bottom: a pair of stages, the field `Color value`, the switch `HEX` / `RGB` / `HSL`, the line of a hint or an error.
+7. **The step `Custom color`.** From top to bottom: a pair of stages, the label `Color value`, the switch `HEX` / `RGB` / `HSL`, the row of the value, the line of a hint or an error (K5, `Q-65-tabs-top.png`).
    - **The pair** has the height of the stage and takes its place: the left half is the light theme, the right half the dark one, each with the tile of the draft at its own size, on the page colour of that theme. It is the same in both themes of the page. The two halves replace the band `Light` / `Dark`; they need no words.
-   - **The row of the value** (Q-65, variant A, as on `Q-65-chrome-window.png`): under the label `Color value` four parts stand side by side, 8 px between them, none inside another: a square of 40×40 px with the colour itself (radius 14, the edge of a field), which is the native `input type="color"` and opens Chrome's window; the field, which takes the rest of the width; Copy; the screen picker, 40×40 px each. Where Chrome has no `EyeDropper` its button is not there and the field is wider. Variant B: no square, a third button with a palette between Copy and the picker. Variant C: neither.
+   - **The label** `Color value` stands over the switch and names the field under it: it is the `label` of the field (`for`), a press on it puts the focus in the field, and a reader says `Color value` once, at the field. The switch has a name of its own, `Color format`, as today.
+   - **The row of the value:** four parts stand side by side, 8 px between them, none inside another: a square of 40×40 px with the colour itself (radius 14, the edge of a field), which is the native `input type="color"` and opens Chrome's window; the field, which takes the rest of the width; Copy; the screen picker, 40×40 px each. Where Chrome has no `EyeDropper` its button is not there and the field is wider.
    - What the field reads, when a value takes effect, the last good colour, Copy, the picker and the dimming of the page during a pick: `docs/manual-color.md` decisions 2-5, unchanged.
-   - Under the switch stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except where decision 9 speaks of the whole window.
+   - Under the row stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except where decision 9 speaks of the whole window.
    - **Back with a value that does not read** is allowed. The draft keeps the text; the tile and the row keep the last good colour. The step opened again shows the text with its error. `Add` and `Save` open the step (decision 9). `None`, `Auto` or a square drops the text.
 
 8. **The step `Size and text`.** The switch of four sizes; `On tile` with the chips `Name` and `Link`; `Alignment` with `Left`, `Center`, `Right`. All of them always stand there, so no choice changes the height of the window.
@@ -118,7 +122,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - `Add` and `Save` check the draft from top to bottom before the write: address, name, icon (emoji, address of the picture, no picture), colour. While a file is read the check is made twice: at once without the icon, so that nobody waits only to learn of a wrong address, and whole after the read. With a file chosen the address of the picture is not checked, as today. The first fault is shown and nothing is written. The messages are those of the service, which checks again.
    - The address and the name: under the field, with the focus in it.
    - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
-   - **`Picture` with no address and no file** (Q-66, variant A): the step `Icon` opens with `Add a picture address or choose a file.` under the field. The same holds for a link that was stored so earlier. Variant B: it is saved and the tile shows the letter, as today.
+   - **`Picture` with no address and no file** (K6): the step `Icon` opens with `Add a picture address or choose a file.` under the field. The same holds for a link that was stored so earlier.
    - A write that failed, and the limit of 200 links: above the button of the first screen (`screen.lines` stands in the foot), with the focus on the button.
    - **When an error goes:** the error of a field with the next change of that field, the value of a colour only when it reads again (`docs/manual-color.md` AS-MCL-04); the error of a field that another icon or colour takes away goes with it; the error of a file and of a write with any change of the draft; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
@@ -131,7 +135,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 12. **Keyboard.**
     - The focus at the opening is in `Link`, in Edit link too, as today.
     - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing, except on `Custom color`, which it opens.
-    - Escape on a step goes one level back, on the first screen it closes (Q-58). An open screen picker or Chrome's colour window takes the first Escape, as today.
+    - Escape on a step goes one level back, on the first screen it closes (K7). An open screen picker or Chrome's colour window takes the first Escape, as today.
     - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
 13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the middle scrolls between the head and the button, and in a very low window the whole card scrolls (rule 6). Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (25 px at 320 px). An error that is shown is always in view.
@@ -151,7 +155,7 @@ Taken as published: `createWindowShell` with two levels, `createTileStage`, `cre
 | # | Needed | How it is done |
 |---|---|---|
 | P1 | In the group of `Color`, a row that opens a step and can carry the check mark, and one radio group together with the squares | given: an option of `createRowChoice` with `open`, `value: null`, and squares with the same radio `name` |
-| P2 | One label over a row of a square, a field and two buttons | here: the row is a part of this run; its field is `createWindowField` with `labelHidden`, and the words over the row are not read twice |
+| P2 | One label over a switch and a row of a square, a field and two buttons | here: the row and its field are a part of this run, in the look of the shared field, with that one label |
 | P3 | After `Add` has opened a step with an error, Back leads to the row, not to `Add` | given: `open(step, { from })`, two in a row for `Custom color` |
 | P4 | While the link is written, nothing in the window can be changed | given: rule 5, typing included |
 | P5 | The stage does not fade with the rest of a step | given: `data-still` on the stage; the pair of `Custom color` has it too |
@@ -181,8 +185,8 @@ Quotes and apostrophes are straight, as in the product. "New" is a text the prod
 | Hint of the colour | `Softened so the tile reads well in light and dark.` | no |
 | Reasons | `Not on 1×1`, `Link only on tiles 2 high` | yes |
 | Button | `Add`, `Save`, `Adding…`, `Saving…`, `Reading the file…` | the two with "ing" for writing |
-| Q-66, variant A | `Add a picture address or choose a file.` | yes |
-| Q-65, name of the square | `Open the color window` | yes |
+| `Picture` without a picture, an error under the field | `Add a picture address or choose a file.` | yes |
+| Name of the square in `Custom color` | `Open the color window` | yes |
 
 Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light`, `Dark`.
 
@@ -195,7 +199,7 @@ Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light
 | The site has no icon, or is unknown to Chrome | the letter on the stage; with `Auto` the colour of the domain |
 | Name too long | the message under `Name` |
 | `Emoji` chosen, the field empty | the letter on the stage; `Add` opens `Icon` with `Enter an emoji` |
-| `Picture` chosen, nothing given | the letter on the stage; `Add` opens `Icon` with the text of Q-66 |
+| `Picture` chosen, nothing given | the letter on the stage; `Add` opens `Icon` with `Add a picture address or choose a file.` |
 | The address of a picture is wrong or its host does not answer | wrong: the message under the field on leaving the field and on `Add`; no answer: the letter, no message, as on the grid |
 | A file does not fit | the message under `Choose file…`; after Back, on the open screen |
 | A file is read for long | `Reading the file…` on `Choose file…`, and on `Add` once it is pressed |
@@ -203,20 +207,20 @@ Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light
 | No own colours in the grid | no label and no squares |
 | A colour that does not read | the last good colour on the tiles; the error in the step; `Add` opens it |
 | Chrome has no `EyeDropper` | the button of the picker is not there, the field is wider |
-| A pick or a copy failed | the message under the switch; the buttons stay |
+| A pick or a copy failed | the message under the row of the value; the buttons stay |
 | 200 links, or a write that failed | the message above the button; the window stays with everything in it |
 | The link was deleted in another tab | the window closes, the message is on the grid |
 
 ## Controls
 
-Tab goes through the window in the order of the contract: the head, the body from top to bottom, the foot. First screen: Close, Link, Name, Icon, Color, Size and text, Add or Save. A step: Back, Close, then its controls; a radio group is one stop. Shift+Tab goes the same way back, and the ends meet.
+Tab goes through the window in the order of the contract: the head, the body from top to bottom, the foot. First screen: Close, Link, Name, Icon, Color, Size and text, Add or Save. A step: Back, Close, then its controls; a radio group is one stop. In `Custom color`: Back, Close, the switch, the square, the field, Copy, the picker. Shift+Tab goes the same way back, and the ends meet.
 
 | Control | Name | Target |
 |---|---|---|
 | Rows | the text and the value, for example `Color Auto` | the whole row, from 48 px high |
 | Choice tiles | `Site`, `Letter`, `Emoji`, `Picture` in the group `Icon` | a quarter of the row × 76 px; 56 px wide at 320 px |
 | Square | its HEX value in the group `Color` | 34×34 px in a card of 360 px, 25×25 px at 320 px, 6 px between |
-| Square of Chrome's window (Q-65) | `Open the color window` | 40×40 px, at the left of the field |
+| Square of Chrome's window | `Open the color window` | 40×40 px, at the left of the field |
 | Copy, picker | `Copy color`, `Pick a color from the screen` | 40×40 px |
 | Sizes, chips, alignment | as today | 40 px high |
 
@@ -284,7 +288,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Then: the tile changes and `Picture chosen: <name>` is announced, the focus does not move; the error is on the open screen; `Add` says `Reading the file…`, fields work, and the draft at the end of the read is saved once, from a step after a return to the first screen; with a bad end nothing is saved and the button is `Add` again; `Letter` and closing write nothing and say nothing.
 - Verified by: E2E `dg-122-link-window.mjs`
 
-### AS-LNW-11 `Picture` without a picture (Q-66)
+### AS-LNW-11 `Picture` without a picture
 - Given: `Picture` chosen, no address, no file; in Add link and after `Remove picture` in Edit link.
 - When: `Add` / `Save`.
 - Then: the step `Icon` opens with `Add a picture address or choose a file.` under the field and the focus in it; nothing is written. An address or a file takes the error away.
@@ -313,8 +317,8 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`, unit test (the tokens of the halves equal those of the themes)
 
 ### AS-LNW-16 The value of a colour
-- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL; the square at the left of the field is pressed (Q-65).
-- Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px; Chrome's window opens from the square.
+- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL; the square at the left of the field is pressed; the words `Color value` are pressed; the format is changed.
+- Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px; Chrome's window opens from the square; the switch stands between the label and the field; the press on the words puts the focus in the field, whose name is `Color value`, and the group of the switch is `Color format`.
 - Verified by: E2E `dg-122-link-window.mjs`; Chrome's own window by design review only (it is not a part of the page)
 
 ### AS-LNW-17 A colour that does not read
