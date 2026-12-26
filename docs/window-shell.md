@@ -172,7 +172,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 120px would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top; going back restores the scroll.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
-   needs to keep 16px. A resize of the page centres it again.
+   needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked
+   out anew when the step changes, in or back; a resize of the page centres the window again.
 8. **Step change** is a fade of the body and the foot, 120 ms; the head changes at once. A direct child of the body with `data-still` does not
    fade: the stage has it, so it does not blink between steps that all show it. None with reduced motion.
 
@@ -186,7 +187,7 @@ Every builder returns the node and sets no listener on the document. Every part 
 | Section tile | `createSectionTiles([{ name, value, icon, wide, open }])`; `setValue(name, text)` on the result | Two columns, gap 10; `--soft-fill`, radius 19, padding 14, from 112 high; a 32px square of the surface with the icon, the name, the value 12px muted. `wide`: the whole row, from 64, the icon at the left. One column in a narrow window | Settings |
 | Row group | `createRowGroup(rows, { label })` | One `--soft-fill` ground, radius 14; rows from 48 with a 1px divider; a note 12px under the name | Everywhere |
 | Row choice | `createRowChoice({ legend, name, options, value, change })`, `options: [{ value, text, note, end, open }]`; `set(value)` on the result | The same rows over native radio buttons; the marked one has a check at the end. `value: null` marks none; radio buttons of the caller with the same `name` belong to the same choice. An option with `open` has a chevron after the check, and its name ends with `(Enter opens it)` for screen readers only: a press or Enter marks it (`change`) and then calls `open`, an arrow or Space only marks | Import grid, `Color` |
-| Picture choice | `createPictureChoice({ legend, name, options, value, change, look })`, `options: [{ value, text, picture }]` | `look: "picture"`: 3 in a row (fewer when a large font does not let the names fit), 96 high, radius 14, the name with a check under the picture. `look: "icon"`: 4 in a row, 76 high, the name inside. The marked one has a 2px edge in the text colour | Appearance; the icon of a link |
+| Picture choice | `createPictureChoice({ legend, name, options, value, change, look })`, `options: [{ value, text, picture }]` | `look: "picture"`: 3 in a row (fewer when a large font does not let the names fit), 96 high, radius 14, the name with a check under the picture. `look: "icon"`: up to four options in one row (fewer when a large font does not let the names fit), 76 high, the name inside. The marked one has a 2px edge in the text colour | Appearance; the icon of a link |
 | Field | `createWindowField({ label, labelHidden, input, icon, start, end, clear })` | A 13px / 600 muted label over the field, or with `labelHidden` a name for screen readers only; 40 high, radius 14. Left: the icon, then `start`; right: `end`, then the clear button; `start` and `end` are a node or a list, 16px and 36px a place; `setError(text)` writes under it and marks the field | City, link windows |
 | Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `createWindowActions(...buttons)` (`div.window__actions`) they share the row; `data-stack` on it puts them under each other. In the body or in the foot, as the step wants | Everywhere |
 | Text | `createWindowText(text)` | 14px for the explanation at the top of a step, 13px muted (`.window__note`) under what it explains | Everywhere |
@@ -318,9 +319,9 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-08 The place of the window
-- Given: 1280×800 and 1280×600
-- When: the steps are walked through, both rows of the choice are marked in turn, an error appears; then the window of the browser is resized
-- Then: the window opens in the middle. The top edge stays at the same pixel on every step where the bottom has 16 px left, else the window moves up by exactly what is missing, and comes back on a shorter step. The left edge and the width never change. After a resize the window is in the middle again. No scrollbar of the page appears
+- Given: 1280×800, 1280×600 and 1280×500
+- When: the steps are walked through, both rows of the choice are marked in turn and the first one again, an error appears; then the window of the browser is resized
+- Then: the window opens in the middle. The top edge stays at the same pixel on every step where the bottom has 16 px left, else the window moves up by exactly what is missing. At 1280×500 `Replace my grid` moves it up; with `Add missing links` marked again the bottom rises, the top edge and the rows of the choice stay at their pixels. The arrow back to `Import grid` brings the window down to its place. The left edge and the width never change. After a resize the window is in the middle again. No scrollbar of the page appears
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-09 The change of a step
@@ -426,9 +427,9 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 - Verified by: `test/buildZip.test.js`
 
 ### AS-WSH-26 The parts no window of this run uses
-- Given: a window built in the page of the extension from `src/windowShell.js`: a field with one node at the start and two at the end, a field with a hidden label and a clear button, a group with a disabled row, a step with a stage and a choice whose last option opens a step; a step whose `focus` hook gives null; a button marked by `busy` with `hold: false`; a button described by two texts through `describeBy`
+- Given: a window built in the page of the extension from `src/windowShell.js`: a field with one node at the start and two at the end, a field with a hidden label and a clear button, a group with a disabled row, a step with a stage and a choice whose last option opens a step; the picture choice with four icons at 360 and 320 px and a font of 16, 24 and 32 px; a step whose `focus` hook gives null; a button marked by `busy` with `hold: false`; a button described by two texts through `describeBy`
 - When: two steps are opened in a row with `from`; the choice is walked by the arrow keys, by Enter, by a press and by a double click; a radio button of the same name outside the choice is pressed; the disabled row is pressed; a write runs while a person types, presses and uses Escape
-- Then: the arrow leads back twice, each time to the control named in `from`. Arrow keys mark and open nothing; Enter opens the step and does not press the arrow of its head; a press and a double click give one `change` and then one `open`. The outside radio button takes the mark off every row. The stage does not fade. The disabled row keeps the focus and does nothing. During the write the text, the step and the marks stay as they were and the focus does not move. With null the focus stays outside the window. With `hold: false` the marked button does nothing and the row beside it works. The name of the option that opens a step ends with `(Enter opens it)`, that of the others does not. The description of the button is the two texts in their order; with an error of `fail` it is the error and then the texts, after `clear` the texts again. The text of a field never lies under the nodes at its ends, and `Tab` reaches those that are buttons
+- Then: the arrow leads back twice, each time to the control named in `from`. Arrow keys mark and open nothing; Enter opens the step and does not press the arrow of its head; a press and a double click give one `change` and then one `open`. The outside radio button takes the mark off every row. The four icons stand 4, 4 and 3 in a row at 360 px, 4, 3 and 2 at 320 px, and no name is cut. The stage does not fade. The disabled row keeps the focus and does nothing. During the write the text, the step and the marks stay as they were and the focus does not move. With null the focus stays outside the window. With `hold: false` the marked button does nothing and the row beside it works. The name of the option that opens a step ends with `(Enter opens it)`, that of the others does not. The description of the button is the two texts in their order; with an error of `fail` it is the error and then the texts, after `clear` the texts again. The text of a field never lies under the nodes at its ends, and `Tab` reaches those that are buttons
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### Affected earlier scenarios
@@ -473,8 +474,9 @@ On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patc
 
 - Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 208 (239 with an error), the choice 329 with Add and 419 with Replace. The first screen opens at 262 px from the top, and every step but the last fits under that edge at 800 px.
 - 320×256: the first screen, `Appearance` and `About` scroll in the body; Replace scrolls as a whole card. At 320×568 with a font of 32 px nothing scrolls sideways; the tiles, the pictures and the texts stand one under another.
+- The place at 1280×500, 18 links: `Import grid` and the choice with Add at 85 px from the top, with Replace at 65, with Add again at 65, back on `Import grid` at 85 (`place.mjs` next to the pictures).
 - The parts of AS-WSH-26, driven in the page of the extension: as it says (`contract.mjs` next to the pictures).
-- The archive: 317 280 bytes with the old styles still in it, 7 563 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
+- The archive: 317 358 bytes with the old styles still in it, 7 641 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
 - A double click on a row, on `Export grid` and on the arrow: as AS-WSH-06 says. The circle of Tab and of Shift+Tab on the first screen and on `Appearance`: as AS-WSH-04 says.
 
 Not measured: a live screen reader, Windows, the native forced colors of Windows (only the emulation of Chrome).
