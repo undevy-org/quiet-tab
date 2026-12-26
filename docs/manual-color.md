@@ -4,17 +4,17 @@
 
 `draft`
 
-Run №81 (`manual-color`), idea 12. The row `Manual color` of Add link and Edit link gets a swatch filled to its edge, a field with the value, a switch HEX / RGB / HSL, a screen picker, a preview of the tile colour in both themes and the manual colours already used in the grid.
+Run №81 (`manual-color`), idea 12. The row `Manual color` of Add link and Edit link gets a swatch filled to its edge, a field with the value, a Copy button, a switch HEX / RGB / HSL, a screen picker, a preview of the tile colour in both themes and the manual colours already used in the grid.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. A link keeps `backgroundColor`, `backgroundColorSource` and the optional `manualColor`, six-digit HEX as now.
 
-**Waiting for Kier.** Three questions are open: Q-46 (the layout and the preview), Q-47 (the colours from the grid), Q-48 (copying, what a paste accepts, the errors; with it every text of "Texts"). The spec is written by the recommendations, variant A in all three; each place that depends on an answer is marked **[Q-46]**, **[Q-47]** or **[Q-48]**.
+**Waiting for Kier.** Q-46, Q-47 and Q-48 are answered (K5-K7). Only three texts of the Copy button wait for "yes"; they are marked **[text]** in "Texts" and are the same everywhere else in this document.
 
-Amends: `docs/visual-language-foundation.md` decision 6 and AS-VLF-06 (the row `Manual color` is no longer one control), `docs/border-contrast.md` AS-CT-05 (three more rules use `--border-control`), `docs/visual-language-font-glow.md` decision 8 and AS-VLG-17 (the row that scrolls into view is taller), `docs/design-system.md` (`.favorite-color-input`, the new parts, the tokens of the preview); `docs/design-system-sample.html` is built again.
+Amends: `docs/visual-language-foundation.md` decision 6 and AS-VLF-06 (the row `Manual color` is no longer one control), `docs/border-contrast.md` AS-CT-05 (four more rules use `--border-control`), `docs/visual-language-font-glow.md` decision 8 and AS-VLG-17 (the row that scrolls into view is taller), `docs/design-system.md` (`.favorite-color-input`, the new parts, the tokens of the preview); `docs/design-system-sample.html` is built again.
 
 Related: `docs/icon-upload.md` (the pattern of a control of several lines in one row), `docs/app-theme.md`, `docs/tile-groups.md`, `docs/link-dialog-validation.md`; code: `src/newtab.js`, `src/controls.css`, `src/design-tokens.css`, `src/icons.js`, `src/favoriteColor.js`; new: `src/colorValue.js`.
 
-Visual reference: private notes, `superpowers/mockups/2026-12-26-manual-color/`: `question-46-layout.png`, `question-47-grid-colors.png`, `question-48-copy.png` (variant A is the one of this spec), `states.png`, `states-dark.png`, `narrow.png`, `forced.png`. Where a picture and this text differ, this text is right.
+Visual reference: private notes, `superpowers/mockups/2026-12-26-manual-color/`: `question-46-layout.png`, `question-47-grid-colors.png` (variant A is the one of this spec), `question-48-copy.png` (variant B), `states.png`, `states-dark.png`, `narrow.png`, `forced.png`. Where a picture and this text differ, this text is right.
 
 ## Problem
 
@@ -28,45 +28,61 @@ The colour field draws a small square inside a strongly rounded frame. Its only 
 | K2 | 2026-12-21 | A comfortable row in the form itself: swatch, text field (copy and paste), switch HEX, RGB, HSL, screen picker. A click on the swatch opens Chrome's own window, as now. No colour panel of our own. | decisions 1-5 |
 | K3 | 2026-12-21 | A preview of the tile in the light and in the dark theme (translated: "show it"). | decision 6 |
 | K4 | 2026-12-21 | A quick choice from the manual colours of the grid, without repeats. No separate history and no new storage key; the colour of a deleted link goes from the list, and there is no order by time. | decision 7 |
+| K5 | 2026-12-26 | Q-46, variant A: the compact row with the band `Light` and `Dark`. | decisions 1, 6 |
+| K6 | 2026-12-26 | Q-47, variant A: up to 8 colours that are shown on other links, the most used first. | decision 7 |
+| K7 | 2026-12-26 | Q-48, variant B: a click selects the value, and there is a Copy button beside it too. What a paste reads and the texts are accepted; the error is `Can't read this color. Use HEX, RGB or HSL.` | decisions 2, 3, 8, "Texts" |
 
 ## Decisions
 
-1. **The row and its lines. [Q-46]** The row `Manual color` is in the layout only with `Manual` in the row `Color`, as now. Its control is a column with 8 px between lines:
-   1. the swatch (48×40 px, `--radius-control`, the colour to the edge, border `--border-control`) and the value field, which takes the rest of the line;
-   2. the switch `HEX`, `RGB`, `HSL` (`.segmented`, the rest of the line) and the picker button (40×40 px, border `--border-control`);
+1. **The row and its lines.** The row `Manual color` is in the layout only with `Manual` in the row `Color`, as now. Its control is a column with 8 px between lines:
+   1. the swatch (48×40 px, `--radius-control`, the colour to the edge, border `--border-control`), the value field, which takes the rest of the line, and the Copy button (40×40 px, border `--border-control`);
+   2. the switch `HEX`, `RGB`, `HSL` (`.segmented`, the rest of the line) and the picker button, of the same size as the Copy button and under it;
    3. the preview (36 px high, decision 6), or an error in its place (decision 8);
    4. the colours of the grid (circles of 28 px, 6 px between them, decision 7), or nothing.
 
    The swatch stays the native `input type="color"` named `backgroundColor`: it holds the value that is saved, and everything else in the row follows it. The hint under `Color` stays as it is.
-2. **The value field.** A text field named `colorValue`, with the current colour in the chosen format. The first click, or arriving by Tab, selects the whole value; a second click puts the caret. So copying is a click and Cmd+C or Ctrl+C, and a paste replaces the value. There is no Copy button and no Paste button **[Q-48]**. A Paste button would need the permission to read the clipboard (measured: `readText` is refused without it).
-3. **What the field reads. [Q-48]** Any case, spaces around, one `;` at the end, at most 64 characters:
+2. **The value field and the Copy button.** A text field named `colorValue`, with the current colour in the chosen format. The first click, or arriving by Tab, selects the whole value; a second click puts the caret. A paste replaces the value. There is no Paste button: it would need the permission to read the clipboard (measured: `readText` is refused without it).
+   The field has 8 px of padding at the sides and digits of their own width (the rest of the page has digits of one width), so every value in every format is whole beside the button in the usual window.
+   **Copy** writes the value to the clipboard in the chosen format, with no permission:
+   - a value that was typed in another form is first written in the chosen format, because the press leaves the field, and that is what is copied;
+   - it worked: the icon becomes a check mark for 1.5 s, and "Color copied" is announced. The name, the size and the focus of the button do not change;
+   - a press during the check mark copies again, announces again and starts the 1.5 s again;
+   - the value or the format changes: the check mark goes at once, since it is about the value that was copied;
+   - the clipboard refuses, or the page has none: an error in the place of the preview (decision 8). A new press takes the error away first, so a second refusal is announced again;
+   - several presses before an answer: only the answer of the last one counts. An answer that comes after a change of the value or the format, or after the dialog has closed, shows and says nothing (the text may be in the clipboard already);
+   - while the text of the field does not read, from the first such key press, the button is unavailable: a press does nothing. It has `aria-disabled`, not `disabled`: it stays in the Tab order and a screen reader says that it is unavailable. Its icon and edge fade, its focus ring does not.
+3. **What the field reads.** Any case, spaces around, one `;` at the end, at most 64 characters:
    - HEX with or without `#`, of 3, 4, 6 or 8 digits;
    - `rgb(…)`, `rgba(…)`, `hsl(…)`, `hsla(…)` with commas or with spaces, with an opacity after a comma or `/`; the hue 0-360, with or without `deg`; `rgb` as numbers 0-255.
 
    An opacity is read and dropped: a tile has none. Not read: a value out of range, `rgb` in percent, a colour name, numbers without `rgb`, anything else. The text is read with a pure function and regular expressions, with no `eval` and no CSS parser of the page; it reaches the page only as the value of the field.
 4. **When the value takes effect.** A value that reads changes the swatch, the preview and the mark in the colours of the grid at once, while the text stays as typed. On leaving the field the text is written in the chosen format, so a pasted `rgb(…)` with `HEX` chosen becomes HEX; the switch does not move by itself. An untouched value is never read back, so HSL, whose whole numbers can be up to 4 steps of 255 per channel away from the colour, changes nothing until a person edits it. The format is `HEX` each time the dialog opens and is not stored.
 5. **The picker.** The button opens Chrome's `EyeDropper`. Before that the dimming of the page is taken off, and it comes back when the picker closes: with the dimming a `#3366cc` on the page was read as `#193365`. A picked colour goes the way of a typed one and is announced; the focus stays on the button. One picker at a time. Closing the dialog closes the picker. Where Chrome has no `EyeDropper`, the button is not in the layout and the switch takes the whole line.
-6. **The preview. [Q-46]** One band of two halves, `Light` and `Dark`: each has the fill a tile gets in that theme (`tileFillChannels` and the lightness and saturation of the theme) with the text in the text colour of that theme. Both are the same in either theme of the page. The values live as tokens of their own that do not change with the theme; a unit test keeps them equal to the tokens of the themes. The band is hidden from assistive technology: it says nothing that a name could.
+6. **The preview.** One band of two halves, `Light` and `Dark`: each has the fill a tile gets in that theme (`tileFillChannels` and the lightness and saturation of the theme) with the text in the text colour of that theme. Both are the same in either theme of the page. The values live as tokens of their own that do not change with the theme; a unit test keeps them equal to the tokens of the themes. The band is hidden from assistive technology: it says nothing that a name could.
    It does not repeat idea 7 (a live preview on the tile itself, later): that one shows the whole tile in the theme of the page, this one the colour in both themes, with no icon and no name.
-7. **Colours of the grid. [Q-47]** The colours of the other links that show a manual colour now (`backgroundColorSource` is `manual`), written in lower case and without repeats; the most used first, equal ones in the reading order of the grid; at most **8**, which is one line. Links on `None` or `Auto` do not count, although they remember a manual colour. The colour of the edited link itself is offered only if another link has it. The list is made when the dialog opens.
+7. **Colours of the grid.** The colours of the other links that show a manual colour now (`backgroundColorSource` is `manual`), written in lower case and without repeats; the most used first, equal ones in the reading order of the grid; at most **8**, which is one line. Links on `None` or `Auto` do not count, although they remember a manual colour. The colour of the edited link itself is offered only if another link has it. The list is made when the dialog opens.
    They are one radio group with one Tab stop, and arrows move and choose, as in the other groups. The colour equal to the current one has a check mark, dark or light by the contrast. If no other link has a manual colour, the line is not there and says nothing.
-8. **Errors. [Q-48]** Two texts can take the place of the preview, with its height, so that at the usual text size nothing under it moves while a button is pressed:
+8. **Errors.** Three texts can take the place of the preview, with its height, so that at the usual text size nothing under it moves while a button is pressed:
    - the value does not read: at once after a paste, otherwise on leaving the field and on Save, Add or Enter. The field gets the danger edge and is described by the text; the swatch keeps the last good colour. Save, Add and Enter store nothing and put the focus in the field, for an empty field too. While a person types there is no error;
-   - the picker failed for a reason other than being closed.
+   - the picker failed for a reason other than being closed;
+   - the clipboard refused the copy.
 
-   An error goes away when a readable value is there: typed, picked, chosen in the grid or in Chrome's window. Choosing another format, or leaving `Manual`, puts back the last good colour. An error of the colour removes the one in the error slot of the dialog, so there is one error text at a time. The element of the error (`role="alert"`) is in the page only while there is an error, as the error of a picture file is. On Save the colour is checked before the service checks the link.
+   The last two are not about the value: the field is not marked, the focus stays on the button that was pressed, and Save works. At 1280×800 and the usual text size each text is one line. The element of the error reaches 8 px into the side padding of the dialog, so the longest text has 10 px to spare for a font that comes out wider on another system.
+   An error goes away when a readable value is there: typed, picked, chosen in the grid or in Chrome's window; and with a copy that worked. Choosing another format, or leaving `Manual`, puts back the last good colour. An error of the colour removes the one in the error slot of the dialog, so there is one error text at a time. The element of the error (`role="alert"`) is in the page only while there is an error, as the error of a picture file is. On Save the colour is checked before the service checks the link.
 9. **Escape.** While Chrome's picker is open, Escape closes only the picker (Chrome keeps the key; if the key does reach the page, the page only closes the picker). While Chrome's colour window is open, Escape closes that window. The next Escape closes the dialog.
 10. **Saving** does not change: `backgroundColor` and `manualColor` in six-digit HEX, only with `Manual`.
 
 **Ruling** (chosen by the author, not said by Kier):
-- R1. The picker stands beside the formats, not beside the value: beside the value the longest HSL text was cut by 4 px in the usual dialog and by 24 px at 320 px. Cost if wrong: one line of markup.
+- R1. The picker stands beside the formats: the place beside the value is taken by Copy, as on the picture that Kier chose, and with both the value would be cut. Cost if wrong: one line of markup.
 - R2. A name of a circle for assistive technology is its HEX value: there is no honest short name for any colour. Cost if wrong: one string.
 - R3. HEX is written in lower case, as it is stored. Cost if wrong: one line.
 - R4. The check of the colour runs before the check of the link. Cost if wrong: the order of two lines.
+- R5. The tooltip of the Copy button and of the picker is the browser's own (`title`, equal to the name): the tooltip layer of the page serves only the grid, outside edit mode, and lies under a dialog. Cost if wrong: two attributes.
+- R6. The check mark stays for 1.5 s. Cost if wrong: one number.
 
 ## Texts
 
-All of them wait for "yes" with **[Q-48]**. "New" is a text that the product does not have today.
+Accepted by Kier on 2026-12-26, except the three marked **[text]**, which wait for "yes". "New" is a text that the product does not have today.
 
 | Where | Text | Translation | New |
 |---|---|---|---|
@@ -75,19 +91,22 @@ All of them wait for "yes" with **[Q-48]**. "New" is a text that the product doe
 | Name of the value field (announced) | `Color value` | Значение цвета | yes |
 | Name of the switch (announced) | `Color format` | Формат цвета | yes |
 | Options of the switch | `HEX`, `RGB`, `HSL` | the same | yes |
+| Copy button: name and tooltip | `Copy color` **[text]** | Скопировать цвет | yes |
+| Announced after a copy | `Color copied` **[text]** | Цвет скопирован | yes |
 | Picker button: name and tooltip | `Pick a color from the screen` | Взять цвет с экрана | yes |
 | Preview | `Light`, `Dark` | Светлая, Тёмная | yes, here |
 | Name of the group of circles (announced) | `Colors in your grid` | Цвета в вашей сетке | yes |
 | Name of a circle (announced) | its value, for example `#3366cc` | the same | yes |
 | Announced after a pick | `Color set to #3366cc` | Выбран цвет #3366cc | yes |
-| Error: the value does not read | `Can't read this color. Try #24292f.` | Не получается прочитать этот цвет. Попробуйте #24292f. | yes |
+| Error: the value does not read | `Can't read this color. Use HEX, RGB or HSL.` | Не получается прочитать этот цвет. Введите HEX, RGB или HSL. | yes |
 | Error: the picker failed | `Couldn't pick a color. Try again.` | Не удалось взять цвет. Попробуйте ещё раз. | yes |
+| Error: the clipboard refused | `Couldn't copy the color. Try again.` **[text]** | Не удалось скопировать цвет. Попробуйте ещё раз. | yes |
 
 ## States of failure and emptiness
 
 | State | What a person sees |
 |---|---|
-| A wrong value typed | nothing while typing; on leaving the field or on Save the error, the danger edge, the last good colour in the swatch; Save stores nothing and the focus goes to the field |
+| A wrong value typed | nothing while typing; on leaving the field or on Save the error, the danger edge, the last good colour in the swatch, the Copy button unavailable; Save stores nothing and the focus goes to the field |
 | Junk pasted | the same error at once; the junk stays as plain text in the field |
 | The field emptied | the same error on leaving and on Save |
 | A value with opacity | the colour without the opacity, no message |
@@ -96,25 +115,27 @@ All of them wait for "yes" with **[Q-48]**. "New" is a text that the product doe
 | The picker failed | `Couldn't pick a color. Try again.` in the place of the preview |
 | No manual colour on other links | no line of circles, no text |
 | More than 8 colours | the 8 most used; the others are not mentioned |
-| The clipboard is not available | there is nothing of ours to fail: copying and pasting are Chrome's own, in a text field |
+| The clipboard refuses a copy, or there is none | `Couldn't copy the color. Try again.` in the place of the preview; no check mark; the focus is on the button; the value can still be selected and copied by hand |
+| The dialog closes, or the value changes, before the clipboard answers | nothing is shown and nothing is said |
 
 ## Controls
 
-Tab order with `Manual`: Link, Name, Icon (and its row), Color, swatch, value, format, picker, a circle, Size, Name on tile, Link on tile, Alignment, Cancel, Add or Save. It is the same backwards.
+Tab order with `Manual`: Link, Name, Icon (and its row), Color, swatch, value, Copy, format, picker, a circle, Size, Name on tile, Link on tile, Alignment, Cancel, Add or Save. It is the same backwards.
 
 | Control | Name | Focus | Contrast (light / dark) | Target |
 |---|---|---|---|---|
 | Swatch | "Manual color" | the ring of a dialog field | edge 4.14 / 4.39 | 48×40 px |
 | Value field | "Color value"; with an error described by it, `aria-invalid` | the same ring | edge 4.14 / 4.39; error 6.54 / 7.18 | rest of the line × 40 px |
+| Copy | "Copy color"; unavailable while the value does not read | the ring of a dialog field, whole also while unavailable | edge 4.14 / 4.39; ring 4.10 / 5.94; icon and check mark 15.31 / 12.59 | 40×40 px |
 | Format | "Color format" | the ring of `.segmented` | tokens of `.segmented` | 40 px high |
-| Picker | "Pick a color from the screen" | the ring of a dialog field: `.icon-button` has none of its own in this dialog, so the rule of `.favorite-color-input` takes the button too | edge 4.14 / 4.39; ring 4.10 / 5.94; icon 15.31 / 12.59 | 40×40 px |
+| Picker | "Pick a color from the screen" | the ring of a dialog field: `.icon-button` has none of its own in this dialog, so the rule of `.favorite-color-input` takes both buttons too | edge 4.14 / 4.39; ring 4.10 / 5.94; icon 15.31 / 12.59 | 40×40 px |
 | Circle | its HEX value, in the group "Colors in your grid" | a ring outside with a gap of 2 px | edge 4.14 / 4.39; ring 4.10 / 5.94; check mark 4.14 / 4.14 | 28×28 px, 34 px from centre to centre |
 
 In forced colours the swatch, the preview and the circles keep their real colours; edges and rings come from the system.
 
 ## Contrast
 
-Measured by pixels on the prototype. Conditions, 219 in each theme: windows 1280×800, 320×560 and 1920×1080; 12 colours of the swatch and the circles (white, cream, yellow, four greys, blue, two near-blacks, black, red); the dialog scrolled to the top and to the bottom; at rest, under the pointer, in focus and with an error. The table has the lowest value of all conditions.
+Measured by pixels on the prototype. Conditions, 291 in each theme: windows 1280×800, 320×560 and 1920×1080; 12 colours of the swatch and the circles (white, cream, yellow, four greys, blue, two near-blacks, black, red); the dialog scrolled to the top and to the bottom; at rest, under the pointer, in focus, with the check mark of Copy and with an error. The table has the lowest value of all conditions.
 
 | Pair | Needed | Light | Dark |
 |---|---|---|---|
@@ -122,13 +143,17 @@ Measured by pixels on the prototype. Conditions, 219 in each theme: windows 1280
 | Edge of the value field and the dialog | 3 | 4.14 | 4.39 |
 | Edge of the picker button and the dialog | 3 | 4.14 | 4.39 |
 | Icon of the picker button, at rest and under the pointer | 3 | 15.31 | 12.59 |
+| Edge of the Copy button and the dialog | 3 | 4.14 | 4.39 |
+| Icon and check mark of the Copy button, at rest and under the pointer | 3 | 15.31 | 12.59 |
 | Text `Light` on its half | 4.5 | 12.42 | 12.42 |
 | Text `Dark` on its half | 4.5 | 7.24 | 7.24 |
 | The two halves with each other | 3 | 7.16 | 7.16 |
 | Edge of a circle and the dialog | 3 | 4.14 | 4.39 |
 | Check mark and its circle | 3 | 4.14 | 4.14 |
-| Ring of a circle and of the picker button, and the dialog | 3 | 4.10 | 5.94 |
+| Ring of a circle, of the picker button and of the Copy button (also unavailable), and the dialog | 3 | 4.10 | 5.94 |
 | Text of the error | 4.5 | 6.54 | 7.18 |
+
+An unavailable Copy button has no needed contrast; its icon keeps 5.17 / 6.30, its edge fades to 1.34 / 1.28.
 
 The page glow does not change anything: the dialog is opaque, and its pixels are the same in five places over the glow. The preview has no edge of its own, so its light half is close to a white dialog and its dark half to a dark one; what it says is in its text and in the colour itself (Accepted exception 4).
 
@@ -159,14 +184,15 @@ The page glow does not change anything: the dialog is opaque, and its pixels are
 ### AS-MCL-05 The error goes
 - Given: the error of AS-MCL-04.
 - When, each from the error: a good value is typed; a circle is chosen; the format is changed; `Auto` and then `Manual` are chosen.
-- Then: the preview is back and the field has a good value: the new colour in the first two, the last good one in the others.
+- Then: the preview is back, the Copy button is available and the field has a good value: the new colour in the first two, the last good one in the others.
 - And: with the error shown, there is one error text in the dialog, also after Save with a wrong link; after the colour is right, Save shows the error of the link only.
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-06 Nothing moves under a press
 - Given: 1280×800, the usual text size, junk typed in the field, the focus still there.
 - When: Cancel is pressed with the pointer.
-- Then: the error shows, the button does not move, and the press closes the dialog; nothing is stored.
+- Then: the error shows, the button does not move, and the press closes the dialog; nothing is stored. The error is one line of 36 px, the dialog stays as tall as it was and does not scroll.
+- And: with `rgb(1,2,3)` typed, `HEX` chosen and the focus in the field, one press of Copy with the pointer copies `#010203`: the press is not lost.
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-07 Formats
@@ -176,7 +202,9 @@ The page glow does not change anything: the dialog is opaque, and its pixels are
 
 ### AS-MCL-08 Copy
 - When: the field is clicked; clicked again; reached by Tab.
-- Then: the whole value is selected; the caret is where the click was; the whole value is selected. The copied text is the value in the chosen format.
+- Then: the whole value is selected; the caret is where the click was; the whole value is selected.
+- When: Copy is pressed, by the pointer, Enter and Space, with each format.
+- Then: the clipboard has the value in the chosen format (checked with a real paste); the check mark is there and "Color copied" is announced; the name, the size and the focus of the button stay. The check mark goes after 1.5 s, or at once when the value or the format changes. A press during the check mark copies and announces again, and the time starts again.
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-09 The picker
@@ -207,13 +235,13 @@ The page glow does not change anything: the dialog is opaque, and its pixels are
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-14 Keyboard
-- When: Tab goes the full circle forward and backward, with circles and without, with an error and without; Enter is pressed in the value field with a good value.
+- When: Tab goes the full circle forward and backward, with circles and without, with an error (Copy is then unavailable and still a stop) and without; Enter is pressed in the value field with a good value.
 - Then: the stops are those of "Controls", the same both ways, none outside the dialog; each stop has its ring whole and is scrolled into view; Enter saves.
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-15 Narrow, low and large text
-- Given: 320×700, 280×600, 1280×480 and 1280×800; the text of the browser at 16 and 24 px; the longest HSL value.
-- Then: nothing goes out of the dialog sideways; the words of the switch are whole; the circles wrap; the last lines can be reached by scrolling; after `Manual` is chosen the row is scrolled into view by the rule of `docs/visual-language-font-glow.md` decision 8 (a row taller than the room keeps its top in view).
+- Given: 320×700, 280×600, 1280×480 and 1280×800; the text of the browser at 16 and 24 px; the longest value of each format.
+- Then: at 1280 px and 16 px every value is whole in the field, at 320 px every HEX value is; nothing goes out of the dialog sideways; the words of the switch are whole; the circles wrap; the last lines can be reached by scrolling; after `Manual` is chosen the row is scrolled into view by the rule of `docs/visual-language-font-glow.md` decision 8 (a row taller than the room keeps its top in view).
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-16 Contrast and forced colours
@@ -221,12 +249,19 @@ The page glow does not change anything: the dialog is opaque, and its pixels are
 - Verified by: E2E `dg-116-manual-color.mjs`
 
 ### AS-MCL-17 Assistive technology
-- Then: the names, groups, states and descriptions are those of "Controls"; the preview is not in the accessibility tree; the error is announced once.
+- Then: the names, groups, states and descriptions are those of "Controls"; the preview is not in the accessibility tree; an error, a pick and a copy are each announced once.
 - Verified by: E2E `dg-116-manual-color.mjs` (the accessibility tree)
 
 ### AS-MCL-18 Pictures that do not change
 - Then: `store/screenshots/1-4`, `docs/screenshot.png`, `docs/screenshot-dark.png` and the promo tiles are not in the diff of the run: the dialog of `3-edit-link.png` has `None` chosen, so the row is not on it.
 - Verified by: `git diff --name-only` of the run
+
+### AS-MCL-19 Copy is refused, late or unavailable
+- Given: a stand-in for the clipboard that refuses, that answers when the test says, or that is not there.
+- When: it refuses, and refuses again; then it works; it is not there; two presses wait and the first one is refused, then the second one works; the value changes, or the dialog closes, before the answer; the field has junk and Copy is pressed by the pointer and by Enter.
+- Then: `Couldn't copy the color. Try again.` in the place of the preview, announced each time, the field is not marked, the focus is on the button and Save works; the error goes and the check mark comes; the same error; only the second answer shows; nothing shows and nothing is said, with no error of the page; nothing is written, and the button is unavailable for assistive technology, in the Tab order and with its whole ring.
+- And: the storage of the extension does not change by any copy.
+- Verified by: E2E `dg-116-manual-color.mjs`
 
 ### Affected earlier scenarios
 
@@ -236,7 +271,7 @@ The prototype was run against the 27 earlier scenarios that use the row, the col
 |---|---|
 | `dg-40` | the list of controls of Edit link: a group with no chosen circle has one Tab stop |
 | `dg-86` (AS-LLW-04, 05, 11) at 320×600 | the Tab order gets the new stops; the check that Cancel and Save do not scroll starts from the bottom of the dialog (from another place the dialog of `main` scrolls there too) |
-| `dg-94` g5, `dg-113` g18 | the Tab order with `Manual`: value, format, picker and circles after the swatch |
+| `dg-94` g5, `dg-113` g18 | the Tab order with `Manual`: value, Copy, format, picker and circles after the swatch |
 | `dg-95b` g8 | the reader of the groups meets two groups with no label of a row: `Color format` and `Colors in your grid` |
 | `dg-96` g6 | after the swatch Tab goes to the value field, not to `Size` |
 | `dg-97` g1 | 52 files in the package instead of 51 |
@@ -250,33 +285,35 @@ The others stay green, with the sample page built again (`dg-100` g14). The scen
 
 On a prototype over `main` `038fcc9` (private notes, `prototype.patch`), Chromium 153 of the E2E stand on a Mac:
 - `EyeDropper` works on the new tab page with no new permission. Without a press it is refused (`NotAllowedError`), a second one at a time too (`InvalidStateError`). A real Escape gives `AbortError`, and the page gets no key;
-- the clipboard: writing works with no permission, reading is refused;
+- the clipboard: writing works with no permission, reading is refused; a copied value was pasted back from the real clipboard;
 - Chrome's colour window on a Mac has its own picker and its own fields RGB, HSL and HEX, one format at a time behind a switch; its first Escape does not reach the page;
 - the height of Edit link at 1280×800 (the window allows 768 px): 767 px with one line of circles, 731 px without, 799 px with two lines (it would scroll). Variant B of Q-46: 835 px;
-- the longest HSL value is whole at 1280 and 320 px, cut by 16 px at 280 px, and by 26, 46 and 86 px at 1280, 320 and 280 px with a text of 24 px;
-- the error takes 36 px as the preview does; 2 px more at 280 px, 20 px more with a text of 24 px, where the dialog scrolls and its footer stands still;
-- the package: 306,087 bytes, 4,821 more than the 301,266 of `main`, one new file (52); the limit is 340,000. The finished code will be a little larger (tokens, comments);
-- the six pictures of the store and the README, taken by the stand from `main` and from the prototype with the same icons: equal byte for byte. The promo tiles were not taken again: no dialog is on them.
+- the width of the values, in px at the usual text size: HEX up to 65, RGB up to 124, HSL up to 138 (`hsl(300, 100%, 100%)`), over 250 thousand colours. The room in the field is 144 at 1280 px, 124 at 320 px and 84 at 280 px: at 1280 px every value is whole with 6 px to spare, at 320 px the longest HSL is cut by 14 px, at 280 px HEX is whole, RGB is cut by up to 40 px and HSL by up to 54 px. With a text of 24 px HEX is whole at 1280 and 320 px; the longest HSL is cut by 63, 83 and 123 px at 1280, 320 and 280 px. With the padding of the other fields and digits of one width the longest HSL would be cut by 13 px at 1280 px;
+- the error takes 36 px as the preview does. `Can't read this color. Use HEX, RGB or HSL.` is 264 px wide and has 274 px at 1280 px: one line. At 320 px it takes two lines and 2 px more; with a text of 24 px also two lines, 20 px more, where the dialog scrolls and its footer stands still;
+- the package: 306,307 bytes, 5,041 more than the 301,266 of `main`, one new file (52); the limit is 340,000. The finished code will be a little larger (tokens, comments);
+- the six pictures of the store and the README, taken by the stand from `main` and from the prototype with the same icons: equal byte for byte. That prototype had no Copy button yet; the row is on none of the pictures. The promo tiles were not taken again: no dialog is on them.
 
 Not checked: the picker on Windows and Linux, a real screen reader, a page on a second display.
 
 ## Review focus
 
-- **Scenarios and states:** the error and the last good colour through every way out of it (format, `Auto`, a circle, Chrome's window, Save); a press on a button while the field still has junk; the picker with Escape and with the dialog closing.
+- **Scenarios and states:** the error and the last good colour through every way out of it (format, `Auto`, a circle, Chrome's window, Save); a press on a button while the field still has junk; the picker with Escape and with the dialog closing; Copy: a refusal, a late answer, junk in the field.
 - **Look and layout:** does the row read as one control and not as five; the swatch on light and dark colours; the band next to a white and next to a dark dialog; the dialog at 1280×800 without a scroll; 320 px, low windows, 24 px.
-- **Accessibility and texts:** the full circle of Tab; the names; is it clear from the error what to type; the check mark and the ring on every colour.
+- **Accessibility and texts:** the full circle of Tab; the names; is it clear from the error what to type; is it clear that a copy worked, by sight and by ear; the check mark and the ring on every colour.
 - **Safety:** the text of the field is never markup and never a style; only a value that `readColor` returned reaches a style.
 
 ## Accepted exceptions
 
-1. In a very narrow window (280 px) or with large text a long RGB or HSL value is longer than the field: it scrolls inside the field, and a copy takes all of it.
-2. With a text of 24 px the error takes two lines and the dialog gets 20 px taller.
+1. In a narrow window (320 px and less) or with large text a long RGB or HSL value is longer than the field: it scrolls inside the field, and Copy takes all of it.
+2. At 320 px the longest error takes two lines and what is under it moves by 2 px; with a text of 24 px it moves by 20 px. The footer stands still. In the usual window a font more than 10 px wider than the one measured would do the same.
 3. HSL is written in whole numbers, so a value copied as HSL and pasted back can differ by up to 4 of 255 per channel. HEX and RGB are exact.
 4. The preview has no edge: a light half on a white dialog is told by its text and its neighbour, not by a line.
 5. White, greys and black give the same grey tile, as before; now the preview shows it.
 6. A person sees neither that there are more than 8 colours nor how many links use one.
 7. A list of circles made at the opening does not follow another tab while the dialog is open.
-8. The circles are 28 px, smaller than the 40 px of the other controls: 24 px is the needed minimum, and eight fit in a line.
+8. The digits of the value field are not of one width, unlike the other fields: its text is not compared in a column.
+9. If the dialog closes before the clipboard answers, a refusal is not told.
+10. The circles are 28 px, smaller than the 40 px of the other controls: 24 px is the needed minimum, and eight fit in a line.
 
 ## Non-goals
 
