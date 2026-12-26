@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/grid-backup.md`** (run 80): the grid file carries the pictures to another computer, so a separate file of icons is not needed; "Storage format": a picture of an import is written after its link, and `read(marks)`.
+
 Run №78 (`icon-upload`), idea 3, part 1. With `Custom` chosen in the Icon row a person can give an address, as now, or choose a file. The picture is kept on this computer only.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3; a link gets one optional field.
@@ -123,9 +125,9 @@ The mark cannot be computed from the stored picture, and nothing checks that the
 
 **Reading.** A link with a mark and no such key is a normal state (decision 7), not an error. Reads never write or remove.
 
-**Writing.** Under the lock of the grid, the picture first, the links second (decision 5). A picture written before its link and outside the same hold of the lock is on no link yet and may be removed by a save in another tab.
+**Writing.** Under the lock of the grid, the picture first, the links second (decision 5). A picture written before its link and outside the same hold of the lock is on no link yet and may be removed by a save in another tab. A picture may also be written later than its link, in another hold of the lock, if its mark is on a stored link, checked in that same hold (the import of a grid file, `docs/grid-backup.md` decision 7).
 
-**Removing.** After a write of the links, under the same lock, every key of a picture is removed whose mark is in no stored item; the marks are taken from all `quietTabWidget:` keys of sync, also from an item that is not in the order. Nothing is removed while the meta is not valid or an item of the order has no key yet. It runs after a save that put a new picture or dropped a mark, after a failed sync write that left a new picture behind, before the second try of a failed local write, and never on a read. Reset grid removes all of them.
+**Removing.** After a write of the links, under the same lock, every key of a picture is removed whose mark is in no stored item; the marks are taken from all `quietTabWidget:` keys of sync, also from an item that is not in the order. Nothing is removed while the meta is not valid or an item of the order has no key yet. It runs after a save that put a new picture or dropped a mark, after a failed sync write that left a new picture behind, before the second try of a failed local write, after a replacement of the grid from a file, and never on a read. Reset grid removes all of them.
 
 **Functions.** `src/iconPicture.js`, with the image loader and the canvas passed in as `{ loadImage, createCanvas }`:
 
@@ -141,10 +143,11 @@ The mark cannot be computed from the stored picture, and nothing checks that the
 |---|---|
 | `load(items)` | reads from local into the memory of the page the pictures of these links that are not there yet. Never fails: what cannot be read is a missing picture |
 | `get(mark)` | at once, from the memory of the page only: `{ name, data }`, or `null`. Without a `load` of the link before it the answer is `null` even when the picture is in local |
+| `read(marks)` | a promise of a `Map` of mark to `{ name, data }`: those of `marks` that are in local now, not in the memory of the page. Fails when the storage does. Writes nothing |
 | `put({ fingerprint, name, data })` | writes one picture; fails with the text of the local write |
 | `sweep(used)` | removes every picture whose mark is **not** in the set `used`, from local and from the memory of the page. An empty set removes all. Never fails |
 
-`put` and `sweep` are called only under the lock of the grid: by the service, and by Reset grid with an empty set. Code that writes pictures apart from a save of one link (an import) does it through a method of the service, under the same hold of the lock as its links.
+`put` and `sweep` are called only under the lock of the grid: by the service, and by Reset grid with an empty set. Code that writes pictures apart from a save of one link (an import) does it through a method of the service (`restorePictures`), by the rule of "Writing": in a hold of the lock in which the mark is on a stored link.
 
 ## Texts
 
@@ -372,7 +375,7 @@ The first three on a prototype (private notes, `prototype.patch`), the last two 
 
 ## Non-goals
 
-- Carrying pictures to another computer: a file of icons, export, import, Google Drive (K3 of the idea; idea 5 decides). No text here, in the privacy page or in the listing mentions it.
+- Carrying pictures to another computer: a file of icons, export, import, Google Drive (K3 of the idea; idea 5 decides). No text here, in the privacy page or in the listing mentions it. (Since run 80 the grid file of `docs/grid-backup.md` carries them.)
 - Dropping a file on the dialog or a tile, pasting a picture.
 - Cropping, zoom, a choice of the background, a library of pictures.
 - Downloading and keeping a picture given by address.

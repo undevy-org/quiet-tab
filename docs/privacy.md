@@ -25,7 +25,8 @@ For links, the extension may ask Chromium for a site's favicon through
 the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
 A file you choose as the picture of a link is read on this computer and is sent
-nowhere: the page redraws it into a small picture and keeps that here.
+nowhere: the page redraws it into a small picture and keeps that here. That picture
+also goes into the grid file, if you export one yourself (see "The grid file").
 The check that replaces Chromium's default grey globe with a letter runs locally
 on the page and still requests only `_favicon`. The favicon is also sampled on the
 page, through the same `_favicon` endpoint, to choose a tile's colour, and only for a
@@ -36,6 +37,22 @@ The interface font (Onest) is part of the extension package and is not requested
 anywhere: the page loads it from the extension itself.
 
 Location data is not sold or used for advertising.
+
+## The grid file
+
+**Export grid**, in the settings window, saves a file that you keep: the page makes it on
+this computer and Chrome downloads it. It holds your links (their addresses, names, looks
+and places), the weather and system tiles, the chosen city (name, country and
+coordinates) and the pictures you chose from files, with their file names. It does not
+hold the theme or the weather cache. The file is not encrypted: everything in it is plain
+text or a readable picture, so whoever gets the file gets all of it. The extension sends
+it nowhere, and it makes one only when you ask.
+
+**Import grid…** reads a file you choose, on this computer; the file is sent nowhere.
+What you import is then stored as described below, so links and the city follow Chrome
+sync, pictures stay in this profile, and the tiles load their icons and weather as usual:
+for example, an icon given by address is loaded from that address, and weather is asked
+for the city of the file if you replaced your grid and the file has a city.
 
 ## Data Stored
 
@@ -55,7 +72,8 @@ removed once no other link uses it. One that is not used any more may stay until
 save here that changes a picture: for example, when its link was deleted or got another
 picture on another device, when some links of the grid have not arrived from sync yet, or
 when a removal failed. Choosing another kind of icon for a link keeps its picture.
-**Reset grid**, offered only when the stored grid can't be read, removes all of them.
+**Replace my grid** at an import also removes the pictures that no link of the new grid
+uses. **Reset grid**, offered only when the stored grid can't be read, removes all of them.
 The pictures also go with the extension or its data.
 
 It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
@@ -92,7 +110,7 @@ extension — sync, when it happens, is entirely Chrome's own infrastructure.
 If sync is off or unavailable, links, the chosen city and the theme still work
 locally, just without cross-device propagation. The pictures chosen from files are not
 part of it: a device that does not have a link's picture shows the first letter of the
-name instead.
+name instead, until you choose the same file there or import a grid file that holds it.
 
 ## Background Activity
 
@@ -107,7 +125,7 @@ open and its weather failed to load or is 30 minutes old or more; the browser
 reports that the network is back while the tab is visible and its weather is in
 that state; a weather tile is shown again and its weather is missing, failed to
 load, or is 30 minutes old or more; you press a weather tile to try again; you
-explicitly change the city; the first-run wizard is open, and your grid and
+explicitly change the city (also by replacing your grid from a file with another one); the first-run wizard is open, and your grid and
 city arrive from another device or from another tab of this browser without
 fresh saved weather. These requests go to the same Open-Meteo endpoints listed
 under Data Sent, for the city you chose, and send nothing new. A Nominatim

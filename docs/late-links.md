@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/grid-backup.md`** (run 80): decision 1: `Replace my grid` of an import is the one edit that also removes links it has not read.
+
 Run №72 (`late-links`), row 244 of the backlog.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The grid meta gets one optional field, `late` (decision 3). Its version stays 3, no key is added.

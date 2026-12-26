@@ -1158,3 +1158,99 @@ describe("the mark of an own picture: iconUpload (docs/icon-upload.md, Storage f
     assert.equal(calls, 0);
   });
 });
+
+// docs/grid-backup.md decision 6: the whole replacement goes in one `set`.
+describe("widgetsStore: a replacement in one write (setState with `extra`)", () => {
+  const key = widgetItemStorageKey;
+  const MARK = "0123456789abcdef";
+  const CITY = { quietTabWeatherLocation: { version: 1, name: "Berlin", country: "Germany", latitude: 52.5, longitude: 13.4 } };
+  const tile = (id, i, extra = {}) => placed({ id, ...extra }, i);
+
+  async function rig(items) {
+    const memory = createMemoryStorageArea();
+    await createWidgetsStore(memory, { now: () => NOW }).setState(currentState(items));
+    const calls = [];
+    const fail = {};
+    const area = {
+      get: (request) => memory.get(request),
+      async set(values) {
+        calls.push(["set", values]);
+        if (fail.set) throw new Error("refused");
+        await memory.set(values);
+      },
+      async remove(keys) {
+        calls.push(["remove", keys]);
+        if (fail.remove) throw new Error("refused");
+        await memory.remove(keys);
+      }
+    };
+    return { memory, calls, fail, store: createWidgetsStore(area, { now: () => NOW }) };
+  }
+
+  it("new tiles, order, extra keys and null for every removed key go in one set, then the keys are removed", async () => {
+    const { store, memory, calls } = await rig([tile("a", 0), tile("b", 1)]);
+    const next = tile("c", 2);
+    await store.setState(currentState([next]), ["a", "b"], CITY);
+    assert.deepEqual(calls, [
+      ["set", { [WIDGETS_META_KEY]: { version: 3, order: ["c"], createdAt: NOW, updatedAt: NOW }, [key("c")]: next, ...CITY, [key("a")]: null, [key("b")]: null }],
+      ["remove", [key("a"), key("b")]]
+    ]);
+    assert.deepEqual(Object.keys(await memory.get(null)).sort(), [key("c"), WIDGETS_META_KEY, "quietTabWeatherLocation"].sort());
+  });
+
+  it("the order is that of the items, also over the same ids in another order; an edit keeps the stored one", async () => {
+    const [a, b, c] = [tile("a", 0), tile("b", 1), tile("c", 2)];
+    const { store, memory } = await rig([a, b, c]);
+    const order = async () => (await memory.get(WIDGETS_META_KEY))[WIDGETS_META_KEY].order;
+    await store.setState(currentState([c, a, b]), ["a", "b", "c"]);
+    assert.deepEqual(await order(), ["a", "b", "c"]);
+    const written = await store.setState(currentState([c, a, b]), ["a", "b", "c"], {});
+    assert.deepEqual(await order(), ["c", "a", "b"]);
+    assert.deepEqual(written.items.map((item) => item.id), ["c", "a", "b"]);
+  });
+
+  it("an id of the stored order that it has not seen keeps its key and stands after the items", async () => {
+    const [a, b] = [tile("a", 0), tile("b", 1)];
+    const { store, memory } = await rig([a, b]);
+    await store.setState(currentState([tile("c", 2)]), ["a"], {});
+    const meta = (await memory.get(WIDGETS_META_KEY))[WIDGETS_META_KEY];
+    assert.deepEqual([meta.order, meta.late], [["c", "b"], [1]]);
+    assert.deepEqual((await memory.get(key("b")))[key("b")], b);
+  });
+
+  it("a refused set changes nothing", async () => {
+    const { store, memory, fail } = await rig([tile("a", 0)]);
+    const before = await memory.get(null);
+    fail.set = true;
+    await assert.rejects(store.setState(currentState([tile("c", 2)]), ["a"], CITY), { message: /^Couldn't save this change to Chrome Sync/ });
+    assert.deepEqual(await memory.get(null), before);
+  });
+
+  it("a refused removal is silent with `extra` and fails an edit without it", async () => {
+    const replaced = await rig([tile("a", 0)]);
+    replaced.fail.remove = true;
+    const written = await replaced.store.setState(currentState([tile("c", 2)]), ["a"], {});
+    assert.deepEqual(written.items.map((item) => item.id), ["c"]);
+    assert.equal((await replaced.memory.get(key("a")))[key("a")], null);
+
+    const edited = await rig([tile("a", 0)]);
+    edited.fail.remove = true;
+    await assert.rejects(edited.store.setState(currentState([]), ["a"]), /refused/);
+  });
+
+  it("keys left as null are no tiles: getState and getUploads read past them", async () => {
+    const { store, fail } = await rig([tile("a", 0, { iconUpload: "fedcba9876543210" })]);
+    fail.remove = true;
+    await store.setState(currentState([tile("c", 2, { iconUpload: MARK })]), ["a"], {});
+    const state = await store.getState();
+    assert.deepEqual([state.items.map((item) => item.id), state.waiting], [["c"], undefined]);
+    assert.deepEqual([...(await store.getUploads())], [MARK]);
+  });
+
+  it("getCity gives the stored city or null", async () => {
+    const { store, memory } = await rig([tile("a", 0)]);
+    assert.equal(await store.getCity(), null);
+    await memory.set(CITY);
+    assert.deepEqual(await store.getCity(), CITY.quietTabWeatherLocation);
+  });
+});

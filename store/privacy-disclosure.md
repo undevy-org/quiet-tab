@@ -18,13 +18,18 @@ local weather tiles.
   `chrome.storage.sync`, so another device of the user does not show it again). A copy of the theme is
   kept in the page's `localStorage`, so that a new tab is drawn in it from the
   start. A picture the user chooses from a file for a link is read on the device,
-  sent nowhere, redrawn at 128×128 pixels and kept with the file name in
+  not transmitted by the extension, redrawn at 128×128 pixels and kept with the file name in
   `chrome.storage.local` only; `chrome.storage.sync` holds a short fingerprint
   of the file (16 hexadecimal digits of its SHA-256), not the picture or the name.
   A picture is normally removed by the same save that replaces it, takes it off
   or deletes its link, once no other link uses it; one left unused may stay until
   a later such change. **Reset grid**, offered only when the stored grid can't be
   read, removes all of them, and they go with the extension or its data.
+  **Export grid** makes a file on the device, only when the user asks, and hands
+  it to Chrome's download (no extra permission): links, weather and system
+  tiles, the chosen city and the pictures with their file names, not encrypted.
+  **Import grid…** reads a file the user chooses, on the device. The extension
+  sends neither file anywhere.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
@@ -80,8 +85,9 @@ Answer "No, I am not using Remote code" — no justification field needed.
 - **Website content:** link URLs/labels the user explicitly saves are
   stored (via Chrome's own sync infrastructure, not a project-run server)
   and are never transmitted anywhere except to Chrome's own sync. Pictures the
-  user chooses from files, and their file names, stay in the device's extension
-  storage and are never transmitted.
+  user chooses from files, and their file names, are kept in the device's
+  extension storage and are never transmitted by the extension. Links, pictures
+  and the city also go into the grid file that the user exports and keeps.
 
 ## Certifications
 

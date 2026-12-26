@@ -19,12 +19,14 @@ import {
   MAX_WEATHER_METRIC_WIDGETS,
   MAX_WIDGETS,
   NEWER_WIDGETS_MESSAGE,
+  SYNC_WRITE_ERROR,
   TEXT_ALIGNS,
   WEATHER_METRIC_IDS,
   WIDGETS_MUTATION_LOCK_NAME,
   WIDGET_TYPES
 } from "./widgetsShared.js";
 import { CHROME_IDS, isValidGrid, placeMissing } from "./desktopLayout.js";
+import { createWeatherLocationStore } from "./weatherStore.js";
 
 export const WIDGETS_META_KEY = "quietTabWidgetsMeta";
 // A meta from a newer version or an unreadable meta is never written over.
@@ -38,8 +40,6 @@ export const withWidgetsMutationLock = createMutationLock(WIDGETS_MUTATION_LOCK_
 // Layout version 3: a stored `grid.x` is signed and counts from the center line (docs/centered-grid.md).
 // Any other version below it reads as `invalid` (the earlier layouts are no longer supported).
 const WIDGETS_VERSION = 3;
-const SYNC_WRITE_ERROR =
-  "Couldn't save this change to Chrome Sync — it may be full, offline, or temporarily unavailable. Try removing a few links or try again shortly.";
 
 export function widgetItemStorageKey(id) {
   return `quietTabWidget:${id}`;
@@ -293,6 +293,9 @@ export function createWidgetsStore(
       return (await readMeta(storageArea))?.order ?? [];
     },
 
+    // The city lives in the same area: an import compares it with the one of its file, and writes it through `setState`.
+    getCity: () => createWeatherLocationStore(storageArea).getLocation(),
+
     // The marks of all item keys, the ones outside the order included, from one read of the area. null while the meta is not valid or an item of the
     // order has no key: its mark is not known, so no picture may be removed (docs/icon-upload.md, Storage format).
     async getUploads() {
@@ -329,7 +332,9 @@ export function createWidgetsStore(
     // `seen`: the ids of the items this edit has read. Only they can be removed; any other id of the stored order that `state` has no item for
     // waits: it keeps its place and its key is not touched (docs/late-links.md decision 1). Returns the written state; what comes during
     // the write is seen by the next read.
-    async setState(state, seen = []) {
+    // `extra` is given by a replacement from a file (docs/grid-backup.md decision 6): its keys join the one write, which Chrome takes whole or
+    // not at all; a removed item is `null` in it, so its room is free at once; the order is that of `state`; a failed removal is silent.
+    async setState(state, seen = [], extra = null) {
       if (!isWidgetsState(state)) {
         throw new Error("Invalid grid state");
       }
@@ -338,7 +343,8 @@ export function createWidgetsStore(
       const items = new Map(cloneValue(state.items).map(({ late: _late, ...item }) => [item.id, item]));
       const storedOrder = (await readMeta(storageArea))?.order ?? [];
       const removedIds = storedOrder.filter((id) => seen.includes(id) && !items.has(id));
-      const order = [...new Set([...storedOrder.filter((id) => !removedIds.includes(id)), ...items.keys()])];
+      const kept = storedOrder.filter((id) => !removedIds.includes(id));
+      const order = [...new Set(extra ? [...items.keys(), ...kept] : [...kept, ...items.keys()])];
       if (order.length > MAX_WIDGETS) throw new Error(SYNC_WRITE_ERROR);
 
       const late = [...order.keys()].filter((place) => !items.has(order[place]));
@@ -350,10 +356,15 @@ export function createWidgetsStore(
         writePayload[widgetItemStorageKey(id)] = item;
       }
 
+      const removedKeys = removedIds.map(widgetItemStorageKey);
+      if (extra) Object.assign(writePayload, extra, Object.fromEntries(removedKeys.map((key) => [key, null])));
+
       await setOrThrow(storageArea, writePayload);
 
-      if (removedIds.length > 0) {
-        await storageArea.remove(removedIds.map(widgetItemStorageKey));
+      if (removedKeys.length > 0) {
+        await storageArea.remove(removedKeys).catch((error) => {
+          if (!extra) throw error;
+        });
       }
 
       const written = order.filter((id) => items.has(id)).map((id) => items.get(id));
@@ -367,6 +378,10 @@ export function createWidgetsStore(
     }
   };
 }
+
+// A system tile as a new grid has it; the place comes from `placeMissing`.
+export const newSystemItem = (id, grid) =>
+  id.startsWith("weather:") ? { id, type: "weather-metric", enabled: true, grid } : { id, type: "chrome", role: CHROME_ROLE_BY_ID[id], grid };
 
 // ---------------------------------------------------------------------------
 // ensureWidgetsLayout: fresh-install defaults and self-heal (replaces ensureWeatherMetrics).
@@ -418,10 +433,7 @@ export function ensureWidgetsLayout(storageArea, { now = () => new Date().toISOS
     const spots = placeMissing(absent, existing, screen);
     const itemWrites = {};
     for (const id of absent) {
-      const grid = spots.get(id);
-      itemWrites[widgetItemStorageKey(id)] = id.startsWith("weather:")
-        ? { id, type: "weather-metric", enabled: true, grid }
-        : { id, type: "chrome", role: CHROME_ROLE_BY_ID[id], grid };
+      itemWrites[widgetItemStorageKey(id)] = newSystemItem(id, spots.get(id));
     }
 
     if (Object.keys(itemWrites).length > 0) {

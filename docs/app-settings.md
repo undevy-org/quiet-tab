@@ -10,6 +10,8 @@
 
 > **Amended by `docs/tile-groups.md`** (run 77): decision 1: the look of the three system tiles.
 
+> **Amended by `docs/grid-backup.md`** (run 80): decision 7: a third section, `Backup`, between `Appearance` and `About`; Tab has two stops more.
+
 Run №70 (`app-settings`), idea 6, the first of two plans. The second plan (the theme) is a later run.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new item id, `chrome:edit`; no field and no meta version changes.
