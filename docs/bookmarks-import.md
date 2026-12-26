@@ -10,18 +10,18 @@ Kier's answers of 2026-12-26 to Q-55, Q-56 and Q-57 are K6 to K9; his decisions 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added or changed.
 
-Its base is `main` `8d5f59c` (with `docs/manual-color.md` and `docs/grid-lines.md`).
+Its base is `main` `89d2462` (with `docs/window-shell.md`). Part A was written on `8d5f59c`.
 
-**Built in two parts, merged as one.** Part A reads the file, counts the room and writes the links; it touches no window. Part B is the row, the steps and the documents. It is built on the shell of the windows of run №85 (`window-shell`, idea 18), after that run is merged. How a step opens and closes, where the focus goes, what Escape does, how a window scrolls: all this is decided in `docs/window-shell.md`, the spec of run №85, and only used here ("What this needs from the shell").
+**Built in two parts, merged as one.** Part A reads the file, counts the room and writes the links; it touches no window. Part B is the row, the steps and the documents. It is built on the shell of the windows of run №85 (`window-shell`, idea 18), which is merged. How a step opens and closes, where the focus goes, what Escape does, how a window scrolls: all this is decided in `docs/window-shell.md`, the spec of run №85, and only used here ("What this needs from the shell").
 
 Amends:
 - `docs/grid-backup.md`: K6 and the non-goal about a bookmarks file end here; a file is told by its content and not by the row that was pressed, and the filter of the system dialog names both kinds (decision 3); `Add missing links` gets a second limit, the room in Chrome Sync, for bookmarks only (decision 5).
-- `docs/window-shell.md` (run №85): its step `Backup and import` gets a third row, and its step `Import grid` opens a bookmarks file too (decision 3).
+- `docs/window-shell.md` (run №85): its step `Backup and import` gets a third row, its step `Import grid` opens a bookmarks file too (decision 3), and the head of a window is no landmark for a screen reader ("What this needs from the shell").
 - `docs/design-system.md`: the steps of `Import bookmarks`, the row with a checkbox, the block of numbered lines, and the sample page.
 - `docs/privacy.md`, `store/privacy-disclosure.md`, `store/listing.md`, `README.md`: see "Documents".
 - `test/vocabulary.test.js`: the word "bookmark" stays forbidden for a link, a tile and the grid. It is allowed for the bookmarks of a browser, string by string, on the allowlist.
 
-Related: `docs/grid-backup.md`, `docs/link-dialog-validation.md`, `docs/late-links.md`, `docs/unreadable-grid-reset.md`; code: `src/bookmarksFile.js` (new), `src/gridFile.js`, `src/storeUtils.js`, `src/widgetsService.js`, `src/widgetsStore.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/surfaces.css`.
+Related: `docs/grid-backup.md`, `docs/link-dialog-validation.md`, `docs/late-links.md`, `docs/unreadable-grid-reset.md`; code: `src/bookmarksFile.js` (new), `src/gridFile.js`, `src/storeUtils.js`, `src/favoritesShared.js`, `src/widgetsService.js`, `src/widgetsStore.js`, `src/newtab.js`, `src/surfaces.css`, `src/windowShell.js` (one attribute).
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-settings-redesign/`: `design-language.md` and the frames `now/png/Backup`, `Bookmarks`, `Folders` and `Bm*`. Where a picture and this text differ, this text is right. The pictures of `superpowers/mockups/2026-12-26-bookmarks-import/` show the look before the shell and are no reference any more; its prototype is one for the behaviour.
 
@@ -69,8 +69,8 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 ## Decisions
 
 1. **The way in (K6, K10, K11).** The step `Backup and import` of the settings has a third row, `Import bookmarks`, under `Import grid`, with the same look and the line `From a browser's HTML file`. It opens the step `Import bookmarks`.
-   - The step says where the file comes from, with three numbered lines for Chrome, and has one button, `Choose file…`.
-   - The button opens the system dialog for one file. Its filter is `.json,.html,.htm,.zip`, and the same in the step `Import grid`, because each step takes both files (decision 3); otherwise the file would be grey in the dialog. A ZIP is offered so that it can be explained. Closing the dialog changes nothing, and the focus stays on the button.
+   - The step says where the file comes from, with three numbered lines for Chrome, and has one button, `Choose file…`. The focus goes to the button and past the text, so the sentence and the lines are its description, as in the steps of `docs/window-shell.md` decision 4.
+   - The button opens the system dialog for one file. Its filter is `.json,.html,.htm,.zip`, and it is the same in the step `Import grid`, because each step takes both files (decision 3); otherwise the file would be grey in the dialog. A ZIP is offered so that it can be explained. Closing the dialog changes nothing, and the focus stays on the button.
    - While the file is read, the button is busy, after 200 ms it says `Reading…`, and the other controls of the step do nothing. Leaving the step is allowed and drops the file, as the shell has it.
    - No note about bookmarks stands anywhere else.
 
@@ -131,24 +131,26 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 ## What this needs from the shell
 
-The mechanics are those of `docs/window-shell.md`; this spec invents none. Compared with the spec of 2026-12-26 (branch `docs/window-shell-spec`, `6fda0f4`, a draft; its rules 3, 7 and 8 wait for an answer). If the finished spec decides one of these in another way, that spec is right, and the text here follows it before part B begins.
+The mechanics are those of `docs/window-shell.md`; this spec invents none. Compared with the finished spec and code on `main` `89d2462`: everything is there.
 
 | # | Needed | For | In the contract |
 |---|---|---|---|
 | S1 | A row in the step `Backup and import`: name, a line under it, a chevron; it opens a step | decision 1 | yes: the row group, `note`, `open` |
 | S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rules 1 and 2: the focus comes back to `Choose file…` also when finished work opened the step |
-| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one. The control named so may be described by texts of the step, the arrow too | R9, "Controls" | yes: `focus`, which may give back `screen.arrow`; the description of the arrow: to check in part B |
-| S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5, `busy`; the backdrop is the page's |
+| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one. The control named so may be described by texts of the step, the arrow too | R9, "Controls" | yes: `focus`, which may give back `screen.arrow`, and `describeBy`. The arrow is one node for all steps, so this step takes its description away when it is left |
+| S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5, `busy`; the backdrop and `aria-busy` on the card (the wait cursor) are the page's, as in `Import grid` |
 | S5 | A click in the first 300 ms after a step has opened does nothing, also when a file has opened it | decision 4 | yes: rule 4 |
 | S6 | Buttons as wide as the step, one under the other, main and second, with an icon and a text for the wait; the places of an explanation, a result and an error | decisions 1, 3, 4 | yes: `createWindowButton`, `createWindowActions` with `data-stack`, `busy`, `say`, `fail` |
-| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. A list that scrolls inside that body is of this run: to check in part B |
-| S8 | Inside one step the top edge of the window does not come down when the content gets shorter, also after it had gone up for a longer one | decision 4, AS-BMI-19 | in part: rule 7 says that the top edge stays, but its prototype brings a window that had gone up back down. It has to come back only on another step or after a resize. Part B does not begin without it |
+| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. The list that scrolls inside that body is of this run: AS-BMI-20 and 22 |
+| S8 | Inside one step the top edge of the window does not come down when the content gets shorter, also after it had gone up for a longer one | decision 4, AS-BMI-19 | yes: rule 7, AS-WSH-08 |
 | S9 | A close after the work is done: the message on the grid, the focus on the Settings tile | decision 6 | the page's, as after `Import grid` |
 | S10 | What opens for a grid file in `Import grid` can be opened from another step | decision 3 | yes: "What the other specs do with it" |
 | S11 | A quick second click on a row with a checkbox counts as a second press | decision 4 | yes: rule 4, every press on a checkbox counts |
 | S12 | The result and the error above the two buttons, as in the frame `BmFail`, and the buttons not sticking in a low window | decision 4, AS-BMI-22 | yes: `lines` above buttons in the body |
 
 This run brings two parts of its own, because nothing else uses them yet: the row with a checkbox, made of the shared classes `row-group` and `row`, and the block of numbered lines.
+
+One repair of the shell comes with this run: its head, a `header`, was read as a landmark `banner` inside the dialog on every step. It gets `role="presentation"`; nothing on the screen changes (AS-BMI-21).
 
 ## Texts
 
@@ -202,7 +204,7 @@ The way to the file in Chrome: Google Chrome Help, "Create, find and edit bookma
 | Control | Name for a screen reader | Size | Focus |
 |---|---|---|---|
 | `Import bookmarks` | the text and the line under it | a row of the shell | as the shell |
-| `Choose file…` | the text; described by the error, if there is one | a button of the shell | as the shell |
+| `Choose file…` | the text; described by the sentence and the three lines, and before them by the error, if there is one | a button of the shell | as the shell |
 | a folder's row: a native checkbox | `Work, in Bookmarks bar, 21`; mixed: `…, 12 of 42` and the state "mixed" | the whole row, at least 42 px high, on purpose less than the 48 px of the other rows: the list is long; the box 20 px | an outline of 2 px inside the row |
 | `Export current grid first`, `Add` | the text | buttons of the shell | as the shell |
 
@@ -233,7 +235,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-01 The way in (K6, K10, K11)
 - Given: a grid, the settings window open
 - When: the person opens `Backup and import`, then `Import bookmarks`, presses `Choose file…` and closes the system dialog; then goes back by the arrow
-- Then: the third row is `Import bookmarks` with its line; the step has the sentence, the three numbered lines and one button, and no `Cancel`; the system dialog is for one file; closing it changes nothing and the focus is on the button; the arrow leads to `Backup and import`. On the first screen of the settings and in `Backup and import` there is no note about bookmarks
+- Then: the third row is `Import bookmarks` with its line; the step has the sentence, the three numbered lines and one button, and no `Cancel`; the focus is on the button, which is described by the sentence and the lines; the system dialog is for one file; closing it changes nothing and the focus is on the button; the arrow leads to `Backup and import`. On the first screen of the settings and in `Backup and import` there is no note about bookmarks
 - Verified by: E2E
 
 ### AS-BMI-02 The main way
@@ -299,7 +301,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-12 Not a bookmarks file
 - Given: an ordinary HTML page with links; a text; an empty file; a ZIP, also one over 64 MB; a text over 64 MB; a file with the right first line and nothing in it; the right first line in small letters after a byte order mark and empty lines, with one good bookmark; a bookmarks file over 64 MB. Separately: a ZIP; a bookmarks file over 12 MB; 12 MB and one byte of spaces
 - When: each is chosen in `Import bookmarks`, the three named separately in `Import grid`
-- Then: the step stays, with the text of "Texts" under the button, one at a time, and the button is described by it: the page, the text and the empty file are not a bookmarks file, the file with nothing in it has no bookmarks that can be added, the ZIP is a ZIP at any size and in both steps; the text and the bookmarks file over 64 MB are too big to be a bookmarks file, the spaces are too big to be a grid file. The one in small letters and the bookmarks file over 12 MB open. After an error the next good file opens the folders, and after the arrow back no old error is there
+- Then: the step stays, with the text of "Texts" under the button, one at a time, and it comes first in the description of the button: the page, the text and the empty file are not a bookmarks file, the file with nothing in it has no bookmarks that can be added, the ZIP is a ZIP at any size and in both steps; the text and the bookmarks file over 64 MB are too big to be a bookmarks file, the spaces are too big to be a grid file. The one in small letters and the bookmarks file over 12 MB open. After an error the next good file opens the folders, and after the arrow back no old error is there
 - Verified by: E2E
 
 ### AS-BMI-13 The other step
@@ -351,9 +353,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-21 Screen reader
-- Given: the steps of AS-BMI-02; a file without folders, on a grid with links and on an empty one, with something to add and with nothing new
+- Given: the steps of AS-BMI-02; a file without folders: on a grid with links with something to add and with nothing new, and on an empty grid with something to add
 - When: the tree of accessibility is read, at first and after `Clients` is unmarked
-- Then: a dialog named `Import bookmarks`; the numbered lines are a list; a group `Folders to add`, described by the line about the file and the text about the choice; checkboxes with the names of "Controls" and the states true, false, mixed; the text about the choice is a status. Without folders there is no group, and the control with the focus (`Export current grid first`, or the arrow back on an empty grid) and `Add` are described by the line about the file and the text about the choice
+- Then: a dialog named `Import bookmarks`, without a landmark `banner` in it, on these steps as on every other step of the window; the numbered lines are a list; a group `Folders to add`, described by the line about the file and the text about the choice; checkboxes with the names of "Controls" and the states true, false, mixed; the text about the choice is a status. Without folders there is no group, and the control with the focus (`Export current grid first`, or the arrow back on an empty grid) and `Add` are described by the line about the file and the text about the choice
 - Verified by: E2E
 
 ### AS-BMI-22 Narrow and low windows, large font
@@ -377,20 +379,18 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-25 The package and the pictures
 - Given: the package
 - When: it is built
-- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and fits in 340,000 bytes. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
+- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and is at most 6,000 bytes larger than `main` `89d2462`. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
 - Verified by: unit test of the package; the pictures: design review only (a person compares)
 
 ## Affected earlier scenarios
 
-The settings window and `Import grid` get their new look and new scenarios in run №85, and what that run changes is not counted here. On its result this run changes only what follows from one more row, one more file and a bookmarks file in `Import grid`. The list is made again by a search when part B begins.
+The settings window and `Import grid` got their new look and new scenarios in run №85. This run changes only what follows from one more row, one more file and a bookmarks file in `Import grid`. The list is by a search on `main` `89d2462`.
 
 | Scenario | Why | New expectation |
 |---|---|---|
-| those of `Backup and import` (`dg-120-window-shell` and `dg-115`, as run №85 leaves them) | the number of rows, the circle of Tab | three rows, one stop more |
-| `dg-97` g1 | the number of files in the package | one more than on `main`: 53 with part A, 55 after run №85 |
+| `dg-120-window-shell` (AS-WSH-02, 04, 08, 19) | the rows of `Backup and import`, the circle of Tab, the height of the step | three rows, one stop more, 49 px higher |
+| `dg-97` g1 | the number of files in the package | one more than on `main`: 55 |
 | `dg-100` g14 | the sample page | the new samples |
-
-Part A alone makes one of them red, `dg-97` g1 (53 files, 313,023 bytes), and its number changes together with part A. `dg-115` passes with it as it is, 700 of 700 checks.
 
 ## Documents
 
