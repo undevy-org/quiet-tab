@@ -1,6 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { chosenLinks, folderRows, readBookmarks } from "../src/bookmarksFile.js";
+import { createWidgetsService } from "../src/widgetsService.js";
+import { createWidgetsStore } from "../src/widgetsStore.js";
+import { createMemoryStorageArea } from "./memoryStorageArea.js";
 
 // Node has no DOMParser. readBookmarks hands it a flat list of `a`, written by itself, so this stand-in is enough here; the real parser is dg-119's.
 const plain = (text) => text.replaceAll("&lt;", "<").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
@@ -132,5 +135,17 @@ describe("bookmarks file (docs/bookmarks-import.md)", () => {
   it("rows: a folder counts what is inside it, an empty one has none", () => {
     const content = read(`<DL><H3>A</H3><DL>${link("a")}<H3>B</H3><DL>${link("b")}</DL></DL><H3>None</H3><DL></DL>${link("c")}</DL>`);
     assert.deepEqual(folderRows(content).rows.map(({ name, depth, own }) => [name, depth, own.length]), [["All bookmarks", 0, 3], ["Not in a folder", 1, 1], ["A", 1, 2], ["B", 2, 1]]);
+  });
+
+  it("the room of Chrome Sync is read under the lock: two imports at once do not overfill it", async () => {
+    const area = createMemoryStorageArea({ filler: "x".repeat(92000) });
+    const store = createWidgetsStore(area);
+    let id = 0;
+    const service = createWidgetsService({ store, createId: () => `fav-1798267514203-${String(id++).padStart(11, "0")}` });
+    const content = (word) => ({ ...chosenLinks(read(Array.from({ length: 60 }, (_, i) => link(`${word}${i}`)).join("")), new Set([0]), new Date().toISOString()), counted: true });
+    const answers = await Promise.all([service.addMissing(content("a"), { columns: 14 }), service.addMissing(content("b"), { columns: 14 })]);
+    assert.ok(answers[0].missing.length > 5 && answers.every(({ full }) => full));
+    const free = 102400 - (await area.getBytesInUse(null));
+    assert.ok(free >= 2500 && free < 4000, String(free));
   });
 });

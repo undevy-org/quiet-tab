@@ -17,6 +17,7 @@ import {
   toStored
 } from "./desktopLayout.js";
 import { FARTHEST_CELL, MAX_FAVORITE_WIDGETS, TEXT_ALIGNS } from "./widgetsShared.js";
+import { bytesInSync } from "./storeUtils.js";
 import { WEATHER_LOCATION_STORAGE_KEY } from "./weatherStore.js";
 import { shortName } from "./iconPicture.js";
 import { isFreshDesk, islandPlacements } from "./onboardingLayout.js";
@@ -390,14 +391,20 @@ const sameTiles = (items, after) =>
   items.length === after.size &&
   items.every(({ id, grid, enabled }) => after.has(id) && sameGrid(grid, after.get(id).grid) && enabled === after.get(id).enabled);
 
+const ID_BYTES = 104; // of a new link: its id in the value, in the key and in the order, and its place; a byte more or less than they take
+
 // The links of a file that the grid lacks, by address (docs/grid-backup.md decision 5); one that is on its way is known by its id only.
 // Links of the file that share an address are all taken. `here`: already on the grid; `over`: no room.
-export function missingLinks(state, links) {
+// `bytes`: the room in Chrome Sync, when it is counted (docs/bookmarks-import.md): `full` says that it ended before the 200 links did.
+export function missingLinks(state, links, bytes = Infinity) {
   const addresses = new Set(state.items.filter((item) => item.type === "favorite").map((item) => dedupKey(item.url)));
   const waiting = new Set(state.waiting);
   const fresh = links.filter(({ id, url }) => !waiting.has(id) && !addresses.has(dedupKey(url)));
   const missing = fresh.slice(0, Math.max(0, MAX_FAVORITE_WIDGETS - linkCount(state)));
-  return { missing, here: links.length - fresh.length, over: fresh.length - missing.length };
+  let left = bytes;
+  const end = missing.findIndex((link) => (left -= bytesInSync(link) + ID_BYTES) < 0);
+  if (end >= 0) missing.length = end;
+  return { missing, here: links.length - fresh.length, over: fresh.length - missing.length, full: end >= 0 };
 }
 
 function withGrid(items, id, grid) {
@@ -456,7 +463,7 @@ export function createWidgetsService({
       if (options.ownIds && hasLinks(await store.getOrder(), options.ownIds)) return null;
       const base = rebase(stored, columns);
       const updatedAt = now();
-      const items = build({ base, stored: stored.items, columns, updatedAt });
+      const items = await build({ base, stored: stored.items, columns, updatedAt });
       // A builder that returns null decided there is nothing to write (docs/post-onboarding-grid.md decision 2, no-op rule).
       // `false`: the same, and the answer is the state already read, so nothing after that read can fail (docs/grid-backup.md decision 10).
       if (items === false) return withPictures(stored);
@@ -466,10 +473,10 @@ export function createWidgetsService({
   }
 
   // docs/grid-backup.md decision 5: one write; the places of the file are not used, its sizes are.
-  async function addMissing({ links }, options) {
+  async function addMissing({ links, counted }, options) {
     let plan;
-    const state = await mutate(options, ({ base, columns }) => {
-      plan = missingLinks(base, links);
+    const state = await mutate(options, async ({ base, columns }) => {
+      plan = missingLinks(base, links, counted ? await store.getRoom() : Infinity);
       const taken = new Set([...base.items.map((item) => item.id), ...(base.waiting ?? [])]);
       const layout = displayLayout(base.items, columns);
       const added = plan.missing.map((link) => {

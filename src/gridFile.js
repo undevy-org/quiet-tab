@@ -5,7 +5,7 @@ import { isValidGrid } from "./desktopLayout.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
 import { ISLANDS } from "./onboardingLayout.js";
 import { hasLinks } from "./onboardingSync.js";
-import { isRecord, isSameValue } from "./storeUtils.js";
+import { bytesInSync, isRecord, isSameValue } from "./storeUtils.js";
 import { isWeatherLocation } from "./weatherStore.js";
 import { normalizeFavoriteUrl, normalizeNullableImageUrl } from "./widgetsService.js";
 import { FARTHEST_CELL, MAX_FAVORITE_WIDGETS } from "./widgetsShared.js";
@@ -27,8 +27,7 @@ const LINK_ID = /^[\w-]{1,32}$/; // 200 of them, waiting, still fit the meta key
 const MARK = /^[0-9a-f]{16}$/;
 const WEBP = /^data:image\/webp;base64,/;
 
-// As Chrome counts it: UTF-8, and `<` and the two line separators take six bytes.
-const fits = (value) => new TextEncoder().encode(JSON.stringify(value).replace(/[<\u2028\u2029]/g, "\\u0000")).length <= LONGEST_VALUE;
+const fits = (value) => bytesInSync(value) <= LONGEST_VALUE;
 const pick = (value, fields) => Object.fromEntries(fields.filter((key) => Object.hasOwn(value, key)).map((key) => [key, value[key]]));
 const usedPictures = (items, images) => {
   const marks = new Set(items.map((item) => item.iconUpload));
