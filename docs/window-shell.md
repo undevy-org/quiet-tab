@@ -84,7 +84,7 @@ Source: the README of the mockups and the audit of 2026-12-26, whose numbers K1 
 
 7. **The sample page** shows, in both themes: the first screen, `Appearance`, `Backup and import`, `Export grid` with a result, `Import grid` with an error, both choices, a working button, the field at rest, with a clear button and with an error, the picture choice with icons, the stage with a tile. So the parts that Settings does not use itself are seen and checked before their first user.
 
-8. **Package.** Two new files (`src/windowShell.js`, `src/windows.css`), 54 in all. At most 7 000 bytes more. The limit of the build test goes from 340 000 to 400 000 (Kier, 2026-12-26), for the runs that follow; the share of this one does not grow by it.
+8. **Package.** Two new files (`src/windowShell.js`, `src/windows.css`), 54 in all. At most 9 000 bytes more (7 000 before the code: the review of the spec made the shared parts do more, for the windows that follow). The limit of the build test goes from 340 000 to 400 000 (Kier, 2026-12-26), for the runs that follow; the share of this one does not grow by it.
 
 ## Contract of the shell and the shared parts
 
@@ -429,7 +429,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-25 The package and the pictures
 - Given: the archive of the extension
 - When: it is built
-- Then: 54 files, at most 7 000 bytes more than `main` before this run, under 400 000. No picture of the store, the README or the promo shows the Settings window, so none changes
+- Then: 54 files, at most 9 000 bytes more than `main` before this run, under 400 000. No picture of the store, the README or the promo shows the Settings window, so none changes
 - Verified by: `test/buildZip.test.js`
 
 ### AS-WSH-26 The parts no window of this run uses
