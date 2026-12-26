@@ -57,13 +57,13 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 
 ## Decisions
 
-1. **The look.** A dashed contour in every cell, 1 px thick, dashes of about 3 px and gaps of about 5 px. It is drawn 3 px inside the edge of the cell, with a corner of 14 px, so it is smaller than a tile and does not show from under one. No line, row or column stands out (K5).
+1. **The look.** A dashed contour in every cell, 1 px thick, of 24 dashes, the gap being five thirds of the dash. So a dash with its gap is about 9.8, 8.5 and 6.8 px long for cells of 72, 64 and 56 px. It is drawn 3 px inside the edge of the cell, 4 px with a cell of 56, with a corner of 14 px, so it is smaller than a tile and does not show from under one. No line, row or column stands out (K5).
    - The colour is a new token `--grid-line`: the text colour of the theme at 16%. With `prefers-contrast: more` it is 40%. In forced colors it is `CanvasText` at 40%.
-   - The shape is one more token, `--grid-line-shape`: one small SVG inside the style sheet, the same for the three sizes of a cell. No file, no request.
+   - The shape is one more token, `--grid-line-shape`: one small SVG inside the style sheet, one for the three sizes of a cell. No file, no request.
    - The numbers of "Contrast" are the measure of "not very noticeable": a dash is 1.3:1 to 1.7:1 to the page beside it, everywhere, and the whole drawing has at most half the ink of the variant D that Kier chose from.
 
 2. **Where they are.** The lines fill the width of the C columns and the height of R rows or of the grid, whichever is more. So they cover the whole first screen when the grid is small, and the whole grid when it is taller than the window.
-   - Every cell a tile can be dropped on in the window has its contour, at every width and height of the window, for all three sizes of a cell. The dashes are the same in all three.
+   - Every cell a tile can be dropped on in the window has its contour, at every width and height of the window, for all three sizes of a cell. The contours of one window are all alike; in all three sizes they have the same number of dashes.
    - The strip at the edges where no whole cell fits has no contour: it would promise a place that is not one.
    - They scroll with the grid and follow a resize as the tiles do.
    - They change nothing in the layout: no scroll appears or grows, no tile moves, C, R, the row offset, `--action-room`, `--status-reserve` and `--drag-hold` are what they are without the lines.
@@ -79,9 +79,9 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
    - With `prefers-contrast: more` the button that is on has the edge of a chosen chip. In forced colors it is `Highlight` with `HighlightText`, and the one that is off looks like the other buttons.
    - Where three do not fit in one line the panel wraps, to two or three lines, and the room below the grid follows its height (`docs/tidy-up.md` decision 3).
 
-5. **Switching.** A press shows or hides the lines at once and keeps edit mode, the focus, the scroll and every tile. It writes nothing of the grid and asks for no lock, so it also works while a write is in flight and on a grid whose last write failed.
+5. **Switching.** A press shows or hides the lines at once and keeps edit mode, the focus, the scroll and every tile. It writes nothing of the grid and asks for no lock, so it also works while a write is in flight and on a grid whose last write failed. The guard against a double click stays as it is: for 300 ms after a dialog closes or `Undo` is pressed, a pointer press anywhere is ignored, this switch included.
    - The strip with `Undo` stays, and its time goes on as it did. The chip stays too.
-   - During a drag the panel is not painted, so the choice cannot change by a press; the lines stay as they are, on or off.
+   - During a drag, and until its write has answered, the panel is not painted, so the choice cannot change by a pointer press; the lines stay as they are, on or off.
 
 6. **The choice.** The key is `quietTabGridLines` in the `localStorage` of the page, the value `on` or `off`. No value, any other value, or a storage that cannot be read: on.
    - It is written at each press. It is read once at the start of the page, before edit mode can begin, so the lines never flash before they go.
@@ -185,7 +185,7 @@ The smallest numbers of the dark theme are of a place taken by the yellow `Edit 
 
 ## Acceptance scenarios
 
-Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather fixtures. "Lines" are read by pixels at the places computed from the literals 72/8/16, 64/8/12, 56/6/8 (a contour is 3 px inside its cell), not by asking the page for its own numbers.
+Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather fixtures. "Lines" are read by pixels at the places computed from the literals 72/8/16, 64/8/12, 56/6/8 (a contour is 3 px inside its cell, 4 px with a cell of 56 px), not by asking the page for its own numbers.
 
 ### AS-GRL-01 On by default
 - Given: a grid with links in different parts of the window, no stored choice.
@@ -195,7 +195,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 
 ### AS-GRL-02 The lines are the cells
 - Given: windows 320, 341, 360, 361, 500, 600, 601, 768, 1280, 1920 and 2560 px wide, 600 and 800 px high, and 1280×300; a small grid.
-- Then: C contours stand in a row and at least R in a column, each 3 px (±0.5 px) inside its cell on all four sides; the gap between the two middle columns stands in the center of the window (±0.5 px); no contour shows outside a tile that stands still in its cell. All contours have the same dashes, none stands out.
+- Then: C contours stand in a row and at least R in a column, each inside its cell on all four sides by 3 px (±0.5 px) with a cell of 72 or 64 px and by 4 px (±0.5 px) with a cell of 56 px (windows of 360 px and narrower); the gap between the two middle columns stands in the center of the window (±0.5 px); no contour shows outside a tile that stands still in its cell. Each contour has 24 dashes; the contours of one window are alike, none stands out.
 - And: after a resize across 600 and 360 px, in edit mode, the same holds without a reload.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
@@ -248,6 +248,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Given: the strip `Grid tidied.` with `Undo`.
 - When: the switch is pressed twice.
 - Then: the strip is there, it ends when it would have ended without the presses, and `Undo` brings the old grid back.
+- And: the switch works while a write of the grid has not answered yet: by Enter during the write of a drop (the panel is not painted then), and by the pointer during the write of `Undo`, once the 300 ms in which every pointer press after `Undo` is ignored are over. It works on a grid whose last write failed, and the chip with its message, or the strip `Couldn't undo…`, stays with its text. The switch writes nothing of the grid.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-12 Narrow windows and large text
@@ -267,19 +268,19 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-15 More contrast, forced colors, reduced motion
-- Then: with `prefers-contrast: more` and with forced colors (light and dark) a dash is 2:1 or more; the switch shows its state in both. With reduced motion the lines are the same, and the tiles have their dashed edges as today: 2 px thick, in the full colour of the text, and outside the tile, where no contour is. Without it the tiles jiggle and no line moves.
+- Then: with `prefers-contrast: more` and with forced colors (light and dark) a dash is 2:1 or more; the switch shows its state in both. With reduced motion the lines are the same, and the tiles have their dashed edges as today: every tile but the pressed `Edit grid` has it 2 px thick, in the full colour of the text and outside the tile, where no contour is; `Edit grid` has its own, inside. Without it the tiles jiggle and no line moves.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-16 No grid, no lines
-- Given: a grid that cannot be read; one of a newer version; the first-run wizard; a grid with only the system tiles.
-- Then: in the first three there are no lines, no panel and no error of the page; in the last one there are lines in edit mode.
+- Given: a grid that cannot be read; one of a newer version; one that could not be loaded; the first-run wizard; a grid with only the system tiles.
+- Then: in the first four there are no lines, no panel and no error of the page; in the last one there are lines in edit mode.
 - And: after `Reset grid`, `Export grid` and `Import grid…` (both ways) the choice is what it was, and the grid file does not hold it.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-17 Dragging stays smooth
 - Given: 2560×1440, 150 links.
 - When: a tile is dragged by 90 steps, with the lines and without, four times each.
-- Then: the medians of the time of tasks differ by at most 15%, and no element is added for the lines.
+- Then: the median of the time of tasks with the lines is at most 15% over the one without (less is fine), and no element is added for the lines.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-18 The package and the pictures
