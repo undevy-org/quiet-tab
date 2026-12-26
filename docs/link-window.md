@@ -8,9 +8,9 @@ Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `f9087b9`. That text is a draft without a prototype. What this spec needs from it beyond the published names is listed in "What the shell must give" and marked P1 to P5.
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `552fc5c` with its prototype; its names no longer change. What this spec needs beyond them is listed in "What the shell must give" and marked P1 to P6.
 
-**Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture). The text is written for the recommended answer, variant A of both; every place that changes with another answer is marked with the number of the question.
+**Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture), and three questions of run №85 that this window follows: Q-58 (Escape on a step), Q-59 (the place of the window), Q-60 (the change of a step). The text is written for the recommended answers; every place that changes with another answer is marked with the number of the question.
 
 Amends, in the look, the place and the order of the controls; the rules of values, storage and errors stay where they are unless a decision below names them:
 
@@ -59,13 +59,12 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    | `Color` | `None`; `Auto` or `Custom` after a circle of 16 px with the fill of the tile in the theme of the page |
    | `Size and text` | the size: `1×1`, `1×2`, `2×1` or `2×2` |
 
-2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
+2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5, Q-60). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, Q-59). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
    - The name is drawn as it is typed. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
    - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
    - A site Chrome has no icon for shows the letter, by the rule of the grid.
    - Another size: 420 ms, as the contract says. Any other change is drawn at once.
    - A picture by address is requested from its host when the address field of the picture is left (or by Enter) and the address reads, not at each key. If it does not load, the letter is shown, as on the grid.
-   - While the link is being written the stage is dimmed with the rest.
 
 3. **The draft.** Everything typed or chosen in the window is one draft. Steps change only the draft; `Add` and `Save` write it once; with `Auto` a second write of the colour alone may follow, as today. The close button, Escape on the first screen and a press outside throw it away without a question, as `Cancel` does today; outside also from a step.
    What is chosen and then replaced stays in the draft until the window closes: the emoji under another icon, the address of a picture under a file, an own colour under `None`. What is sent to the service does not change: only the fields of the chosen icon and colour, the alignment and the picture only when changed here.
@@ -119,22 +118,22 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - The address and the name: under the field, with the focus in it.
    - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
    - **`Picture` with no address and no file** (Q-66, variant A): the step `Icon` opens with `Add a picture address or choose a file.` under the field. The same holds for a link that was stored so earlier. Variant B: it is saved and the tile shows the letter, as today.
-   - A write that failed, and the limit of 200 links: above the button of the first screen, with the focus on the button.
+   - A write that failed, and the limit of 200 links: above the button of the first screen (`screen.lines` stands in the foot), with the focus on the button.
    - **When an error goes:** the error of a field with the next change of that field, the value of a colour only when it reads again (`docs/manual-color.md` AS-MCL-04); the error of a field that another icon or colour takes away goes with it; the error of a file and of a write with any change of the draft; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
 
-10. **Writing.** From the press until the answer the button says `Adding…` or `Saving…` with a ring (by the contract, after 200 ms), and the whole window is held: fields, rows, the close button, Escape and a press outside do nothing. What a person sees is what is written.
-    **Waiting for a file** is not writing: the button says `Reading the file…`, the text is announced, fields and rows work, and the draft as it is at the end of the read is checked and saved. If a step is open at that moment, the window goes back to the first screen first, where the button and an error of the write are. A read that fails cancels the waiting `Add` or `Save` and shows its error; nothing is written. Closing the window cancels both. More presses of the button do nothing.
+10. **Writing.** From the press until the answer the button says `Adding…` or `Saving…` (marked as the contract marks a working button, from 200 ms on), and the whole window is held (`isBusy`): fields, rows, the close button, Escape and a press outside do nothing. What a person sees is what is written.
+    **Waiting for a file** is not writing: the button says `Reading the file…` (P6), the text is announced, fields and rows work, and the draft as it is at the end of the read is checked and saved. If a step is open at that moment, the window goes back to the first screen first, where the button and an error of the write are. A read that fails cancels the waiting `Add` or `Save` and shows its error; nothing is written. Closing the window cancels both. More presses of the button do nothing.
 
 11. **After the write** nothing changes: `Link added` or `Link saved` is announced, the new tile comes into view, the focus goes where it goes today. A link deleted in another tab closes the window with `This link was deleted in another tab.` on the grid.
 
 12. **Keyboard.**
     - The focus at the opening is in `Link`, in Edit link too, as today.
     - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing.
-    - Escape on a step goes one level back, on the first screen it closes (Q1 of the contract). An open screen picker or Chrome's colour window takes the first Escape, as today.
+    - Escape on a step goes one level back, on the first screen it closes (Q-58). An open screen picker or Chrome's colour window takes the first Escape, as today.
     - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on the button `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
-13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the head sticky at the top, the button at the bottom, the middle scrolls. Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (25 px at 320 px). An error that is shown is always in view.
+13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the middle scrolls between the head and the button, and in a very low window the whole card scrolls (rule 6). Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (25 px at 320 px). An error that is shown is always in view.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The checks go from top to bottom; until now the colour was checked first. Cost if wrong: the order of the checks.
@@ -146,15 +145,16 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 ## What the shell must give
 
-Taken from the contract as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.fail`, `screen.busy`, `isBusy`. Asked of run №85 on 2026-12-26, no answer yet:
+Taken as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.lines`, `screen.fail`, `screen.busy`, `isBusy`, the classes of a row. What the published names do not cover:
 
-| # | Needed | If it is not given |
+| # | Needed | How it is done |
 |---|---|---|
-| P1 | A row of `createRowChoice` that is a button with a chevron and can carry the check mark; a choice with nothing marked; a radio `name` shared with nodes outside the group | the group of `Color` is built here |
-| P2 | `createWindowField` with nodes at the start and at the end | the field of the colour is built here |
-| P3 | `shell.open(step, { from })`: which control gets the focus on Back; two `open` in one task | the focus is set by the `update` of the screen |
-| P4 | While `isBusy()` is true, the body and the foot do not answer, and the focus stays on the button | `inert` on the body is set here |
-| P5 | The stage does not take part in the fade of a step change | the stage blinks for 120 ms at each step |
+| P1 | In the group of `Color`, a row that opens a step and can carry the check mark, and one radio group together with the squares | here: the choice of the contract with one more `button.row`; the squares take the same radio `name` |
+| P2 | A field with nodes at the start and at the end | here: the field of the colour is a part of this run, in the look of the shared field |
+| P3 | After `Add` has opened a step with an error, Back leads to the row, not to `Add` | here: the focus is put on the row before the step opens, and the contract gives it back to the control that had it (rule 2) |
+| P4 | While the link is written, typing in a field does nothing too | the contract promises it for `busy`; its prototype stops presses only, so the fields are read-only meanwhile |
+| P5 | The stage does not fade with the rest of a step | asked of run №85 on 2026-12-26. If not given: the stage fades for 120 ms at each step (then an accepted exception) |
+| P6 | A button that tells of work while the other controls go on working: the wait for a file | asked with P5. If not given: the button is replaced by one with the text of the wait for that time |
 
 Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture. `src/windowShell.js` and `src/windows.css` are not changed.
 
@@ -341,7 +341,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-21 The window is held while it writes
 - Given: a write held by the test.
 - When: typing, a press on a row, Close, Escape, a press outside, a second `Add`, a double click on `Add`.
-- Then: nothing changes; `Adding…` with a ring, `aria-busy`; one link is written, with the values of the press.
+- Then: nothing changes; `Adding…` from 200 ms on, `aria-busy`; one link is written, with the values of the press.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-22 The link is gone
@@ -378,7 +378,7 @@ First run: the first-run window does not use these steps; not covered here.
 
 ## Affected earlier scenarios
 
-At least 42 of 120 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 12 need another way to a control, 30 check the old look and are rewritten or lose groups. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them.
+At least 42 of 120 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 12 need another way to a control, 30 check the old look and are rewritten or lose groups. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them. `dg-120` (run №85) compares Add link and Edit link with the base pixel by pixel (AS-WSH-23): these two leave that check.
 
 ## Review focus
 
@@ -392,7 +392,7 @@ At least 42 of 120 files of the private E2E set (listed by reading them, not by 
 1. After `Add` with `Auto` the tile on the grid may have the colour of the domain for a moment, then the one the stage showed: the write is as today.
 2. A shadow of a 2×2 tile is cut by the edge of its half in the pair.
 3. The bright colour of a square is not shown, only its HEX for assistive technology: the tile never has the bright one.
-4. Closing throws the draft away without a question, also after many changes, as `Cancel` does.
+4. Closing throws the draft away without a question, also after many changes and by a press outside the window, as today.
 5. Two squares can look alike in one theme if they differ in the other.
 6. At a text size of 24 px and 320 px of width a long value of a colour may be cut in the field, as today.
 
