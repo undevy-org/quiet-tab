@@ -647,45 +647,6 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
   return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
 }
 
-const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
-
-// The note, the line of a result and the empty place of an error under a card or a button (docs/grid-backup.md).
-const fileNote = (c, text = "") => `<p class="settings-note" id="${c.id("grid-file-note")}" role="status">${esc(text)}</p>`;
-function backupSection(c, state = "") {
-  const row = (action, text, glyph) => `<li><button type="button" class="settings-row" data-file-action="${action}"${action === "export" ? S(state) : ""}>${esc(P(text))}${icon(glyph, { size: 16 })}</button></li>`;
-  const titleId = c.id("settings-backup");
-  return `<div class="settings-section"><h3 class="settings-section__title" id="${titleId}">${esc(P("Backup"))}</h3><ul class="settings-list" aria-labelledby="${titleId}">${row("export", "Export grid", "download")}${row("import", "Import grid\u2026", "upload")}</ul><p class="settings-note">${esc(P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."))}</p>${fileNote(c)}${errorSlot(c.id("desktop-dialog-error"))}</div>`;
-}
-
-// The window of the import (buildImportDialog): with Add marked, or with Replace marked and its button to export first.
-function importDialog(c, { replace = false, exported = false } = {}) {
-  const titleId = c.id("desktop-dialog-title");
-  const textId = c.id("import-grid-text");
-  const fileId = c.id("import-grid-file");
-  const name = c.id("import");
-  const rows = choiceRow(name, { text: P("Add missing links"), value: "add", checked: !replace }) + choiceRow(name, { text: P("Replace my grid"), value: "replace", checked: replace });
-  const about = replace
-    ? "Your links, weather tiles and city are replaced on all your devices, and the pictures on this computer. This can't be undone."
-    : "4 links will be added. Already on your grid: 8 links.";
-  const save = button(P("Export current grid first"), { iconName: "download", attrs: { "data-file-action": "export", hidden: !replace } });
-  const act = replace
-    ? button(P("Replace"), { variant: "button--danger", iconName: "refresh" })
-    : button(P("Add"), { variant: "button--primary", iconName: "plus" });
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${fileId}" data-dialog="import-grid"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Import grid"))}</h2><p class="desktop-dialog__body" id="${fileId}">quiet-tab-grid-2026-12-20.json: 12 links, city Berlin.</p><fieldset class="theme-rows" aria-describedby="${textId}"><legend class="sr-only">${esc(P("What to do with the file"))}</legend>${rows}</fieldset><p class="desktop-dialog__body" id="${textId}" role="status">${esc(about)}</p>${save}${fileNote(c, exported ? "8 links exported." : "")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), act)}</div>`;
-}
-
-function settingsDialog(c, { failed = false, state = "" } = {}) {
-  const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
-  const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
-  const titleId = c.id("desktop-dialog-title");
-  const lineId = c.id("settings-theme-note");
-  const name = c.id("theme");
-  const themes = ["System", "Light", "Dark"].map((text) => choiceRow(name, { text: P(text), value: text.toLowerCase(), checked: text === "System" })).join("");
-  const line = failed ? esc(P("Couldn't save the theme for your other devices.")) : "";
-  const appearance = `<div class="settings-section"><h3 class="settings-section__title">${esc(P("Appearance"))}</h3><fieldset class="theme-rows" aria-describedby="${lineId}"><legend class="sr-only">${esc(P("Theme"))}</legend>${themes}</fieldset><p class="settings-note" id="${lineId}" role="status">${line}</p></div>`;
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}${backupSection(c, state)}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
-}
-
 // The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
 // "missing" a stored mark without its picture on this computer, "refused" a chosen file that cannot be used, "reading" a file that is being read. `removeState`: the drawn state of Remove picture. `url`: a refused address in the field.
 function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = "" } = {}) {
@@ -888,11 +849,7 @@ function fields(c) {
 function iconButtons(c) {
   // The clear button stands inside its field (position: absolute against .weather-form__field).
   const clear = (state) => inCityCard(`<div class="weather-form__field">${textInput({ value: "Tbilisi", aria: P("City") })}<button type="button" class="icon-button weather-form__clear"${A({ "aria-label": P("Clear city") })}${S(state)}>${icon("x")}</button></div>`);
-  const close = (state) => inDialog(`<div style="width:240px"><div class="settings-head"><h2 class="desktop-dialog__title">${esc(P("Settings"))}</h2>${closeButton(state)}</div></div>`);
-  return [
-    row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]),
-    row(c, "Close button of the settings window (the same look)", () => [fig(c, "rest", close("")), fig(c, "hover", close("hover")), fig(c, "focus", close("focus"))])
-  ].join("");
+  return row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]);
 }
 
 function colorInput(c) {
@@ -953,26 +910,8 @@ function chips(c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Five components drawn ahead, three with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
-// The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
-// the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
-
-// One row of a group of choices. `state` is the drawn state of the label ("hover") or of its radio ("focus").
-function choiceRow(name, { text, value, checked = false, disabled = false, state = "" }) {
-  const input = `<input type="radio" name="${name}" value="${esc(value)}"${A({ checked, disabled })}${S(state === "focus" ? "focus" : "")}>`;
-  return `<label class="choice-row"${S(state === "hover" ? "hover" : "")}>${input}<span class="choice-row__text" data-text="${esc(text)}"><span class="choice-row__label">${esc(text)}</span></span></label>`;
-}
-
-// A group of choices: native radios of one name in a fieldset with a legend (one Tab stop, the arrows choose). The first row carries the state under test.
-function choiceGroup(c, first) {
-  const name = c.id("choice");
-  const rows = [
-    choiceRow(name, { text: "Keep both", value: "both", ...first }),
-    choiceRow(name, { text: "Replace the old one", value: "replace" }),
-    choiceRow(name, { text: "Skip it", value: "skip" })
-  ];
-  return `<fieldset class="sample-choices"><legend class="sample-choices__legend">If a link is already there</legend>${rows.join("")}</fieldset>`;
-}
+// Four components drawn ahead, three with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// The markup is what the rules read: the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
 
 // The icon bar: a named group of buttons that each carry an aria-label and aria-pressed; `pressed`, `hover` and `focus` are the index of the button in that state (-1: none).
 function iconBar({ pressed = -1, hover = -1, focus = -1 } = {}) {
@@ -987,13 +926,6 @@ const actionStrip = (width) => `<div style="width:${width}px;max-width:100%"><di
 function fiveComponents(c) {
   const tag = (text, tone) => `<span class="tag"${tone ? ` data-tone="${esc(tone)}"` : ""}>${esc(text)}</span>`;
   return [
-    row(c, "Choice row", () => [
-      fig(c, "rest", choiceGroup(c, {})),
-      fig(c, "hover", choiceGroup(c, { state: "hover" })),
-      fig(c, "chosen", choiceGroup(c, { checked: true })),
-      fig(c, "focus", choiceGroup(c, { state: "focus" })),
-      fig(c, "disabled", choiceGroup(c, { disabled: true }))
-    ], { note: "<code>.choice-row</code>: a label around a native radio, the radios of one name in a <code>fieldset</code> with a <code>legend</code> (one Tab stop, the arrows choose). The chosen row has a 2px edge and the filled mark; nothing inside it moves." }),
     row(c, "Icon bar", () => [
       fig(c, "rest", iconBar()),
       fig(c, "hover", iconBar({ hover: 1 })),
@@ -1329,8 +1261,6 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true }))), fig(c, "hover on a row", dialogStage(settingsDialog(c, { state: "hover" }))), fig(c, "focus on a row", dialogStage(settingsDialog(c, { state: "focus" })))]),
-    row(c, "Dialog card: Import grid (two choices, export first with Replace)", () => [fig(c, "Add marked", dialogStage(importDialog(c))), fig(c, "Replace marked, exported", dialogStage(importDialog(c, { replace: true, exported: true })))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
@@ -1587,8 +1517,6 @@ const SAMPLE_CSS = `
 .sample-screen__wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .sample-screen > .city-modal { position: absolute; inset: 0; padding: 0; }
 .sample-screen .grid-unreadable { position: absolute; inset: 0; min-height: 0; }
-.sample-choices { display: grid; gap: 8px; width: 300px; max-width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
-.sample-choices__legend { margin: 0 0 4px; padding: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-control); }
 .sample-corner { position: absolute; }
 .sample-corner .desktop { min-height: 0; padding: 0; }
 .sample-corner--tl { top: 16px; left: 16px; }
@@ -1614,7 +1542,7 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo, and the choice row the settings window; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],

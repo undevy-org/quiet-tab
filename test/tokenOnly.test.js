@@ -524,14 +524,14 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
     assert.deepEqual(loose, []);
   });
 
-  it("the five components of run 65 (decision 5) are in the sheets and are token-only without a row of the allowlist: the pin is not theirs", async () => {
-    const five = /\.(?:counter|tag|choice-row|icon-bar|action-strip)(?![\w-])/;
+  it("the four components of run 65 (decision 5) are in the sheets and are token-only without a row of the allowlist: the pin is not theirs", async () => {
+    const five = /\.(?:counter|tag|icon-bar|action-strip)(?![\w-])/;
     const all = await sheets();
     const found = all.flatMap(({ file, css }) => parse(prepare(css).text).declarations.filter((d) => five.test(d.selector)).map((d) => `${file} ${d.selector}`));
-    for (const cls of ["counter", "tag", "choice-row", "icon-bar", "action-strip"]) assert.ok(found.some((f) => new RegExp(`\\.${cls}(?![\\w-])`).test(f)), `.${cls} has declarations`);
+    for (const cls of ["counter", "tag", "icon-bar", "action-strip"]) assert.ok(found.some((f) => new RegExp(`\\.${cls}(?![\\w-])`).test(f)), `.${cls} has declarations`);
     const loose = all.flatMap(({ file, css }) => scan(file, css)).filter((v) => five.test(v.selector));
     assert.deepEqual(loose.map((v) => `${v.file}: ${v.selector} { ${v.property}: ${v.value} } (${v.kind})`), []);
-    assert.ok(!ALLOWLIST.some((r) => five.test(r.selector)), "no row of the allowlist names one of the five");
+    assert.ok(!ALLOWLIST.some((r) => five.test(r.selector)), "no row of the allowlist names one of the four");
   });
 
   it("no @font-face and no remote address in a sheet other than the tokens", async () => {

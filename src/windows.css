@@ -196,7 +196,7 @@
 .window-button[aria-busy="true"] { cursor: wait; }
 .window-button[data-working] { opacity: var(--control-disabled-opacity); }
 
-/* While the caller writes (aria-busy on the card) the wait cursor stands over the whole window, its rows too. */
+/* While the caller writes: the wait cursor over the whole window. */
 .window[aria-busy="true"],
 .window[aria-busy="true"] * {
   cursor: wait;
@@ -328,7 +328,7 @@ button.row {
 :is(a, button).row:hover:not([aria-disabled="true"]),
 .row-choice > .choice:hover { background: var(--soft-fill-strong); }
 
-/* ---- choices: the native radio covers its label, so it takes the press, the focus and the scroll itself */
+/* ---- choices: the radio covers its label and takes the press, focus and scroll */
 .choice { position: relative; cursor: pointer; }
 .choice__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .row-choice .row__end > :first-child { color: var(--text); visibility: hidden; }
@@ -348,7 +348,7 @@ button.row {
 .picture-choice--icon > .choice:has(:checked) { border-color: var(--text); background: var(--panel); color: var(--text); }
 .picture-choice--icon .picture-choice__picture { height: auto; border: 0; }
 
-/* the three pictures of the theme: the two themes as they are, whatever theme the page has */
+/* the pictures of the theme, the same in both themes */
 .theme-picture { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-content: center; height: 100%; padding: 0 8px; background: var(--theme-page); }
 .theme-picture[data-look="light"] { --theme-page: var(--theme-light-page); --theme-tile: var(--theme-light-tile); }
 .theme-picture[data-look="dark"] { --theme-page: var(--theme-dark-page); --theme-tile: var(--theme-dark-tile); }
@@ -375,7 +375,7 @@ button.row {
   }
 }
 
-/* ---- focus: one soft ring, as in the dialogs; the transparent outline is what forced colors draw */
+/* ---- focus: as in the dialogs; forced colors draw the transparent outline */
 .window :is(.window-button, .section-tile, .row, .icon-button):focus-visible,
 .window .choice:has(:focus-visible) {
   position: relative;

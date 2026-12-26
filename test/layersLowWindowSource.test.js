@@ -276,10 +276,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(hasAnyDecl(scrolling, ["background: var(--panel);", "background-color: var(--panel);"]), "opaque --panel background while the dialog scrolls");
     const room = rulesFor(css, '.desktop-dialog[data-scrolls="true"] .desktop-dialog__error:not([hidden])');
     assert.ok(hasDecl(room, "margin-bottom: 5px;"), "a shown error keeps 5px above the footer even at the end of the scroll (checkpoint L2-02: the scroll position cannot, it is at its maximum)");
-    // the result line of the window Import grid (docs/grid-backup.md) stands before a hidden error slot and has the same room
-    const note = '.desktop-dialog[data-scrolls="true"] .settings-note:not(:empty)';
-    assert.ok(hasDecl(rulesFor(css, `${note}:has(+ [hidden] + .favorite-form__footer)`), "margin-bottom: 5px;"), "5px above the footer");
-    assert.ok(hasDecl(rulesFor(css, `${note} + [hidden] + .favorite-form__footer`), "padding-top: calc(var(--modal-actions-margin-top) - 6px);"), "and 16px to the buttons");
+    // Retired (docs/window-shell.md decision 6): the same room for the result line of the old window Import grid; the lines of a step are the shell's.
     const paid = rulesFor(css, '.desktop-dialog[data-scrolls="true"] .desktop-dialog__error:not([hidden]) + .favorite-form__footer');
     assert.ok(hasDecl(paid, "padding-top: calc(var(--modal-actions-margin-top) - 6px);"), "the 5px come out of the footer's padding-top: the error-to-buttons distance stays 16px (dg-58 AS-MO-18); the adjacent-sibling selector also matches the confirm dialogs, whose footer is a direct child of .desktop-dialog (review of task 5)");
   });

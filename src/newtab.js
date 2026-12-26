@@ -15,7 +15,10 @@ import { createLatestRead, readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
 import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
-import { createNode, createRowGroup, createSectionTiles, createWindowShell } from "./windowShell.js";
+import {
+  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
+  createWindowText, describeBy
+} from "./windowShell.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
@@ -3225,7 +3228,7 @@ const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (sur
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
 const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
 let desktopDialogRoot = null;
-let desktopShell = null; // the shell of the open window, when its kind has one (src/windowShell.js)
+let desktopShell = null; // of the open window, if its kind has one
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
 let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog equal to "it scrolls" (docs/layers-low-window.md decision 13)
@@ -3260,21 +3263,6 @@ function openSettings() {
   openDesktopDialog({ kind: "settings" }, { opener: { id: GEAR_TILE_ID, badge: false } });
 }
 
-function createSettingsSection(name, rows) {
-  const section = createNode("div", "settings-section");
-  const heading = createNode("h3", "settings-section__title", name);
-  heading.id = `settings-${name.toLowerCase()}`;
-  const list = createNode("ul", "settings-list");
-  list.setAttribute("aria-labelledby", heading.id);
-  for (const row of rows) {
-    const item = createNode("li", null);
-    item.append(row);
-    list.append(item);
-  }
-  section.append(heading, list);
-  return section;
-}
-
 const THEMES = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 
 // docs/app-theme.md. `async`: without Chrome storage a call is a failed one and never throws here.
@@ -3285,61 +3273,10 @@ const theme = createTheme({
   onChange: () => desktopShell?.update()
 });
 
-function syncThemeSection(root) {
-  const group = root.querySelector(".theme-rows");
-  const { theme: chosen, failed } = theme.state;
-  group.querySelector(`[value="${chosen}"]`).checked = true;
-  const text = failed ? "Couldn't save the theme for your other devices." : "";
-  if (group.nextSibling.textContent !== text) group.nextSibling.textContent = text;
-}
-
-function createChoiceRow(name, value, text) {
-  const row = createNode("label", "choice-row");
-  const input = createNode("input", null);
-  input.type = "radio";
-  input.name = name;
-  input.value = value;
-  const words = createNode("span", "choice-row__text");
-  words.dataset.text = text;
-  words.append(createNode("span", "choice-row__label", text));
-  row.append(input, words);
-  return row;
-}
-
-function createAppearanceSection() {
-  const section = createNode("div", "settings-section");
-  const group = createNode("fieldset", "theme-rows");
-  group.append(createNode("legend", "sr-only", "Theme"));
-  for (const [value, text] of THEMES) group.append(createChoiceRow("theme", value, text));
-  group.addEventListener("change", (event) => theme.choose(event.target.value));
-  // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
-  // Only that click on the button has a `detail`; the one of a key or of a program has 0.
-  let top = 0;
-  group.addEventListener("click", ({ target, detail }) => {
-    const card = group.closest("[data-dialog]");
-    if (!target.matches("input")) top = card.scrollTop;
-    else if (detail) card.scrollTop = top;
-  });
-  // A held arrow moves the choice once: each step repaints the page, and its repeats would flash more than 3 times a second.
-  group.addEventListener("keydown", (event) => {
-    if (event.repeat && event.key.startsWith("Arrow")) event.preventDefault();
-  });
-  // The button is 1px high: the row comes into view whole.
-  group.addEventListener("focusin", (event) => {
-    if (event.target.matches(":focus-visible")) event.target.closest(".choice-row").scrollIntoView({ block: "nearest" });
-  });
-  const line = createNode("p", "settings-note"); // in the document from the start, or its first text would not be announced
-  line.id = "settings-theme-note";
-  line.setAttribute("role", "status");
-  group.setAttribute("aria-describedby", line.id);
-  section.append(createNode("h3", "settings-section__title", "Appearance"), group, line);
-  return section;
-}
-
 const appVersion = () => chromeApi?.runtime?.getManifest?.().version;
 const themeName = () => THEMES.find(([value]) => value === theme.state.theme)[1];
 
-// The steps of the settings window (docs/window-shell.md decisions 1 and 2). The first screen holds only the way in to each section.
+// The steps of the settings window (docs/window-shell.md).
 const settingsStep = {
   name: "settings",
   title: "Settings",
@@ -3355,14 +3292,35 @@ const settingsStep = {
   }
 };
 
+function createThemePicture(value) {
+  const picture = createNode("span", "theme-picture");
+  picture.dataset.look = value;
+  for (let i = 0; i < 6; i += 1) picture.append(createNode("i"));
+  return picture;
+}
+
 const appearanceStep = {
   name: "appearance",
   title: "Appearance",
-  build({ body }) {
-    const section = createAppearanceSection();
-    body.append(section);
-    syncThemeSection(section);
-    return { update: () => syncThemeSection(section) };
+  build(screen) {
+    const group = createPictureChoice({
+      legend: "Theme",
+      name: "theme",
+      options: THEMES.map(([value, text]) => ({ value, text, picture: createThemePicture(value) })),
+      value: theme.state.theme,
+      change: (value) => theme.choose(value)
+    });
+    screen.body.append(group, createNode("p", "window__note", "System follows your computer."));
+    let failed = false;
+    const update = () => {
+      group.set(theme.state.theme);
+      if (failed === Boolean(theme.state.failed)) return;
+      failed = !failed;
+      if (failed) screen.fail("Couldn't save the theme for your other devices.", group);
+      else screen.clear();
+    };
+    update();
+    return { update };
   }
 };
 
@@ -3370,7 +3328,10 @@ const backupStep = {
   name: "backup",
   title: "Backup and import",
   build({ body }) {
-    body.append(createBackupSection());
+    body.append(createRowGroup([
+      { text: "Export grid", note: "Save your grid to a file", open: () => desktopShell.open(exportStep) },
+      { text: "Import grid", note: "From a Quiet Tab file", open: () => desktopShell.open(importStep) }
+    ]));
   }
 };
 
@@ -3386,7 +3347,7 @@ const aboutStep = {
   }
 };
 
-// The file of a grid (docs/grid-backup.md): the section `Backup` of the settings window and the window `Import grid`.
+// The file of a grid (docs/grid-backup.md).
 const countOf = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const sentences = (...parts) => parts.filter(Boolean).join(" ");
 const unread = (n) => n > 0 && `${countOf(n, "link")} couldn't be read.`;
@@ -3395,144 +3356,91 @@ const OWN_MESSAGES = [NEWER_WIDGETS_MESSAGE, INVALID_WIDGETS_MESSAGE, SYNC_WRITE
 // Never a text of Chrome: a message of ours, else the one for the step.
 const ownMessage = (error, other) => (error instanceof GridFileError || OWN_MESSAGES.includes(error.message) ? error.message : other);
 
-const fileBusy = (root) => root.dataset.fileBusy !== undefined;
+const ignoreHeldEnter = (event) => event.repeat && event.key === "Enter" && event.preventDefault();
 
-// One file is made or read at a time in a window: its other actions are silent meanwhile. `work` drops its result when the window is closed.
-async function withFileBusy(root, button, work) {
-  root.dataset.fileBusy = "";
-  button.setAttribute("aria-busy", "true");
+// A text and one button, described by it.
+const fileStep = (name, title, text, label, icon, press) => ({
+  name,
+  title,
+  build(screen) {
+    const about = createWindowText(text);
+    const button = createWindowButton(label, { icon, press: (node) => press(screen, node) });
+    describeBy(button, about); // the focus skips the text
+    screen.body.append(about, createWindowActions(button));
+  }
+});
+const exportStep = fileStep("export", "Export grid", "The file holds your links, their pictures and your city as plain text \u2014 keep it private.", "Export grid", "download", exportGrid);
+const importStep = fileStep("import", "Import grid", "Choose a file made by Export grid. If your grid has links you added or edited, you'll see what the file holds first.", "Choose file\u2026", "upload", chooseGridFile);
+
+async function exportGrid(screen, button) {
+  screen.clear();
+  const end = screen.busy(button, "Exporting\u2026");
   try {
-    await work();
+    await widgetsStore.assertWritable();
+    const { items, waiting = [] } = await widgetsStore.getState();
+    const links = items.filter((item) => item.type === "favorite").length;
+    const late = waiting.filter((id) => !ENSURED_IDS.includes(id)).length;
+    if (links === 0) {
+      throw new GridFileError(late > 0 ? "Your links are still on the way from Chrome Sync. Try again later." : "There are no links to export yet.");
+    }
+    const marks = [...new Set(items.map((item) => item.iconUpload).filter(Boolean))];
+    const images = await iconPictures.read(marks);
+    const city = await weatherLocationStore.getLocation();
+    if (!screen.current()) return;
+    const now = new Date();
+    const link = createNode("a");
+    link.href = URL.createObjectURL(new Blob([writeGridFile({ items, city, images, now })], { type: "application/json" }));
+    link.download = gridFileName(now);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000); // the download reads the address after the click
+    const away = marks.length - images.size;
+    screen.say(sentences(
+      `${countOf(links, "link")} exported.`,
+      late > 0 && `Not in the file, still on the way from Chrome Sync: ${countOf(late, "link")}.`,
+      away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
+    ));
+  } catch (error) {
+    if (screen.current()) screen.fail(ownMessage(error, GRID_READ_ERROR), button);
   } finally {
-    delete root.dataset.fileBusy;
-    button.removeAttribute("aria-busy");
+    end();
   }
 }
 
-const ignoreHeldEnter = (event) => event.repeat && event.key === "Enter" && event.preventDefault();
-
-function createFileButton(node, action, press) {
-  node.type = "button";
-  node.dataset.fileAction = action;
-  node.addEventListener("click", press);
-  node.addEventListener("keydown", ignoreHeldEnter);
-  return node;
-}
-
-function createFileNote() {
-  const note = createNode("p", "settings-note"); // in the document from the start, or its first text would not be announced
-  note.id = "grid-file-note";
-  note.setAttribute("role", "status");
-  return note;
-}
-
-function createBackupSection() {
-  const rows = [["export", "Export grid", "download", exportGrid], ["import", "Import grid\u2026", "upload", chooseGridFile]].map(([action, text, icon, press]) => {
-    const row = createFileButton(createNode("button", "settings-row", text), action, (event) => press(event.currentTarget));
-    row.append(createIconNode(icon, { size: 16 }));
-    return row;
-  });
-  const section = createSettingsSection("Backup", rows);
-  const note = createNode("p", "settings-note", "The file holds your links, their pictures and your city as plain text \u2014 keep it private.");
-  section.append(note, createFileNote(), createDialogErrorSlot());
-  return section;
-}
-
-// A new action, and another marked row, take the result and the error of the one before away.
-function clearFileResult(root) {
-  clearDialogError(root);
-  root.querySelector("#grid-file-note").textContent = "";
-  for (const button of root.querySelectorAll("[data-file-action]")) button.removeAttribute("aria-describedby");
-}
-
-function showFileResult(root, text) {
-  const note = root.querySelector("#grid-file-note");
-  note.textContent = text;
-  scrollDialogErrorIntoView(root, note, null);
-}
-
-const describeByError = (root, button) => button.setAttribute("aria-describedby", root.querySelector("[data-dialog-error]").id);
-
-function showFileError(root, button, message) {
-  showDialogError(root, message);
-  describeByError(root, button);
-}
-
-function exportGrid(button) {
-  const root = desktopDialogRoot;
-  if (favoritesBusy || fileBusy(root)) return;
-  clearFileResult(root);
-  void withFileBusy(root, button, async () => {
-    try {
-      await widgetsStore.assertWritable();
-      const { items, waiting = [] } = await widgetsStore.getState();
-      const links = items.filter((item) => item.type === "favorite").length;
-      const late = waiting.filter((id) => !ENSURED_IDS.includes(id)).length;
-      if (links === 0) {
-        throw new GridFileError(late > 0 ? "Your links are still on the way from Chrome Sync. Try again later." : "There are no links to export yet.");
-      }
-      const marks = [...new Set(items.map((item) => item.iconUpload).filter(Boolean))];
-      const images = await iconPictures.read(marks);
-      const city = await weatherLocationStore.getLocation();
-      if (!button.isConnected) return;
-      const now = new Date();
-      const link = createNode("a", null);
-      link.href = URL.createObjectURL(new Blob([writeGridFile({ items, city, images, now })], { type: "application/json" }));
-      link.download = gridFileName(now);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 60000); // the download reads the address after the click
-      const away = marks.length - images.size;
-      showFileResult(root, sentences(
-        `${countOf(links, "link")} exported.`,
-        late > 0 && `Not in the file, still on the way from Chrome Sync: ${countOf(late, "link")}.`,
-        away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
-      ));
-    } catch (error) {
-      if (button.isConnected) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
-    }
-  });
-}
-
 // The input is never put into the page: the dialog of the system opens from it as it is.
-function chooseGridFile(button) {
-  const root = desktopDialogRoot;
-  if (favoritesBusy || fileBusy(root)) return;
-  clearFileResult(root);
-  const input = createNode("input", null);
+function chooseGridFile(screen, button) {
+  screen.clear();
+  const input = createNode("input");
   input.type = "file";
   input.accept = ".json,application/json";
-  input.addEventListener("change", () => input.files[0] && openGridFile(root, button, input.files[0]));
+  input.addEventListener("change", () => input.files[0] && void openGridFile(screen, button, input.files[0]));
   input.click();
 }
 
-// Reads the chosen file. A starter grid is replaced at once, else the settings window gives way to the window of the import.
-function openGridFile(root, button, file) {
-  if (!button.isConnected || favoritesBusy || fileBusy(root)) return;
-  clearFileResult(root);
-  void withFileBusy(root, button, async () => {
-    try {
-      if (file.size > GRID_FILE_MAX_BYTES) throw new GridFileError("This file is too big to be a Quiet Tab grid file.");
-      const content = readGridFile(await file.text().catch(() => {
-        throw new GridFileError("Couldn't read this file \u2014 choose it again.");
-      }));
-      await widgetsStore.assertWritable();
-      const stored = await widgetsStore.getState();
-      const plan = missingLinks(stored, content.links);
-      // of Add: the pictures that links of the grid, or the added ones, need and this computer lacks
-      const marks = [...new Set([...stored.items, ...plan.missing].map((item) => item.iconUpload))].filter((mark) => content.images.has(mark));
-      const pictures = marks.length - (await iconPictures.read(marks)).size;
-      if (!button.isConnected) return;
-      if (isStarterGrid(stored)) {
-        await importGrid(content, true, button);
-        return;
-      }
-      closeDesktopDialog({ restoreFocusTo: null });
-      clearPostCloseClickGuard();
-      openDesktopDialog({ kind: "import-grid", name: file.name, content, plan, pictures }, { opener: { id: GEAR_TILE_ID, badge: false } });
-    } catch (error) {
-      if (button.isConnected) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
-    }
-  });
+// A starter grid is replaced at once, else the next step asks what to do.
+async function openGridFile(screen, button, file) {
+  if (!screen.current() || favoritesBusy || button.ariaBusy) return;
+  const end = screen.busy(button, "Reading\u2026");
+  let next = null;
+  try {
+    if (file.size > GRID_FILE_MAX_BYTES) throw new GridFileError("This file is too big to be a Quiet Tab grid file.");
+    const content = readGridFile(await file.text().catch(() => {
+      throw new GridFileError("Couldn't read this file \u2014 choose it again.");
+    }));
+    await widgetsStore.assertWritable();
+    const stored = await widgetsStore.getState();
+    const plan = missingLinks(stored, content.links);
+    // of Add: the pictures that links of the grid, or the added ones, need and this computer lacks
+    const marks = [...new Set([...stored.items, ...plan.missing].map((item) => item.iconUpload))].filter((mark) => content.images.has(mark));
+    const pictures = marks.length - (await iconPictures.read(marks)).size;
+    if (!screen.current()) return;
+    if (isStarterGrid(stored)) await importGrid(screen, content, true, button);
+    else next = importChoiceStep({ name: file.name, content, plan, pictures });
+  } catch (error) {
+    if (screen.current()) screen.fail(ownMessage(error, GRID_READ_ERROR), button);
+  } finally {
+    end();
+  }
+  if (next) desktopShell.open(next, { from: button }); // the focus may have left the button during the reading
 }
 
 // What was added or imported (and, before the press, will be).
@@ -3551,7 +3459,7 @@ async function redrawFilePicture({ name, data }) {
   return { name, data: redrawn };
 }
 
-async function importGrid(content, replace, button) {
+async function importGrid(screen, content, replace, button) {
   if (favoritesBusy) return;
   const root = desktopDialogRoot;
   root.setAttribute("aria-busy", "true");
@@ -3573,12 +3481,14 @@ async function importGrid(content, replace, button) {
       lost > 0 && `${countOf(lost, "picture")} couldn't be saved.`
     );
     return state;
-  }, { dialogRoot: root });
+  }, {
+    onFailure: (message) => {
+      renderFavorites();
+      if (screen.current()) screen.fail(message, button);
+    }
+  });
   root.removeAttribute("aria-busy");
-  if (!ok) {
-    if (root.isConnected) describeByError(root, button);
-    return;
-  }
+  if (!ok) return;
   closeDesktopDialog();
   if (replace) window.scrollTo(0, 0);
   // The message of a heal of a cleared storage stays before the result, and the chip with the button Reload stays alone.
@@ -3586,58 +3496,50 @@ async function importGrid(content, replace, button) {
   if (!layoutFailureChipShown) showDesktopStatus(sentences(healed, text), { tone: "info" });
 }
 
-function buildImportDialog(root, title, { name, content, plan, pictures }) {
-  title.textContent = "Import grid";
-  const { links, images, city, skipped } = content;
-  const holds = [countOf(links.length, "link"), images.size > 0 && countOf(images.size, "picture"), city && `city ${city.name}`].filter(Boolean).join(", ");
-  const file = createNode("p", "desktop-dialog__body", sentences(`${name}: ${holds}.`, unread(skipped)));
-  file.id = "import-grid-file";
-  root.setAttribute("aria-describedby", file.id);
-  const group = createNode("fieldset", "theme-rows");
-  group.append(createNode("legend", "sr-only", "What to do with the file"));
-  group.append(createChoiceRow("import", "add", "Add missing links"), createChoiceRow("import", "replace", "Replace my grid"));
-  const add = group.querySelector("input");
-  const about = createNode("p", "desktop-dialog__body");
-  about.id = "import-grid-text";
-  about.setAttribute("role", "status");
-  group.setAttribute("aria-describedby", about.id);
-  const save = createFileButton(createIconButton("button", "Export current grid first", "download"), "export", () => exportGrid(save));
-  const act = createFileButton(createNode("button", "button"), "apply", () => {
-    if (favoritesBusy || fileBusy(root)) return;
-    clearFileResult(root);
-    void importGrid(content, !add.checked, act);
-  });
-  act.dataset.dialogAction = "import-grid";
-  const sync = () => {
-    save.hidden = add.checked;
-    const look = add.checked ? createIconButton("button button--primary", "Add", "plus") : createIconButton("button button--danger", "Replace", "refresh");
-    act.className = look.className;
-    act.replaceChildren(...look.childNodes);
-    act.disabled = add.checked && plan.missing.length + pictures === 0;
-    about.textContent = add.checked
-      ? importSummary(plan.missing.length, pictures, "will be added", plan)
-      : `Your links${city ? ", weather tiles and city" : " and weather tiles"} are replaced on all your devices, and the pictures on this computer. This can't be undone.`;
-  };
-  add.checked = true;
-  group.addEventListener("change", () => {
-    clearFileResult(root);
-    sync();
-    if (add.checked) return;
-    // The warning and the offer to export come into view with the choice; where they do not fit together with the row, the warning wins.
-    scrollDialogErrorIntoView(root, save, group.lastElementChild);
-    scrollDialogErrorIntoView(root, about, null);
-  });
-  // While a file is made or the import runs the marked row stays. An arrow is stopped at the key: its click comes after the focus has moved.
-  const holdRow = (event) => (favoritesBusy || fileBusy(root)) && (event.type === "click" || event.key.startsWith("Arrow")) && event.preventDefault();
-  group.addEventListener("click", holdRow);
-  group.addEventListener("keydown", holdRow);
-  root.append(
-    title,
-    file, group, about, save, createFileNote(), createDialogErrorSlot(),
-    createDialogFooter(createDialogCancel(), act)
-  );
-  sync();
-}
+const importChoiceStep = ({ name, content, plan, pictures }) => ({
+  name: "import-choice",
+  title: "Import grid",
+  build(screen) {
+    const { links, images, city, skipped } = content;
+    const holds = [countOf(links.length, "link"), images.size > 0 && countOf(images.size, "picture"), city && `city ${city.name}`].filter(Boolean).join(", ");
+    const file = createWindowText(sentences(`${name}: ${holds}.`, unread(skipped)));
+    const about = createNode("p", "window__note");
+    about.setAttribute("role", "status");
+    const run = async (button, replace, text) => {
+      screen.clear();
+      const end = screen.busy(button, text);
+      await importGrid(screen, content, replace, button);
+      end();
+    };
+    const save = createWindowButton("Export current grid first", { icon: "download", kind: "soft", press: (button) => exportGrid(screen, button) });
+    const add = createWindowButton("Add", { icon: "plus", press: (button) => run(button, false, "Adding\u2026") });
+    add.disabled = plan.missing.length + pictures === 0;
+    const replace = createWindowButton("Replace", { icon: "refresh", kind: "danger", press: (button) => run(button, true, "Replacing\u2026") });
+    const actions = createWindowActions();
+    actions.dataset.stack = "";
+    const show = (value) => {
+      actions.replaceChildren(...(value === "add" ? [add] : [save, replace]));
+      about.textContent = value === "add"
+        ? importSummary(plan.missing.length, pictures, "will be added", plan)
+        : `Your links${city ? ", weather tiles and city" : " and weather tiles"} are replaced on all your devices, and the pictures on this computer. This can't be undone.`;
+    };
+    const choice = createRowChoice({
+      legend: "What to do with the file",
+      name: "import",
+      options: [{ value: "add", text: "Add missing links" }, { value: "replace", text: "Replace my grid" }],
+      value: "add",
+      change(value) {
+        screen.clear();
+        show(value);
+        about.scrollIntoView({ block: "nearest" }); // the warning comes into view
+      }
+    });
+    describeBy(choice, file, about); // what is in the file is heard before Replace
+    screen.body.append(file, choice, about);
+    screen.foot.append(actions);
+    show("add");
+  }
+});
 
 // One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
 function buildDialogContent(root, dialog) {
@@ -3767,9 +3669,6 @@ function buildDialogContent(root, dialog) {
     }
     case "settings":
       desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
-      break;
-    case "import-grid":
-      buildImportDialog(root, title, dialog);
       break;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
@@ -3981,8 +3880,8 @@ function followWizardOnResize() {
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
   closeAddMenu();
-  // docs/app-settings.md decision 7: the settings window, and the one of its import, leave the message of a failed start in place
-  if (!["settings", "import-grid"].includes(dialog.kind) || !ensureFailureShown()) showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
+  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");
@@ -4006,7 +3905,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings" || dialog.kind === "import-grid") {
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings") {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
@@ -4054,7 +3953,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
-  const wasSettings = ["settings", "import-grid"].includes(desktopUi.dialog?.kind); // the two windows of the Settings tile
+  const wasSettings = desktopUi.dialog?.kind === "settings";
   desktopShell?.dispose();
   desktopShell = null;
   desktopDialogScrollObserver?.disconnect();
@@ -4097,13 +3996,12 @@ function quietUnreadableAlert() {
 // A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
 // centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
 // 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9),
-// and so has the settings window with its links and theme rows (docs/app-settings.md decision 7). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
+// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
 function guardDialogPresses(root) {
   const guarded = (event) =>
     (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
     event.target instanceof Element &&
-    event.target.closest("button, a[href], .choice-row, [role=radiogroup] label") !== null;
+    event.target.closest("button, a[href], [role=radiogroup] label") !== null;
   root.addEventListener("click", (event) => {
     if (guarded(event)) {
       event.preventDefault();

@@ -826,25 +826,23 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
-### Five components, drawn ahead (three with no consumer yet)
+### Four components, drawn ahead (three with no consumer yet)
 
-`.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
+`.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
 ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`), which also reads "Sizes changed." (`docs/size-for-all.md`).
-The choice row has its own too: the three themes of the settings window (`docs/app-theme.md`), and the two choices of the window `Import grid` (`docs/grid-backup.md`).
 The other three wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
 here in words: a bar that switches the weather metric a tile shows (the icon bar), the result
 of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
 
 | Component | Size and shape | Tokens | Markup contract |
 |-----------|----------------|--------|-----------------|
-| `.choice-row` | At least **48px** high, `--radius-control` (14px), 1px `--color-border-control` edge; the mark is a **20px** circle at the end of the row | Rest `--color-surface`; hover `--color-fill-soft`; chosen: **2px** `--color-text` edge (padding 11px 13px, so nothing moves), weight 600, filled mark with a check; focus: the soft ring of the dialogs (`--focus-overlay-ring`) and a transparent 2px outline; disabled `--control-disabled-opacity`, no hover | A `label` around a native `input[type="radio"]` (hidden from the eye, not from the keyboard or a screen reader) and one `.choice-row__text` that holds the words twice: in `data-text` (it reserves the width of the bold weight, so the row does not change width when chosen) and in the nested `.choice-row__label`. The radios of one name sit in a `fieldset` with a `legend`: one Tab stop, the arrows choose |
 | `.icon-bar` | A group of **40px** square buttons, 6px inside the panel (5px padding and a 1px edge), **4px** gap, `--radius-popover` (20px) on the panel and `--radius-control` (14px) on the buttons, so the corners stay concentric | Panel `--color-surface` with `--shadow-popover`; hover `--color-fill-soft`; pressed `--color-accent` with a 1px `--color-on-accent` edge; focus: the soft ring of the dialogs | `div.icon-bar[role="group"][aria-label]` of `button.icon-bar__button[aria-label][aria-pressed]`; the state is `aria-pressed`, never a class |
 | `.action-strip` | `--radius-modal` (28px) panel with `--shadow-popover`, wraps; one **36px** `.button--primary`, never stretched; the text takes the rest and wraps under it at 280px | `--color-surface` with `--action-strip-image` over it (the text holds 12.57:1 light and 5.97:1 dark on the worst stop); plain with `prefers-contrast: more` | `div.action-strip` holding `p.action-strip__text` and one `button.button.button--primary` |
 | `.tag` | At least **22px** high, **9px** at the sides, a capsule, **12px**, weight 600, one line | `--color-fill-soft`, or `--tone-green`, `--tone-orange`, `--tone-red` by `data-tone`; the text is `--color-text` (14.43:1 light on the weakest, 12.04:1 dark) | `span.tag`, `data-tone` absent or `green`, `orange`, `red`; the words are the status, a colour never stands alone |
 | `.counter` | At least **24px** high, **10px** at the sides, a capsule, **13px**, weight 600, tabular digits, one line | `--color-accent` with `--color-on-accent` (12.08:1 in both themes) | `span.counter` with the whole text, for example "23 of 25" |
 
 Neither the counter nor the tag wraps: a long number makes the pill wider, and at a large browser font it grows with the text instead of cutting it. In forced colors each of the
-five has a visible edge in the system colour, the chosen row and the pressed icon take `Highlight` and its text, and a disabled one is told from a rest one by the system.
+four has a visible edge in the system colour, the pressed icon takes `Highlight` and its text, and a disabled one is told from a rest one by the system.
 
 ### Form chrome (classes unchanged)
 
@@ -854,15 +852,7 @@ five has a visible edge in the system colour, the chosen row and the pressed ico
 
 ### The settings window (`.desktop-dialog[data-dialog="settings"]`)
 
-The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, layer and centring of `.desktop-dialog`, no row of buttons.
-
-- **Head** (`.settings-head`): the title `Settings` in one tone and, at its right end, `.icon-button.settings-close` (**36x36px**, named `Close`) with the look of the clear button of the city field: no fill at rest, a muted icon; hover and focus take `--color-fill-soft-strong` and the full icon colour, focus also the 2px `--focus-overlay-ring`. When the card scrolls (`data-scrolls="true"`) the head is sticky at its top, on `--panel`, with a 1px `--border` line under it; `scroll-padding-top` keeps a focused row out from behind it.
-- **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its content, a list or the choice rows; sections stand 20px apart, and the first one 20px under the title: the 8px that the head does not have are the margin of the section, so the pinned head stays as low as it is (58px at a 16px browser font).
-- **Appearance** (`docs/app-theme.md`), the first section: `fieldset.theme-rows` with the hidden legend `Theme` and three `.choice-row` (`System`, `Light`, `Dark`), at least **48px** high, 8px apart, on the card with an edge of their own and no list fill. Under them `.settings-note`, a polite status of `--font-size-sm` in `--color-text-muted` with 8px above it, empty and without height unless the last choice was not saved for the other devices.
-- **Backup** (`docs/grid-backup.md`), between Appearance and About: a list of two rows, each a `button.settings-row` over the full width (`Export grid` with `download`, `Import grid…` with `upload`, muted **16px**), with the hover and the ring of a row of About. Under the list `.settings-note`: the note about personal data, then the line of a result (`role="status"`) and the error slot (`.desktop-dialog__error`), both without height while empty.
-- **List** (`.settings-list`): one `--color-fill-soft` fill, radius `--radius-control`, a 1px `--control-edge` edge, 1px `--border` lines between the rows.
-- **Row** (`.settings-row`): at least **44px** high, `--font-size-md`, its text wraps. A link is the whole row, ends in a muted **16px** `externalLink` icon, has a hover of `--color-fill-soft-strong` (corners follow the list) and the 2px `--focus-overlay-ring`, and opens a new tab. A value (the version) stands at the end of its row in `--color-text-muted`.
-- With `prefers-contrast: more` the list and the close button take the `--color-border-control` line (`--control-edge`); in forced colors their transparent borders and the lines between rows are drawn in system colours.
+The dialog of the Settings tile: one window with steps (`docs/window-shell.md`).
 
 ## Surfaces
 

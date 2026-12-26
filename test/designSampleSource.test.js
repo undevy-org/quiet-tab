@@ -344,18 +344,16 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     return from < 0 ? "" : container.slice(from, to);
   };
 
-  it("has a section of the five components in both themes, with the rows and states of decision 5", async () => {
+  it("has a section of the four components in both themes, with the rows and states of decision 5", async () => {
     const html = markupOf(await page());
     for (const theme of ["light", "dark"]) {
       const five = sectionOf(html, theme, `sample-five-${theme}`);
       assert.ok(five.length > 0, `the section sample-five-${theme}`);
-      for (const title of ["Choice row", "Icon bar", "Strip with an action", "Tag", "Counter pill"]) assert.ok(five.includes(`>${title}</h3>`), title);
-      for (const state of ["rest", "hover", "chosen", "focus", "disabled", "pressed", "one line", "wrapped at 280px", "no tone", "green", "orange", "red", "short number", "long number"]) {
+      for (const title of ["Icon bar", "Strip with an action", "Tag", "Counter pill"]) assert.ok(five.includes(`>${title}</h3>`), title);
+      for (const state of ["rest", "hover", "focus", "pressed", "one line", "wrapped at 280px", "no tone", "green", "orange", "red", "short number", "long number"]) {
         assert.ok(five.includes(`>${state}</figcaption>`), `${theme}: the state ${state}`);
       }
-      assert.match(five, /<fieldset class="sample-choices"><legend/);
-      assert.match(five, /<input type="radio" name="[^"]+"/);
-      assert.match(five, /<span class="choice-row__text" data-text="Keep both"><span class="choice-row__label">Keep both<\/span><\/span>/);
+      // Retired (docs/window-shell.md decision 6): the demo of .choice-row, whose rules left the sheets.
       assert.match(five, /<div class="icon-bar" role="group" aria-label="[^"]+">/);
       assert.match(five, /<button type="button" class="icon-bar__button" aria-label="[^"]+" aria-pressed="true"/);
       assert.match(five, /<div class="action-strip"><p class="action-strip__text">Grid tidied\.<\/p>/);
@@ -365,7 +363,7 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
   });
 
   it("says in its section note that three of the five have no consumer yet", async () => {
-    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo, and the choice row the settings window; no screen of the product builds the other three yet/);
+    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other three yet/);
   });
 
   it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {
