@@ -76,7 +76,7 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
   const replacements = {
     ".desktop-dialog :is(button, input, a):focus-visible": [
       ".settings-close:focus-visible",
-      "a.settings-row:focus-visible",
+      ":is(a, button).settings-row:focus-visible",
       ".desktop-dialog .favorite-input:focus-visible",
       ".desktop-dialog .button:focus-visible",
       ".desktop-dialog .city-field:focus-visible",

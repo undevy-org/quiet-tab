@@ -29,7 +29,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
-   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button.
+   The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button; so is every `.choice-row` (at least 48px, there and in `Import grid`).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
    `Tidy up` and `Size for all…` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
@@ -588,9 +588,9 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up and of Size for all, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up, of Size for all and of an import, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
 (`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`). The container shows `cursor: wait` and takes the pointer events of its disabled controls
-(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
+(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. While a grid file is made or read the window can still be closed, so the window has `data-file-busy` instead, `aria-busy="true"` stands on the pressed button, and only the buttons of the file (`[data-file-action]`) and the rows of `Import grid` show `wait`. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
 stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
 while Finish writes. Add link and Edit link are `aria-busy` only while a press of Add or Save waits for a file that is being read (`docs/icon-upload.md` decision 2); their write, and the write of Edit weather, shows no disabled control and needs no busy state.
 
@@ -750,7 +750,7 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 
 ### Modal actions
 
-- Every dialog and the city modal, except the settings window (it has nothing to save or confirm and is closed by its ×), ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
+- Every dialog and the city modal, except the settings window (it has nothing to save or confirm and is closed by its ×; `Export grid` and `Import grid…` there are rows), ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8). That happens at an enlarged font, and for `Change sizes` also at the default font in a narrow window:
   it takes two lines at 16px in windows of 320 and 360px (the button stays 40px high; one line from 400px), at 20px up to 400px (44px beside a `Cancel` of 40px) and at 24px in every window
@@ -759,7 +759,7 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
   - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
   - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
-- Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes)
+- Commit icons: `check` (Add, Save), `plus` on primary (Add in `Import grid`), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid, Replace), `scaling` on primary (Change sizes), `layoutDashboard` on primary (Tidy up)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,
   **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px. The city modal has no
@@ -777,7 +777,7 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 
 `.choice-row`, `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
 ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`), which also reads "Sizes changed." (`docs/size-for-all.md`).
-The choice row has its own too: the three themes of the settings window (`docs/app-theme.md`).
+The choice row has its own too: the three themes of the settings window (`docs/app-theme.md`), and the two choices of the window `Import grid` (`docs/grid-backup.md`).
 The other three wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
 here in words: a bar that switches the weather metric a tile shows (the icon bar), the result
 of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.
@@ -806,6 +806,7 @@ The dialog of the Settings tile (`docs/app-settings.md`): the card, backdrop, la
 - **Head** (`.settings-head`): the title `Settings` in one tone and, at its right end, `.icon-button.settings-close` (**36x36px**, named `Close`) with the look of the clear button of the city field: no fill at rest, a muted icon; hover and focus take `--color-fill-soft-strong` and the full icon colour, focus also the 2px `--focus-overlay-ring`. When the card scrolls (`data-scrolls="true"`) the head is sticky at its top, on `--panel`, with a 1px `--border` line under it; `scroll-padding-top` keeps a focused row out from behind it.
 - **Section** (`.settings-section`): an `h3` (`.settings-section__title`, `--font-size-sm`, weight 600, `--color-text-muted`, 8px under it) and its content, a list or the choice rows; sections stand 20px apart, and the first one 20px under the title: the 8px that the head does not have are the margin of the section, so the pinned head stays as low as it is (58px at a 16px browser font).
 - **Appearance** (`docs/app-theme.md`), the first section: `fieldset.theme-rows` with the hidden legend `Theme` and three `.choice-row` (`System`, `Light`, `Dark`), at least **48px** high, 8px apart, on the card with an edge of their own and no list fill. Under them `.settings-note`, a polite status of `--font-size-sm` in `--color-text-muted` with 8px above it, empty and without height unless the last choice was not saved for the other devices.
+- **Backup** (`docs/grid-backup.md`), between Appearance and About: a list of two rows, each a `button.settings-row` over the full width (`Export grid` with `download`, `Import grid…` with `upload`, muted **16px**), with the hover and the ring of a row of About. Under the list `.settings-note`: the note about personal data, then the line of a result (`role="status"`) and the error slot (`.desktop-dialog__error`), both without height while empty.
 - **List** (`.settings-list`): one `--color-fill-soft` fill, radius `--radius-control`, a 1px `--control-edge` edge, 1px `--border` lines between the rows.
 - **Row** (`.settings-row`): at least **44px** high, `--font-size-md`, its text wraps. A link is the whole row, ends in a muted **16px** `externalLink` icon, has a hover of `--color-fill-soft-strong` (corners follow the list) and the 2px `--focus-overlay-ring`, and opens a new tab. A value (the version) stands at the end of its row in `--color-text-muted`.
 - With `prefers-contrast: more` the list and the close button take the `--color-border-control` line (`--control-edge`); in forced colors their transparent borders and the lines between rows are drawn in system colours.
@@ -843,6 +844,10 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 `scroll-padding-bottom` of the card is the row's full box (gap, control, padding), so a control that takes the focus is never left under it. The change-city window
 (`#city-modal`) shares the class `.city-modal__actions` but not the rule: its row stays in the flow.
 
+### The window `Import grid` (`.desktop-dialog[data-dialog="import-grid"]`)
+
+Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`). From top to bottom: the title; `.desktop-dialog__body` with the name of the file and what it holds (a long name breaks; the description of the window); `fieldset.theme-rows` with the hidden legend `What to do with the file` and two `.choice-row`; `.desktop-dialog__body` about the marked one (`role="status"`, the description of the group); with Replace, `.button` **40px** `Export current grid first` (`download`); the line of the export (`.settings-note`) and the error slot; the footer `Cancel` and `Add` (`.button--primary`, `plus`) or `Replace` (`.button--danger`, `refresh`). The choice, the text about it and `Export current grid first` stand **12px** under what is above them; the line of the export and the error keep the gaps of the settings window. The choice of Replace scrolls the text and the button above the sticky footer. While a file is made or read, and while the import runs, what takes no press has the wait cursor (`data-file-busy`, `aria-busy`).
+
 ## Examples by screen
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
@@ -858,15 +863,16 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |
-| Settings | Close **36x36px**; the three rows of the theme at least **48px**; rows of About at least **44px** |
+| Settings | Close **36x36px**; the three rows of the theme at least **48px**; rows of Backup and About at least **44px** |
+| Import grid | Two choice rows at least **48px**; `Export current grid first` (with Replace); Cancel, Add (primary, `plus`; disabled when there is nothing to add) or Replace (danger, `refresh`) |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
-except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button).
+except the city-modal-specific rules (clear inset, suggestions) and the settings window (its rows and its close button) and the choice rows of `Import grid`.
 
 ## Adding new UI
 
 1. Use existing classes from `controls.css` / `surfaces.css` before adding rules.
-2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
+2. New overlay controls must use `--control-height` (rows of the settings window: at least 44px; a `.choice-row`: at least 48px), and `--radius-control` for fields and rows or `--radius-pill` for buttons, tracks and chips.
 3. A new colour, radius, shadow layer, font family or icon stroke is a token in `design-tokens.css` with a row in this document, and the
    rule that uses it says `var(--...)`. `test/tokenOnly.test.js` reads every `src/*.css` except `design-tokens.css` (the list is a glob,
    pinned equal to the `<link>`s of `newtab.html` minus the tokens file) and fails on a hex colour, a colour function with only literal
@@ -886,7 +892,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; a field or a list under it stands `--title-group-margin-bottom` (20px) lower, the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
 2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
-3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
+3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window and in `Import grid` it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).

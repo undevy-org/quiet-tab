@@ -149,3 +149,26 @@ describe("iconPictureStore", () => {
     }
   });
 });
+
+// docs/grid-backup.md decision 7.
+describe("iconPictureStore: read(marks)", () => {
+  it("gives the pictures that are in the storage now, whatever the page remembers, and only pictures", async () => {
+    const damaged = { name: "x", data: "data:image/png;base64,AAAA" };
+    const { area } = spied({ [`quietTabIcon:${A}`]: picture("a.png"), [`quietTabIcon:${B}`]: damaged, [`quietTabIcon:${C}`]: picture("c.png") });
+    const pictures = createIconPictureStore(area);
+    await pictures.load(marked(A));
+    await area.remove(`quietTabIcon:${A}`); // another tab's sweep
+    assert.deepEqual(pictures.get(A), picture("a.png"));
+    assert.deepEqual([...(await pictures.read([A, B, C]))], [[C, { name: "c.png", data: WEBP }]]);
+    assert.deepEqual(pictures.get(A), picture("a.png"), "the memory of the page stays");
+    assert.equal(pictures.get(C), null);
+  });
+
+  it("fails when the storage does", async () => {
+    const { area, fail } = spied({ [`quietTabIcon:${A}`]: picture("a.png") });
+    const pictures = createIconPictureStore(area);
+    await pictures.load(marked(A));
+    fail.get = true;
+    await assert.rejects(pictures.read([A]), /get refused/);
+  });
+});

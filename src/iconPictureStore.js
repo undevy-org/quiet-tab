@@ -34,6 +34,13 @@ export function createIconPictureStore(area) {
       }
     },
 
+    // The pictures of these marks that are in the storage now: another tab may have removed one this page remembers. Fails when the storage does.
+    async read(marks) {
+      const values = await area.get(marks.map(keyOf));
+      const here = marks.filter((mark) => isPicture(values[keyOf(mark)]));
+      return new Map(here.map((mark) => [mark, { name: values[keyOf(mark)].name, data: values[keyOf(mark)].data }]));
+    },
+
     async put({ fingerprint, name, data }) {
       try {
         await area.set({ [keyOf(fingerprint)]: { name, data } });

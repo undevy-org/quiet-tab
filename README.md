@@ -27,11 +27,13 @@ tiles — nothing else.
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
 - The Settings tile opens a settings window over the grid with Appearance (the
-  theme: System, Light or Dark) and About: the version, the privacy policy, the source code and the source of the weather
+  theme: System, Light or Dark), Backup and About: the version, the privacy policy, the source code and the source of the weather
   data. "Options" in the extension's menu opens a new tab with that window.
+- Exports your grid to one file (links, weather tiles, city and your pictures, not encrypted) and imports it back:
+  add the missing links or replace the grid.
 - Opens saved links in the current tab.
 - Uses site favicons, or a letter, one emoji or a custom picture in their place: an image address, or a file from your
-  computer, which stays on that computer and is sent nowhere.
+  computer, which the extension sends nowhere (it goes only into the grid file you export yourself).
 - Shows current weather for a city you choose as tiles in the same grid:
   temperature, UV index (with a WHO-scale level label), today's rain
   probability, and air quality. Each weather tile can be resized, hidden, and
@@ -83,7 +85,8 @@ again.
 
 A picture you choose from a file for a link is kept in `chrome.storage.local` too,
 redrawn small, with its file name. It does not follow you: another browser shows
-the first letter of the link's name until you choose the same file there.
+the first letter of the link's name until you choose the same file there or
+import a grid file that holds it.
 
 There is no remote content feed of any kind — no news, no analytics, no
 telemetry. See [Privacy](docs/privacy.md) for details. City names from
@@ -113,6 +116,7 @@ src/newtab.js          Renders the grid, dialogs, tooltip layer and city modal
 src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
 src/favorite*.js       Link tile icon/color logic, shared constants
+src/gridFile.js        The file of Export grid and Import grid: written, checked and read
 src/iconPicture.js     A chosen file redrawn into a link's picture
 src/iconPictureStore.js  The pictures of links kept on this computer
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants

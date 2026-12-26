@@ -8,8 +8,9 @@ import {
   DEFAULT_FAVICON_TIMEOUT_MS,
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
+import { GRID_FILE_MAX_BYTES, GridFileError, gridFileName, isStarterGrid, readGridFile, writeGridFile } from "./gridFile.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
-import { createLatestRead, readPicture } from "./iconPicture.js";
+import { createLatestRead, readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
 import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
@@ -38,8 +39,9 @@ import {
 import { isSameValue } from "./storeUtils.js";
 import { createTheme } from "./theme.js";
 import { commonSize, sampleTiles, sizeForAllText } from "./sizeForAll.js";
-import { createWidgetsService } from "./widgetsService.js";
+import { createWidgetsService, missingLinks } from "./widgetsService.js";
 import {
+  ENSURED_IDS,
   INVALID_WIDGETS_MESSAGE,
   WIDGETS_META_KEY,
   createWidgetsStore,
@@ -49,7 +51,7 @@ import {
   resetUnreadableWidgets
 } from "./widgetsStore.js";
 import { placeTooltip, tooltipPassesThrough } from "./widgetsLayout.js";
-import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, weatherMetricKey } from "./widgetsShared.js";
+import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, SYNC_WRITE_ERROR, weatherMetricKey } from "./widgetsShared.js";
 import { getBrowserPosition, BrowserLocationError } from "./browserGeolocation.js";
 import { locationErrorMessage, roundCoordinate } from "./cityLocation.js";
 import { reverseGeocodeCoordinates, searchCities, WeatherApiError, weatherErrorMessage } from "./weatherApi.js";
@@ -2911,6 +2913,8 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
+  // The Enter that pressed a button of the closing window, still held, does not open the settings.
+  if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
@@ -3041,30 +3045,32 @@ const theme = createTheme({
 });
 
 function syncThemeSection(root) {
-  const group = root?.querySelector(".theme-rows");
-  if (!group) return;
+  if (root?.dataset.dialog !== "settings") return; // the window of Import grid holds its choices the same way
+  const group = root.querySelector(".theme-rows");
   const { theme: chosen, failed } = theme.state;
   group.querySelector(`[value="${chosen}"]`).checked = true;
   const text = failed ? "Couldn't save the theme for your other devices." : "";
   if (group.nextSibling.textContent !== text) group.nextSibling.textContent = text;
 }
 
+function createChoiceRow(name, value, text) {
+  const row = createNode("label", "choice-row");
+  const input = createNode("input", null);
+  input.type = "radio";
+  input.name = name;
+  input.value = value;
+  const words = createNode("span", "choice-row__text");
+  words.dataset.text = text;
+  words.append(createNode("span", "choice-row__label", text));
+  row.append(input, words);
+  return row;
+}
+
 function createAppearanceSection() {
   const section = createNode("div", "settings-section");
   const group = createNode("fieldset", "theme-rows");
   group.append(createNode("legend", "sr-only", "Theme"));
-  for (const [value, text] of THEMES) {
-    const row = createNode("label", "choice-row");
-    const input = createNode("input", null);
-    input.type = "radio";
-    input.name = "theme";
-    input.value = value;
-    const words = createNode("span", "choice-row__text");
-    words.dataset.text = text;
-    words.append(createNode("span", "choice-row__label", text));
-    row.append(input, words);
-    group.append(row);
-  }
+  for (const [value, text] of THEMES) group.append(createChoiceRow("theme", value, text));
   group.addEventListener("change", (event) => theme.choose(event.target.value));
   // A press scrolls nothing: the browser scrolls to the radio button between the click on the row and its own click on the button.
   // Only that click on the button has a `detail`; the one of a key or of a program has 0.
@@ -3106,6 +3112,259 @@ function createAboutRows() {
     rows.unshift(row);
   }
   return rows;
+}
+
+// The file of a grid (docs/grid-backup.md): the section `Backup` of the settings window and the window `Import grid`.
+const countOf = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const sentences = (...parts) => parts.filter(Boolean).join(" ");
+const unread = (n) => n > 0 && `${countOf(n, "link")} couldn't be read.`;
+const GRID_READ_ERROR = "Couldn't read your grid \u2014 try again.";
+const OWN_MESSAGES = [NEWER_WIDGETS_MESSAGE, INVALID_WIDGETS_MESSAGE, SYNC_WRITE_ERROR];
+// Never a text of Chrome: a message of ours, else the one for the step.
+const ownMessage = (error, other) => (error instanceof GridFileError || OWN_MESSAGES.includes(error.message) ? error.message : other);
+
+const fileBusy = (root) => root.dataset.fileBusy !== undefined;
+
+// One file is made or read at a time in a window: its other actions are silent meanwhile. `work` drops its result when the window is closed.
+async function withFileBusy(root, button, work) {
+  root.dataset.fileBusy = "";
+  button.setAttribute("aria-busy", "true");
+  try {
+    await work();
+  } finally {
+    delete root.dataset.fileBusy;
+    button.removeAttribute("aria-busy");
+  }
+}
+
+const ignoreHeldEnter = (event) => event.repeat && event.key === "Enter" && event.preventDefault();
+
+function createFileButton(node, action, press) {
+  node.type = "button";
+  node.dataset.fileAction = action;
+  node.addEventListener("click", press);
+  node.addEventListener("keydown", ignoreHeldEnter);
+  return node;
+}
+
+function createFileNote() {
+  const note = createNode("p", "settings-note"); // in the document from the start, or its first text would not be announced
+  note.id = "grid-file-note";
+  note.setAttribute("role", "status");
+  return note;
+}
+
+function createBackupSection() {
+  const rows = [["export", "Export grid", "download", exportGrid], ["import", "Import grid\u2026", "upload", chooseGridFile]].map(([action, text, icon, press]) => {
+    const row = createFileButton(createNode("button", "settings-row", text), action, (event) => press(event.currentTarget));
+    row.append(createIconNode(icon, { size: 16 }));
+    return row;
+  });
+  const section = createSettingsSection("Backup", rows);
+  const note = createNode("p", "settings-note", "The file holds your links, their pictures and your city as plain text \u2014 keep it private.");
+  section.append(note, createFileNote(), createDialogErrorSlot());
+  return section;
+}
+
+// A new action, and another marked row, take the result and the error of the one before away.
+function clearFileResult(root) {
+  clearDialogError(root);
+  root.querySelector("#grid-file-note").textContent = "";
+  for (const button of root.querySelectorAll("[data-file-action]")) button.removeAttribute("aria-describedby");
+}
+
+function showFileResult(root, text) {
+  const note = root.querySelector("#grid-file-note");
+  note.textContent = text;
+  scrollDialogErrorIntoView(root, note, null);
+}
+
+const describeByError = (root, button) => button.setAttribute("aria-describedby", root.querySelector("[data-dialog-error]").id);
+
+function showFileError(root, button, message) {
+  showDialogError(root, message);
+  describeByError(root, button);
+}
+
+function exportGrid(button) {
+  const root = desktopDialogRoot;
+  if (favoritesBusy || fileBusy(root)) return;
+  clearFileResult(root);
+  void withFileBusy(root, button, async () => {
+    try {
+      await widgetsStore.assertWritable();
+      const { items, waiting = [] } = await widgetsStore.getState();
+      const links = items.filter((item) => item.type === "favorite").length;
+      const late = waiting.filter((id) => !ENSURED_IDS.includes(id)).length;
+      if (links === 0) {
+        throw new GridFileError(late > 0 ? "Your links are still on the way from Chrome Sync. Try again later." : "There are no links to export yet.");
+      }
+      const marks = [...new Set(items.map((item) => item.iconUpload).filter(Boolean))];
+      const images = await iconPictures.read(marks);
+      const city = await weatherLocationStore.getLocation();
+      if (desktopDialogRoot !== root) return;
+      const now = new Date();
+      const link = createNode("a", null);
+      link.href = URL.createObjectURL(new Blob([writeGridFile({ items, city, images, now })], { type: "application/json" }));
+      link.download = gridFileName(now);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000); // the download reads the address after the click
+      const away = marks.length - images.size;
+      showFileResult(root, sentences(
+        `${countOf(links, "link")} exported.`,
+        late > 0 && `Not in the file, still on the way from Chrome Sync: ${countOf(late, "link")}.`,
+        away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
+      ));
+    } catch (error) {
+      if (desktopDialogRoot === root) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
+    }
+  });
+}
+
+// The input is never put into the page: the dialog of the system opens from it as it is.
+function chooseGridFile(button) {
+  const root = desktopDialogRoot;
+  if (favoritesBusy || fileBusy(root)) return;
+  clearFileResult(root);
+  const input = createNode("input", null);
+  input.type = "file";
+  input.accept = ".json,application/json";
+  input.addEventListener("change", () => input.files[0] && openGridFile(root, button, input.files[0]));
+  input.click();
+}
+
+// Reads the chosen file. A starter grid is replaced at once, else the settings window gives way to the window of the import.
+function openGridFile(root, button, file) {
+  if (desktopDialogRoot !== root || favoritesBusy || fileBusy(root)) return;
+  clearFileResult(root);
+  void withFileBusy(root, button, async () => {
+    try {
+      if (file.size > GRID_FILE_MAX_BYTES) throw new GridFileError("This file is too big to be a Quiet Tab grid file.");
+      const content = readGridFile(await file.text().catch(() => {
+        throw new GridFileError("Couldn't read this file \u2014 choose it again.");
+      }));
+      await widgetsStore.assertWritable();
+      const stored = await widgetsStore.getState();
+      const plan = missingLinks(stored, content.links);
+      // of Add: the pictures that links of the grid, or the added ones, need and this computer lacks
+      const marks = [...new Set([...stored.items, ...plan.missing].map((item) => item.iconUpload))].filter((mark) => content.images.has(mark));
+      const pictures = marks.length - (await iconPictures.read(marks)).size;
+      if (desktopDialogRoot !== root) return;
+      if (isStarterGrid(stored)) {
+        await importGrid(content, true, button);
+        return;
+      }
+      closeDesktopDialog({ restoreFocusTo: null });
+      clearPostCloseClickGuard();
+      openDesktopDialog({ kind: "import-grid", name: file.name, content, plan, pictures }, { opener: { id: GEAR_TILE_ID, badge: false } });
+    } catch (error) {
+      if (desktopDialogRoot === root) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
+    }
+  });
+}
+
+// What was added or imported (and, before the press, will be).
+function importSummary(links, pictures, verb, { here = 0, over = 0 } = {}, lost = 0) {
+  const what = [links > 0 && countOf(links, "link"), pictures > 0 && countOf(pictures, "picture")].filter(Boolean).join(" and ");
+  return sentences(
+    what ? `${what} ${verb}.` : over + lost === 0 && "Nothing new to add.",
+    here > 0 && `Already on your grid: ${countOf(here, "link")}.`,
+    over > 0 && `No room for ${over}: a grid holds up to ${MAX_FAVORITE_WIDGETS} links.`
+  );
+}
+
+async function redrawFilePicture({ name, data }) {
+  const bytes = Uint8Array.from(atob(data.slice(data.indexOf(",") + 1)), (char) => char.charCodeAt(0));
+  const redrawn = await redrawPicture(new Blob([bytes], { type: "image/webp" }), { loadImage: decodePicture, createCanvas: createBrowserCanvas });
+  return { name, data: redrawn };
+}
+
+async function importGrid(content, replace, button) {
+  if (favoritesBusy) return;
+  const root = desktopDialogRoot;
+  root.setAttribute("aria-busy", "true");
+  let text;
+  const ok = await runDesktopMutation(async (columns) => {
+    let done;
+    try {
+      done = replace ? await widgetsService.replaceGrid(content) : await widgetsService.addMissing(content, { columns });
+    } catch (error) {
+      throw new Error(ownMessage(error, GRID_READ_ERROR));
+    }
+    const { state } = done;
+    if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});
+    const { added, present, lost } = await widgetsService.restorePictures(content.images, redrawFilePicture, state.items);
+    if (replace) takeStoredDesk({ metaKind: "valid", itemIds: state.items.map(({ id }) => id), state, city: content.city ?? weatherLocation });
+    text = sentences(
+      importSummary((replace ? content.links : done.missing).length, replace ? present : added, replace ? "imported" : "added", done, lost),
+      unread(content.skipped),
+      lost > 0 && `${countOf(lost, "picture")} couldn't be saved.`
+    );
+    return state;
+  }, { dialogRoot: root });
+  root.removeAttribute("aria-busy");
+  if (!ok) {
+    if (root.isConnected) describeByError(root, button);
+    return;
+  }
+  closeDesktopDialog();
+  if (replace) window.scrollTo(0, 0);
+  // The message of a heal of a cleared storage stays before the result, and the chip with the button Reload stays alone.
+  const healed = desktopStatus?.textContent === LAYOUT_RESET_MESSAGE && LAYOUT_RESET_MESSAGE;
+  if (!layoutFailureChipShown) showDesktopStatus(sentences(healed, text), { tone: "info" });
+}
+
+function buildImportDialog(root, title, { name, content, plan, pictures }) {
+  title.textContent = "Import grid";
+  const { links, images, city, skipped } = content;
+  const holds = [countOf(links.length, "link"), images.size > 0 && countOf(images.size, "picture"), city && `city ${city.name}`].filter(Boolean).join(", ");
+  const file = createNode("p", "desktop-dialog__body", sentences(`${name}: ${holds}.`, unread(skipped)));
+  file.id = "import-grid-file";
+  root.setAttribute("aria-describedby", file.id);
+  const group = createNode("fieldset", "theme-rows");
+  group.append(createNode("legend", "sr-only", "What to do with the file"));
+  group.append(createChoiceRow("import", "add", "Add missing links"), createChoiceRow("import", "replace", "Replace my grid"));
+  const add = group.querySelector("input");
+  const about = createNode("p", "desktop-dialog__body");
+  about.id = "import-grid-text";
+  about.setAttribute("role", "status");
+  group.setAttribute("aria-describedby", about.id);
+  const save = createFileButton(createIconButton("button", "Export current grid first", "download"), "export", () => exportGrid(save));
+  const act = createFileButton(createNode("button", "button"), "apply", () => {
+    if (favoritesBusy || fileBusy(root)) return;
+    clearFileResult(root);
+    void importGrid(content, !add.checked, act);
+  });
+  act.dataset.dialogAction = "import-grid";
+  const sync = () => {
+    save.hidden = add.checked;
+    const look = add.checked ? createIconButton("button button--primary", "Add", "plus") : createIconButton("button button--danger", "Replace", "refresh");
+    act.className = look.className;
+    act.replaceChildren(...look.childNodes);
+    act.disabled = add.checked && plan.missing.length + pictures === 0;
+    about.textContent = add.checked
+      ? importSummary(plan.missing.length, pictures, "will be added", plan)
+      : `Your links${city ? ", weather tiles and city" : " and weather tiles"} are replaced on all your devices, and the pictures on this computer. This can't be undone.`;
+  };
+  add.checked = true;
+  group.addEventListener("change", () => {
+    clearFileResult(root);
+    sync();
+    if (add.checked) return;
+    // The warning and the offer to export come into view with the choice; where they do not fit together with the row, the warning wins.
+    scrollDialogErrorIntoView(root, save, group.lastElementChild);
+    scrollDialogErrorIntoView(root, about, null);
+  });
+  // While a file is made or the import runs the marked row stays. An arrow is stopped at the key: its click comes after the focus has moved.
+  const holdRow = (event) => (favoritesBusy || fileBusy(root)) && (event.type === "click" || event.key.startsWith("Arrow")) && event.preventDefault();
+  group.addEventListener("click", holdRow);
+  group.addEventListener("keydown", holdRow);
+  root.append(
+    title,
+    file, group, about, save, createFileNote(), createDialogErrorSlot(),
+    createDialogFooter(createDialogCancel(), act)
+  );
+  sync();
 }
 
 // One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
@@ -3243,10 +3502,13 @@ function buildDialogContent(root, dialog) {
       close.setAttribute("aria-label", "Close");
       close.append(createIconNode("x"));
       head.append(title, close);
-      root.append(head, createAppearanceSection(), createSettingsSection("About", createAboutRows()));
+      root.append(head, createAppearanceSection(), createBackupSection(), createSettingsSection("About", createAboutRows()));
       syncThemeSection(root);
       break;
     }
+    case "import-grid":
+      buildImportDialog(root, title, dialog);
+      break;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
@@ -3456,8 +3718,8 @@ function followWizardOnResize() {
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
   closeAddMenu();
-  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
-  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window, and the one of its import, leave the message of a failed start in place
+  if (!["settings", "import-grid"].includes(dialog.kind) || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");
@@ -3481,7 +3743,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings") {
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings" || dialog.kind === "import-grid") {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     guardDialogPresses(root);
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
@@ -3524,7 +3786,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
-  const wasSettings = desktopUi.dialog?.kind === "settings";
+  const wasSettings = ["settings", "import-grid"].includes(desktopUi.dialog?.kind); // the two windows of the Settings tile
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());

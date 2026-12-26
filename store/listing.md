@@ -28,7 +28,8 @@ QUIET BY DESIGN
 • Light and dark themes: follow your system, or choose one.
 • Works with the keyboard and screen readers.
 • Your links, city and theme sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
-• A picture you choose from a file stays on that computer and is sent nowhere.
+• Export your grid to a file and import it back: add the missing links or replace the grid.
+• A picture you choose from a file is sent nowhere by the extension. It doesn't sync and leaves your computer only in a grid file you export.
 
 PRIVATE
 • No analytics, no tracking, no background activity.

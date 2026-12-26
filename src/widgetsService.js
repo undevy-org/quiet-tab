@@ -1,4 +1,4 @@
-import { ENSURED_IDS, withWidgetsMutationLock } from "./widgetsStore.js";
+import { ENSURED_IDS, newSystemItem, withWidgetsMutationLock } from "./widgetsStore.js";
 import {
   CHROME_IDS,
   canPlace,
@@ -7,6 +7,7 @@ import {
   isResizable,
   isTidy,
   isValidGrid,
+  placeMissing,
   placeNew,
   placeResized,
   sameGrid,
@@ -15,7 +16,9 @@ import {
   tidyLayout,
   toStored
 } from "./desktopLayout.js";
-import { MAX_FAVORITE_WIDGETS, TEXT_ALIGNS } from "./widgetsShared.js";
+import { FARTHEST_CELL, MAX_FAVORITE_WIDGETS, TEXT_ALIGNS } from "./widgetsShared.js";
+import { WEATHER_LOCATION_STORAGE_KEY } from "./weatherStore.js";
+import { shortName } from "./iconPicture.js";
 import { isFreshDesk, islandPlacements } from "./onboardingLayout.js";
 import { hasLinks } from "./onboardingSync.js";
 import {
@@ -316,6 +319,9 @@ function requireColumns(options) {
 // `viewportRows` (the page's first-screen row count, optional) only widens the drop area: anything but an integer
 // 0..MAX_VIEWPORT_ROWS counts as 0, the old rule.
 const MAX_VIEWPORT_ROWS = 4096;
+// A width no cell of a file is out of: an import keeps the places whatever the window is (docs/grid-backup.md decision 6).
+const EVERY_COLUMN = 2 * (FARTHEST_CELL + 2);
+const CITY_PLACE = ["name", "country", "latitude", "longitude"];
 function sanitizeViewportRows(value) {
   return Number.isInteger(value) && value >= 0 && value <= MAX_VIEWPORT_ROWS ? value : 0;
 }
@@ -384,6 +390,16 @@ const sameTiles = (items, after) =>
   items.length === after.size &&
   items.every(({ id, grid, enabled }) => after.has(id) && sameGrid(grid, after.get(id).grid) && enabled === after.get(id).enabled);
 
+// The links of a file that the grid lacks, by address (docs/grid-backup.md decision 5); one that is on its way is known by its id only.
+// Links of the file that share an address are all taken. `here`: already on the grid; `over`: no room.
+export function missingLinks(state, links) {
+  const addresses = new Set(state.items.filter((item) => item.type === "favorite").map((item) => dedupKey(item.url)));
+  const waiting = new Set(state.waiting);
+  const fresh = links.filter(({ id, url }) => !waiting.has(id) && !addresses.has(dedupKey(url)));
+  const missing = fresh.slice(0, Math.max(0, MAX_FAVORITE_WIDGETS - linkCount(state)));
+  return { missing, here: links.length - fresh.length, over: fresh.length - missing.length };
+}
+
 function withGrid(items, id, grid) {
   return items.map((item) => (item.id === id ? { ...item, grid } : item));
 }
@@ -442,12 +458,94 @@ export function createWidgetsService({
       const updatedAt = now();
       const items = build({ base, stored: stored.items, columns, updatedAt });
       // A builder that returns null decided there is nothing to write (docs/post-onboarding-grid.md decision 2, no-op rule).
+      // `false`: the same, and the answer is the state already read, so nothing after that read can fail (docs/grid-backup.md decision 10).
+      if (items === false) return withPictures(stored);
       if (items === null) return withPictures(await store.getState());
       return withPictures(await writeState({ ...base, items, updatedAt }, stored.items, picture));
     });
   }
 
+  // docs/grid-backup.md decision 5: one write; the places of the file are not used, its sizes are.
+  async function addMissing({ links }, options) {
+    let plan;
+    const state = await mutate(options, ({ base, columns }) => {
+      plan = missingLinks(base, links);
+      const taken = new Set([...base.items.map((item) => item.id), ...(base.waiting ?? [])]);
+      const layout = displayLayout(base.items, columns);
+      const added = plan.missing.map((link) => {
+        const id = link.id === null || taken.has(link.id) ? createId() : link.id;
+        const spot = placeNew(layout, sizeOf(link), columns);
+        layout.set(id, spot);
+        return { ...link, id, grid: toStored(spot, columns) };
+      });
+      return added.length === 0 ? false : [...base.items, ...added];
+    });
+    return { ...plan, state };
+  }
+
+  // Decision 6: the tiles, their order, the city and the emptying of the old keys in one write. Every id of the stored order counts as seen,
+  // the links on their way too. A read that fails before the write is thrown; nothing after it fails.
+  function replaceGrid({ items, city }) {
+    return withWidgetsMutationLock(async () => {
+      await store.assertWritable();
+      const seen = await store.getOrder();
+      const createdAt = now();
+      const tiles = items.map((item) => (item.id === null ? { ...item, id: createId() } : item));
+      const next = rebase({ version: 3, items: tiles, createdAt, updatedAt: createdAt }, EVERY_COLUMN);
+      const absent = ENSURED_IDS.filter((id) => !tiles.some((item) => item.id === id));
+      const spots = placeMissing(absent, next.items);
+      next.items.push(...absent.map((id) => newSystemItem(id, spots.get(id))));
+      // a stored city that cannot be read counts as another one
+      const cityChanged = Boolean(city) &&
+        (await store.getCity().then((old) => CITY_PLACE.some((field) => old?.[field] !== city[field]), () => true));
+      const written = await store.setState(next, seen, city ? { [WEATHER_LOCATION_STORAGE_KEY]: city } : {});
+      await sweepPictures(); // the room of the old pictures is free before the new ones come
+      return { state: await withPictures(written), cityChanged };
+    });
+  }
+
+  // Decision 7: the pictures of a file, after its links are stored (`items`, as written). Under its own hold of the lock: only for links
+  // that are on the stored grid and whose picture is not on this computer. Never fails: what cannot be checked, drawn or stored is `lost`.
+  // `added`: written now; `present`: those of the links that are on this computer afterwards.
+  async function restorePictures(images, redraw, items) {
+    const marksOf = (list) => [...new Set(list.map((item) => item.iconUpload))].filter((mark) => images.has(mark));
+    let marks = marksOf(items);
+    let here = 0;
+    let added = 0;
+    let swept = false;
+    try {
+      await withWidgetsMutationLock(async () => {
+        await store.assertWritable();
+        marks = marksOf((await store.getState()).items);
+        const found = await pictures.read(marks);
+        here = found.size;
+        for (const mark of marks.filter((wanted) => !found.has(wanted))) {
+          try {
+            const { name, data } = await redraw(images.get(mark));
+            const picture = { fingerprint: mark, name: shortName(name), data };
+            await pictures.put(picture).catch(async (error) => {
+              if (swept) throw error;
+              swept = true; // once for the whole import
+              await sweepPictures(); // the storage may be full of unused pictures
+              await pictures.put(picture);
+            });
+            added += 1;
+          } catch {
+            // counted as lost; the others go on
+          }
+        }
+      });
+    } catch {
+      // what is missing here could not be found out: none is written
+    }
+    return { added, present: here + added, lost: marks.length - here - added };
+  }
+
   return {
+    addMissing,
+    replaceGrid,
+    restorePictures,
+
     async getState() {
       return withPictures(await store.getState());
     },
