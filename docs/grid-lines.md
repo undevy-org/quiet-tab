@@ -4,7 +4,7 @@
 
 `draft`
 
-Run №83 (`grid-lines`), idea 13, part B. In edit mode faint lines show the cells that the tiles stand on, and a switch in the action panel turns them off. Part A, the vertical center, is `docs/vertical-center.md` (run №66).
+Run №83 (`grid-lines`), idea 13, part B. In edit mode a faint contour shows every cell that a tile can stand on, and a switch in the action panel turns the contours off. The place under a dragged tile gets a clearer look, and the two switches `On tile` of the link dialogs take the look of the new switch. Part A, the vertical center, is `docs/vertical-center.md` (run №66).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One new value of the page's own `localStorage`; no key that exists changes.
 
@@ -12,13 +12,15 @@ Its base is `main` `038fcc9`.
 
 Amends:
 - `docs/tidy-up.md` decision 1 and `docs/size-for-all.md` decision 1: the action panel holds a third control, the switch `Grid lines`. The non-goal "the visible lattice of the grid and its switch" of `docs/tidy-up.md`, and the same one of `docs/vertical-center.md`, are done here.
+- `docs/visual-style-fill.md` decisions 5 and 12, `docs/visual-language-controls.md` decision 3 and `docs/tile-text-options.md` decision 4 with its Ruling 7: the mark of an `On tile` chip is an eye, open or crossed out, in a slot of 16 px, and not a check mark in one of 12 px.
+- `docs/widget-drag-limits.md` decision 3 and AS-DL-07, `docs/design-system-followup.md` (the drag scenario, point d), `docs/architecture.md` (the grid): a taken place is told by stripes and a solid red edge over the tiles, and not by a dashed edge under them. Which place is taken does not change.
 - `docs/app-theme.md`, `docs/privacy.md`, `store/privacy-disclosure.md`: the copy of the theme is no longer the only value in `localStorage`.
 
-Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/tile-groups.md`, `docs/design-system.md`; code: `src/newtab.js`, `src/newtab.css`, `src/design-tokens.css`, `scripts/build-sample-page.mjs`.
+Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/tile-groups.md`, `docs/design-system.md`; code: `src/newtab.js`, `src/newtab.css`, `src/controls.css`, `src/surfaces.css`, `src/design-tokens.css`, `scripts/build-sample-page.mjs`.
 
-Visual reference: private notes, `superpowers/mockups/2026-12-26-grid-lines/`, the variant A of every sheet. Where a picture differs from this spec, the spec is right.
+Visual reference: private notes, `superpowers/mockups/2026-12-26-grid-lines/`, the sheets `v2-*.png`. Where a picture differs from this spec, the spec is right.
 
-**Waiting for Kier.** Three choices are written by the recommendation and marked `[Q-52]`, `[Q-53]`, `[Q-54]`. No code before his answers.
+**Waiting for Kier: his yes to the look on the sheets `v2-*.png`** (decisions 1, 4 and 10). Q-52 to Q-54 are answered. No code before that yes.
 
 ## Problem
 
@@ -32,42 +34,46 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 | K2 | 2026-12-22 | The lines are seen the whole edit mode while they are on; turned off, they are not seen while a tile is dragged either. | decisions 2, 5 |
 | K3 | 2026-12-22 | They are on by default. | decision 6 |
 | K4 | 2026-12-22 | The switch lives in the action panel of edit mode, next to `Tidy up`. The choice is remembered. | decisions 4, 6 |
-| K5 | waiting, Q-52 | The look of the lines; whether the center line stands out. | decision 1 |
-| K6 | waiting, Q-53 | The look of the switch. | decision 4 |
-| K7 | waiting, Q-54 | The store picture `3-edit-link.png`. | decision 8 |
+| K5 | 2026-12-26 | Q-52, on the four looks he was shown: "Variant D: a dashed contour of every cell. Finish it and play with the colours and the contrast, so that it does not look like the highlight of the place during a move, or rethink the highlight itself. The lines must not be very noticeable. So neither of the two axes stands out, as that becomes impossible." (translated) | decisions 1, 10 |
+| K6 | 2026-12-26 | Q-53: "It must be the same button with two states, on and off, as in `On tile: Name, Link`. Only all of them have to be rethought: instead of the check mark I want an eye, and for the one that is off a crossed-out eye. We do so here, and change the icons in the settings window." (translated) The settings window is read as the link dialogs with the row `On tile`: the only place in the product with this button. | decisions 4, 11 |
+| K7 | 2026-12-26 | Q-54: "A, I agree." The store picture `3-edit-link.png` is taken again in this run, and he approves the frame before the merge. | decision 8 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. The choice is kept on this computer, in `localStorage`, and is not synced. The lines are useful on a large monitor and may be too much on a laptop, so one value for all devices would be wrong for one of them. It is read at once, before edit mode can start, and it takes nothing of the quota of Chrome Sync. Cost: a person with two computers turns the lines off twice. Moving the value to Chrome Sync later is a small change.
 - R2. A choice that could not be written says nothing: the lines do what was asked, only a new tab does not know it. Cost: the person presses the switch once more.
 - R3. The lines appear and go at once, without a fade, as the panel does. Cost: one property.
 - R4. The switch announces nothing of its own: a screen reader reads the new state of a toggle button by itself. Cost: one string.
+- R5. The contour alone could not be made both quiet and unlike the highlight of a taken place, which was dashed too. So both are changed: the contour is smaller than a cell and faint, and no state of the highlight is dashed any more. Cost: one rule of the highlight.
+- R6. The highlight of a taken place lies over the tiles. Under them, where it was, a tile that takes the whole place hides it completely, so nothing said that the drop would be refused. Cost: one line.
 
 ## Terms
 
-- **The lines**: the lattice of this document. In texts for people: `Grid lines`.
+- **The lines**: the contours of the cells, all together. In texts for people: `Grid lines`.
+- **The highlight**: `.drop-highlight`, the place where the dragged tile would land; free or taken.
 - **Step**: the cell plus the gap: 80, 72 or 62 px (`gridMetrics`).
 - **C**, **R**: the current columns and the whole rows of the window (`windowRows`).
 - **The panel**: `#grid-actions`, the action panel of edit mode.
 
 ## Decisions
 
-1. **The look** `[Q-52]`. Solid lines 1 px thick in the middle of every gap between two cells and around the whole grid, half a gap outside the outer cells. All lines are equal: neither the center line nor any other stands out. (R is odd in half of the windows, so there is no center line between rows, and only the vertical one could stand out.)
-   - The colour is a new token `--grid-line`: the text colour of the theme at 12%. With `prefers-contrast: more` it is 40%. In forced colors it is `CanvasText` at 40%.
-   - The numbers of "Contrast" are the measure of "barely visible": at least 1.2:1 and at most 1.5:1 to the page beside the line, everywhere.
+1. **The look.** A dashed contour in every cell, 1 px thick, dashes of about 3 px and gaps of about 5 px. It is drawn 3 px inside the edge of the cell, with a corner of 14 px, so it is smaller than a tile and does not show from under one. No line, row or column stands out (K5).
+   - The colour is a new token `--grid-line`: the text colour of the theme at 16%. With `prefers-contrast: more` it is 40%. In forced colors it is `CanvasText` at 40%.
+   - The shape is one more token, `--grid-line-shape`: one small SVG inside the style sheet, the same for the three sizes of a cell. No file, no request.
+   - The numbers of "Contrast" are the measure of "not very noticeable": a dash is 1.3:1 to 1.7:1 to the page beside it, everywhere, and the whole drawing has at most half the ink of the variant D that Kier chose from.
 
 2. **Where they are.** The lines fill the width of the C columns and the height of R rows or of the grid, whichever is more. So they cover the whole first screen when the grid is small, and the whole grid when it is taller than the window.
-   - Every cell a tile can be dropped on in the window is framed by the lines, at every width and height of the window, for all three sizes of a cell.
-   - The strip at the edges where no whole cell fits has no lines: a line there would promise a place that is not one.
+   - Every cell a tile can be dropped on in the window has its contour, at every width and height of the window, for all three sizes of a cell. The dashes are the same in all three.
+   - The strip at the edges where no whole cell fits has no contour: it would promise a place that is not one.
    - They scroll with the grid and follow a resize as the tiles do.
    - They change nothing in the layout: no scroll appears or grows, no tile moves, C, R, the row offset, `--action-room`, `--status-reserve` and `--drag-hold` are what they are without the lines.
 
-3. **The layer.** The lines lie on the page, over its glow and grain, under everything else: the tiles, their shadows, the remove buttons, the highlight of a drop, the panel, the strip, the chip, menus and dialogs. Under an open dialog they are dimmed with the page.
+3. **The layer.** The lines lie on the page, over its glow and grain, under everything else: the tiles, their shadows, the remove buttons, the highlight, the panel, the strip, the chip, menus and dialogs. Under an open dialog they are dimmed with the page.
    - They are only a picture. They are not in the accessibility tree and take no pointer events of their own: a press on a line is a press on the empty grid. In edit mode it ends edit mode, as today; outside edit mode it starts nothing.
    - They do not jiggle, and nothing about them moves with reduced motion or without it.
-   - They are one static layer drawn once, not an element for each cell or line. A drag draws nothing of them again.
+   - They are one static layer drawn once, not an element for each cell. A drag draws nothing of them again.
 
-4. **The switch** `[Q-53]`. The third control of the panel, after `Tidy up` and `Size for all…`: a button as high as the other two, with the visible label `Grid lines` and a check mark before it.
-   - **On**: the check mark, the fill of an included chip of the row `On tile` (`--soft-fill-strong`, under the pointer `--chip-fill-included-hover`), the text in the text colour. **Off**: no check mark, the fill of the other buttons, the text muted. The place of the check mark stays, so the button and the panel keep their width.
+4. **The switch.** The third control of the panel, after `Tidy up` and `Size for all…`: a button as high as the other two, with an eye and the visible label `Grid lines`. It is the chip of the row `On tile` (decision 11), as a button.
+   - **On**: the open eye (`eye`), the fill of an included chip (`--soft-fill-strong`, under the pointer `--chip-fill-included-hover`), the text in the text colour, bold. **Off**: the crossed-out eye (`eyeOff`), the fill of the other buttons, the text and the eye muted, the weight 400. The slot of the eye and the room for the bold text stay in both states, so the button and the panel keep their width.
    - It is a toggle button: the name is `Grid lines` in both states, the state is `aria-pressed`. Enter and Space both switch it, as they press the two buttons beside it.
    - With `prefers-contrast: more` the button that is on has the edge of a chosen chip. In forced colors it is `Highlight` with `HighlightText`, and the one that is off looks like the other buttons.
    - Where three do not fit in one line the panel wraps, to two or three lines, and the room below the grid follows its height (`docs/tidy-up.md` decision 3).
@@ -84,76 +90,111 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 
 7. **Where there are no lines.** Outside edit mode. On the screens without a grid, where edit mode does not start: `Your grid couldn't be read.`, a grid of a newer version, a grid that could not be loaded, the first-run wizard. A grid with only the three system tiles has them.
 
-8. **Pictures** `[Q-54]`. `store/screenshots/3-edit-link.png` shows edit mode behind the dialog, so the lines and the third button are on it: it is taken again with the lines on, and Kier approves the frame before the merge. The other store pictures, the two of the README and the promo tiles do not change.
+8. **Pictures.** `store/screenshots/3-edit-link.png` shows the dialog `Edit link` over edit mode, so the lines, the third button and the two eyes of `On tile` are on it: it is taken again with the lines on, and Kier approves the frame before the merge. The other store pictures, the two of the README and the promo tiles do not change.
 
 9. **The package.** This run adds no file and at most 2 000 bytes to the archive. The limit stays 340 000.
+
+10. **The place under a dragged tile.** Its cell, size, corner and timing stay; its two looks change, so that neither is like the contour of a cell and each is told without colour.
+   - **Free**: a solid 2 px edge in the text colour, as today, and a plain fill, a little stronger than today: the text colour at 14% on the page colour (`--drop-fill`). The fill is opaque, so the contours of the cells do not show inside.
+   - **Taken**: a solid 2 px edge in `--danger` and diagonal stripes of the same red, 3 px wide with gaps of 6 px, over a veil of the page colour at 70%. It lies over the tiles that take the place, under the dragged one and under the remove buttons. Today it is a dashed edge under those tiles, so a tile of the same size hides it.
+   - The cue that is not a colour is the stripes: only a taken place has them. They hold 3:1 to what is under them on every fill of a tile in both themes, the edge does too.
+   - In forced colors a free place has a solid edge in `Highlight`; a taken one has a solid edge and stripes in `CanvasText`.
+   - With the lines off the highlight is the same. A refused drop is as today: the tile goes back, nothing is written and nothing is said.
+
+11. **The chips `On tile`.** `Name` and `Link` in `Add link` and `Edit link` get the same eyes as the switch: open while the text is shown on the tile, crossed out while it is not. One function draws the mark of all three.
+   - The slot is 16 px wide instead of 12, in both states. The size of a chip, of the row and of the dialog does not change at any width of the window and size of the text; a chip and its text do not move when it is pressed by more than they do today (0.7 px, by the bold face).
+   - The checkboxes, their names (`Name on tile`, `Link on tile`), Space, the Tab order, the fills, the edges and forced colors stay. The eyes are pictures (`aria-hidden`).
+   - `City label` in the weather dialog is a choice of one of two, not this button, and keeps its look. So do the check marks of `Save`, `Finish` and the starter links.
 
 ## Texts
 
 | Where | Text | When |
 |---|---|---|
-| The panel, third control | `Grid lines` | edit mode |
+| The panel, third control | `Grid lines` | edit mode, on and off |
 
 A screen reader says the name, the kind and the state in its own words, for example "Grid lines, toggle button, pressed". There is no other new text: no tooltip, no announcement, no error.
 
-`docs/privacy.md` and `store/privacy-disclosure.md` say that this choice is kept in the page's `localStorage`, in this browser profile only, is not synced and holds no personal data.
+Two documents of privacy get a sentence each (the last word is Kier's):
+
+- `docs/privacy.md`, in place of the paragraph "It also keeps one value in the page's own `localStorage`…":
+
+  > It also keeps two values in the page's own `localStorage`, in this browser profile only: a copy of the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in that theme from the start, and whether **Grid lines** is on in edit mode (`quietTabGridLines`, saved when you press it). The second one is not synced.
+
+- `store/privacy-disclosure.md`, at `storage`, after "…so that a new tab is drawn in it from the start.":
+
+  > Whether the user has the grid lines of edit mode on or off (`quietTabGridLines`) is kept there too, on this device only.
+
+`store/listing.md`, the text of the store page, does not change: it does not name the tools of edit mode.
 
 ## Controls
 
 | Control | Name and role | Size | Contrast and focus |
 |---|---|---|---|
-| Switch | `Grid lines`, toggle button, `aria-pressed` | 40 px high at the default font, grows with it | text 4.5:1 or more in both states; the state is told by the check mark, not by colour alone; the soft ring of the overlays |
+| Switch | `Grid lines`, toggle button, `aria-pressed` | 40 px high at the default font, grows with it | text and eye 4.5:1 or more in both states; the state is told by the eye, not by colour alone; the soft ring of the overlays |
+| `On tile` chips | as today: checkboxes `Name on tile`, `Link on tile` | as today, 40 px | as today, with the eye in place of the check mark |
 
 The Tab order in edit mode is the tiles, `Tidy up`, `Size for all…`, `Grid lines`, then `Undo` while the strip is shown. Escape on the switch ends edit mode and gives the focus to `Edit grid`, as from the other two (`docs/tidy-up.md` decision 12).
 
 ## Contrast
 
-Measured on the prototype over `038fcc9`, Chromium of the E2E stand: the pixel of a line to the page beside it, WCAG ratio, smallest and largest, in five places of the window; the page with its glow and its grain, animation stopped. The tall grid fills three screens, at the top, in the middle and at the end of its scroll. The empty grid has the strong glow (`docs/visual-language-moments.md`). 49 635 pixels of lines in each theme. "No lines": tiles or the panel cover the place.
+Measured on the prototype over `038fcc9`, Chromium of the E2E stand: the strongest pixel of the dashes of a cell to the same pixel without the lines, WCAG ratio; the smallest and the largest of the cells in five places of the window; the page with its glow and its grain, animation stopped. The tall grid fills three screens, at the top, in the middle and at the end of its scroll. The empty grid has the strong glow (`docs/visual-language-moments.md`). 684 cells in each theme. "Tiles": no free cell in this place.
 
 | Theme, window, grid | Top left | Top right | Middle | Bottom left | Bottom right |
 |---|---|---|---|---|---|
-| light, 1280 (cell 72), tall, top | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.30 |
-| light, 1280, tall, middle | 1.28-1.29 | 1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.30 |
-| light, 1280, tall, end | 1.28-1.29 | 1.29 | 1.29 | 1.28-1.29 | 1.28-1.30 |
-| light, 1280, empty | 1.26-1.29 | 1.28-1.29 | 1.27-1.29 | 1.28-1.30 | 1.28-1.29 |
-| light, 560 (cell 64), tall, top | 1.29 | 1.29 | 1.28-1.29 | 1.28-1.29 | 1.29 |
-| light, 560, tall, middle | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 |
-| light, 560, tall, end | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.28-1.29 | 1.29 |
-| light, 560, empty | 1.26-1.28 | 1.28-1.29 | 1.28-1.29 | 1.29 | 1.28-1.29 |
-| light, 340 (cell 56), tall, top | no lines | no lines | 1.28-1.29 | no lines | 1.28-1.29 |
-| light, 340, tall, middle | no lines | 1.28-1.29 | 1.28-1.29 | no lines | 1.28-1.29 |
-| light, 340, tall, end | no lines | 1.28-1.29 | 1.28-1.29 | no lines | 1.28-1.29 |
-| light, 340, empty | 1.26-1.28 | 1.27-1.29 | 1.27-1.29 | 1.28-1.29 | 1.28-1.29 |
-| dark, 1280, tall, top | 1.36-1.44 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.44 |
-| dark, 1280, tall, middle | 1.36-1.44 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.44 |
-| dark, 1280, tall, end | 1.36-1.44 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.43 |
-| dark, 1280, empty | 1.33-1.41 | 1.37-1.44 | 1.37-1.44 | 1.37-1.44 | 1.30-1.41 |
-| dark, 560, tall, top | 1.36 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.41 |
-| dark, 560, tall, middle | 1.36-1.43 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.43 |
-| dark, 560, tall, end | 1.36-1.44 | 1.36-1.37 | 1.36-1.37 | 1.36-1.37 | 1.36-1.41 |
-| dark, 560, empty | 1.33-1.43 | 1.37-1.43 | 1.38-1.44 | 1.37-1.41 | 1.31-1.42 |
-| dark, 340, tall, top | no lines | no lines | 1.36-1.37 | no lines | 1.36-1.40 |
-| dark, 340, tall, middle | no lines | 1.36-1.39 | 1.36-1.37 | no lines | 1.36-1.40 |
-| dark, 340, tall, end | no lines | 1.36-1.38 | 1.36-1.37 | no lines | 1.37-1.40 |
-| dark, 340, empty | 1.33-1.43 | 1.38-1.44 | 1.36-1.43 | 1.40-1.44 | 1.31-1.39 |
+| light, 1280 (cell 72), tall, top | 1.39-1.41 | 1.41 | 1.41 | 1.41 | 1.40-1.41 |
+| light, 1280 (cell 72), tall, middle | 1.40-1.41 | 1.41 | 1.41 | 1.41 | 1.40-1.41 |
+| light, 1280 (cell 72), tall, end | 1.40-1.41 | 1.41 | 1.41 | 1.41 | 1.40-1.41 |
+| light, 1280 (cell 72), empty | 1.37-1.39 | 1.40-1.41 | 1.40-1.41 | 1.40-1.41 | 1.40 |
+| light, 560 (cell 64), tall, top | 1.41 | 1.41 | 1.41 | 1.41 | 1.41 |
+| light, 560 (cell 64), tall, middle | 1.40-1.41 | 1.41 | 1.41-1.42 | 1.41 | 1.41 |
+| light, 560 (cell 64), tall, end | 1.40-1.41 | 1.41 | 1.41-1.42 | 1.41-1.42 | 1.41 |
+| light, 560 (cell 64), empty | 1.38-1.40 | 1.40-1.41 | 1.40-1.41 | 1.41 | 1.40 |
+| light, 340 (cell 56), tall, top | tiles | tiles | 1.41 | tiles | 1.41 |
+| light, 340 (cell 56), tall, middle | tiles | 1.41 | 1.41-1.42 | tiles | 1.41 |
+| light, 340 (cell 56), tall, end | tiles | 1.41 | 1.41-1.42 | tiles | 1.41 |
+| light, 340 (cell 56), empty | 1.38-1.39 | 1.39-1.40 | 1.40 | 1.40-1.41 | 1.40 |
+| dark, 1280 (cell 72), tall, top | 1.60-1.63 | 1.56 | 1.56 | 1.56 | 1.58-1.63 |
+| dark, 1280 (cell 72), tall, middle | 1.58-1.63 | 1.56 | 1.56 | 1.56 | 1.59-1.63 |
+| dark, 1280 (cell 72), tall, end | 1.60-1.63 | 1.56 | 1.56 | 1.56 | 1.61-1.63 |
+| dark, 1280 (cell 72), empty | 1.49-1.59 | 1.61-1.63 | 1.60-1.63 | 1.60-1.64 | 1.49-1.59 |
+| dark, 560 (cell 64), tall, top | 1.56-1.58 | 1.56 | 1.56 | 1.56 | 1.59-1.61 |
+| dark, 560 (cell 64), tall, middle | 1.56-1.63 | 1.56 | 1.56 | 1.56 | 1.56-1.63 |
+| dark, 560 (cell 64), tall, end | 1.56-1.64 | 1.56 | 1.56 | 1.56 | 1.59-1.61 |
+| dark, 560 (cell 64), empty | 1.51-1.63 | 1.60-1.63 | 1.63 | 1.60-1.63 | 1.53-1.61 |
+| dark, 340 (cell 56), tall, top | tiles | tiles | 1.56 | tiles | 1.60 |
+| dark, 340 (cell 56), tall, middle | tiles | 1.56-1.58 | 1.56 | tiles | 1.61 |
+| dark, 340 (cell 56), tall, end | tiles | 1.56-1.58 | 1.56 | tiles | 1.60 |
+| dark, 340 (cell 56), empty | 1.51-1.61 | 1.61-1.64 | 1.59-1.63 | 1.63 | 1.51-1.56 |
 
-- **The weakest place** is 1.26:1 (light, the blue corner of the strong glow on an empty grid), **the strongest** 1.44:1 (dark). The medians are 1.29:1 and 1.38:1.
-- **Tile edges.** In edit mode a tile has the edge `--tile-edge`: 3.85:1 or more in the light theme (median 5.25:1). In the dark theme the median is 8.40:1; the only smaller values, 1.00 to 1.76, are of the yellow `Edit grid`, whose edge is dark by design and which is told from the page by its fill. So the edge of a tile is about three times as strong as a line where it is weakest, and the lines do not compete with it.
-- With `prefers-contrast: more` a line is 2.55:1 in the light theme. In forced colors it is 2.5:1 on white and 3.1:1 on black.
+- **The weakest place** is 1.37:1 (light, the blue corner of the strong glow on an empty grid), **the strongest** 1.64:1 (dark).
+- **Quieter than what Kier chose.** The variant D of the sheet `lines-spread`, measured the same way: 1.56 to 1.61:1 in the light theme and 1.69 to 1.93:1 in the dark one. The ink of a cell (the mean of ratio minus one over its step) is 46% of that variant in both themes: the dashes are weaker, shorter and on a smaller contour.
+- **Tile edges.** In edit mode a tile has the edge `--tile-edge`: 3.85:1 or more in the light theme. In the dark theme it is 5.11:1 or more; the only smaller values, from 1.00, are of the yellow `Edit grid`, whose edge is dark by design and which is told from the page by its fill. A tile has a whole edge, a fill and a shadow, a cell only dashes, so the lines do not compete with it.
+- With `prefers-contrast: more` a dash is 2.53:1 in the light theme and 3.55:1 in the dark one; in forced colors 2.85:1 on white and 3.66:1 on black.
+- **The highlight**, over an empty place and over every fill a tile can have:
+
+| | Light | Dark |
+|---|---|---|
+| Free: the edge to the page | 16.45 | 16.60 |
+| Free: the fill to the page | 1.34 | 1.45 |
+| Taken: the edge to what is inside it | 5.24-6.01 | 3.96-7.94 |
+| Taken: the edge to the page | 5.79 | 8.41 |
+| Taken: a stripe to what is between the stripes | 3.87-4.31 | 3.10-5.48 |
+
+The smallest numbers of the dark theme are of a place taken by the yellow `Edit grid`.
 
 ## Acceptance scenarios
 
-Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather fixtures. "Lines" are read by pixels at the places computed from the literals 72/8/16, 64/8/12, 56/6/8, not by asking the page for its own numbers.
+Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather fixtures. "Lines" are read by pixels at the places computed from the literals 72/8/16, 64/8/12, 56/6/8 (a contour is 3 px inside its cell), not by asking the page for its own numbers.
 
 ### AS-GRL-01 On by default
 - Given: a grid with links in different parts of the window, no stored choice.
 - When: edit mode starts, then ends.
-- Then: before it there are no lines; in it there are, the switch is on (`aria-pressed="true"`, the check mark is seen); after it there are none. No tile moved. Nothing was written to `localStorage` or to Chrome's storage by this.
+- Then: before it there are no lines; in it there are, the switch is on (`aria-pressed="true"`, the open eye is seen); after it there are none. No tile moved. Nothing was written to `localStorage` or to Chrome's storage by this.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-02 The lines are the cells
 - Given: windows 320, 341, 360, 361, 500, 600, 601, 768, 1280, 1920 and 2560 px wide, 600 and 800 px high, and 1280×300; a small grid.
-- Then: the lines stand in the middle of every gap (±0.5 px), C + 1 vertical ones and at least R + 1 horizontal ones; the middle one stands in the center of the window (±0.5 px); the edges of every tile are half a gap from the lines around it.
+- Then: C contours stand in a row and at least R in a column, each 3 px (±0.5 px) inside its cell on all four sides; the gap between the two middle columns stands in the center of the window (±0.5 px); no contour shows outside a tile that stands still in its cell. All contours have the same dashes, none stands out.
 - And: after a resize across 600 and 360 px, in edit mode, the same holds without a reload.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
@@ -166,12 +207,12 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-04 A grid taller than the window
 - Given: 188 links; and a low window (1280×300) where the rows are shifted by the row offset.
 - When: the page is scrolled to its end.
-- Then: every row of the grid is framed, the first and the last too; the last row can be scrolled out from under the panel.
+- Then: every free cell of the grid has its contour, in the first row and in the last one too; the last row can be scrolled out from under the panel.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-05 The switch
 - When: the switch is pressed by the pointer, by Enter and by Space.
-- Then: each time the lines go or come at once; edit mode, the scroll, the focus (for the keys) and the width of the panel stay; `aria-pressed` follows, the name stays `Grid lines`; no stored grid value changed, no live region got a text.
+- Then: each time the lines go or come at once, and the eye opens or is crossed out; edit mode, the scroll, the focus (for the keys), the width of the panel and the place of every eye and text (±0.7 px) stay; `aria-pressed` follows, the name stays `Grid lines`; no stored grid value changed, no live region got a text.
 - And: a double click switches twice and does nothing else.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
@@ -194,11 +235,11 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-09 Dragging
 - Given: the lines on; then off.
 - When: a tile is dragged over a free place, over an occupied one, to the lower edge until the page scrolls by itself, and is dropped; once more, with Escape.
-- Then: on: the lines stay, the highlight lies over them and its edges are half a gap from the lines around it, over every cell where the tile can be dropped; the cell under the pointer is the same as without the lines. Off: no line at any moment. After the end the page does not jump.
+- Then: on: the lines stay, the highlight lies over them, on the edges of its cells, and no contour is seen inside it; the cell under the pointer is the same as without the lines. Off: no line at any moment. After the end the page does not jump.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-10 A press on a line
-- When: in edit mode a line is pressed, in an empty place and between two tiles; then, outside edit mode, the same places.
+- When: in edit mode a dash is pressed, and a gap between two contours; then, outside edit mode, the same places.
 - Then: edit mode ends, as by a press on the empty grid; outside edit mode nothing happens. Right after a dialog is closed by a double click the second click does nothing.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
@@ -220,12 +261,12 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 
 ### AS-GRL-14 Faint, everywhere
 - Given: the conditions of "Contrast": both themes, three sizes of a cell, five places, three places of the scroll, an empty grid.
-- Then: a line is 1.2:1 to 1.5:1 to the page beside it; the edge of every tile except `Edit grid` is at least 2.5 times as strong as the strongest line beside it.
+- Then: the strongest pixel of a contour is 1.3:1 to 1.7:1 to the page; the edge of every tile except `Edit grid` is at least twice as strong as the strongest contour of the window.
 - And: a chosen theme gives the same as the same theme of the system, and the lines follow a change of the theme.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-15 More contrast, forced colors, reduced motion
-- Then: with `prefers-contrast: more` and with forced colors (light and dark) a line is 2:1 or more; the switch shows its state in both. With reduced motion the lines are the same, and the tiles have their dashed edges as today, which cover the lines beside them. Without it the tiles jiggle and no line moves.
+- Then: with `prefers-contrast: more` and with forced colors (light and dark) a dash is 2:1 or more; the switch shows its state in both. With reduced motion the lines are the same, and the tiles have their dashed edges as today: 2 px thick, in the full colour of the text, and outside the tile, where no contour is. Without it the tiles jiggle and no line moves.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-16 No grid, no lines
@@ -241,10 +282,26 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-18 The package and the pictures
-- Then: the archive grew by at most 2 000 bytes and has as many files as `main`; of the pictures only `store/screenshots/3-edit-link.png` is in the diff, with the lines and the three buttons on it, and Kier has approved it `[Q-54]`.
+- Then: the archive grew by at most 2 000 bytes and has as many files as `main`; of the pictures only `store/screenshots/3-edit-link.png` is in the diff, with the lines, the three buttons and the two eyes of `On tile` on it, and Kier has approved it.
 - Verified by: `node scripts/build-zip.mjs`, `git diff --name-only`, Kier
 
+### AS-GRL-19 The place under a dragged tile
+- Given: links on every kind of fill (none, a grey, a light and a dark colour), the system tiles, both themes, forced colors; the lines on, then off.
+- When: a 1×1 tile is held over a free cell, then over a cell that one tile takes completely; a 2×2 tile over a place that is taken in part.
+- Then: a free place has a solid edge and a plain fill and no stripes. A taken one has a solid edge in the error colour and stripes, both seen where the other tile stands; the stripes are at least 3:1 to what is between them, on every fill. The remove button and the dragged tile lie over it. Neither has a dashed edge.
+- And: which places are free or taken, the drop and the return of the tile are as in `main`; after the end no highlight is left.
+- Verified by: E2E `dg-118-grid-lines.mjs`, a unit test of the two rules
+
+### AS-GRL-20 The eyes of `On tile`
+- Given: `Add link` and `Edit link`; 1280, 451, 400 and 320 px wide; the text of the browser at 16 and 24 px; both themes, more contrast, forced colors.
+- When: `Name` and `Link` are switched by the pointer and by Space.
+- Then: an included chip has the open eye, an excluded one the crossed-out eye, each whole and in the colour of the text; never both, never none. The size of the chip, the row and the dialog is the same in all states and equal to that of `main`; the text moves by at most 0.7 px.
+- And: the names, roles and states for assistive technology, the Tab order and what is saved are those of `main`. There is no check mark in a chip. `City label`, `Save` and `Finish` look as before.
+- Verified by: E2E `dg-118-grid-lines.mjs`
+
 ### Affected earlier scenarios
+
+**Preliminary:** the table is of the first look of the lines; the run of 54 scenarios on the look of this spec is not finished. The scenarios that read the check mark of a chip are found by a search and are in the last row.
 
 Found by a run of 40 scenarios on the prototype (17 520 of 17 581 checks passed): every scenario that names the panel or its buttons, compares pixels in edit mode, drags, or uses `localStorage`. 33 stayed green. Seven have checks that no longer hold, all of them because of the third button, the new height of the panel at 320 px or the lines themselves:
 
@@ -258,38 +315,41 @@ Found by a run of 40 scenarios on the prototype (17 520 of 17 581 checks passed)
 | `dg-95` AS-BC-12 | the press "beside the panel" is 145 px left of the middle, and the panel now takes 190 px on each side | the press is 205 px left of the middle |
 | `dg-98b` g22 | `prefers-contrast: more` changes exactly four custom properties | also the tokens of the lines |
 | `dg-100` g7 | the page under the backdrop of `Change city`, opened from edit mode, equals an older build | the lines are hidden for this picture, as the panel is; `dg-118` checks them |
+| `dg-94`, `dg-98b`, `dg-99`, `dg-103` (and the shared checks of the controls they use) | they read the check mark of a chip and its slot of 12 px | an eye by the state in a slot of 16 px; the sizes of the chips and of the row stay |
 
 ## Measured
 
 On the prototype over `main` `038fcc9` (private notes, `prototype.patch`), Chromium of the E2E stand on a Mac:
-- 96 windows, 16 widths from 320 to 2560 px and 6 heights from 120 to 1440 px: every line in the middle of its gap, the middle one within 0.5 px of the center of the window, no change of what can be scrolled;
+- 96 windows, 16 widths from 320 to 2560 px and 6 heights from 120 to 1440 px: the step of the drawing is the step of the grid, every tile stands on it exactly, the drawing is centered in the window within 0.5 px, no change of what can be scrolled;
 - the panel with three buttons: 379×52 px from 412 px of width, 288×100 px at 320 px, 288×148 px at 320 px with a text of 24 px (`--action-room` 164 px);
-- a drag of 90 steps at 2560×1440, scale 2, 150 links, four pairs: 259 to 280 ms of tasks with the lines, 256 to 288 ms without; a frame is 16.7 ms in the median and at the 95th percentile in both;
-- the package: 302 100 bytes, 834 more than the 301 266 of `main`, no new file;
-- the six pictures of the store and the README, taken by the stand from the prototype: `1`, `2` and `4` equal the ones in the repository byte for byte; the two of the README differ in about 190 pixels of 4 million, by at most 18 of 255, all of them inside one 28×24 px mark of a site, not in anything this run draws; `3-edit-link.png` changes.
+- a drag of 90 steps at 2560×1440, scale 2, 150 links, four pairs: 251 to 310 ms of tasks with the lines, 282 to 338 ms without; a frame is 16.7 ms in the median and at the 95th percentile in both;
+- the chips `On tile`: at 1280, 451, 400 and 320 px, with a text of 16 and 24 px, the row and the dialog have the size they have on `main`, in every state; the text moves by 0.3 to 0.7 px at a press, as on `main`; nothing is cut;
+- the package: 302 674 bytes, 1 408 more than the 301 266 of `main`, no new file;
+- the six pictures of the store and the README, taken by the stand from `main` and from the prototype one after the other: five are the same in every pixel (within 8 of 255), `3-edit-link.png` changes. The chips `On tile` are on no other picture; the promo tiles are built of the same grid.
 
 Not checked: a real screen reader, Windows, a screen with a scale that is not a whole number.
 
 ## Review focus
 
 - **Scenarios and states:** a choice that could not be written and then an event of the theme; two tabs; the drag at the lower edge with its scroll and its end; a resize during edit mode; a low window with the row offset.
-- **Look and layout:** are the lines quiet next to a full grid, and still enough on a large empty screen; the lines beside the dashed edges with reduced motion; the panel at 320 px; does the switch read as a switch between two buttons that act at once.
-- **Accessibility and texts:** is it clear without colour whether the lines are on; the name and the state; the Tab order.
+- **Look and layout:** are the contours quiet next to a full grid, and still enough on a large empty screen; is the highlight told from a contour at a glance, free and taken; the contours beside the dashed edges with reduced motion; the panel at 320 px; does the switch read as a switch between two buttons that act at once; the three eyes look the same.
+- **Accessibility and texts:** is it clear without colour whether the lines are on, whether a text is shown on a tile, whether a place is free; the name and the state; the Tab order.
 
 ## Accepted exceptions
 
-1. The lines are far below 3:1, on purpose (K1). Nothing depends on them: the highlight of a drop shows where the tile goes, and whoever needs more has `prefers-contrast: more`.
-2. At the edges of the window there is a strip without lines: below, less than one step and the padding; at the sides, less than two steps in all (C is always even) and the padding.
-3. The last rows of lines lie under the panel when the page is not scrolled, as the tiles there do.
-4. With reduced motion the dashed edge of a tile covers the lines around it; they are seen again where there is no tile.
-5. On a screen with a scale that is not a whole number a line may be a little softer or stronger than its neighbour.
-6. A held Enter switches the lines at the repeat of the keyboard. They are 1 px thin and under 1.5:1, far from a flash.
+1. The lines are far below 3:1, on purpose (K1). Nothing depends on them: the highlight shows where the tile goes, and whoever needs more has `prefers-contrast: more`.
+2. At the edges of the window there is a strip without contours: below, less than one step and the padding; at the sides, less than two steps in all (C is always even) and the padding.
+3. The last rows of contours lie under the panel when the page is not scrolled, as the tiles there do.
+4. Under a tile its contour is hidden, so in a full grid only the free cells show one. That is what they are for.
+5. On a screen with a scale that is not a whole number a dash may be a little softer or stronger than its neighbour.
+6. A held Enter switches the lines at the repeat of the keyboard. They are 1 px thin and under 1.7:1, far from a flash.
 7. A device with the lines off says nothing to another device (R1).
 
 ## Non-goals
 
 - Lines outside edit mode, while a size is chosen, or in a preview (idea 7).
 - A choice of the colour, the strength or the kind of the lines.
-- Lines through the tiles, numbers of rows and columns, guides that appear beside a dragged tile.
+- A drawing of the lines without contours, a line through the center, lines through the tiles, numbers of rows and columns, guides that appear beside a dragged tile.
 - The choice in the settings window or in the grid file; syncing it.
-- Changing the rules of placement, of the drop area or of the row offset.
+- Changing the rules of placement, of the drop area or of the row offset; a text or an announcement about a taken place.
+- Eyes in other controls: `City label`, the segmented groups, the starter links.
