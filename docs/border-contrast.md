@@ -4,6 +4,8 @@
 
 `implemented` (merged in `b263cc8`)
 
+> **Amended by `docs/manual-color.md`** (run 81): AS-CT-05: two more rules use `--border-control`: `.color-button` (Copy and the picker) and `.color-swatch` (the circles).
+>
 > **Amended by `docs/tile-groups.md`** (run 77): AS-CT-04: the token of the dashed edge of the hint tile.
 >
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decisions 3 and 9):** tiles no longer have a border at rest, so the parts of this spec that

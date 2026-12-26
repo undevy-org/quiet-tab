@@ -28,6 +28,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/favoriteIcon.js` | Chooses a favicon, custom image, the link's own picture, emoji or letter icon for a tile (`letter` takes the first grapheme of the name; a link whose own picture is not on this computer draws the letter). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
+| `src/colorValue.js` | Pure, for the row `Manual color` (`docs/manual-color.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor`, `gridColors` (the manual colours of the other links, at most 8) and `isLightColor` (which check mark is seen on a colour). |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
 | `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid…` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
 | `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `read` (from the storage, for export and import), `put` and `sweep` (removes every picture whose mark is not in the given set). |
@@ -638,6 +639,12 @@ nothing needs to be reconciled). Do not remove it from the repository.
   its own static, vendored SVG paths.
 - Favorite and custom-icon URLs must use `http:` or `https:`; anything else
   is rejected during normalization.
+- The text of the colour field is not trusted (`docs/manual-color.md` decision 3):
+  at most 64 characters are read, with regular expressions and no CSS parser, and
+  only the resulting `#rrggbb` reaches a style or the storage.
+- The screen picker (`EyeDropper`) needs no permission: Chrome draws it, and the
+  page gets one colour after a click, nothing else of the screen. The clipboard is
+  only written, on a press of Copy, and never read.
 - Images given by address are never sampled into a canvas, since arbitrary hosts
   rarely send CORS headers.
 - A file chosen as a link's picture is read on the page and sent nowhere (its

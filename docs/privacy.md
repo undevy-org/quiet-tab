@@ -136,6 +136,14 @@ Removing the extension through the browser's extension manager removes its
 local extension storage according to the browser's normal
 extension-data behavior.
 
+## Open-Meteo
+
+Weather data by [Open-Meteo](https://open-meteo.com/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Quiet Tab changes the data: it
+shows a selection of the values, works out the highest chance of rain for the rest of the
+day and the hour it is expected from, rounds the PM2.5 value, and adds level names and tile
+colors.
+
 ## OpenStreetMap
 
 City names from **use your location** come from OpenStreetMap data via

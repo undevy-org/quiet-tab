@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/manual-color.md`** (run 81): decision 6 and AS-VLF-06: the row `Manual color` holds a value, a Copy button, formats, a picker, a preview and the colours of the grid, not the colour field alone.
+>
 > **Amended by `docs/tile-groups.md`** (run 77): decisions of Kier 4 (a toned weather tile had no shadow) and 6 (system tiles quieter than links); decisions 1 (`--color-fill-quiet`), 2, 4, 8, 9 and 13; the look named in AS-VLF-03, 08, 10 and 11; Accepted exception 1 (its numbers); `--tile-edge` in decision 1 and Ruling 2 (64 % of the text colour, not 60 %).
 >
 > **Amended by `docs/app-theme.md`** (run 73): the dark theme is that of the system or the one chosen in the settings.

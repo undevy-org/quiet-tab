@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/manual-color.md`** (run 81): AS-SD-09: the digits of the colour value are not of one width.
+>
 > **Amended by `docs/app-settings.md`** (run 70): decision 7: the announcement of edit mode is `Editing grid. Activate Edit grid to finish.`
 
 Run №64 (`small-defects`), backlog rows 185, 194, 200, 205, 206, 207, 208, 209, 210. Row 203 was checked together with them, does not reproduce and is dropped (Kier, 2026-12-18; Live measurement 6). The run goes before run №63 (the sample page of all components), so that the page shows the components as they look after these changes.

@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/manual-color.md`** (run 81): decision 8 and AS-VLG-17: the row `Manual color` that scrolls into view is taller, up to four lines.
+>
 > **Amended by `docs/tile-groups.md`** (run 77): decision 11, Ruling 10, Accepted exception 8 and AS-VLG-16: the colour of the edge of the hint tile and its margin.
 
 Revision 3 (2026-12-09, stage 2 again, after the re-review of revision 2 and the spec gate on it; § Review rounds lists the changes of both revisions). Run №61 (`visual-language-font-glow`), backlog row 193: the second run of stage 1 of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06, his five answers before the first spec, his choice on the mockup of 2026-12-07 and his three decisions of 2026-12-09). Run №60 (`docs/visual-language-foundation.md`, implemented) brought colour, shape and the tiles; this run brings the vendored font Onest, the page glow and its grain, the icon stroke token, the test that forbids raw values in all CSS and the rewrite of `docs/design-system.md`, and it closes three defects that run №60 left (rows 195, 196, 197).
