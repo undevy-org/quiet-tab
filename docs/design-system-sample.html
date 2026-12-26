@@ -1964,6 +1964,12 @@ a)[data-sample-state~="focus"] {
   border-color: var(--control-edge);
   color: var(--text);
 }
+.window__head > .icon-button:is(:hover,
+:focus-visible):not(:disabled),
+.window__head > .icon-button:is([data-sample-state~="hover"],
+[data-sample-state~="focus"]):not(:disabled) {
+  background: var(--soft-fill-strong);
+}
 .window__back + .window__title {
   margin-left: 8px;
 }

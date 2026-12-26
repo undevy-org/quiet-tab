@@ -56,6 +56,10 @@
   color: var(--text);
 }
 
+.window__head > .icon-button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--soft-fill-strong);
+}
+
 .window__back + .window__title {
   margin-left: 8px;
 }
