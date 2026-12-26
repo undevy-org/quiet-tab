@@ -90,7 +90,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - The size is checked before the whole file is read: 64 MB for bookmarks (5,000 bookmarks with icons take 8 to 58 MB), 12 MB for a grid file, as today.
    - A grid that is unreadable or newer is not touched: the message of `Import grid` in the same place, and no step with folders.
 
-4. **The step with the folders (K7, K11, K12).** It has the title `Import bookmarks` too and follows the step with the file. From top to bottom: the name of the file with what it holds; the list of folders; the text about the choice; `Export current grid first`; `Add`; the place of the result of the export and of an error. The two buttons are as wide as the step, one under the other. They stand in the body of the step and not in its foot: a foot that sticks to the bottom of a low window would cover the list and the text.
+4. **The step with the folders (K7, K11, K12).** It has the title `Import bookmarks` too and follows the step with the file. From top to bottom: the name of the file with what it holds; the list of folders; the text about the choice; the place of the result of the export and of an error; `Export current grid first`; `Add`. The two buttons are as wide as the step, one under the other. In a low window they do not stay at the bottom edge, where they would cover the list and the text: they are reached by scrolling (S12).
    - **The list** has one row per folder in the order of the file: a check mark, the name, the number of bookmarks that can be added, with those of the folders inside. The first row is `All bookmarks`. If the file has bookmarks outside every folder as well as folders, `Not in a folder` is the second. Each level is moved 18 px to the right, up to the fifth; deeper ones stand under the fifth.
    - A file without folders has no list: the line about the file, the text and the buttons.
    - Marking a row marks everything inside it; unmarking unmarks it. A row with a part of its bookmarks marked has a dash in place of the check mark, and its number says `12 of 42`. A press on it marks all.
@@ -124,7 +124,7 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Compa
 | # | Needed | For | In the contract |
 |---|---|---|---|
 | S1 | A row in the step `Backup and import`: name, a line under it, a chevron; it opens a step | decision 1 | yes: the row group, `note`, `open` |
-| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rule 1 |
+| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rule 1. The focus comes back to `Choose file…`: to confirm, because no press opened the step |
 | S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one | R9 | yes: `focus`; the arrow back has to be reachable for it |
 | S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5; the backdrop is the page's |
 | S5 | A click in the first 300 ms after a step has opened does nothing, also when a file has opened it | decision 4 | yes: rule 4 |
@@ -134,6 +134,7 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Compa
 | S9 | A close after the work is done: the message on the grid, the focus on the Settings tile | decision 6 | the page's, as after `Import grid` |
 | S10 | What opens for a grid file in `Import grid` can be opened from another step | decision 3 | yes: "What the other specs do with it" |
 | S11 | A quick second click on a row with a checkbox counts as a second press | decision 4 | **not clear**: rule 4 may ignore every click with `detail > 1` |
+| S12 | The result and the error above the two buttons, as in the frame `BmFail`, and the buttons not sticking in a low window | decision 4, AS-BMI-22 | **no**: the line stands above buttons only in the foot, and the foot sticks |
 
 This run brings two parts of its own, because nothing else uses them yet: the row with a checkbox and the block of numbered lines.
 
