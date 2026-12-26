@@ -29,7 +29,7 @@ local weather tiles.
   **Export grid** makes a file on the device, only when the user asks, and hands
   it to Chrome's download (no extra permission): links, weather and system
   tiles, the chosen city and the pictures with their file names, not encrypted.
-  **Import grid…** reads a file the user chooses, on the device. The extension
+  **Import grid** reads a file the user chooses, on the device. The extension
   sends neither file anywhere.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.

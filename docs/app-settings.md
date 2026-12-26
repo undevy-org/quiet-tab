@@ -29,6 +29,8 @@ Visual reference: private repo `superpowers/mockups/2026-12-23-app-settings/` (t
 
 Related: `docs/layers-low-window.md`, `docs/tab-return-refresh.md`, `docs/stale-tab-empty-state.md`, `docs/backlog-closeout.md`, `docs/onboarding-wizard.md`, `docs/design-system.md`; code: `src/desktopLayout.js`, `src/onboardingLayout.js`, `src/widgetsStore.js`, `src/widgetsService.js`, `src/widgetsShared.js`, `src/desktopUiState.js`, `src/newtab.js`, `src/icons.js`, `src/surfaces.css`, `src/newtab.css`, `manifest.json`.
 
+> **Amended by `docs/window-shell.md`** (run 85): decisions 7 and 8: the window has a first screen of section tiles and steps; About is a step.
+
 ## Problem
 
 The extension has no place for its own settings. The tile with the gear is called Settings, but it only turns edit mode on and off. There is nowhere to choose a theme, to keep export and import, or to see the version. "Options" in the menu of the extension's icon and on `chrome://extensions` does not exist.
@@ -126,7 +128,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 
    The rules of the packing do not change. The window is a dialog that changes no tile: the line with `Undo` comes back after it is closed.
 
-7. **The window.** A new kind of our dialog, built from `.desktop-dialog`: the same width, card, backdrop, layer and centring.
+7. **The window.** A new kind of our dialog, built from `.desktop-dialog`: the same width, card, backdrop, layer and centring. *(Amended by `docs/window-shell.md`: the head, the sections, the focus at opening, Escape and the order of Tab are those of that document; the doors, the closing, the messages and the inert page stay as written here.)*
    - **Head.** The title `Settings` in one tone and, at its right end, the close button: a × 36×36 with the look of the clear button of the city search after run №68 (no fill at rest, muted icon; on hover and on focus a fill and the full icon colour; on focus also the ring of the dialogs). When the window is lower than its content the content scrolls and the head stays at the top of the card, on the fill of the card, with a 1 px line under it; a focused row is never hidden behind it.
    - **Sections.** One column of sections. A section is an `h3` heading (13 px, 600, muted) and a list in one soft fill with 1 px lines between its rows; a row is at least 44 px high, its text wraps, nothing is cut. Sections stand 20 px apart. There are no tabs and no side menu.
    - **Opening.** By the tile, by the address. The focus is on the close button. While another dialog, the city window, the wizard or a write is there, a press on the tile does nothing, as for the other tiles.
@@ -136,7 +138,7 @@ The extension has no place for its own settings. The tile with the gear is calle
    - **Messages.** Opening and closing the window leave a message of a failed start in place; it ends as it does today. Any other message in the status line goes, as with every dialog.
    - The window writes nothing. While it is open the grid behind it is inert, and a re-read of the grid waits until it is closed, as with every dialog.
 
-8. **About.** The section has four rows, in this order:
+8. **About.** The section has four rows, in this order: *(Amended by `docs/window-shell.md`: the four rows stand in the step `About`; the rows and the links are the same.)*
    - `Version` and the value of `version` from the manifest of the running extension, never a copy of the number in the code;
    - `Privacy policy`, a link to `https://github.com/undevy-org/quiet-tab/blob/main/docs/privacy.md`;
    - `Source code`, a link to `https://github.com/undevy-org/quiet-tab`;

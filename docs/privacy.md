@@ -40,7 +40,7 @@ Location data is not sold or used for advertising.
 
 ## The grid file
 
-**Export grid**, in the settings window, saves a file that you keep: the page makes it on
+**Export grid**, in Settings under **Backup and import**, saves a file that you keep: the page makes it on
 this computer and Chrome downloads it. It holds your links (their addresses, names, looks
 and places), the weather and system tiles, the chosen city (name, country and
 coordinates) and the pictures you chose from files, with their file names. It does not
@@ -48,7 +48,7 @@ hold the theme or the weather cache. The file is not encrypted: everything in it
 text or a readable picture, so whoever gets the file gets all of it. The extension sends
 it nowhere, and it makes one only when you ask.
 
-**Import grid…** reads a file you choose, on this computer; the file is sent nowhere.
+**Import grid** reads a file you choose, on this computer; the file is sent nowhere.
 What you import is then stored as described below, so links and the city follow Chrome
 sync, pictures stay in this profile, and the tiles load their icons and weather as usual:
 for example, an icon given by address is loaded from that address, and weather is asked

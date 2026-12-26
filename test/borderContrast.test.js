@@ -91,13 +91,10 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
     // Decision 3 of docs/visual-language-foundation.md removed the border colour change of the weather retry tile on hover: no hover state uses it now.
     const hoverStates = [];
     // Reset grid on the unreadable-grid screen stands alone on the page background and keeps the line: it points --control-edge at --border-control (docs/visual-style-fill.md decision 1).
-    // run 65 Task 4 (docs/visual-language-moments.md decision 5): the choice row is a bordered control drawn ahead (its 1px edge is the table's). The ring of its mark is the
-    // implementation's choice: the boundary of a radio, which --border-control holds at 4.14:1 (light) and 4.39:1 (dark) on the panel. No screen builds it yet.
+    // .choice-row and its mark left with docs/window-shell.md decision 6.
     const modalOverlay = [
       ".grid-unreadable .button",
       ".onboarding-wizard__starter-check",
-      ".choice-row",
-      ".choice-row::before",
       // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
       ".color-button",
       ".color-swatch"
