@@ -265,7 +265,7 @@ The page glow does not change anything: the dialog is opaque, and its pixels are
 
 ### Affected earlier scenarios
 
-The prototype was run against the 27 earlier scenarios that use the row, the colour input or `Manual`, and six more that open the same dialogs. Ten need a new expectation, because the row now has more stops and is taller; what each of them guards stays:
+The prototype was run against the 27 earlier scenarios that use the row, the colour input or `Manual`, and four more that open the same dialogs or list the components. Ten need a new expectation, because the row now has more stops and is taller; what each of them guards stays:
 
 | Scenario | What changes in it |
 |---|---|
@@ -276,6 +276,7 @@ The prototype was run against the 27 earlier scenarios that use the row, the col
 | `dg-96` g6 | after the swatch Tab goes to the value field, not to `Size` |
 | `dg-97` g1 | 52 files in the package instead of 51 |
 | `dg-97b` g13 | the height of the row and of what is under it; the start position of "already whole in view", since a row of 188 to 222 px does not fit where one of 60 to 94 px did |
+| `dg-98b` g18 | Add link with `Custom` and `Manual` has one text field more; the swatch has no fill of its own under the colour |
 | `dg-98b` g19 | the switch `Color format` shares its line with the picker, so it is not as wide as the row; at 360×280 the row is taller than the room above the footer, and its top is in view |
 | `dg-110` g7 | the height of the row `Manual color` |
 
