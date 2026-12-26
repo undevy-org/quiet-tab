@@ -8,7 +8,7 @@ Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `552fc5c` with its prototype; its names no longer change. What this spec needs beyond them is listed in "What the shell must give" and marked P1 to P6.
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `3cb708e` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P6).
 
 **Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture), and three questions of run №85 that this window follows: Q-58 (Escape on a step), Q-59 (the place of the window), Q-60 (the change of a step). The text is written for the recommended answers; every place that changes with another answer is marked with the number of the question.
 
@@ -87,17 +87,18 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 5. **The step `Color`.** One group of rows, `None`, `Auto`, `Custom color`, and under it, when other links have own colours, the label `In your grid` and up to 8 squares in one line.
    - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour that gives a tile the same fill as a square marks that square; any other own colour marks the row `Custom color`.
-   - `None`, `Auto` and the squares are one radio group named `Color`: one Tab stop, arrows move and choose. `Custom color` is a button in the same ground: arrows never open a step. When its mark is on, its name for assistive technology is `Custom color, selected`.
+   - All of them are one radio group named `Color`: one Tab stop, arrows move and choose. `Custom color` is an option that opens a step (P1): a press or Enter marks it and opens the step, an arrow or Space only marks it. So arrows never open a step.
+   - The mark is worked out when the step is shown (opened, or after Back), not while a person moves in it: `Custom color` reached by an arrow keeps its mark there even when its colour equals a square.
    - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, and a picture by address, which is never sampled).
    - The colour of `Auto` is worked out for the draft by the function that does it after a save today, so the stage shows it before the save. A link that opens on `Auto` shows its stored colour, and the colour is worked out again only when the address, the icon, the emoji or the picture changes; a link that opens on `None` or on an own colour has it worked out when `Auto` is chosen. While its picture is not on this computer, `Auto` is the stored colour whatever else changes, as it stays stored after the save today (`docs/icon-upload.md` decision 9). Until the answer the tile has the colour of the domain; only the answer for the latest draft counts. After the save the colour is read again and stored as today.
    - A square shows the colour **as a tile gets it** in the theme of the page, not the bright one. The list and its order are those of `docs/manual-color.md` decision 7. Two colours that give the same fill in both themes are one square, the more used one. A press on a square takes that colour, also when it is marked already.
    - Nothing here says that a colour is softened: the squares and the tile show it.
 
-6. **Into `Custom color`.** Opening the step chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on, else `#24292f`. Back keeps it.
+6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on, else `#24292f`. Back keeps it.
 
 7. **The step `Custom color`.** From top to bottom: a pair of stages, the field `Color value`, the switch `HEX` / `RGB` / `HSL`, the line of a hint or an error.
    - **The pair** has the height of the stage and takes its place: the left half is the light theme, the right half the dark one, each with the tile of the draft at its own size, on the page colour of that theme. It is the same in both themes of the page. The two halves replace the band `Light` / `Dark`; they need no words.
-   - **The field** (Q-65, variant A): at its start a square of 28 px with the colour itself, which is the native `input type="color"` and opens Chrome's window; at its end Copy and the screen picker, 40×40 px each. Where Chrome has no `EyeDropper` its button is not there and the field is wider. Variant B: no square, a third button with a palette. Variant C: neither.
+   - **The row of the value** (Q-65, variant A, as on `Q-65-chrome-window.png`): under the label `Color value` four parts stand side by side, 8 px between them, none inside another: a square of 40×40 px with the colour itself (radius 14, the edge of a field), which is the native `input type="color"` and opens Chrome's window; the field, which takes the rest of the width; Copy; the screen picker, 40×40 px each. Where Chrome has no `EyeDropper` its button is not there and the field is wider. Variant B: no square, a third button with a palette between Copy and the picker. Variant C: neither.
    - What the field reads, when a value takes effect, the last good colour, Copy, the picker and the dimming of the page during a pick: `docs/manual-color.md` decisions 2-5, unchanged.
    - Under the switch stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except where decision 9 speaks of the whole window.
    - **Back with a value that does not read** is allowed. The draft keeps the text; the tile and the row keep the last good colour. The step opened again shows the text with its error. `Add` and `Save` open the step (decision 9). `None`, `Auto` or a square drops the text.
@@ -129,32 +130,32 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 12. **Keyboard.**
     - The focus at the opening is in `Link`, in Edit link too, as today.
-    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing.
+    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing, except on `Custom color`, which it opens.
     - Escape on a step goes one level back, on the first screen it closes (Q-58). An open screen picker or Chrome's colour window takes the first Escape, as today.
-    - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on the button `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
+    - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
 13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the middle scrolls between the head and the button, and in a very low window the whole card scrolls (rule 6). Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (25 px at 320 px). An error that is shown is always in view.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The checks go from top to bottom; until now the colour was checked first. Cost if wrong: the order of the checks.
 - R2. On 2×1 the accepted frame dims `Link` always. That would be untrue with `Name` off, where the link is drawn. Cost if wrong: one condition.
-- R3. `Custom color` is a button, not a radio button: with arrows a person must be able to pass it without falling into a step. Cost if wrong: the markup of one row.
+- R3. `Custom color` is a radio button that opens its step only by a press or Enter: with arrows a person must be able to pass it without falling into a step. Passing it changes the colour of the draft, as passing `None` does. Cost if wrong: one option.
 - R4. The pair shows the tile at its own size, as the stage does, not always 1×1 as on the frame. At 2×2 it leaves 4 px at the sides of a half (3 px at 320 px). Cost if wrong: one argument.
-- R5. A read outlives its step. The contract drops asynchronous work with the step; here a cloud file can take many seconds, and waiting for it on the step would make the step a dead end.
+- R5. A read outlives its step. The contract leaves this to the caller (rule 5); a cloud file can take many seconds, and waiting for it on the step would make the step a dead end.
 - R6. Two new files, `src/linkDraft.js` (the draft, its checks, what is sent; no DOM) and `src/linkWindow.js` (the steps), instead of about 700 lines in `src/newtab.js`: the draft can be tested without a page, and the neighbour run №86 changes `newtab.js` too.
 
 ## What the shell must give
 
-Taken as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.lines`, `screen.fail`, `screen.busy`, `isBusy`, the classes of a row. What the published names do not cover:
+Taken as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.lines`, `screen.fail`, `screen.busy`, `isBusy`. What this window asked for:
 
 | # | Needed | How it is done |
 |---|---|---|
-| P1 | In the group of `Color`, a row that opens a step and can carry the check mark, and one radio group together with the squares | here: the choice of the contract with one more `button.row`; the squares take the same radio `name` |
-| P2 | A field with nodes at the start and at the end | here: the field of the colour is a part of this run, in the look of the shared field |
-| P3 | After `Add` has opened a step with an error, Back leads to the row, not to `Add` | here: the focus is put on the row before the step opens, and the contract gives it back to the control that had it (rule 2) |
-| P4 | While the link is written, typing in a field does nothing too | the contract promises it for `busy`; its prototype stops presses only, so the fields are read-only meanwhile |
-| P5 | The stage does not fade with the rest of a step | asked of run №85 on 2026-12-26. If not given: the stage fades for 120 ms at each step (then an accepted exception) |
-| P6 | A button that tells of work while the other controls go on working: the wait for a file | asked with P5. If not given: the button is replaced by one with the text of the wait for that time |
+| P1 | In the group of `Color`, a row that opens a step and can carry the check mark, and one radio group together with the squares | given: an option of `createRowChoice` with `open`, `value: null`, and squares with the same radio `name` |
+| P2 | One label over a row of a square, a field and two buttons | here: the row is a part of this run; its field is `createWindowField` with `labelHidden`, and the words over the row are not read twice |
+| P3 | After `Add` has opened a step with an error, Back leads to the row, not to `Add` | given: `open(step, { from })`, two in a row for `Custom color` |
+| P4 | While the link is written, nothing in the window can be changed | given: rule 5, typing included |
+| P5 | The stage does not fade with the rest of a step | given: `data-still` on the stage; the pair of `Custom color` has it too |
+| P6 | A button that tells of work while the other controls go on working: the wait for a file | not given (`busy` holds the controls of the screen). Here: for that time the button is replaced by one with the text of the wait, the focus goes with it, and it does nothing |
 
 Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture. `src/windowShell.js` and `src/windows.css` are not changed.
 
@@ -177,7 +178,6 @@ Quotes and apostrophes are straight, as in the product. "New" is a text the prod
 | Field of a picture | `Picture address`; placeholder `https://example.com/icon` | the label |
 | Under `Auto` | `From the site's icon`, `From the emoji`, `From the picture`, `From the site's address` | yes |
 | Squares, visible label and name of each | `In your grid`; its HEX value | the label (was `Colors in your grid`, only announced) |
-| The marked row `Custom color` (announced) | `Custom color, selected` | yes |
 | Hint of the colour | `Softened so the tile reads well in light and dark.` | no |
 | Reasons | `Not on 1×1`, `Link only on tiles 2 high` | yes |
 | Button | `Add`, `Save`, `Adding…`, `Saving…`, `Reading the file…` | the two with "ing" for writing |
@@ -216,7 +216,7 @@ Tab goes through the window in the order of the contract: the head, the body fro
 | Rows | the text and the value, for example `Color Auto` | the whole row, from 48 px high |
 | Choice tiles | `Site`, `Letter`, `Emoji`, `Picture` in the group `Icon` | a quarter of the row × 76 px; 56 px wide at 320 px |
 | Square | its HEX value in the group `Color` | 34×34 px in a card of 360 px, 25×25 px at 320 px, 6 px between |
-| Square of Chrome's window (Q-65) | `Open the color window` | 28×28 px in a field 40 px high |
+| Square of Chrome's window (Q-65) | `Open the color window` | 40×40 px, at the left of the field |
 | Copy, picker | `Copy color`, `Pick a color from the screen` | 40×40 px |
 | Sizes, chips, alignment | as today | 40 px high |
 
@@ -293,7 +293,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-12 Color: one mark
 - Given: a grid with own colours on three other links, two of them giving the same fill.
 - When: `None`, `Auto`, a square and `Custom color` with another value are chosen in turn; the value of a square is typed in `Custom color`.
-- Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto` and the squares and open nothing; without own colours in the grid there is no label.
+- Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto`, `Custom color` and the squares and open nothing, and `Custom color` keeps the mark while it has the focus; Enter and a press on it open the step; without own colours in the grid there is no label.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-13 Color: Auto before the save
@@ -313,7 +313,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`, unit test (the tokens of the halves equal those of the themes)
 
 ### AS-LNW-16 The value of a colour
-- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL; the square at the start of the field is pressed (Q-65).
+- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL; the square at the left of the field is pressed (Q-65).
 - Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px; Chrome's window opens from the square.
 - Verified by: E2E `dg-122-link-window.mjs`; Chrome's own window by design review only (it is not a part of the page)
 
@@ -384,7 +384,7 @@ At least 42 of 120 files of the private E2E set (listed by reading them, not by 
 
 - **Scenarios and states:** the draft across steps: an unread colour, a read that ends elsewhere, `Add` during a read, an error that opens two levels; the one mark in `Color`.
 - **Look and layout:** the stage must not move or blink between screens; 2×2 in the pair at 360 and 320 px; the height of `Size and text` and of `Picture` with a file; the squares: neighbours must differ.
-- **Accessibility and texts:** `Custom color` as a button inside a choice; reasons of dimmed controls; focus after Back from a step that `Add` opened; what is said when a file fails on another screen.
+- **Accessibility and texts:** `Custom color` as an option that opens a step, and a mark that moves to a square after Back; reasons of dimmed controls; focus after Back from a step that `Add` opened; what is said when a file fails on another screen.
 - **System:** no request leaves the extension before the address of a picture is left; `Edit weather` unchanged.
 
 ## Accepted exceptions
@@ -394,7 +394,7 @@ At least 42 of 120 files of the private E2E set (listed by reading them, not by 
 3. The bright colour of a square is not shown, only its HEX for assistive technology: the tile never has the bright one.
 4. Closing throws the draft away without a question, also after many changes and by a press outside the window, as today.
 5. Two squares can look alike in one theme if they differ in the other.
-6. At a text size of 24 px and 320 px of width a long value of a colour may be cut in the field, as today.
+6. In a window of 320 px the field `Color value` has about 78 px for its text: every HEX value is whole (up to 65 px), a long RGB or HSL value is cut and scrolls in the field, more than today (the room there is 124 px now); with a text of 24 px a HEX value is cut too. Copy takes all of it.
 
 ## Non-goals
 
