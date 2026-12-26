@@ -8,8 +8,6 @@ Run №81 (`manual-color`), idea 12. The row `Manual color` of Add link and Edit
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. A link keeps `backgroundColor`, `backgroundColorSource` and the optional `manualColor`, six-digit HEX as now.
 
-**Waiting for Kier.** Q-46, Q-47 and Q-48 are answered (K5-K7). Only three texts of the Copy button wait for "yes"; they are marked **[text]** in "Texts" and are the same everywhere else in this document.
-
 Amends: `docs/visual-language-foundation.md` decision 6 and AS-VLF-06 (the row `Manual color` is no longer one control), `docs/border-contrast.md` AS-CT-05 (four more rules use `--border-control`), `docs/visual-language-font-glow.md` decision 8 and AS-VLG-17 (the row that scrolls into view is taller), `docs/design-system.md` (`.favorite-color-input`, the new parts, the tokens of the preview); `docs/design-system-sample.html` is built again.
 
 Related: `docs/icon-upload.md` (the pattern of a control of several lines in one row), `docs/app-theme.md`, `docs/tile-groups.md`, `docs/link-dialog-validation.md`; code: `src/newtab.js`, `src/controls.css`, `src/design-tokens.css`, `src/icons.js`, `src/favoriteColor.js`; new: `src/colorValue.js`.
@@ -31,6 +29,7 @@ The colour field draws a small square inside a strongly rounded frame. Its only 
 | K5 | 2026-12-26 | Q-46, variant A: the compact row with the band `Light` and `Dark`. | decisions 1, 6 |
 | K6 | 2026-12-26 | Q-47, variant A: up to 8 colours that are shown on other links, the most used first. | decision 7 |
 | K7 | 2026-12-26 | Q-48, variant B: a click selects the value, and there is a Copy button beside it too. What a paste reads and the texts are accepted; the error is `Can't read this color. Use HEX, RGB or HSL.` | decisions 2, 3, 8, "Texts" |
+| K8 | 2026-12-26 | The three texts of the Copy button are accepted: `Copy color`, `Color copied`, `Couldn't copy the color. Try again.` | "Texts" |
 
 ## Decisions
 
@@ -82,7 +81,7 @@ The colour field draws a small square inside a strongly rounded frame. Its only 
 
 ## Texts
 
-Accepted by Kier on 2026-12-26, except the three marked **[text]**, which wait for "yes". "New" is a text that the product does not have today.
+Accepted by Kier on 2026-12-26. "New" is a text that the product does not have today.
 
 | Where | Text | Translation | New |
 |---|---|---|---|
@@ -91,8 +90,8 @@ Accepted by Kier on 2026-12-26, except the three marked **[text]**, which wait f
 | Name of the value field (announced) | `Color value` | Значение цвета | yes |
 | Name of the switch (announced) | `Color format` | Формат цвета | yes |
 | Options of the switch | `HEX`, `RGB`, `HSL` | the same | yes |
-| Copy button: name and tooltip | `Copy color` **[text]** | Скопировать цвет | yes |
-| Announced after a copy | `Color copied` **[text]** | Цвет скопирован | yes |
+| Copy button: name and tooltip | `Copy color` | Скопировать цвет | yes |
+| Announced after a copy | `Color copied` | Цвет скопирован | yes |
 | Picker button: name and tooltip | `Pick a color from the screen` | Взять цвет с экрана | yes |
 | Preview | `Light`, `Dark` | Светлая, Тёмная | yes, here |
 | Name of the group of circles (announced) | `Colors in your grid` | Цвета в вашей сетке | yes |
@@ -100,7 +99,7 @@ Accepted by Kier on 2026-12-26, except the three marked **[text]**, which wait f
 | Announced after a pick | `Color set to #3366cc` | Выбран цвет #3366cc | yes |
 | Error: the value does not read | `Can't read this color. Use HEX, RGB or HSL.` | Не получается прочитать этот цвет. Введите HEX, RGB или HSL. | yes |
 | Error: the picker failed | `Couldn't pick a color. Try again.` | Не удалось взять цвет. Попробуйте ещё раз. | yes |
-| Error: the clipboard refused | `Couldn't copy the color. Try again.` **[text]** | Не удалось скопировать цвет. Попробуйте ещё раз. | yes |
+| Error: the clipboard refused | `Couldn't copy the color. Try again.` | Не удалось скопировать цвет. Попробуйте ещё раз. | yes |
 
 ## States of failure and emptiness
 
@@ -325,3 +324,4 @@ Not checked: the picker on Windows and Linux, a real screen reader, a page on a 
 - Remembering the format.
 - Colour names, `rgb` in percent, `lab`, `oklch`, other notations.
 - New screenshots for the store and the README.
+- The licence of Open-Meteo in `docs/privacy.md`, `README.md` and `docs/app-settings.md` (idea 14) goes in the same pull request as a commit of its own. It is not a part of this spec and has no scenario.
