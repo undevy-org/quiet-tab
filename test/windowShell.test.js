@@ -23,8 +23,16 @@ describe("windowShell.js: DOM only (AS-WSH-24)", () => {
     assert.doesNotMatch(await code(), /chrome\b|localStorage|sessionStorage|Store\b|innerHTML|insertAdjacentHTML|outerHTML/);
   });
 
+  // Text a person reads starts with a capital letter; names of elements, classes, events and attributes of this file do not.
+  const read_ = (text) => [...text.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]).filter((s) => /^[\s(]*\p{Lu}/u.test(s));
+  const ITS_OWN = ["Back", "Close", " (Enter opens it)", "Arrow", "Enter"]; // the last two are names of keys
+
+  it("sees a text in any kind of quotes", () => {
+    assert.deepEqual(read_(`a("Choose file…"); b('Export grid'); c(\`Saved ${"$"}{n}\`); d("window__back")`), ["Choose file…", "Export grid", "Saved ${n}"]);
+  });
+
   it("holds no text of a feature", async () => {
-    assert.doesNotMatch(await code(), /"(Appearance|Backup and import|Export grid|Import grid|Settings|About)"/);
+    assert.deepEqual(read_(await code()).filter((s) => !ITS_OWN.includes(s)), []);
   });
 
   it("builds the markup of the window: the head, the group of the body, the two buttons with their names", async () => {

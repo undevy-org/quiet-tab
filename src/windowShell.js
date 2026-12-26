@@ -104,6 +104,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     home = null;
     topEdge = Infinity;
     place();
+    const focused = document.activeElement;
+    if (top() && focused !== root && root.contains(focused)) reveal(focused.closest(".choice") ?? focused); // the page may have shrunk over it
   };
   const sizes = new ResizeObserver(place);
   sizes.observe(root);

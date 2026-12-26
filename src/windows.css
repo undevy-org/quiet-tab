@@ -164,6 +164,12 @@
   flex-direction: column;
 }
 
+/* Outside a row of actions a button is as wide as its window. */
+.window__body > .window-button,
+.window__foot > .window-button {
+  width: 100%;
+}
+
 .window__body > .window__actions {
   margin-top: 16px;
 }
@@ -363,6 +369,9 @@ button.row {
 .window-field__end { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); }
 .window-field__start { left: 12px; gap: 12px; }
 .window-field__end { right: 2px; }
+/* The slot rule, as for the clear button of the city field: no edge and no fill of its own, a muted icon, a fill under the pointer. */
+.window-field .window-field__clear { border-color: transparent; background: transparent; color: var(--muted); }
+.window-field .window-field__clear:is(:hover, :focus-visible):not(:disabled) { background: var(--soft-fill-strong); color: var(--text); }
 .window-field [aria-invalid="true"] { border-color: var(--danger); }
 .window-field > .window__error { margin: 0; }
 .window-field > .window__error:not(:empty) { margin-top: 6px; }
@@ -395,5 +404,10 @@ button.row {
 @media (forced-colors: active) {
   .choice:has(:checked) > .picture-choice__picture { border-color: Highlight; }
   .choice:not(:has(:checked)) > .picture-choice__picture { border-color: CanvasText; }
+  /* by icons the edge is the choice itself */
+  .picture-choice--icon > .choice:has(:checked) { border-color: Highlight; }
+  .picture-choice--icon > .choice:not(:has(:checked)) { border-color: CanvasText; }
+  /* the gap of the ring would be painted over */
+  .ring { forced-color-adjust: none; border-color: CanvasText; border-top-color: transparent; }
   .theme-picture { forced-color-adjust: none; }
 }
