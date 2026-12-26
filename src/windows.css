@@ -353,7 +353,8 @@ button.row {
 .picture-choice__name > .icon { display: none; }
 .choice:has(:checked) > .picture-choice__name > .icon { display: inline-flex; }
 
-.picture-choice--icon { grid-template-columns: repeat(auto-fit, minmax(2.9rem, 1fr)); }
+/* Up to four in a row: a column holds the longest name of an icon (under 3rem) and the two edges. */
+.picture-choice--icon { grid-template-columns: repeat(auto-fit, minmax(calc(3rem + 4px), 1fr)); gap: 4px; }
 .picture-choice--icon > .choice { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; min-height: 76px; border: 2px solid var(--control-edge); background: var(--soft-fill); color: var(--muted); }
 .picture-choice--icon > .choice:has(:checked) { border-color: var(--text); background: var(--panel); color: var(--text); }
 .picture-choice--icon .picture-choice__picture { height: auto; border: 0; }
@@ -411,6 +412,10 @@ button.row {
   /* by icons the edge is the choice itself */
   .picture-choice--icon > .choice:has(:checked) { border-color: Highlight; }
   .picture-choice--icon > .choice:not(:has(:checked)) { border-color: CanvasText; }
+  /* and not by its colour alone: a second line outside the edge, which moves nothing; the ring stands off it, in a wider gap */
+  .picture-choice--icon { gap: 8px; }
+  .picture-choice--icon > .choice:has(:checked)::after { content: ""; position: absolute; inset: -4px; border: 2px solid Highlight; border-radius: calc(var(--radius-control) + 2px); pointer-events: none; }
+  .window .picture-choice--icon > .choice:has(:focus-visible) { outline-offset: 4px; }
   /* the gap of the ring would be painted over */
   .ring { forced-color-adjust: none; border-color: CanvasText; border-top-color: transparent; }
   .theme-picture { forced-color-adjust: none; }

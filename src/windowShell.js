@@ -104,9 +104,26 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     home = null;
     topEdge = Infinity;
     place();
-    const focused = document.activeElement;
-    if (top() && focused !== root && root.contains(focused)) reveal(focused.closest(".choice") ?? focused); // the page may have shrunk over it
+    const line = focusedLine();
+    if (line && inView) reveal(line); // the page may have shrunk over it
+    note();
   };
+  // Whether the focused control is in view, as whole as it fits: noted before the page changes its size, because after a
+  // person has scrolled it away the scroll is theirs.
+  let inView = false;
+  const focusedLine = () => {
+    const focused = document.activeElement;
+    return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
+  };
+  const note = () => {
+    const line = focusedLine();
+    if (!line) return;
+    const port = (root.dataset.low !== "true" && top().body.contains(line) ? top().body : root).getBoundingClientRect();
+    const box = line.getBoundingClientRect();
+    inView = Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
+  };
+  root.addEventListener("focusin", note);
+  root.addEventListener("scroll", note, true); // of the body and of the card: the event does not bubble
   const sizes = new ResizeObserver(place);
   sizes.observe(root);
   window.addEventListener("resize", center);

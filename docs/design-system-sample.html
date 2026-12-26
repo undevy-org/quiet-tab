@@ -2329,7 +2329,8 @@ button).row[data-sample-state~="hover"]:not([aria-disabled="true"]),
   display: inline-flex;
 }
 .picture-choice--icon {
-  grid-template-columns: repeat(auto-fit, minmax(2.9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(3rem + 4px), 1fr));
+  gap: 4px;
 }
 .picture-choice--icon > .choice {
   display: flex;
@@ -2485,6 +2486,21 @@ button).row[data-sample-state~="hover"]:not([aria-disabled="true"]),
   }
   .picture-choice--icon > .choice:not(:has(:checked)) {
     border-color: CanvasText;
+  }
+  .picture-choice--icon {
+    gap: 8px;
+  }
+  .picture-choice--icon > .choice:has(:checked)::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border: 2px solid Highlight;
+    border-radius: calc(var(--radius-control) + 2px);
+    pointer-events: none;
+  }
+  .window .picture-choice--icon > .choice:has(:focus-visible),
+  .window .picture-choice--icon > .choice:has([data-sample-state~="focus"]) {
+    outline-offset: 4px;
   }
   .ring {
     forced-color-adjust: none;
