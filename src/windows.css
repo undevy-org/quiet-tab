@@ -353,8 +353,8 @@ button.row {
 .picture-choice__name > .icon { display: none; }
 .choice:has(:checked) > .picture-choice__name > .icon { display: inline-flex; }
 
-/* Up to four in a row: a column holds the longest name of an icon (under 3rem) and the two edges. */
-.picture-choice--icon { grid-template-columns: repeat(auto-fit, minmax(calc(3rem + 4px), 1fr)); gap: 4px; }
+/* Up to four in a row: a column holds the longest name of an icon (under 3rem) and the two edges; a large font takes room from the gap first. */
+.picture-choice--icon { grid-template-columns: repeat(auto-fit, minmax(calc(3rem + 4px), 1fr)); gap: clamp(4px, 16px - .5rem, 8px); }
 .picture-choice--icon > .choice { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; min-height: 76px; border: 2px solid var(--control-edge); background: var(--soft-fill); color: var(--muted); }
 .picture-choice--icon > .choice:has(:checked) { border-color: var(--text); background: var(--panel); color: var(--text); }
 .picture-choice--icon .picture-choice__picture { height: auto; border: 0; }
