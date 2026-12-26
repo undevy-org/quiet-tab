@@ -1,0 +1,408 @@
+# Link window: Add link and Edit link with a live tile and steps
+
+## Status
+
+`draft`
+
+Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, two fields, three rows that open steps, one button. `Edit weather` is not part of this run.
+
+**Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
+
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `f9087b9`. That text is a draft without a prototype. What this spec needs from it beyond the published names is listed in "What the shell must give" and marked P1 to P5.
+
+**Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture). The text is written for the recommended answer, variant A of both; every place that changes with another answer is marked with the number of the question.
+
+Amends, in the look, the place and the order of the controls; the rules of values, storage and errors stay where they are unless a decision below names them:
+
+| Spec | What changes |
+|---|---|
+| `docs/manual-color.md` | decisions 1, 6, 7 and 8 (place of the error, the band `Light` / `Dark`, the circles), Tab order, rulings R1 and R4 |
+| `docs/icon-upload.md` | decisions 1 and 2 (the row is a step; a read lives longer than the step), the names `Custom` and `Picture` |
+| `docs/emoji-icon.md` | decisions 1, 2 and 4 (the rows are a step) |
+| `docs/tile-text-options.md`, `docs/tile-text-align.md` | the rows `On tile` and `Alignment` of the link windows (dimmed with a reason) |
+| `docs/link-dialog-validation.md`, `docs/small-defects.md` decision 5 | the place of an error, when it goes, which step it opens |
+| `docs/modal-overlay-design.md`, `docs/visual-language-font-glow.md` decision 8, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about the link windows remains there: rows, footer with two buttons, scroll to a row |
+| `docs/privacy.md` | a picture by address is loaded for the preview, before the link is saved |
+
+Visual reference: private notes, `superpowers/mockups/2026-12-26-link-window-redesign/` (61 frames in `future/png/`, accepted), `superpowers/mockups/2026-12-26-link-window-questions/` (Q-65, Q-66), `superpowers/mockups/2026-12-26-link-window-spec/` (the pair of tiles in two themes, on the real styles). Where a picture and this text differ, this text is right.
+
+## Problem
+
+The dialog has up to eleven rows of equal weight. Two of them do nothing at 1×1 and do not say so. The tile that is being made is not shown. `Custom` and `Manual` make the card grow by up to 200 px, and the whole form scrolls in a low window.
+
+## Decisions of Kier
+
+| # | Date | Decision | Where it lands |
+|---|------|----------|----------------|
+| K1 | 2026-12-26 | Of three structures, A: the tile on a stage, two fields, three rows that open steps. All frames accepted ("Принимаю"). | decisions 1-8 |
+| K2 | 2026-12-26 | What the chosen size cannot show is not hidden: it is dimmed and says why. Choosing a size does not change the height of the window. The tile is rebuilt on the stage as in `Size for all…` (420 ms). | decisions 2, 8 |
+| K3 | 2026-12-26 | Texts of the interface are decided by the author of the spec. | Texts |
+| K4 | 2026-12-21 | A click on the swatch opens Chrome's own colour window (`docs/manual-color.md` K2). The accepted frame of `Custom color` has no swatch. | decision 7, Q-65 |
+
+## Decisions
+
+1. **The window.** Add link and Edit link are one window with the shell of `docs/window-shell.md`; `data-dialog` stays `add-link` and `edit-link`. Five screens:
+
+   | Step (`data-step`) | Title | Opened from |
+   |---|---|---|
+   | `link` | `Add link` or `Edit link` | the grid |
+   | `icon` | `Icon` | the row `Icon` |
+   | `color` | `Color` | the row `Color` |
+   | `custom-color` | `Custom color` | the row `Custom color` of the step `color` |
+   | `size` | `Size and text` | the row `Size and text` |
+
+   The first screen, from top to bottom: the stage, the field `Link`, the field `Name`, the group of three rows, and in the foot the button `Add` or `Save`. There is no `Cancel`: the close button takes its place. A step has no button of its own: Back returns with the choice kept.
+
+   | Row | Value at its end |
+   |---|---|
+   | `Icon` | `Site`, `Letter`, `Emoji` or `Picture` |
+   | `Color` | `None`; `Auto` or `Custom` after a circle of 16 px with the fill of the tile in the theme of the page |
+   | `Size and text` | the size: `1×1`, `1×2`, `2×1` or `2×2` |
+
+2. **The stage** stands first on every screen, 176 px high, and does not move or blink when the screen changes (P5). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
+   - The name is drawn as it is typed. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
+   - While the address is empty or cannot be read, the tile has a globe in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
+   - A site Chrome has no icon for shows the letter, by the rule of the grid.
+   - Another size: 420 ms, as the contract says. Any other change is drawn at once.
+   - A picture by address is requested from its host when the address field of the picture is left (or by Enter) and the address reads, not at each key. If it does not load, the letter is shown, as on the grid.
+   - While the link is being written the stage is dimmed with the rest.
+
+3. **The draft.** Everything typed or chosen in the window is one draft. Steps change only the draft; `Add` and `Save` write it once, as today. The close button, Escape on the first screen and a press outside throw it away without a question, as `Cancel` does today; outside also from a step.
+   What is chosen and then replaced stays in the draft until the window closes: the emoji under another icon, the address of a picture under a file, an own colour under `None`. What is sent to the service does not change: only the fields of the chosen icon and colour, the alignment and the picture only when changed here.
+
+4. **The step `Icon`.** Four choice tiles in a row, one radio group named `Icon`: `Site`, `Letter`, `Emoji`, `Picture`. Under them, for the chosen one:
+
+   | Icon | Under the tiles |
+   |---|---|
+   | `Site` | a line of text |
+   | `Letter` | a line of text |
+   | `Emoji` | the field `Emoji` and its hint; the rules of the field are those of `docs/emoji-icon.md` decisions 3 and 4 |
+   | `Picture`, nothing chosen | the field `Picture address`, the button `Choose file…`, the place of an error, the rules |
+   | `Picture`, a file | the card (thumbnail, name of the file, `Remove picture`) and the sentence about this computer |
+   | `Picture`, the file is not on this computer | the card with the letter, the explanation, `Choose file…` |
+
+   Everything `docs/icon-upload.md` says about files stays: the limits, the texts, the latest read wins, the focus after a choice and after `Remove picture`. The sentence about this computer is shown with a file, not before one: the rules are what a person needs to choose. The focus stays on the choice tile; the next Tab goes into the field.
+   - **A read is part of the draft, not of the step.** Back during a read does not stop it. Another icon and `Remove picture` do, and with them a waiting `Add` or `Save`.
+   - A read that ends well after the step was left changes the tile and announces `Picture chosen: <name>`; the focus does not move.
+   - A read that fails after the step was left shows its error on the screen that is open then, in the line for a result (Q-66 has the frame). The picture chosen before stays.
+
+5. **The step `Color`.** One group of rows, `None`, `Auto`, `Custom color`, and under it, when other links have own colours, the label `In your grid` and up to 8 squares in one line.
+   - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour equal to a square marks the square; any other own colour marks the row `Custom color`.
+   - `None`, `Auto` and the squares are one radio group named `Color`: one Tab stop, arrows move and choose. `Custom color` is a button in the same ground: arrows never open a step. When its mark is on, its name for assistive technology is `Custom color, selected`.
+   - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file), `From the site's address` (`Letter`, and a picture by address, which is never sampled).
+   - The colour of `Auto` is worked out for the draft by the function that does it after a save today, so the stage shows it before the save. Edit link opens with the stored colour and works it out again only when the address, the icon, the emoji or the picture changes. Until the answer the tile has the colour of the domain; only the answer for the latest draft counts. After the save the colour is read again and stored as today.
+   - A square shows the colour **as a tile gets it** in the theme of the page, not the bright one. The list and its order are those of `docs/manual-color.md` decision 7. Two colours that give the same fill in both themes are one square, the more used one. A press on a square takes that colour, also when it is marked already.
+   - Nothing here says that a colour is softened: the squares and the tile show it.
+
+6. **Into `Custom color`.** Opening the step chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on, else `#24292f`. Back keeps it.
+
+7. **The step `Custom color`.** From top to bottom: a pair of stages, the field `Color value`, the switch `HEX` / `RGB` / `HSL`, the line of a hint or an error.
+   - **The pair** has the height of the stage and takes its place: the left half is the light theme, the right half the dark one, each with the tile of the draft at its own size, on the page colour of that theme. It is the same in both themes of the page. The two halves replace the band `Light` / `Dark`; they need no words.
+   - **The field** (Q-65, variant A): at its start a square of 28 px with the colour itself, which is the native `input type="color"` and opens Chrome's window; at its end Copy and the screen picker, 40×40 px each. Where Chrome has no `EyeDropper` its button is not there and the field is wider. Variant B: no square, a third button with a palette. Variant C: neither.
+   - What the field reads, when a value takes effect, the last good colour, Copy, the picker and the dimming of the page during a pick: `docs/manual-color.md` decisions 2-5, unchanged.
+   - Under the switch stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except that nothing else in the window can have an error at the same time (decision 9).
+   - **Back with a value that does not read** is allowed. The draft keeps the text; the tile and the row keep the last good colour. The step opened again shows the text with its error. `Add` and `Save` open the step (decision 9). `None`, `Auto` or a square drops the text.
+
+8. **The step `Size and text`.** The switch of four sizes; `On tile` with the chips `Name` and `Link`; `Alignment` with `Left`, `Center`, `Right`. All of them always stand there, so no choice changes the height of the window.
+
+   | Size | Dimmed | At the end of the label |
+   |---|---|---|
+   | 1×1 | `Name`, `Link`, the whole `Alignment` | `Not on 1×1` at both labels |
+   | 2×1 with `Name` on | `Link` | `Link only on tiles 2 high` |
+   | 2×1 with `Name` off | nothing: the link stands in the place of the name (`docs/tile-text-options.md` decision 2) | nothing |
+   | 1×2, 2×2 | nothing | nothing |
+
+   A dimmed control is `disabled`: no press, no Tab stop. It shows and keeps the stored choice, which returns with a larger size; `Alignment` at 1×1 shows the stored choice too. The reason is part of the description of its group.
+
+9. **Errors.** There is one error in the window at a time.
+   - `Add` and `Save` check the draft from top to bottom, before a wait for a file and before the write: address, name, icon (emoji, address of the picture, a missing picture), colour. The first fault is shown and nothing is written. The messages are those of the service, which checks again.
+   - The address and the name: under the field, with the focus in it.
+   - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
+   - **`Picture` with no address and no file** (Q-66, variant A): the step `Icon` opens with `Add a picture address or choose a file.` under the field. Variant B: it is saved and the tile shows the letter, as today.
+   - A write that failed, and the limit of 200 links: above the button of the first screen, with the focus on the button.
+   - **When an error goes:** the error of a field with the next change of that field; the error of a write with any change of the draft; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
+   - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
+
+10. **Writing.** From the press until the answer the button says `Adding…` or `Saving…` with a ring (by the contract, after 200 ms), and the whole window is held: fields, rows, the close button, Escape and a press outside do nothing. What a person sees is what is written.
+    **Waiting for a file** is not writing: the button says `Reading the file…`, the text is announced, fields and rows work, and the draft as it is at the end of the read is saved. Closing the window cancels it. More presses of the button do nothing.
+
+11. **After the write** nothing changes: `Link added` or `Link saved` is announced, the new tile comes into view, the focus goes where it goes today. A link deleted in another tab closes the window with `This link was deleted in another tab.` on the grid.
+
+12. **Keyboard.**
+    - The focus at the opening is in `Link`, in Edit link too, as today.
+    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing.
+    - Escape on a step goes one level back, on the first screen it closes (Q1 of the contract). An open screen picker or Chrome's colour window takes the first Escape, as today.
+    - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on the button `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
+
+13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the head sticky at the top, the button at the bottom, the middle scrolls. Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (27 px at 320 px). An error that is shown is always in view.
+
+**Ruling** (chosen by the author, not said by Kier):
+- R1. The checks go from top to bottom; until now the colour was checked first. Cost if wrong: the order of the checks.
+- R2. On 2×1 the accepted frame dims `Link` always. That would be untrue with `Name` off, where the link is drawn. Cost if wrong: one condition.
+- R3. `Custom color` is a button, not a radio button: with arrows a person must be able to pass it without falling into a step. Cost if wrong: the markup of one row.
+- R4. The pair shows the tile at its own size, as the stage does, not always 1×1 as on the frame. At 2×2 it leaves 4 px at the sides of a half (3 px at 320 px). Cost if wrong: one argument.
+- R5. A read outlives its step. The contract drops asynchronous work with the step; here a cloud file can take many seconds, and waiting for it on the step would make the step a dead end.
+- R6. Two new files, `src/linkDraft.js` (the draft, its checks, what is sent; no DOM) and `src/linkWindow.js` (the steps), instead of about 700 lines in `src/newtab.js`: the draft can be tested without a page, and the neighbour run №86 changes `newtab.js` too.
+
+## What the shell must give
+
+Taken from the contract as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.fail`, `screen.busy`, `isBusy`. Asked of run №85 on 2026-12-26, no answer yet:
+
+| # | Needed | If it is not given |
+|---|---|---|
+| P1 | A row of `createRowChoice` that is a button with a chevron and can carry the check mark; a choice with nothing marked; a radio `name` shared with nodes outside the group | the group of `Color` is built here |
+| P2 | `createWindowField` with nodes at the start and at the end | the field of the colour is built here |
+| P3 | `shell.open(step, { from })`: which control gets the focus on Back; two `open` in one task | the focus is set by the `update` of the screen |
+| P4 | While `isBusy()` is true, the body and the foot do not answer, and the focus stays on the button | `inert` on the body is set here |
+| P5 | The stage does not take part in the fade of a step change | the stage blinks for 120 ms at each step |
+
+Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture. `src/windowShell.js` and `src/windows.css` are not changed.
+
+**The pair on the real styles** (measured, `superpowers/mockups/2026-12-26-link-window-spec/`): the tokens of a theme live on `:root`, and a token made of others is already computed there, so a half needs its own copy of what a link tile reads. That is 12 tokens for each theme (`--color-bg`, `--color-surface-tile`, `--color-text`, `--color-text-muted`, `--shadow-tile`, `--tile-shade`, `--page-glow-strength`, `--letter-fill`, `--tile-fill-lightness`, `--tile-fill-saturation`, `--chip-fill-lightness`, `--chip-fill-saturation`) and three made of them (`--text`, `--color-text-on-fill`, `--stage-image`). With them the fill, the shadow, the text, the host and the letter circle of the tile equal those of the grid in that theme in all 64 cases tried: windows 1280, 600, 360 and 320 px, both themes of the page, four sizes, with and without a colour. They replace the six `--sample-*` tokens.
+
+## Texts
+
+Quotes and apostrophes are straight, as in the product. "New" is a text the product does not have today. Texts of files, emoji, colour values and of the service that are not listed stay word for word.
+
+| Where | Text | New |
+|---|---|---|
+| Titles | `Add link`, `Edit link` | no |
+| Titles and rows | `Icon`, `Color`, `Size and text`, `Custom color` | the last two |
+| Name of the group of rows (announced) | `Tile` | yes |
+| Fields | `Link`, `Name`; placeholders `https://example.com`, `Optional`, in Edit link the host | no |
+| Values | `Site`, `Letter`, `Emoji`, `None`, `Auto`, the sizes | no |
+| Values | `Picture`, `Custom` | as values |
+| Under `Site` | `The site's own icon. If it has none, the first letter of the name.` | yes |
+| Under `Letter` | `The first letter of the name.` | yes |
+| Field of a picture | `Picture address`; placeholder `https://example.com/icon` | the label |
+| Under `Auto` | `From the site's icon`, `From the emoji`, `From the picture`, `From the site's address` | yes |
+| Squares, visible label and name of each | `In your grid`; its HEX value | the label (was `Colors in your grid`, only announced) |
+| The marked row `Custom color` (announced) | `Custom color, selected` | yes |
+| Hint of the colour | `Softened so the tile reads well in light and dark.` | no |
+| Reasons | `Not on 1×1`, `Link only on tiles 2 high` | yes |
+| Button | `Add`, `Save`, `Adding…`, `Saving…`, `Reading the file…` | the two with "ing" for writing |
+| Q-66, variant A | `Add a picture address or choose a file.` | yes |
+| Q-65, name of the square | `Open the color window` | yes |
+
+Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light`, `Dark`, the second hint under `Color`.
+
+## States of failure and emptiness
+
+| State | What a person sees |
+|---|---|
+| Add link just opened | a 1×1 tile with a globe on the stage, the cursor in `Link` |
+| Empty or wrong address, `Add` pressed | the message under `Link`, the focus in it; the globe on the stage |
+| The site has no icon, or is unknown to Chrome | the letter on the stage; with `Auto` the colour of the domain |
+| Name too long | the message under `Name` |
+| `Emoji` chosen, the field empty | the letter on the stage; `Add` opens `Icon` with `Enter an emoji` |
+| `Picture` chosen, nothing given | the letter on the stage; `Add` opens `Icon` with the text of Q-66 |
+| The address of a picture is wrong or its host does not answer | wrong: the message under the field on leaving the field and on `Add`; no answer: the letter, no message, as on the grid |
+| A file does not fit | the message under `Choose file…`; after Back, on the open screen |
+| A file is read for long | `Reading the file…` on `Choose file…`, and on `Add` once it is pressed |
+| The picture is not on this computer | the letter on the stage, the explanation in the step |
+| No own colours in the grid | no label and no squares |
+| A colour that does not read | the last good colour on the tiles; the error in the step; `Add` opens it |
+| No `EyeDropper`, or a pick or a copy that failed | no button; the message under the switch |
+| 200 links, or a write that failed | the message above the button; the window stays with everything in it |
+| The link was deleted in another tab | the window closes, the message is on the grid |
+
+## Controls
+
+Tab goes through the window in the order of the contract: the head, the body from top to bottom, the foot. First screen: Close, Link, Name, Icon, Color, Size and text, Add or Save. A step: Back, Close, then its controls; a radio group is one stop. Shift+Tab goes the same way back, and the ends meet.
+
+| Control | Name | Target |
+|---|---|---|
+| Rows | the text and the value, for example `Color Auto` | the whole row, from 48 px high |
+| Choice tiles | `Site`, `Letter`, `Emoji`, `Picture` in the group `Icon` | a quarter of the row × 76 px; 56 px wide at 320 px |
+| Square | its HEX value in the group `Color` | 34×34 px in a card of 360 px, 27×27 px at 320 px, 6 px between |
+| Square of Chrome's window (Q-65) | `Open the color window` | 28×28 px in a field 40 px high |
+| Copy, picker | `Copy color`, `Pick a color from the screen` | 40×40 px |
+| Sizes, chips, alignment | as today | 40 px high |
+
+Focus rings, edges and forced colors of the shared parts are those of the contract. Parts of this run: a square has a 1 px edge (`--border-control`), a 2 px edge in the text colour and a check mark when it is marked, the ring outside with a gap of 2 px; in forced colors squares and halves keep their colours and take edges and rings from the system. Needed contrast: edges, marks and rings 3:1, text 4.5:1. A check mark on a square is measured on the lightest and the darkest fill of both themes.
+
+## Acceptance scenarios
+
+All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless the line says otherwise. Windows are 1280×800 unless given.
+
+### AS-LNW-01 The first screen
+- Given: a grid with links.
+- When: Add link opens; then Edit link of a link `GitHub`, `Letter`, an own colour, 2×1.
+- Then: from top to bottom stage, `Link`, `Name`, the rows `Icon`, `Color`, `Size and text`, one button; no `Cancel`. The values are `Site`, `None`, `1×1`; then `Letter`, a circle and `Custom`, `2×1`. The circle has the fill of the tile. The focus is in `Link`. The card does not scroll.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-02 The stage shows the tile that will be on the grid
+- Given: for each size and each icon, with and without a colour, light and dark, cells of 72, 64 and 56 px.
+- When: the draft is set in Add link, the stage is read, then the link is added.
+- Then: the tile on the stage and the tile on the grid have the same size, fill, icon box, text lines, alignment and shadow; its centre is the centre of the stage (±0.5 px); the stage is 176 px high on every screen and its top does not move when a step opens.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-03 The tile follows typing
+- Given: Add link, the icon service answers for `a.example` and gives the default globe for `b.example`.
+- When: `a.exam` and then `ple` is typed with 100 ms between keys; a name is typed; the address becomes `b.example`; then `my site`; then empty.
+- Then: no request for a part of the address typed without a pause; the icon of `a.example` after the pause; the name at once; the letter for `b.example`; the globe for the last two. No request leaves the extension.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-04 Steps change only the draft
+- Given: Edit link of a stored link; writes are counted.
+- When: icon, colour, size, chips and alignment are changed in their steps, with Back after each; then the window is closed by the close button; the same again with Escape and with a press outside, once from a step.
+- Then: rows and stage show each choice after Back; nothing is written; opened again, the window shows the stored link.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-05 One write for everything
+- Given: Add link and Edit link.
+- When: every step is changed, then `Add`; the same with `Save`.
+- Then: one write of the link; the stored fields are the ones chosen, `iconMode` and `backgroundColorSource` with the values of today; announced `Link added` / `Link saved`; the focus is where it is today.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-06 Icon: site and letter
+- When: the step opens; `Letter`, then `Site` is chosen, by mouse and by arrows.
+- Then: four tiles in one row of equal width (±0.5 px), the marked one with an edge of 2 px; the text under them changes; the stage changes; the focus stays on the choice.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-07 Icon: emoji
+- When: `Emoji` is chosen, 🚀 is typed, then 🎧; Back; `Letter`; `Emoji` again; `Add` with an empty field; with "A".
+- Then: one emoji in the field; the stage shows it; 🎧 is there after the return; both presses open the step with `Enter an emoji` under the field, the focus in it, described by the error and the hint; nothing is written.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-08 Icon: a picture by address
+- Given: a local server that counts requests for the picture.
+- When: the address is typed key by key; the field is left; Back; `Add`. Again with a wrong address, and with one that answers 404.
+- Then: no request while typing, one after leaving; the picture is on the stage before the save; the wrong address shows `Enter a valid image URL` under the field, and `Add` opens the step with it; 404 shows the letter and saves.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-09 Icon: a file
+- Given: a PNG, a file of 11 MB, a blank SVG; a stored picture; a mark without its picture.
+- When: each is chosen; `Remove picture`; Edit link of the two links opens.
+- Then: card, thumbnail, texts and focus as in `docs/icon-upload.md`; the stage shows the picture before the save; the wrong ones give their error under the button and keep the earlier picture; the missing one shows the letter, `Not on this computer` and the explanation, and saving without touching it keeps the mark.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-10 A read outlives its step
+- Given: a read held by the test.
+- When: Back, then the read ends well; again with a bad end, on the first screen and on `Color`; again with `Add` pressed during the read, then with `Letter` chosen during it, then with the window closed.
+- Then: the tile changes and `Picture chosen: <name>` is announced, the focus does not move; the error is on the open screen; `Add` says `Reading the file…`, fields work, and the draft at the end of the read is saved once; `Letter` and closing write nothing and say nothing.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-11 `Picture` without a picture (Q-66)
+- Given: `Picture` chosen, no address, no file; in Add link and after `Remove picture` in Edit link.
+- When: `Add` / `Save`.
+- Then: the step `Icon` opens with `Add a picture address or choose a file.` under the field and the focus in it; nothing is written. An address or a file takes the error away.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-12 Color: one mark
+- Given: a grid with own colours on three other links, two of them giving the same fill.
+- When: `None`, `Auto`, a square and `Custom color` with another value are chosen in turn; the value of a square is typed in `Custom color`.
+- Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto` and the squares and open nothing; without own colours in the grid there is no label.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-13 Color: Auto before the save
+- Given: icons of one strong colour for `a.example` and another for `b.example`.
+- When: `Auto` with `Site`, `Letter`, `Emoji`, a file and a picture by address; the address changes from `a.example` to `b.example` with the first answer held back; Edit link of a stored `Auto` link opens.
+- Then: the line under `Auto` is the one of decision 5; the stage has the colour that is stored after the save; the late answer changes nothing; the stored link opens with its stored colour and asks for no icon colour.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-14 Into Custom color and back
+- When: the step is opened from `None`, from `Auto`, from a square and with an earlier own colour; Back at once.
+- Then: the colour is the one of decision 6, already on the tiles; after Back the row `Custom color` (or the equal square) is marked and the first screen shows `Custom`.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-15 The pair
+- Given: both themes of the page; the four sizes; windows 1280, 360 and 320 px.
+- Then: the halves are equal in width; the tile of each has the fill, text and shadow of a tile of the grid in that theme; it is whole, with at least 3 px at its sides; the two halves are the same pixels in both themes of the page.
+- Verified by: E2E `dg-122-link-window.mjs`, unit test (the tokens of the halves equal those of the themes)
+
+### AS-LNW-16 The value of a colour
+- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL; the square at the start of the field is pressed (Q-65).
+- Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px; Chrome's window opens from the square.
+- Verified by: E2E `dg-122-link-window.mjs`; Chrome's own window by design review only (it is not a part of the page)
+
+### AS-LNW-17 A colour that does not read
+- When: `blue-ish` is typed; Back; Back; `Add`; Back, Back; the step again; then a square.
+- Then: the tile keeps the last good colour; `Add` opens `Custom color` with the text, the error and the focus in the field; Back leads to `Color` with the focus on `Custom color`, then to the first screen with the focus on `Color`; the square takes the text and the error away and `Add` saves.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-18 Size and text
+- When: each size is chosen, `Name` and `Link` are switched, the alignment is changed.
+- Then: dimmed controls and reasons are those of the table in decision 8, also 2×1 with `Name` off; dimmed ones are not Tab stops and do not answer; the height of the card is the same for every choice (±0.5 px); the tile moves for 420 ms, with reduced motion at once; a choice kept at 1×1 is back at 2×2 and is stored.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-19 Faults in order
+- Given: Add link with an empty address, a name of 101 characters, an empty emoji and a colour that does not read.
+- When: `Add` is pressed, the shown fault is mended, `Add` again, until it saves.
+- Then: address, name, emoji, colour in this order, one error in the window each time; each goes with the first change of its field; nothing is written before the last press.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-20 A write that fails
+- Given: sync refuses the write; then the grid has 200 links.
+- Then: the message is above the button and in view, the focus on the button, the draft whole; a change in a field and a change in a step each take it away; the next press writes once.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-21 The window is held while it writes
+- Given: a write held by the test.
+- When: typing, a press on a row, Close, Escape, a press outside, a second `Add`, a double click on `Add`.
+- Then: nothing changes; `Adding…` with a ring, `aria-busy`; one link is written, with the values of the press.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-22 The link is gone
+- Given: Edit link, on the first screen and on a step; the link is deleted in another tab.
+- When: `Save` is pressed (from the step: after Back).
+- Then: the window closes, the message is on the grid, the focus on a neighbour; nothing is written.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-23 Keyboard only
+- When: a link is added with all steps by keyboard; the full circle of Tab and of Shift+Tab is walked on every screen, from the first and from the last stop, for every marked choice of `Icon` and `Color` and for 1×1 and 2×2.
+- Then: the stops are those of "Controls" and dimmed ones are left out; every stop has a ring of 3:1; Enter and Escape do what decision 12 says; the picker takes the first Escape; a held Escape closes one level.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-24 Narrow, low, large text
+- Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
+- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view; a shown error is in view; the error of `Custom color` is not under the foot; the colour field shows a whole value at 360 px.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-25 Contrast and forced colors
+- Then: the pairs of "Controls" reach their numbers in both themes and with `prefers-contrast: more`; in forced colors every edge, mark and ring is there and the squares keep their colours.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-26 Large data and fast hands
+- Given: 199 links with own colours; an address of 2000 characters and a name of 100.
+- When: the window opens; rows are pressed twice fast; Back is pressed twice fast.
+- Then: 8 squares; the fields and the tile cut long text as today; one step opens, one level goes back.
+- Verified by: E2E `dg-122-link-window.mjs`
+
+### AS-LNW-27 `Edit weather` and the other dialogs stay
+- Then: `Edit weather`, the confirmations and `Size for all…` have the same pixels as on `main`.
+- Verified by: E2E `dg-122-link-window.mjs` (against the base), the old scenarios of `Edit weather`
+
+First run: the first-run window does not use these steps; not covered here.
+
+## Affected earlier scenarios
+
+At least 42 of 120 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 12 need another way to a control, 30 check the old look and are rewritten or lose groups. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them.
+
+## Review focus
+
+- **Scenarios and states:** the draft across steps: an unread colour, a read that ends elsewhere, `Add` during a read, an error that opens two levels; the one mark in `Color`.
+- **Look and layout:** the stage must not move or blink between screens; 2×2 in the pair at 360 and 320 px; the height of `Size and text` and of `Picture` with a file; the squares: neighbours must differ.
+- **Accessibility and texts:** `Custom color` as a button inside a choice; reasons of dimmed controls; focus after Back from a step that `Add` opened; what is said when a file fails on another screen.
+- **System:** no request leaves the extension before the address of a picture is left; `Edit weather` unchanged.
+
+## Accepted exceptions
+
+1. After `Add` with `Auto` the tile on the grid may have the colour of the domain for a moment, then the one the stage showed: the write is as today.
+2. A shadow of a 2×2 tile is cut by the edge of its half in the pair.
+3. The bright colour of a square is not shown, only its HEX for assistive technology: the tile never has the bright one.
+4. Closing throws the draft away without a question, also after many changes, as `Cancel` does.
+5. Two squares can look alike in one theme if they differ in the other.
+6. At a text size of 24 px and 320 px of width a long value of a colour may be cut in the field, as today.
+
+## Non-goals
+
+- `Edit weather` (its own run), the confirmations, `Size for all…`, the Add menu, the city window.
+- New fields of a link, a colour panel of our own, a history of colours, an editor of pictures.
+- A question before closing; a draft that is kept after closing.
+- The write of the `Auto` colour together with the link.
+- Changes of `src/windowShell.js` and `src/windows.css`.
+
+## Documents that change with the code
+
+`docs/privacy.md` (the preview of a picture by address), `docs/design-system.md` and the sample page (the parts of this window; the band and the circles go), `docs/architecture.md` (two files), `CHANGELOG.md`, `store/screenshots/3-edit-link.png` (it shows this window), the private reference files `grid-dom.md` and `link-validation.md`.
