@@ -246,7 +246,18 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 
 ### Affected earlier scenarios
 
-The list is being measured on the prototype and is added in this branch before the review.
+Found by a run of 40 scenarios on the prototype (17 520 of 17 581 checks passed): every scenario that names the panel or its buttons, compares pixels in edit mode, drags, or uses `localStorage`. 33 stayed green. Seven have checks that no longer hold, all of them because of the third button, the new height of the panel at 320 px or the lines themselves:
+
+| Scenario | Why | New expectation |
+|---|---|---|
+| `dg-104` g1, g17 | two buttons in the panel; Tab goes from the last of them to `Undo` | three buttons; `Grid lines` stands before `Undo` |
+| `dg-104` g18, `dg-111` g19 | at 320×300 the panel has two lines, so `Tidy up` and `Size for all…` stand 48 px higher and the second click of a double click falls on another place of the dialog | another point of the same button is pressed, so that the second click falls on the button of the dialog as before; what must not happen stays the same |
+| `dg-111` g1, g17, g18, g21, g22 | two buttons; at 320 px with a text of 24 px two lines, 288×100; Tab; the count of the elements with an edge | three buttons, 8 px apart; three lines, 288×148; `Grid lines` before `Undo`; one element more |
+| `dg-112b` g6 | the order of the Tab stops in edit mode equals the build before | equal, except for `Grid lines` after `Size for all…` |
+| `dg-55` g8 | at 320×600 the page can be scrolled by 36 px at rest | 84 px: the panel is one line, 48 px, higher |
+| `dg-95` AS-BC-12 | the press "beside the panel" is 145 px left of the middle, and the panel now takes 190 px on each side | the press is 205 px left of the middle |
+| `dg-98b` g22 | `prefers-contrast: more` changes exactly four custom properties | also the tokens of the lines |
+| `dg-100` g7 | the page under the backdrop of `Change city`, opened from edit mode, equals an older build | the lines are hidden for this picture, as the panel is; `dg-118` checks them |
 
 ## Measured
 
