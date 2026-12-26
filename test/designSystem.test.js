@@ -7,7 +7,7 @@ describe("design system wiring", () => {
   it("loads stylesheets in token → control → surface → app order", async () => {
     const html = await readFile(new URL("../src/newtab.html", import.meta.url), "utf8");
     const hrefs = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]);
+    assert.deepEqual(hrefs, ["design-tokens.css", "controls.css", "surfaces.css", "windows.css", "newtab.css"]); // windows.css: docs/window-shell.md
   });
 
   it("defines core control tokens", async () => {

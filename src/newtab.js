@@ -15,6 +15,7 @@ import { createLatestRead, readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
 import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
+import { createNode, createRowGroup, createSectionTiles, createWindowShell } from "./windowShell.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
@@ -177,20 +178,6 @@ function announce(text) {
   pending.frame = requestAnimationFrame(setText);
   pending.timer = setTimeout(setText, ANNOUNCE_FALLBACK_MS);
   announcePending = pending;
-}
-
-function createNode(tagName, className, textContent) {
-  const node = document.createElement(tagName);
-
-  if (className) {
-    node.className = className;
-  }
-
-  if (textContent !== undefined) {
-    node.textContent = textContent;
-  }
-
-  return node;
 }
 
 // One shared tooltip for every trigger, appended to body so no scrolling container clips it.
@@ -3238,6 +3225,7 @@ const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (sur
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
 const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
 let desktopDialogRoot = null;
+let desktopShell = null; // the shell of the open window, when its kind has one (src/windowShell.js)
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
 let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog equal to "it scrolls" (docs/layers-low-window.md decision 13)
@@ -3294,11 +3282,10 @@ const theme = createTheme({
   root: document.documentElement,
   copy: () => localStorage,
   sync: { get: async (key) => syncStorageArea.get(key), set: async (items) => syncStorageArea.set(items) },
-  onChange: () => syncThemeSection(desktopDialogRoot)
+  onChange: () => desktopShell?.update()
 });
 
 function syncThemeSection(root) {
-  if (root?.dataset.dialog !== "settings") return; // the window of Import grid holds its choices the same way
   const group = root.querySelector(".theme-rows");
   const { theme: chosen, failed } = theme.state;
   group.querySelector(`[value="${chosen}"]`).checked = true;
@@ -3349,23 +3336,55 @@ function createAppearanceSection() {
   return section;
 }
 
-function createAboutRows() {
-  const rows = ABOUT_LINKS.map(([text, url]) => {
-    const link = createNode("a", "settings-row", text);
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.append(createNode("span", "sr-only", " (opens in a new tab)"), createIconNode("externalLink", { size: 16 }));
-    return link;
-  });
-  const version = chromeApi?.runtime?.getManifest?.().version;
-  if (version) {
-    const row = createNode("div", "settings-row", "Version");
-    row.append(createNode("span", "settings-row__value", version));
-    rows.unshift(row);
+const appVersion = () => chromeApi?.runtime?.getManifest?.().version;
+const themeName = () => THEMES.find(([value]) => value === theme.state.theme)[1];
+
+// The steps of the settings window (docs/window-shell.md decisions 1 and 2). The first screen holds only the way in to each section.
+const settingsStep = {
+  name: "settings",
+  title: "Settings",
+  build({ body }) {
+    const version = appVersion();
+    const tiles = createSectionTiles([
+      { name: "Appearance", value: themeName(), icon: "contrast", open: () => desktopShell.open(appearanceStep) },
+      { name: "Backup and import", value: "Export, import", icon: "download", open: () => desktopShell.open(backupStep) },
+      { name: "About", value: version ? `Version ${version}` : "", icon: "info", wide: true, open: () => desktopShell.open(aboutStep) }
+    ]);
+    body.append(tiles);
+    return { update: () => tiles.setValue("Appearance", themeName()) };
   }
-  return rows;
-}
+};
+
+const appearanceStep = {
+  name: "appearance",
+  title: "Appearance",
+  build({ body }) {
+    const section = createAppearanceSection();
+    body.append(section);
+    syncThemeSection(section);
+    return { update: () => syncThemeSection(section) };
+  }
+};
+
+const backupStep = {
+  name: "backup",
+  title: "Backup and import",
+  build({ body }) {
+    body.append(createBackupSection());
+  }
+};
+
+const aboutStep = {
+  name: "about",
+  title: "About",
+  build({ body }) {
+    const version = appVersion();
+    body.append(createRowGroup([
+      ...(version ? [{ text: "Version", value: version }] : []),
+      ...ABOUT_LINKS.map(([text, href]) => ({ text, href }))
+    ]));
+  }
+};
 
 // The file of a grid (docs/grid-backup.md): the section `Backup` of the settings window and the window `Import grid`.
 const countOf = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -3455,7 +3474,7 @@ function exportGrid(button) {
       const marks = [...new Set(items.map((item) => item.iconUpload).filter(Boolean))];
       const images = await iconPictures.read(marks);
       const city = await weatherLocationStore.getLocation();
-      if (desktopDialogRoot !== root) return;
+      if (!button.isConnected) return;
       const now = new Date();
       const link = createNode("a", null);
       link.href = URL.createObjectURL(new Blob([writeGridFile({ items, city, images, now })], { type: "application/json" }));
@@ -3469,7 +3488,7 @@ function exportGrid(button) {
         away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
       ));
     } catch (error) {
-      if (desktopDialogRoot === root) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
+      if (button.isConnected) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
     }
   });
 }
@@ -3488,7 +3507,7 @@ function chooseGridFile(button) {
 
 // Reads the chosen file. A starter grid is replaced at once, else the settings window gives way to the window of the import.
 function openGridFile(root, button, file) {
-  if (desktopDialogRoot !== root || favoritesBusy || fileBusy(root)) return;
+  if (!button.isConnected || favoritesBusy || fileBusy(root)) return;
   clearFileResult(root);
   void withFileBusy(root, button, async () => {
     try {
@@ -3502,7 +3521,7 @@ function openGridFile(root, button, file) {
       // of Add: the pictures that links of the grid, or the added ones, need and this computer lacks
       const marks = [...new Set([...stored.items, ...plan.missing].map((item) => item.iconUpload))].filter((mark) => content.images.has(mark));
       const pictures = marks.length - (await iconPictures.read(marks)).size;
-      if (desktopDialogRoot !== root) return;
+      if (!button.isConnected) return;
       if (isStarterGrid(stored)) {
         await importGrid(content, true, button);
         return;
@@ -3511,7 +3530,7 @@ function openGridFile(root, button, file) {
       clearPostCloseClickGuard();
       openDesktopDialog({ kind: "import-grid", name: file.name, content, plan, pictures }, { opener: { id: GEAR_TILE_ID, badge: false } });
     } catch (error) {
-      if (desktopDialogRoot === root) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
+      if (button.isConnected) showFileError(root, button, ownMessage(error, GRID_READ_ERROR));
     }
   });
 }
@@ -3746,19 +3765,9 @@ function buildDialogContent(root, dialog) {
       syncSizeForAllDialog(root);
       break;
     }
-    case "settings": {
-      title.textContent = "Settings";
-      const head = createNode("div", "settings-head");
-      const close = createNode("button", "icon-button settings-close");
-      close.type = "button";
-      close.dataset.favoriteAction = "cancel"; // openDesktopDialog wires it as every Cancel
-      close.setAttribute("aria-label", "Close");
-      close.append(createIconNode("x"));
-      head.append(title, close);
-      root.append(head, createAppearanceSection(), createBackupSection(), createSettingsSection("About", createAboutRows()));
-      syncThemeSection(root);
+    case "settings":
+      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
       break;
-    }
     case "import-grid":
       buildImportDialog(root, title, dialog);
       break;
@@ -3868,10 +3877,11 @@ function syncWeatherDialogCity(root = desktopDialogRoot) {
   field.disabled = !weatherService;
 }
 
-// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider (or the head's, in the settings window). A ResizeObserver on the dialog and its form or section
+// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
 // covers every change of height: open, resize and zoom, the error slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of
 // padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
 function syncDialogScrolls(root) {
+  if (root.classList.contains("window")) return; // the shell keeps its own
   root.dataset.scrolls = root.scrollHeight > root.clientHeight ? "true" : "false";
 }
 
@@ -3882,7 +3892,7 @@ function watchDialogScrolls(root) {
   if (typeof ResizeObserver !== "function") return;
   desktopDialogScrollObserver = new ResizeObserver(sync);
   desktopDialogScrollObserver.observe(root);
-  for (const content of root.querySelectorAll("form, .settings-section")) desktopDialogScrollObserver.observe(content);
+  for (const content of root.querySelectorAll("form")) desktopDialogScrollObserver.observe(content);
 }
 
 // decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
@@ -3998,7 +4008,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   });
   if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings" || dialog.kind === "import-grid") {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
-    guardDialogPresses(root);
+    if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
     backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
     backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // its press does not take the focus either
   }
@@ -4021,6 +4031,10 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   favoritesRoot.inert = true;
   gridBar.inert = true;
   document.body.append(backdrop, root);
+  if (desktopShell) {
+    desktopShell.open(settingsStep); // it puts the focus itself
+    return true;
+  }
   watchDialogScrolls(root);
   // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
   // taller than the window opens at its title.
@@ -4041,6 +4055,8 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasSettings = ["settings", "import-grid"].includes(desktopUi.dialog?.kind); // the two windows of the Settings tile
+  desktopShell?.dispose();
+  desktopShell = null;
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -6042,7 +6058,9 @@ if (favoritesRoot) {
       // While a city request runs Escape does nothing at all (I1).
       if (!weatherBusy) hideCityModal();
     } else if (layer === "dialog") {
-      if (!favoritesBusy) closeDesktopDialog();
+      if (desktopShell) {
+        if (!event.repeat) desktopShell.escape(); // one level for one press
+      } else if (!favoritesBusy) closeDesktopDialog();
     } else if (layer === "menu") {
       closeAddMenu({ focusAdd: true });
     } else if (layer === "exitEdit") {

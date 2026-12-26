@@ -77,6 +77,8 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
+| `--danger-hover` | The red button of a window under the pointer: `--color-danger` mixed with `--color-text` (88 % red) |
+| `--theme-light-page`, `--theme-light-tile`, `--theme-dark-page`, `--theme-dark-tile`, `--theme-both-tile` | The pictures of the theme choice: the page and the tile of each theme, the same in both themes, and the tile of `System`, which stands on both halves. They repeat values of the two palettes; `test/windowShell.test.js` compares them |
 | `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
 | `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
 | `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
@@ -257,6 +259,7 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window, and from the title to the first section in the settings window |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
+| `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
 | `--surface-popover-padding` | `6px` | Inner padding of the menu and suggestion panel |
 | `--surface-popover-gap` | `6px` | Gap between the field and the floating suggestion list |
@@ -277,6 +280,7 @@ Radius follows the role:
 | `--radius-control` | `14px` | Inputs, icon-button, city-field, list and menu rows, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
 | `--radius-popover` | `20px` | Add menu, geocode suggestion panel |
 | `--radius-modal` | `28px` | Link dialog and the other dialog cards, city modal card |
+| `--radius-section-icon` | `10px` | The square under the icon of a section tile of the window |
 | `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, system, weather and hint tiles: one radius that follows the cell, the same for every tile size |
 | `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
 | `--radius-status-chip` | `20px` | Fixed page status line `.desktop-status` |

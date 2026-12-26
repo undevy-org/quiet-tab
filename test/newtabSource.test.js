@@ -1073,13 +1073,16 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
     const code = await source();
     assert.match(code, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
-    const about = fn(code, "createAboutRows");
-    assert.match(about, /link\.target = "_blank";\s*link\.rel = "noopener noreferrer";/);
-    assert.match(about, /" \(opens in a new tab\)"/);
-    assert.match(about, /const version = chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;\s*if \(version\)/);
-    assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
+    // docs/window-shell.md: About is a step made of rows of the shell; the link attributes live in the shell
+    assert.match(code, /const version = appVersion\(\);\s*body\.append\(createRowGroup\(\[\s*\.\.\.\(version \? \[\{ text: "Version", value: version \}\] : \[\]\),\s*\.\.\.ABOUT_LINKS\.map\(\(\[text, href\]\) => \(\{ text, href \}\)\)/);
+    assert.match(code, /const appVersion = \(\) => chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;/);
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /target: "_blank", rel: "noopener noreferrer"/);
+    assert.match(shell, /" \(opens in a new tab\)"/);
+    assert.doesNotMatch(shell, /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(!\["settings", "import-grid"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(!desktopShell\) guardDialogPresses\(root\);/); // the shell guards its own steps
     assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings" \|\| dialog\.kind === "import-grid"\) \{[\s\S]*?guardDialogPresses\(root\);/);
     // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
     assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
@@ -6167,7 +6170,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /root\.append\(head, createAppearanceSection\(\), createBackupSection\(\), createSettingsSection\("About", createAboutRows\(\)\)\);/);
+    assert.match(await code(), /name: "Appearance",[^\n]*\n\s*\{ name: "Backup and import",[^\n]*\n\s*\{ name: "About",/); // the tiles of the first screen
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
@@ -6201,7 +6204,11 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   });
 
   it("the theme is shown only in the settings window: the window of the import holds its choices with the same class", async () => {
-    assert.match(topLevelFunction(await code(), "syncThemeSection"), /if \(root\?\.dataset\.dialog !== "settings"\) return;/);
+    const text = await code();
+    // the section is synced only by the Appearance step of the shell (docs/window-shell.md), never by looking at the open window
+    assert.match(text, /onChange: \(\) => desktopShell\?\.update\(\)/);
+    assert.equal(text.match(/syncThemeSection\(section\)/g).length, 2);
+    assert.equal(text.match(/syncThemeSection\(/g).length, 3, "the definition and the two calls of the step");
   });
 
   it("closing the window of the import guards the next click as closing the settings window does", async () => {

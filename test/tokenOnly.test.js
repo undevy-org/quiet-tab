@@ -497,7 +497,7 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
     const html = await readFile(new URL("newtab.html", SRC), "utf8");
     const linked = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].map((m) => m[1]).filter((name) => name !== "design-tokens.css").sort();
     assert.deepEqual((await sheets()).map((s) => s.file), linked);
-    assert.deepEqual(linked, ["controls.css", "newtab.css", "surfaces.css"]);
+    assert.deepEqual(linked, ["controls.css", "newtab.css", "surfaces.css", "windows.css"]);
   });
 
   it("every allowlist row is complete, has a reason of at least 20 characters, and the count is the pinned one (Ruling 12)", () => {
@@ -545,7 +545,7 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
   // The number of declarations the scanner reads per sheet must not fall far below what the sheet holds: a parse that skips the rest of a sheet reads fewer.
   // Counts at Task 4 (the floors are chosen from them). When a sheet legitimately shrinks, lower its floor in the same diff and say why;
   // the floors are about 5 % under the counts, so a lost block of a few rules still passes and a lost half of a sheet does not.
-  const FLOORS = { "controls.css": 220, "newtab.css": 470, "surfaces.css": 325 };
+  const FLOORS = { "controls.css": 220, "newtab.css": 470, "surfaces.css": 325, "windows.css": 283 };
 
   it("every sheet parses to the end (depth 0, no open string or parenthesis) and the scanner reads at least the floor of declarations", async () => {
     for (const { file, css } of await sheets()) {
