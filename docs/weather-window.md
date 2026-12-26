@@ -40,6 +40,9 @@ The window is a form of four rows of equal weight. The tile that is being change
 | K4 | 2026-12-26 | `City name` is a switch `Shown` / `Hidden` with an eye. Not taken: one wide button with an eye; a checkbox. | decision 5 |
 | K5 | 2026-12-26 | What the chosen size cannot show is not hidden: it is dimmed and says why. Choosing a size does not change the height of the window. The same as in `Size and text` of a link. | decision 4 |
 | K6 | 2026-12-26 | Texts of the interface are decided by the author of the spec. | Texts |
+| K7 | 2026-12-27 | Q-75: without a city `Alignment` is dimmed with `No city yet` at every size over 1×1, because the tile `Set a city` has no alignment; the value is kept. Not taken: the row works, as on the accepted frame `NoCity22`. | decision 4 |
+| K8 | 2026-12-27 | Q-76: while the window writes, the stage is dimmed with the switches, as in the link window. Not taken: the stage stays bright, as on the accepted frame `Busy`. | decision 8 |
+| K9 | 2026-12-27 | Q-77: in a low window the line about the city stays under the button; it is the only place that says where the city is changed. It takes 31 px from the middle. Not taken: no line, as on the accepted frames `Low` and `LowError`. | decision 10 |
 
 ## Decisions
 
@@ -72,7 +75,7 @@ The window is a form of four rows of equal weight. The tile that is being change
    | 2×1 | works | dimmed, `Only on tiles 2 high` |
    | 1×2, 2×2 | works | works |
    | no city, 1×1 | dimmed, `Not on 1×1` | dimmed, `No city yet` |
-   | no city, any other size | dimmed, `No city yet` (R1) | dimmed, `No city yet` |
+   | no city, any other size | dimmed, `No city yet` (K7) | dimmed, `No city yet` |
 
    - A dimmed control is `disabled`, as in the link window: no press, no Tab stop. The switch is dimmed to `--control-disabled-opacity` (R7); the label and the reason are not.
    - It shows and keeps the stored or chosen value. A larger size, or a city, brings it back, and `Save` writes a change that was made before the group was dimmed.
@@ -92,20 +95,17 @@ The window is a form of four rows of equal weight. The tile that is being change
    - After the write the window closes, the tile comes into view and takes the focus, as today. Nothing is announced, as today. Without a write the focus goes back and the page does not scroll.
    - When the tile that opened the window is not on the grid any more, the focus goes to `Set a city`, if the city went away, else to `Edit grid`, the last place in the product after `Hide` and `Delete` too. So it is when another tab hid the tile: the choices are written, the tile stays hidden and nothing is said.
 
-8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and everything in the middle is dimmed with it: the stage (R2), the three switches, the labels `Alignment` and `City name` and their reasons. The title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice. That a press outside leaves the focus where it was is defect 331: run №89 ends it for all windows, this run does not touch it.
+8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and everything in the middle is dimmed with it: the stage (K8), the three switches, the labels `Alignment` and `City name` and their reasons. The title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice. That a press outside leaves the focus where it was is defect 331: run №89 ends it for all windows, this run does not touch it.
 
 9. **A write that failed** shows the message of today above the button, and the focus stays on the button. The draft is whole. The message goes with the next change of a choice or the next `Save`.
    - A tile that is gone (the storage was cleared in another tab) closes the window, and the message stands on the grid, as today.
 
-10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. While the middle scrolls, a line divides it from the head and from the foot (R8). The line about the city is a part of the foot there too (R6). The control in focus stays in view.
+10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. While the middle scrolls, a line divides it from the head and from the foot (R8). The line about the city is a part of the foot there too (K9). The control in focus stays in view.
 
-**Ruling** (chosen by the author, not said by Kier):
-- R1. The accepted frame `NoCity22` leaves `Alignment` working without a city. The tile `Set a city` has no alignment, so a press would change nothing that is seen; K5 is applied instead. The value is kept. Cost if wrong: one condition.
-- R2. On the accepted frame `Busy` the three groups are dimmed and the stage is not; on the accepted frames of the link window the stage is dimmed too. One behaviour for both windows: dimmed. Cost if wrong: one selector.
+**Ruling** (chosen by the author, not said by Kier; R1, R2 and R6 are K7, K8 and K9 now. R7 and R8 were named to Kier together with the questions of 2026-12-27, no objection came):
 - R3. `Settings` in the line is not a link: Kier saw and accepted a text. A link would throw the draft away or need a question. Cost if wrong: one control and one rule for the draft.
 - R4. In the link window Enter on a radio button does nothing; here it saves, because this window has nothing else to type or press and has worked so until now. Cost if wrong: one listener.
 - R5. A new file, `src/weatherWindow.js`, holds the window, as `src/linkWindow.js` holds the link window.
-- R6. The accepted frames of a low window, `Low` and `LowError`, have no line about the city; here it stays under the button. It is the only place that says where the city is changed, and without a city it matters most. It takes 31 px from the middle. Cost if wrong: one rule, and a check that the window does not jump at the height where the middle starts to scroll.
 - R7. On the accepted frames a dimmed switch has an opacity of 0.4; here it is `--control-disabled-opacity`, 0.62, so its words are darker than on the frames. It is the value of every disabled control of the product and of the same groups in the link window. Cost if wrong: one value for this window and the link window together.
 - R8. On `Low` and `LowError` the middle fades out at its edges; here the shell draws two lines and no fade. The shell is on `main` since №85, and the windows of №86 and №87 look so too. Cost if wrong: one rule of the shell, for all windows at once.
 
