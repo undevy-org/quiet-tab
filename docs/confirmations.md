@@ -44,8 +44,11 @@ Visual reference: private notes, `superpowers/mockups/2026-12-26-confirmations-r
 | K3 | 2026-12-26 | Q-69: the Add menu is one list, without a second level. | decision 11 |
 | K4 | 2026-12-26 | Q-70: `Retry` stands in the place of the dash; on 1×1 only the sign. | decision 12 |
 | K5 | 2026-12-26 | The rest is as on the shared window (`docs/window-shell.md`). | decision 1 |
+| K6 | 2026-12-27 | Q-72: `Size for all tiles` opens with the focus on the marked size, not on the close button. | decision 1, AS-CNF-10 |
+| K7 | 2026-12-27 | Q-73: the picture is shown while the whole window with it fits, not from a fixed height. | decision 2, AS-CNF-20 |
+| K8 | 2026-12-27 | Q-74: in `Tidy up the grid?` both copies have one scale and a tile is not smaller than 4.5 px; what is lower goes under a fade. | decision 5, AS-CNF-08 |
 
-The answers were "Все по рекомендациям" and, to the frames, "Да, всё точно".
+The answers of 2026-12-26 were "Все по рекомендациям" and, to the frames, "Да, всё точно"; the answer of 2026-12-27 was "Все по рекомендациям".
 
 ## Terms
 
@@ -66,11 +69,11 @@ The answers were "Все по рекомендациям" and, to the frames, "�
    | `confirm-size-for-all` | `Size for all tiles` | the picture, the four sizes, the caption | `Change sizes`, dark |
    | `confirm-reset-grid` | `Reset grid?` | one sentence | `Reset grid`, red |
 
-   - **The focus at the opening** is on the close button. `Size for all tiles` is a choice first and opens on the marked size, as today (R1).
+   - **The focus at the opening** is on the close button. `Size for all tiles` is a choice first and opens on the marked size, as today (K6).
    - The name of the window is its title. Its description is every line of text in the body: in `Delete link?` the name of the link and the sentence. The picture is hidden from assistive technology.
    - Distances: 16 px between a picture and what stands under it, 2 px between the name and the sentence, 8 px between two paragraphs, 16 px from the sizes up to the picture and 12 px down to the caption. The shell alone would put 12 px between any two parts, so the windows set 16, 2 and 8 themselves.
 
-2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (R2).
+2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (K7).
    - With the usual text the picture goes below 414 px of height in `Delete link?` (454 with a name of two lines), 412 in `Hide`, 480 in `Tidy up the grid?` (528 in a window of 500 px, 568 in one of 320 px). With larger text it goes earlier by itself.
    - The text and the button do not change when the picture goes. If the rest does not fit either, the body scrolls by the rules of the contract.
    - The change comes before the shell chooses the place of the window, so the window without the picture stands in the middle of the page.
@@ -85,7 +88,7 @@ The answers were "Все по рекомендациям" and, to the frames, "�
    - **What is in a copy.** One rounded rectangle for every tile the grid draws, with the fill of that tile: the colour of a link, the tone of the weather, the card for a tile without one, the accent for the pressed `Edit grid`. No names, icons or values. `Now` has the places of the grid as it stands, `After` those that `Tidy up` would give in this window.
    - **Scale.** Both halves have one scale. A step is the largest that lets both copies fit: the width of a half less 10 px on each side for the columns from the middle of the grid out to its farthest tile, and 132 px for the rows of the taller copy; at most 20 px. The gap is a tenth of a step, the radius 24% of it.
    - **Place.** The middle of the columns of the grid stands in the middle of its half, so `After` is centered and `Now` shows how far the tiles stray. Rows are counted from the first tile and stand in the middle of the room under the name.
-   - **A long grid** (R3). Rows never make a step smaller than 5 px, which is a tile of 4.5 px. A copy that is too high with that begins at its first row and goes under a fade of 32 px at the bottom, as the picture of `Size for all tiles` does; a copy that fits stands whole. The width always fits, and it wins: with tiles at both edges of a very wide page the step is smaller (4.6 px at 30 columns, 3.3 at 42).
+   - **A long grid** (K8). Rows never make a step smaller than 5 px, which is a tile of 4.5 px. A copy that is too high with that begins at its first row and goes under a fade of 32 px at the bottom, as the picture of `Size for all tiles` does; a copy that fits stands whole. The width always fits, and it wins: with tiles at both edges of a very wide page the step is smaller (4.6 px at 30 columns, 3.3 at 42) (R3).
    - Both halves are drawn at the opening and again when the size of the page changes, for the columns and the rows of the new window. They are drawn from the grid this tab shows. The write counts the places anew from what is stored, as today.
    - The third sentence stands there only when the window has fewer than 12 columns, as today.
 
@@ -159,9 +162,8 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 14. **The package.** This run adds at most 6000 bytes and one file, `src/confirmWindows.js`, to the `main` last merged into the branch. The limit of 400 000 bytes does not change here.
 
 **Ruling** (chosen by the author, not said by Kier):
-- R1. `Size for all tiles` opens on the marked size, not on the close button. K2 speaks of confirmations that a key could carry out; here the first step is a choice, arrows work at once, and Enter on a size does nothing. Cost if wrong: one line.
-- R2. "A low window" is one in which the window with its picture does not fit, not a fixed number of pixels. A number would be wrong for a long name and for large text. Cost if wrong: one condition.
-- R3. A long grid is cut at the bottom at a scale where a tile is still seen. The least step was 3.3 px at first; on a drawn sheet the tiles were specks there, at 5 px the block `After` reads and 200 links still fit into it. The whole grid at any scale would be dust: 200 links in rows of four need a step of 1.3 px. Cost if wrong: one constant.
+- R1 and R2 are now K6 and K7.
+- R3. The floor of 4.5 px (K8) holds for the rows, not for the width. A copy cut at the side would hide the very tiles that stray, so on a page of about 28 columns and more, with tiles at both edges, they are drawn smaller. Cost if wrong: one condition.
 - R4. `Now` and `After` count columns from the middle out to the farthest tile, not all columns of the window: on a screen of 2560 px the copies would otherwise be half as large with empty sides. A small gathered grid is therefore drawn larger than on the accepted frames, which count every column. Cost if wrong: one argument.
 - R5. The dash stays on the grid in edit mode: `Retry` there would name an action that the press does not do. A stage shows how the tile will look after edit mode, as it leaves out the jiggle and the remove button. Cost if wrong: one condition.
 - R6. The items of the menu have a fixed order, not that of the storage, so an item does not change its place from one opening to the next.
