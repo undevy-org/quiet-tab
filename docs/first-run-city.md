@@ -118,7 +118,7 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
    - **`Edit weather`** loses the row `City` and the way to the city window; that window no longer stands over another one. In place of the row a muted line says `Weather for Berlin. Change the city in Settings.` It names the city this tab knows, as the row does now, and changes when this tab learns of another one. No new reading of the storage is added for it. A city chosen in another tab comes with a reload, or with a refresh of the forecast that is due (an error, an old forecast, 30 minutes) when the tab is returned to; such a refresh changes the line of an open window too. The rest of `Edit weather` is idea 20.
    - Wherever the city cannot be read or stored, the block behaves as the form does today: it shows no chosen city, and a pick that cannot be written says `Couldn't save your city. Try again in a moment.`
 
-8. **The first run.** A shell without a cross, with a stepper of two marks over the title. The focus is not taken when it opens: the address bar keeps it. Step 2 is a deeper step of the shell: it opens with the focus on the first tile, and `Back` returns it to the control that had it on step 1, or to the field when none had it (step 1 was left by Escape or by the backdrop): the default control of the shell.
+8. **The first run.** A shell without a cross, with a stepper of two marks over the title. The focus is not taken when it opens: the address bar keeps it. Step 2 is a deeper step of the shell: it opens with the focus on the first tile, and `Back` returns it to the control that had it on step 1, or to the field when none had it (step 1 was left by Escape or by the backdrop). For the second case the block opens step 2 with `from: null` when the focus is outside the window (S13).
    - **Step 1**, `Where should we show weather?`: the block, the line about Chrome Sync (at every height of the window, K8), `Skip` and `Continue`. `Continue` is disabled until a city is marked. A stored city is marked from the start, and `Continue` with it goes on without a request.
    - A pick empties the field, shows the city in the row and puts the focus on `Continue` (R4), unless the person has moved it meanwhile.
    - `Continue` says `Saving…` while it works, from 200 ms on, as every working button of the shell, and at the same moment the check in the row of the chosen city becomes a ring (the frame `S1Saving`); from the first moment nothing can be pressed, and the only thing that closes the window is a grid from Chrome Sync, as today. This saving holds the window, so the wait cursor stands over the whole of it, as over `Replacing…` in the settings. A press beside the window meanwhile does not take the focus either. After a failure the mark with its check, `Skip` and `Continue` are back, and the error stands under the block.
@@ -157,10 +157,10 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Each 
 | S7 | A write that does not hold the window | decision 6 | yes: rule 5, `isBusy` and `aria-busy` of the card are up to the caller |
 | S8 | A line that appears while the person types does not scroll the window, an error of an act does | decisions 10, 11 | yes: the error of an act is `fail`, with `lines` placed under the block. `fail` does not push out the control with the focus; the rest of the way to the error is the block's (decision 10). The line of a search stands in the place of the list and is the block's own |
 | S9 | The top edge stays when the height changes | the field does not move while the list grows | yes: rule 7 (K9); a window that has moved up stays there until the step changes or the page is resized |
-| S10 | A focused control and an error are never under the head or the buttons that stay | decision 10 | yes: AS-WSH-19 |
+| S10 | A focused control and an error are never under the head or the buttons that stay | decision 10 | yes: AS-WSH-19. One exception, made by the block and not by the shell: in a low window an error of an act matters more, and the control with the focus may leave the view for it (decision 10) |
 | S11 | A field with an icon and a clear button and no visible label: the accepted frames have none, and the title says `City` already | decision 1 | yes: `labelHidden`, `clear` |
 | S12 | One more section, and `Backup and import` over the whole width | decision 7 | yes: `createSectionTiles`, `wide`, `setValue` |
-| S13 | The first screen can open without taking the focus | decision 8 | yes: the hook `focus` returns `null`. It is asked on the way back too, and has to name the default then |
+| S13 | The first screen can open without taking the focus | decision 8 | yes: the hook `focus` returns `null`, at the first opening only; on the way back it names the field. The shell asks it on the way back only when the control remembered by `open` does not take the focus. By default that is `document.activeElement`: with the focus outside the window it is `body`, the hook is not asked and the focus stays on `body`. So step 2 is opened with `from`: the focused control if it is in the window, else `null` |
 | S14 | The ring in a row that the block builds itself | decision 6 | yes: the class `ring` |
 | S15 | The field is described by the block's own line, and an error does not take that away | decision 11 | yes: `describeBy`; the error of `fail` comes first, and after it the description is as before |
 
@@ -399,7 +399,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-27 Low windows
 - Given: 1280×600, 1280×420, 1280×320, 320×480, 320×256, 360×280, 360×368; 360×552 with a font of 24 px
 - When: a list of six appears; the arrows go to the last one; an error of an act appears; step 2 is open; the page gets lower while the field has the focus
-- Then: the head and the buttons stay, or the whole window scrolls where less than 7.5rem is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus is whole in view while the arrows move; the error is whole in view when it appears, also where the control with the focus has no room beside it; the field that was in view stays in view on the lower page; a line of a search moves nothing; the line about Chrome Sync is there at every size (K8), and it and every tile can be reached by scrolling
+- Then: the head and the buttons stay, or the whole window scrolls where less than 7.5rem is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus is whole in view while the arrows move; the error is whole in view when it appears: where it and the control with the focus fit together, both are whole in view, and where they do not, the error is; the field that was in view stays in view on the lower page; a line of a search moves nothing; the line about Chrome Sync is there at every size (K8), and it and every tile can be reached by scrolling
 - Verified by: E2E
 
 ### AS-FRC-28 A large font
@@ -477,7 +477,7 @@ Found by a search for the selectors on `main` `89d2462` (73 files, all of them a
 | What | Number |
 |---|---|
 | the package, `main` `89d2462` | 318,275 bytes, 54 files; the limit is 400,000 (Kier, 2026-12-26) |
-| what run №84, before this one, may add | up to 6,000 bytes and one file |
+| what run №84, before this one, may add | up to 7,500 bytes and one file |
 | the code and the styles that are rewritten here, compressed | about 22,600 bytes |
 | the growth allowed for this run | up to 8,000 bytes: an estimate, not measured |
 | the inside of a starter tile at 1280, 500, 361, 360, 320 px | 62, 62, 54, 58, 48 px |
