@@ -24,6 +24,8 @@ Related: `docs/design-system.md` (updated by this run), `docs/visual-language-fo
 
 Visual reference: private notes repo, `superpowers/mockups/2026-12-21-visual-language-moments/`: `compare.html` (the variants), `approved.css` with `accent-continue.jpg` (the chosen look of the wizard), `components.png` (column B), `proposed-wallpaper.css` (the mechanism of decision 1), `measure-wallpaper.mjs` with `measure.py` (the numbers of Live measurement 2). The mockups are CSS over the live extension; where a mockup and this text differ, this text wins. One known artefact of the mockup: on the 2x2 and 1x2 tiles the old dots stand beside the ring; in the product they are gone (decision 3).
 
+> **Amended by `docs/window-shell.md`** (run 85): `.choice-row` is gone (status, decision 5, AS-VLM-14): four components stay, and the place of the choice row is taken by the rows of a choice in the window.
+
 ## Terms
 
 - **`RUN65_BASE`**: `57c37199e8e1769519f5a11b08b6e017c6a1e918` (`57c3719`), the head of `main` when this spec was written. **`RUN65_BASE_BUILD`**: a build of that commit for the E2E stand.
@@ -118,7 +120,7 @@ So only `--color-text` may be written straight on the wallpaper; danger and mute
    - **The strip.** The active pill of the progress is `--color-accent`. The other pill, the size, `role="img"` and the name "Step 1 of 2" do not change.
    - **The button.** A new variant `.button--accent`: fill `--color-accent`, edge and text `--color-on-accent` (12.08:1); hover `--color-accent-hover` `#e6c02f` (10.55:1), pressed `--color-accent-pressed` `#d6b01c` (8.91:1), the same in both themes; focus keeps the fill and takes the ring of the dialogs; disabled is opacity 0.62. Continue and Finish use it instead of `.button--primary`; Skip and Back stay as they are. Size, icon, words and behaviour do not change.
    - **Nowhere else.** No other screen uses `.button--accent` (M4). The change-city window, which shares the form with step 1, keeps the black Save.
-5. **Five components, drawn ahead.** Their rules live in `src/controls.css` and `src/surfaces.css`, on tokens, and their samples on `docs/design-system-sample.html` in both themes and every state; no screen of the product builds them in this run (Ruling 3). The sample words are placeholders; the final words belong to the ideas that use them.
+5. **Five components, drawn ahead.** Their rules live in `src/controls.css` and `src/surfaces.css`, on tokens, and their samples on `docs/design-system-sample.html` in both themes and every state; no screen of the product builds them in this run (Ruling 3). The sample words are placeholders; the final words belong to the ideas that use them. *(Amended by `docs/window-shell.md`: `.choice-row` is gone; four components stay drawn ahead.)*
 
    | Component | Class | Look | Ratio of text |
    |---|---|---|---|
@@ -238,6 +240,8 @@ Common setup: the E2E harness, 1280x800 unless stated, both themes, v3 seeds. Co
 - Verified by: E2E `dg-100` (g13); `dg-93`, `dg-99` (re-run).
 
 ### AS-VLM-14 The five components on the sample page
+
+*Amended by `docs/window-shell.md`: four components; the choice row is no longer on the page.*
 - Given: `docs/design-system-sample.html`, both themes side by side.
 - When: its section of components is read.
 - Then: each of the five is there in every state of decision 5 (choice row: rest, hover, chosen, focus, disabled; icon bar: rest, hover, pressed, focus; strip: one line and wrapped at 280px; tag: four tones; counter: short and long number); sizes, colours and ratios are those of the table; the semantics are those of decision 5 (a radio group in a `fieldset` with a `legend`, the arrows choose; a named group of buttons with `aria-label` and `aria-pressed`); the targets are at least 40px (icon bar) and 48px (choice row) high; with the browser font at 24px no text is cut in any of the five; with `prefers-contrast: more` the strip is plain, and in forced colors each of the five has a visible edge and the chosen row, the pressed icon and `.button--accent` differ from the ones at rest; `.button--accent` is there in its five states; the ring in three sizes; a frame of the page with the wallpaper in both themes, whose hues fill the frame (the units are the frame's) and whose rules are translated from the sheets; the existing samples of a waiting and a retrying weather tile show the ring, still, and the word `null` is nowhere on the page; the wizard's samples have yellow Continue and Finish; the page is up to date with `src/`.

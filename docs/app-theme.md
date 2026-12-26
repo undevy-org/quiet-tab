@@ -20,6 +20,8 @@ Visual reference: private repo `superpowers/mockups/2026-12-24-app-theme/`. This
 
 Related: `docs/tab-return-refresh.md`, `docs/unreadable-grid-reset.md`, `docs/privacy.md`; code: `src/design-tokens.css`, `src/newtab.css`, `src/controls.css` (`.choice-row`), `src/surfaces.css`, `src/newtab.html`, `src/newtab.js`, `scripts/build-sample-page.mjs`.
 
+> **Amended by `docs/window-shell.md`** (run 85): decisions 1, 2, 4, 5 and 8, "Texts" and "Controls": the theme is chosen by three pictures in the step `Appearance`, and a failed saving is told there by an alert.
+
 ## Problem
 
 Quiet Tab takes the theme of the system and nothing else. A person whose system is light all day cannot have a dark new tab, and the other way round.
@@ -57,16 +59,16 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 
 ## Decisions
 
-1. **The section `Appearance`.** The first section of the window, 20 px above `About`: the heading in the look of `About`, under it three rows `System`, `Light`, `Dark`, 8 px apart, one below another at every width. A row is the `.choice-row` of `docs/design-system.md` as it is: at least 48 px high, the text, a round mark at the end; the chosen row has a 2 px edge, bold text and a filled mark. There is no list fill under them, no icon and no explanation. The rows are native radio buttons of one group.
+1. **The section `Appearance`.** The first section of the window, 20 px above `About`: the heading in the look of `About`, under it three rows `System`, `Light`, `Dark`, 8 px apart, one below another at every width. A row is the `.choice-row` of `docs/design-system.md` as it is: at least 48 px high, the text, a round mark at the end; the chosen row has a 2 px edge, bold text and a filled mark. There is no list fill under them, no icon and no explanation. The rows are native radio buttons of one group. *(Amended by `docs/window-shell.md`: a step, not a section: three pictures in a row, and under them `System follows your computer.`.)*
 
-2. **Choosing.** A press on a row, or an arrow key in the group, chooses it, and the whole page takes the theme at once: the grid, the window, its backdrop. The window stays open, the focus stays on the chosen row. A press scrolls nothing; a row that takes the focus from the keyboard, by Tab or by an arrow, is brought into view whole if the card scrolls. A press on the chosen row does nothing and saves nothing.
+2. **Choosing.** A press on a row, or an arrow key in the group, chooses it, and the whole page takes the theme at once: the grid, the window, its backdrop. The window stays open, the focus stays on the chosen row. A press scrolls nothing; a row that takes the focus from the keyboard, by Tab or by an arrow, is brought into view whole if the card scrolls. A press on the chosen row does nothing and saves nothing. *(Amended by `docs/window-shell.md`: the press is on a picture; choosing, the instant switch and the saving stay.)*
    - The group is one stop of Tab, on its chosen row: the ×, the group, `Privacy policy`, `Source code`, `Weather data by Open-Meteo`. The focus at opening stays on the ×.
    - An arrow key that is held moves the choice once; its repeats do nothing, neither to the choice nor to the scroll (R9).
    - The rule of the window about double clicks covers the rows too: for 300 ms after the window opens, and for any click of a series that is not the first, a pointer chooses nothing.
 
 3. **Before the first drawing.** The copy is read by a small script of its own, `src/themeBoot.js`, a classic script in the `<head>` before the style sheets: the content policy of extensions allows no script inside the page. It sets the attribute of decision 6 and does nothing else. If the copy cannot be read, the page starts as with `System`.
 
-4. **Storing.** The key is `quietTabTheme` in both places, and its value is one string: the choice in lower case, a space, the time of the choice in milliseconds, 13 digits, for example `dark 1766563200000`: `^(system|light|dark) \d{13}$`. Any other value is **unknown**. Of two values the one with the later time is the later one; with equal times and different choices the synced one counts as the later, so that two devices cannot differ for good. **Amended by `docs/grid-lines.md`** (run 83): the copy of the theme is no longer the only value in `localStorage`: the choice of the grid lines (`quietTabGridLines`, not synced) is kept there too.
+4. **Storing.** The key is `quietTabTheme` in both places, and its value is one string: the choice in lower case, a space, the time of the choice in milliseconds, 13 digits, for example `dark 1766563200000`: `^(system|light|dark) \d{13}$`. Any other value is **unknown**. Of two values the one with the later time is the later one; with equal times and different choices the synced one counts as the later, so that two devices cannot differ for good. **Amended by `docs/grid-lines.md`** (run 83): the copy of the theme is no longer the only value in `localStorage`: the choice of the grid lines (`quietTabGridLines`, not synced) is kept there too. *(Amended by `docs/window-shell.md`: the error of a failed saving is an alert, not a polite status, and only the step `Appearance` shows and announces it (decision 5 there).)*
    - A choice writes the copy at once, before anything else, with a time later than any the page knows: the clock, or the known time plus one.
    - The synced value is written 500 ms after the last change, one write at a time; if the choice changed during a write, one more write follows it. What is written is always the copy as it is at the moment of the write, not what this tab chose: a choice made in another tab meanwhile is never undone. (Where the copy does not work, the last value the tab knows stands for it, here and below.)
    - **Just before a write of a fresh choice** the synced value is read. If it is later than the copy, one of two things happened. Its time is not later than the clock of this computer: another device chose after the press, while the answer was on its way, and its value is taken, nothing is written. Its time is later than the clock: it comes from a device with a wrong clock, so the choice made here is the later one; it takes that time plus one and is written. If it is the same as the copy, because a reading at a return has already written it, nothing is written.
@@ -78,7 +80,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
    - **A failed saving** (the write, or the reading before the write of a fresh choice, is rejected, or there is no Chrome storage) leaves the theme as chosen. A reading at a load or at a return that is rejected is not one: nothing is known to be unsaved then, and the line stays as it was. Under the rows the line of Texts appears; if the window is open, it is announced once, and the focus does not move. If the window is closed at that moment, nothing is announced; the line stands there when the window is opened, as plain text and as the description of the group, so a screen reader says it on entering the group. It stays in this tab, also when the window is opened again, until it is no longer true: a saving succeeds, a later synced value is taken, a reading finds the synced value equal to the copy (another tab saved it), or another tab makes a new choice, which that tab saves and answers for. Then it goes without a word. The next try is at the next load, return or choice, not on a timer.
    - If the copy cannot be written or read (`localStorage` is off), the choice still works in the tab and is synced; a new tab then starts with `System` and takes the theme when the synced value is read.
 
-5. **The other places.**
+5. **The other places.** *(Amended by `docs/window-shell.md`: the settings window has no sections and rows of the theme; see that document.)*
    - The other open tabs of this browser profile learn of the choice from the `storage` event of `localStorage` and take it at once, in every state: with any dialog open, in edit mode, during a drag, behind another tab. If their window of settings is open, the chosen row changes and the focus stays where it was. An event without a readable value is ignored. They write nothing.
    - Other devices take it by decision 4, at a load or at a return to the tab. There is still no listener of `chrome.storage`.
    - Run №71 closes the first-run wizard when the grid of another device arrives. At that moment the theme is read as at a return, so the grid is not shown in one theme and the next tab in another.
@@ -91,7 +93,7 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 
 7. **An instant switch.** The page is redrawn in one frame. Some edges have a transition of 160 ms today; for the moment of the switch all transitions are off, in every tab, and on again within the same task. Animations that are running, as in edit mode, go on. A change of the system theme under `System` is not touched.
 
-8. **The sample page.** `docs/design-system-sample.html` shows the window with both sections, in both themes. Its builder reads the dark tokens from the new blocks and leaves out the duplicate and the rule of decision 7. The note that the choice row has no consumer goes.
+8. **The sample page.** `docs/design-system-sample.html` shows the window with both sections, in both themes. Its builder reads the dark tokens from the new blocks and leaves out the duplicate and the rule of decision 7. The note that the choice row has no consumer goes. *(Amended by `docs/window-shell.md`: the page shows the steps of the window, `Appearance` among them.)*
 
 9. **Privacy.** `docs/privacy.md` and `store/privacy-disclosure.md` name the two new places: the theme in Chrome Sync, its copy in this browser. `store/listing.md` says that the theme follows the system or the choice.
 
@@ -108,6 +110,8 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 
 ## Texts
 
+*Amended by `docs/window-shell.md`: the names stand under pictures in the step `Appearance` and the error is an alert; the texts of the steps are in that document.*
+
 | Where | Text | When |
 |---|---|---|
 | Section heading | `Appearance` | always |
@@ -116,6 +120,8 @@ The page has no theme in its code at all: the dark values are three `@media (pre
 | Line under the rows | `Couldn't save the theme for your other devices.` | after a failed saving (decision 4) |
 
 ## Controls
+
+*Amended by `docs/window-shell.md`: three pictures of one radio group `Theme`; sizes and focus are in that document.*
 
 | Control | Name | Size | Contrast and focus |
 |---|---|---|---|

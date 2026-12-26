@@ -334,7 +334,7 @@ describe("sample page: the long dash and the product texts", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the five components, the accent button, the ring and the wallpaper frames on the page.
+// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the four components, the accent button, the ring and the wallpaper frames on the page.
 
 describe("sample page: the new look of docs/visual-language-moments.md", () => {
   const sectionOf = (html, theme, idPrefix) => {
@@ -344,18 +344,16 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     return from < 0 ? "" : container.slice(from, to);
   };
 
-  it("has a section of the five components in both themes, with the rows and states of decision 5", async () => {
+  it("has a section of the four components in both themes, with the rows and states of decision 5", async () => {
     const html = markupOf(await page());
     for (const theme of ["light", "dark"]) {
       const five = sectionOf(html, theme, `sample-five-${theme}`);
       assert.ok(five.length > 0, `the section sample-five-${theme}`);
-      for (const title of ["Choice row", "Icon bar", "Strip with an action", "Tag", "Counter pill"]) assert.ok(five.includes(`>${title}</h3>`), title);
-      for (const state of ["rest", "hover", "chosen", "focus", "disabled", "pressed", "one line", "wrapped at 280px", "no tone", "green", "orange", "red", "short number", "long number"]) {
+      for (const title of ["Icon bar", "Strip with an action", "Tag", "Counter pill"]) assert.ok(five.includes(`>${title}</h3>`), title);
+      for (const state of ["rest", "hover", "focus", "pressed", "one line", "wrapped at 280px", "no tone", "green", "orange", "red", "short number", "long number"]) {
         assert.ok(five.includes(`>${state}</figcaption>`), `${theme}: the state ${state}`);
       }
-      assert.match(five, /<fieldset class="sample-choices"><legend/);
-      assert.match(five, /<input type="radio" name="[^"]+"/);
-      assert.match(five, /<span class="choice-row__text" data-text="Keep both"><span class="choice-row__label">Keep both<\/span><\/span>/);
+      // Retired (docs/window-shell.md decision 6): the demo of .choice-row, whose rules left the sheets.
       assert.match(five, /<div class="icon-bar" role="group" aria-label="[^"]+">/);
       assert.match(five, /<button type="button" class="icon-bar__button" aria-label="[^"]+" aria-pressed="true"/);
       assert.match(five, /<div class="action-strip"><p class="action-strip__text">Grid tidied\.<\/p>/);
@@ -364,8 +362,8 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("says in its section note that three of the five have no consumer yet", async () => {
-    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo, and the choice row the settings window; no screen of the product builds the other three yet/);
+  it("says in its section note that three of the four have no consumer yet", async () => {
+    assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other three yet/);
   });
 
   it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {
@@ -427,5 +425,84 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
       assert.throws(() => assertNoNullText(bad), /is in the markup of the page/, bad);
     }
     assert.doesNotThrow(() => assertNoNullText("<style>a{content:null}</style><p>nullable, a nullish value</p>"));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The window with steps and its parts (docs/window-shell.md decision 7, AS-WSH-24).
+
+describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
+  const windowSection = (html, theme) => {
+    const from = html.indexOf(`id="sample-window-${theme}"`);
+    return from < 0 ? "" : html.slice(from, html.indexOf("</section>", from));
+  };
+  // Each card with its caption: the figure of the page that holds it.
+  const figures = (section) => new Map([...section.matchAll(/<figure class="sample-fig[^"]*">([\s\S]*?)<figcaption class="sample-state">([^<]+)<\/figcaption>/g)].map((m) => [m[2], m[1]]));
+
+  it("shows the screens of decision 7 in both themes, each a card built with its step", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      const screens = [
+        ["first screen", "settings"], ["Appearance", "appearance"], ["Backup and import", "backup"], ["Export grid with a result", "export"],
+        ["Import grid with an error", "import"], ["the choice: Add missing links", "import-choice"], ["the choice: Replace my grid", "import-choice"], ["a working button", "export"]
+      ];
+      for (const [caption, step] of screens) {
+        assert.match(shown.get(caption) ?? "", new RegExp(`<div class="window" role="dialog"[^>]*data-step="${step}"`), `${theme}: ${caption}`);
+      }
+      // the arrow is on every step but the first
+      for (const [caption, step] of screens) assert.equal(shown.get(caption).includes('class="icon-button window__back"'), step !== "settings", `${theme}: the arrow of ${caption}`);
+      assert.match(shown.get("Export grid with a result"), /role="status">8 links exported\.</, theme);
+      assert.match(shown.get("Import grid with an error"), /role="alert"[^>]*>This file is too big to be a Quiet Tab grid file\.</, theme);
+      assert.match(shown.get("the choice: Add missing links"), /window-button--primary/);
+      assert.match(shown.get("the choice: Replace my grid"), /window-button--danger/);
+      assert.match(shown.get("a working button"), /<button class="window-button window-button--primary"[^>]* aria-busy="true"[^>]* data-working=""/, theme);
+      assert.ok(shown.get("a working button").includes("Exporting\u2026"), theme);
+    }
+  });
+
+  it("shows the parts Settings does not use itself: the field, the picture choice with icons, the ring of a row, the stage with a tile", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      assert.match(shown.get("field at rest") ?? "", /<div class="window-field">/, theme);
+      assert.match(shown.get("field with a clear button") ?? "", /window-field__clear[^>]*aria-label="Clear city"/, theme);
+      assert.match(shown.get("field with an error") ?? "", /aria-invalid="true"[\s\S]*?role="alert">Enter a city name</, theme);
+      assert.match(shown.get("picture choice with icons") ?? "", /picture-choice picture-choice--icon/, theme);
+      assert.match(shown.get("rows: a ring, a value, a disabled one") ?? "", /<span class="ring"><\/span>[\s\S]*aria-disabled="true"|aria-disabled="true"[\s\S]*<span class="ring"><\/span>/, theme);
+      assert.match(shown.get("stage with a tile") ?? "", /<div class="tile-stage"[^>]*inert[^>]*aria-hidden="true"[\s\S]*class="favorite-tile"/, theme);
+    }
+  });
+
+  it("draws every part of the window under the pointer and in keyboard focus", async () => {
+    const html = markupOf(await page());
+    const fieldset = (card, kind) => card.match(new RegExp(`<fieldset class="${kind}"[\\s\\S]*?</fieldset>`))?.[0] ?? "";
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      for (const [caption, state] of [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]]) {
+        const card = shown.get(caption) ?? "";
+        const stated = (part) => new RegExp(`class="${part}"[^>]* data-sample-state="${state}"`);
+        for (const part of ["icon-button window__back", "icon-button window__close", "section-tile", "row", "icon-button window-field__clear"]) {
+          assert.match(card, stated(part), `${theme}: ${part}, ${state}`);
+        }
+        // the pointer is over the label of a choice, the focus is on its radio
+        for (const kind of ["row-group row-choice", "picture-choice picture-choice--picture", "picture-choice picture-choice--icon"]) {
+          assert.match(fieldset(card, kind), stated(state === "hover" ? "choice" : "choice__input"), `${theme}: ${kind}, ${state}`);
+        }
+      }
+    }
+  });
+
+  it("carries the look of the sheet of the windows: the red edge of a field, the stage and its change of size", async () => {
+    const style = stripComments(styleOf(await page()));
+    assert.match(style, /\.window-field \[aria-invalid="true"\]\s*\{[^}]*border-color:\s*var\(--danger\)/);
+    assert.match(style, /\.tile-stage\s*\{[^}]*height:\s*176px/);
+    assert.match(style, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.tile-stage__tile\s*\{[^}]*transition:[^;}]*420ms/);
+  });
+
+  it("takes the markup of the windows from the builders of src/windowShell.js, none of it written by hand", async () => {
+    const generator = await read("scripts/build-sample-page.mjs");
+    assert.match(generator, /from "\.\.\/src\/windowShell\.js"/);
+    assert.doesNotMatch(generator, /class="(?:window|section-tile|row-group|row-choice|picture-choice|window-field|window-button|tile-stage)/);
   });
 });

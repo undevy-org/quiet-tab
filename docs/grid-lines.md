@@ -23,6 +23,8 @@ Visual reference: private notes, `superpowers/mockups/2026-12-26-grid-lines/`, t
 
 Nothing waits for Kier, neither before the code nor before the merge: the store picture is checked without him (K9, decision 8).
 
+> **Amended by `docs/window-shell.md`** (run 85): decision 6 and AS-GRL-16: the name is `Import grid`, without the three dots.
+
 ## Problem
 
 The tiles stand on a grid that nobody sees. While they stand side by side it is clear where they are. On a large screen, with small tiles placed in different parts of it, a person cannot tell whether two of them stand in one row or in one column without moving them.
@@ -92,7 +94,7 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
    - It is written at each press. It is read once at the start of the page, before edit mode can begin, so the lines never flash before they go.
    - **Another tab** of this browser takes a new choice at once through the `storage` event, also in edit mode, under a dialog and during a drag. Only an event of this key, or of the whole storage being cleared, is heard: the event of another key must not bring back a value that this tab could not write over.
    - **A failed write** changes nothing for the person here (R2): the choice lives as long as the page, also when edit mode is left and entered again. A new tab has the last written value.
-   - `Reset grid`, a cleared grid, `Export grid` and `Import grid…` do not touch it and do not carry it.
+   - `Reset grid`, a cleared grid, `Export grid` and `Import grid` do not touch it and do not carry it.
 
 7. **Where there are no lines.** Outside edit mode. On the screens without a grid, where edit mode does not start: `Your grid couldn't be read.`, a grid of a newer version, a grid that could not be loaded, the first-run wizard. A grid with only the three system tiles has them.
 
@@ -282,7 +284,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-16 No grid, no lines
 - Given: a grid that cannot be read; one of a newer version; one that could not be loaded; the first-run wizard; a grid with only the system tiles.
 - Then: in the first four there are no lines, no panel and no error of the page; in the last one there are lines in edit mode.
-- And: after `Reset grid`, `Export grid` and `Import grid…` (both ways) the choice is what it was, and the grid file does not hold it.
+- And: after `Reset grid`, `Export grid` and `Import grid` (both ways) the choice is what it was, and the grid file does not hold it.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-17 Dragging stays smooth
