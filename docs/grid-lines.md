@@ -302,9 +302,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 
 ### Affected earlier scenarios
 
-**Preliminary:** the table is of the first look of the lines; the run of 54 scenarios on the look of this spec is not finished. The scenarios that read the check mark of a chip are found by a search and are in the last row.
-
-Found by a run of 40 scenarios on the prototype (17 520 of 17 581 checks passed): every scenario that names the panel or its buttons, compares pixels in edit mode, drags, or uses `localStorage`. 33 stayed green. Seven have checks that no longer hold, all of them because of the third button, the new height of the panel at 320 px or the lines themselves:
+Found by a run of 54 scenarios on the prototype of this look (18 642 of 18 769 checks passed): every scenario that names the panel or its buttons, reads a chip or the highlight, compares pixels in edit mode, drags, or uses `localStorage`. 42 stayed green. Twelve have checks that no longer hold, all of them because of the third button, the new height of the panel at 320 px, the lines, the eye or the new look of a taken place; no check showed a defect:
 
 | Scenario | Why | New expectation |
 |---|---|---|
@@ -313,10 +311,13 @@ Found by a run of 40 scenarios on the prototype (17 520 of 17 581 checks passed)
 | `dg-111` g1, g17, g18, g21, g22 | two buttons; at 320 px with a text of 24 px two lines, 288×100; Tab; the count of the elements with an edge | three buttons, 8 px apart; three lines, 288×148; `Grid lines` before `Undo`; one element more |
 | `dg-112b` g6 | the order of the Tab stops in edit mode equals the build before | equal, except for `Grid lines` after `Size for all…` |
 | `dg-55` g8 | at 320×600 the page can be scrolled by 36 px at rest | 84 px: the panel is one line, 48 px, higher |
+| `dg-55` g7, `dg-18` (two checks) | a taken place has a dashed outline | a solid edge in the error colour and stripes; the place and the refusal stay |
 | `dg-95` AS-BC-12 | the press "beside the panel" is 145 px left of the middle, and the panel now takes 190 px on each side | the press is 205 px left of the middle |
 | `dg-98b` g22 | `prefers-contrast: more` changes exactly four custom properties | also the tokens of the lines |
 | `dg-100` g7 | the page under the backdrop of `Change city`, opened from edit mode, equals an older build | the lines are hidden for this picture, as the panel is; `dg-118` checks them |
-| `dg-94`, `dg-98b`, `dg-99`, `dg-103` (and the shared checks of the controls they use) | they read the check mark of a chip and its slot of 12 px | an eye by the state in a slot of 16 px; the sizes of the chips and of the row stay |
+| `dg-94` g5, g6; `dg-98` g7, g8; `dg-98b` g21; `dg-99` g7; `dg-103` g5, g14 | a chip has a check mark, drawn by CSS in a slot of 12 px, and an excluded one has an empty slot; the text of a chip is read from its first `span` | an open eye or a crossed-out one in a slot of 16 px, the reserve for the bold face 22 px instead of 18; the text is read from the element of the text; sizes, fills, texts, edges and focus stay |
+
+The shared checks `controls.mjs`, `controlsPage.mjs` and `smallDefects.mjs` of the stand change with the last row.
 
 ## Measured
 
