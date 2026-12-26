@@ -80,7 +80,7 @@ weather are tiles in four sizes that you place yourself.
     segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
     contrast, the lines come back at 3:1.
   - `Size` shows one solid shape of the tile's proportions beside the numbers.
-  - An included `On tile` chip has a check mark and no box; an excluded one has no mark and quieter text. A chip does not move when it is toggled.
+  - An included `On tile` chip has a mark and no box; an excluded one has quieter text. A chip does not move when it is toggled.
   - The city field of Edit weather ends in a chevron instead of the word `Change`, which stays in its accessible name.
   - Only `Delete link?` keeps a second grey tone, for the link's name. Every other title is one text in one colour.
   - The starter links stand in two columns of 48 px rows, all eight in view without scrolling; a very narrow window or a very large browser font has one column that scrolls.
@@ -108,7 +108,7 @@ weather are tiles in four sizes that you place yourself.
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
     view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row. The city suggestions scroll into view when
     they appear, and a click on the part of the city field or of a starter row that shows above the buttons brings it out whole.
-  - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the check mark and the bold weight stay) so that the main
+  - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the mark and the bold weight stay) so that the main
     button of the dialog is the only filled one; a chip under the pointer is a little darker.
   - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.
   - The refresh glyph of a weather tile during the pause between two attempts keeps 3:1 contrast against every tile tone (it was below that on the strongest rain tone in the light theme): it has the opacity of every disabled control.
@@ -477,7 +477,7 @@ weather are tiles in four sizes that you place yourself.
   judged and no longer jumps to a neighbouring free cell. A block that does not
   fit at the right edge, or lies below the allowed rows, snaps to the nearest
   allowed cell and the outline is drawn there; only an occupied cell shows the
-  dashed error outline (the drop is rejected and writes nothing).
+  error highlight (the drop is rejected and writes nothing).
 - Dragging a tile in edit mode now works over the whole window: the columns fill
   the window width (an even count, so one edge column can go to the margins), every row of the first screen is a drop target (below it a
   tile can still go one row below the lowest tile), and a pointer in the side
