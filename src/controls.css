@@ -380,16 +380,17 @@
   }
 }
 
-/* The `On tile` row (docs/visual-style-fill.md decisions 2 and 5): two separate capsule chips, one checkbox in each, side by side with the footer's gap. --glyph-check is the side of
-   the slot of the check mark: the one place of the number, read by .chip__glyph and by the reserve (--glyph-room). The slot stays in both states, so a chip keeps its width. An excluded
-   chip is soft with muted text, an included one is a step stronger with the mark, --text and weight 600; the edge is drawn with more contrast only (--control-edge). There is no transition. */
+/* The `On tile` row (docs/visual-style-fill.md decisions 2 and 5, docs/grid-lines.md decision 11): two separate capsule chips, one checkbox in each, side by side with the footer's gap.
+   The switch `Grid lines` of the action panel is the same chip as a button with aria-pressed. --glyph-eye is the side of the slot of the eye: the one place of the number, read by
+   .chip__glyph and by the reserve (--glyph-room). The slot stays in both states, so a chip keeps its width. An excluded chip is soft with muted text and a crossed-out eye, an included
+   one is a step stronger with the open eye, --text and weight 600; the edge is drawn with more contrast only (--control-edge). There is no transition. */
 .chip-group {
   display: flex;
   gap: var(--form-footer-gap);
 }
 
 .chip {
-  --glyph-check: 12px;
+  --glyph-eye: 16px;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -414,37 +415,29 @@
   color: var(--text);
 }
 
-.chip:has(input:checked) {
+.chip:is(:has(input:checked), [aria-pressed="true"]) {
   border-color: var(--control-edge-selected);
   background: var(--soft-fill-strong);
   color: var(--text);
   font-weight: var(--font-weight-control);
 }
 
-.chip:has(input:checked):hover {
+.chip:is(:has(input:checked), [aria-pressed="true"]):hover {
   background: var(--chip-fill-included-hover);
 }
 
-/* The slot of a chip's check mark: always there, never a box. The mark is its ::after, drawn only while the chip is included, in currentColor (no image, mask or background),
-   so an included chip in forced colors, which paints HighlightText, keeps it visible. */
+/* The slot of a chip's mark: always there, never a box. It holds two icons, `eye` and `eyeOff`: the first is seen while the chip is included, the second while it is not. They are drawn in
+   currentColor, so an included chip in forced colors, which paints HighlightText, keeps its eye visible. */
 .chip__glyph {
-  position: relative;
+  display: grid;
   flex: none;
-  width: var(--glyph-check);
-  height: var(--glyph-check);
+  width: var(--glyph-eye);
+  height: var(--glyph-eye);
 }
 
-.chip:has(input:checked) .chip__glyph::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  box-sizing: border-box;
-  width: 5px;
-  height: 10px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translate(-50%, -62%) rotate(45deg);
+.chip:not(:has(input:checked), [aria-pressed="true"]) .chip__glyph > :first-child,
+.chip:is(:has(input:checked), [aria-pressed="true"]) .chip__glyph > :last-child {
+  display: none;
 }
 
 /* The room of the shape glyph in the reserve: the slot of .segmented__glyph below plus the gap of .segmented__content. */
@@ -452,9 +445,9 @@
   --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
 }
 
-/* The glyph of a chip is --glyph-check wide (.chip__glyph below) whatever the window is. */
-.segmented__label--check {
-  --glyph-room: calc(var(--glyph-check) + var(--control-gap-icon));
+/* The glyph of a chip is --glyph-eye wide (.chip__glyph above) whatever the window is. */
+.segmented__label--eye {
+  --glyph-room: calc(var(--glyph-eye) + var(--control-gap-icon));
 }
 
 /* Not in the nowrap block (451 px and narrower, surfaces.css): there a label cannot wrap, and the bold width as the minimum width of each option would let
@@ -490,6 +483,7 @@
 .segmented__glyph--size-1x2,
 .segmented__glyph--size-2x2 { --h: var(--glyph-long); }
 
+.color-swatch input,
 .segmented__option input,
 .chip input,
 .choice-row input {
@@ -552,12 +546,68 @@
 }
 
 .favorite-color-input {
+  flex: none;
   width: 48px;
   height: var(--control-height);
-  padding: 2px;
+  padding: 0;
   border: var(--control-border-width) solid var(--border-control);
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The colour fills the field to its edge (docs/manual-color.md decision 1). */
+.favorite-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.favorite-color-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+.color-control { gap: 8px; }
+.color-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.color-line .segmented { flex: 1; min-width: 0; }
+/* The longest value, `hsl(300, 100%, 100%)`, is whole beside the Copy button: less padding than the other fields, digits of their own width. */
+.favorite-input.color-value { flex: 1; min-width: 0; padding: 0 8px; font-variant-numeric: normal; }
+.favorite-input.color-value[aria-invalid="true"] { border-color: var(--danger); }
+.color-button { width: var(--control-height); height: var(--control-height); border-color: var(--border-control); }
+.color-button:hover:not([aria-disabled="true"]) { background: var(--soft-fill); }
+/* Only the icon and the edge fade: the button keeps its place in Tab, and an opacity of the whole button would fade its focus ring too. */
+.color-button[aria-disabled="true"] { border-color: var(--border); cursor: default; }
+.color-button[aria-disabled="true"] .icon { opacity: var(--control-disabled-opacity); }
+.color-copy .icon { pointer-events: none; }
+.color-copy:not([data-copied]) .icon + .icon, .color-copy[data-copied] .icon:has(+ .icon), .color-button[hidden], .color-preview[hidden] { display: none; }
+/* 8 px of the padding of the dialog are its reserve: the longest text fills the column almost to its edge, and a wider font must not wrap it. */
+.color-error { display: flex; align-items: center; min-height: 36px; margin: 0 -8px 0 0; color: var(--danger); font-size: var(--font-size-sm); line-height: var(--line-height-whole); overflow-wrap: anywhere; }
+.desktop-backdrop[data-picking] { background: transparent; }
+
+.color-preview { display: flex; border-radius: var(--radius-control); overflow: hidden; }
+.color-preview__theme {
+  display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 36px;
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--sample-saturation) * 100%) var(--sample-lightness)); color: var(--sample-text);
+  font-size: var(--font-size-sm); font-weight: 600; forced-color-adjust: none;
+}
+.color-preview__theme[data-sample="light"] { --sample-lightness: var(--sample-light-lightness); --sample-saturation: var(--sample-light-saturation); --sample-text: var(--sample-light-text); }
+.color-preview__theme[data-sample="dark"] { --sample-lightness: var(--sample-dark-lightness); --sample-saturation: var(--sample-dark-saturation); --sample-text: var(--sample-dark-text); }
+
+.color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.color-swatch {
+  position: relative; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--border-control); background: var(--swatch); cursor: pointer; forced-color-adjust: none;
+}
+.color-swatch .icon { color: var(--swatch-mark-paper); visibility: hidden; }
+.color-swatch[data-mark="dark"] .icon { color: var(--swatch-mark-ink); }
+.color-swatch:has(input:checked) .icon { visibility: visible; }
+.color-swatch:hover { box-shadow: 0 0 0 2px var(--soft-fill-strong); }
+.desktop-dialog .color-swatch:has(input:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring); }
+/* A circle and the colour field keep their colours in forced colors, so their edges and rings are named system colours. */
+@media (forced-colors: active) {
+  .color-swatch, .favorite-color-input { border-color: CanvasText; }
+  .color-swatch:hover { box-shadow: none; }
+  .desktop-dialog .color-swatch:has(input:focus-visible), .desktop-dialog .favorite-color-input:focus-visible { outline-color: CanvasText; box-shadow: none; }
 }
 
 .button {
@@ -586,7 +636,8 @@
   background: var(--chip-fill-included-hover);
 }
 
-.button:focus-visible {
+.button:focus-visible,
+button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of the buttons beside it */
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

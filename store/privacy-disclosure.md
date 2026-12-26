@@ -17,7 +17,8 @@ local weather tiles.
   (`chrome.storage.local`, and the `quietTabOnboardingComplete` mark in
   `chrome.storage.sync`, so another device of the user does not show it again). A copy of the theme is
   kept in the page's `localStorage`, so that a new tab is drawn in it from the
-  start. A picture the user chooses from a file for a link is read on the device,
+  start. Whether the user has the grid lines of edit mode on or off
+  (`quietTabGridLines`) is kept there too, on this device only. A picture the user chooses from a file for a link is read on the device,
   not transmitted by the extension, redrawn at 128×128 pixels and kept with the file name in
   `chrome.storage.local` only; `chrome.storage.sync` holds a short fingerprint
   of the file (16 hexadecimal digits of its SHA-256), not the picture or the name.

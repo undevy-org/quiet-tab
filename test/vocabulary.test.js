@@ -321,7 +321,7 @@ const ALLOWED = {
   selector: [
     "#favorites", "#desktop-status", "#desktop-live", '[data-widget-id="', '.desktop-grid > [data-widget-id="',
     '[data-widget-id="chrome:add"]', '[data-widget-id="chrome:edit"]', '[data-widget-id="weather:hint"]', "[data-widget-id]", ".desktop-grid > [data-widget-id]",
-    "[data-widget-id], [data-remove-for]", ':scope > [data-widget-id="', ".desktop-dialog, .desktop-backdrop", ".desktop-grid", ".favorite-form__footer",
+    "[data-widget-id], [data-remove-for]", ':scope > [data-widget-id="', ".desktop-dialog, .desktop-backdrop", ".desktop-backdrop", ".desktop-grid", ".favorite-form__footer",
     '[data-favorite-action="cancel"]', "[data-favorite-action]"
   ],
   "class name": [

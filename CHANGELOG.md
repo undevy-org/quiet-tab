@@ -80,7 +80,7 @@ weather are tiles in four sizes that you place yourself.
     segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
     contrast, the lines come back at 3:1.
   - `Size` shows one solid shape of the tile's proportions beside the numbers.
-  - An included `On tile` chip has a check mark and no box; an excluded one has no mark and quieter text. A chip does not move when it is toggled.
+  - An `On tile` chip has a mark and no box; an excluded one also has quieter text. A chip does not move when it is toggled.
   - The city field of Edit weather ends in a chevron instead of the word `Change`, which stays in its accessible name.
   - Only `Delete link?` keeps a second grey tone, for the link's name. Every other title is one text in one colour.
   - The starter links stand in two columns of 48 px rows, all eight in view without scrolling; a very narrow window or a very large browser font has one column that scrolls.
@@ -108,7 +108,7 @@ weather are tiles in four sizes that you place yourself.
     scrolls, on an opaque panel with a thin line above them, as in the link dialogs; a card that fits looks as before. A new error of a step scrolls into
     view above the buttons, a change of step starts at the top, and a control that takes the focus is never left under the row. The city suggestions scroll into view when
     they appear, and a click on the part of the city field or of a starter row that shows above the buttons brings it out whole.
-  - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the check mark and the bold weight stay) so that the main
+  - The included chips of the `On tile` row are soft (a quiet fill, the edge and the text in the text colour, the mark and the bold weight stay) so that the main
     button of the dialog is the only filled one; a chip under the pointer is a little darker.
   - The values of all four weather tiles are set with ordinary digits: a `1` is no longer as wide as a `0` (`11`, `71%`, `1`). The rest of the page keeps equal-width digits.
   - The refresh glyph of a weather tile during the pause between two attempts keeps 3:1 contrast against every tile tone (it was below that on the strongest rain tone in the light theme): it has the opacity of every disabled control.
@@ -253,6 +253,17 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Grid lines (`docs/grid-lines.md`): in edit mode a faint dashed contour shows every cell that a tile can stand on, so you can see which tiles share a row or a column.
+  - The switch `Grid lines`, next to `Tidy up` and `Size for all…`, turns them off and on. They are on by default; the choice stays on this computer and is not synced.
+  - While you drag, a free place has a solid edge and a plain fill, and a taken one has red stripes and a red edge over the tiles that take it, so it is seen also
+    where a tile covers it.
+  - `Name` and `Link` in the `On tile` row of Add link and Edit link show an open eye while the text is on the tile and a crossed-out eye while it is not, in place of the check mark.
+- Manual color (`docs/manual-color.md`): the row `Manual color` of Add link and Edit link takes a value and shows what it gives.
+  - Paste or type a color as HEX, RGB or HSL; `HEX`, `RGB` and `HSL` switch how it is written, and a button copies it.
+  - A button picks a color from anywhere on the screen. No new permission.
+  - A preview shows the tile color in the light and in the dark theme at once.
+  - The colors that other links use are one press away, up to eight.
+  - The color fills its field to the edge.
 - A picture from a file for a link (`docs/icon-upload.md`): with `Custom` chosen, the row `Picture` (before: `Custom icon`) takes an address, as before, or a file (`Choose file…`).
   - The whole picture is redrawn at 128×128, without a crop; PNG, JPEG, WebP, GIF and SVG, up to 10 MB; an animation keeps its first frame.
   - The file is read on your computer and sent nowhere. The picture stays on that computer (and goes into the grid file, if you export one); sync carries only a short fingerprint of the file.
@@ -466,7 +477,7 @@ weather are tiles in four sizes that you place yourself.
   judged and no longer jumps to a neighbouring free cell. A block that does not
   fit at the right edge, or lies below the allowed rows, snaps to the nearest
   allowed cell and the outline is drawn there; only an occupied cell shows the
-  dashed error outline (the drop is rejected and writes nothing).
+  error highlight (the drop is rejected and writes nothing).
 - Dragging a tile in edit mode now works over the whole window: the columns fill
   the window width (an even count, so one edge column can go to the margins), every row of the first screen is a drop target (below it a
   tile can still go one row below the lowest tile), and a pointer in the side

@@ -68,11 +68,32 @@ async function allSrc() {
 }
 
 describe("newtab favorites source", () => {
-  it("styles the drop highlight: invalid = --danger dashed outline with >= 3:1 against --bg in both themes", async () => {
+  // docs/grid-lines.md decisions 1 to 3.
+  it("draws the grid lines as one masked layer of the grid, only in edit mode, with -webkit-mask before mask, and the forced-colors tokens after the contrast ones", async () => {
+    const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const layer = /\.desktop\[data-edit="true"\]\[data-grid-lines\] > \.desktop-grid::before \{([^}]*)\}/.exec(css)[1];
+    assert.match(layer, /-webkit-mask: var\(--grid-line-shape\) 0 0 \/ var\(--step\) var\(--step\);\s*mask: var\(--grid-line-shape\) 0 0 \/ var\(--step\) var\(--step\);/);
+    assert.match(layer, /height: calc\(max\(var\(--rows\), var\(--window-rows\)\) \* var\(--step\)\);/);
+    assert.match(layer, /background: var\(--grid-line\);/);
+    assert.match(layer, /forced-color-adjust: none;/);
+    const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
+    assert.ok(tokens.lastIndexOf("@media (forced-colors: active)") > tokens.indexOf("@media (prefers-contrast: more)"), "forced colors win when both are asked for");
+    assert.match(tokens.slice(tokens.lastIndexOf("@media (forced-colors: active)")), /--grid-line: color-mix\(in srgb, CanvasText 40%, transparent\);/);
+  });
+
+  // docs/grid-lines.md decision 10: the unit test of the two rules (AS-GRL-19).
+  it("styles the drop highlight: free = a solid edge and a plain fill, taken = a solid --danger edge and stripes over a veil, never dashed", async () => {
     const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
-    assert.match(css, /\.drop-highlight\[data-valid="false"\] \{\s*outline: 2px dashed var\(--danger\);/);
-    assert.match(css, /\.drop-highlight\[data-valid="true"\] \{\s*outline: 2px solid var\(--primary\);/);
+    const rule = (valid) => new RegExp(`\\n\\.desktop-grid > \\.drop-highlight\\[data-valid="${valid}"\\] \\{([^}]*)\\}`).exec(css)[1];
+    assert.match(rule("true"), /^\s*outline: 2px solid var\(--primary\);\s*outline-offset: -2px;\s*background: var\(--drop-fill\);\s*$/);
+    assert.match(rule("false"), /^\s*z-index: 2;\s*outline: 2px solid var\(--danger\);\s*outline-offset: -2px;\s*background: var\(--drop-stripes\), var\(--drop-veil\);\s*$/);
+    assert.doesNotMatch(css, /\.drop-highlight[^{}]*\{[^}]*dashed/);
+    const forced = css.slice(css.lastIndexOf("@media (forced-colors: active)"));
+    assert.match(forced, /\.drop-highlight\[data-valid="true"\] \{\s*outline-color: Highlight;/);
+    assert.match(forced, /\.drop-highlight\[data-valid="false"\] \{\s*forced-color-adjust: none;[^\n]*\s*outline-color: CanvasText;/);
+    assert.match(tokens, /--drop-veil: color-mix\(in srgb, var\(--color-bg\) 70%, transparent\);/);
+    assert.match(tokens, /--drop-stripes: repeating-linear-gradient\(-45deg, var\(--drop-stripe\) 0 3px, transparent 3px 9px\);/);
     assert.match(css, /:is\(\.is-dragging, \.is-returning\) \{[^}]*pointer-events: none;[^}]*animation: none;/);
     const lum = (hex) => {
       const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -1426,7 +1447,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("fix wave 2: the link dialog's color input has its own accessible name (Manual color, run 60 decision 6); the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
     const code = await source();
-    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(fn(code, "createColorControl"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
     assert.doesNotMatch(fn(code, "createFavoriteForm"), /Background color/, "the label the input had before the row Color named a three-way group");
     const css = await appStyles();
     const gridCss = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
@@ -1755,7 +1776,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.doesNotMatch(global, /background|primary|soft-fill|box-shadow/);
     const soft = [...stripCss(controls + surfaces).matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /soft-fill-strong/.test(m[2]) && /:checked/.test(m[1]));
     // docs/small-defects.md decision 2 (run 64): the included `On tile` chip is the one checked rule that paints --soft-fill-strong; a segmented option never does.
-    assert.deepEqual(soft.map((m) => m[1].trim()), [".chip:has(input:checked)"], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
+    assert.deepEqual(soft.map((m) => m[1].trim()), ['.chip:is(:has(input:checked), [aria-pressed="true"])'], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
   });
 
   it("city-field: a 40px filled control with a 1px --control-edge border, 8px value-hint gap, a hover fill and a disabled look", async () => {
@@ -3275,7 +3296,7 @@ describe("typography and copy source pins (run 49)", () => {
   it("a segmented option keeps a bold-face reserve above 451 px and 4 px of vertical room; the nowrap block has no reserve (run 53, decision 12)", async () => {
     const controls = (await readFile(new URL("../src/controls.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     const surfaces = (await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
-    const segmented = topLevelFunction(await source(), "createSegmentedOption");
+    const segmented = topLevelFunction(await source(), "createOptionLabel");
     // the label is a grid whose one cell holds the visible text and the hidden bold copy; the text itself is one textContent node (createNode's third argument)
     assert.match(segmented, /label\.dataset\.text = text;/);
     assert.match(segmented, /createNode\("i", "segmented__content"\)/);
@@ -3289,6 +3310,10 @@ describe("typography and copy source pins (run 49)", () => {
     const reserve = controls.slice(controls.indexOf("@media not all and (max-width: 451px)"));
     assert.match(reserve, /^@media not all and \(max-width: 451px\) \{\s*\.segmented__label::after \{\s*grid-area: 1 \/ 1;\s*content: attr\(data-text\);\s*content: attr\(data-text\) \/ "";\s*padding-inline-start: var\(--glyph-room, 0\);\s*visibility: hidden;\s*font-weight: var\(--font-weight-control\);\s*\}\s*\}/);
     assert.equal(controls.split("segmented__label::after").length - 1, 1, "one reserve rule, inside the media query");
+    // its twin for the switch of the action panel, at every width (docs/grid-lines.md decision 4): the same declarations
+    const twin = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const declarations = (text) => text.match(/segmented__label::after \{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+    assert.equal(declarations(twin.slice(twin.indexOf(".grid-actions .chip .segmented__label::after"))), declarations(reserve), "the panel's copy of the reserve is the one of controls.css");
     assert.doesNotMatch(surfaces, /segmented__label/, "the nowrap block (surfaces.css) has no rule of the reserve: it has no reserve");
     // 4 px above and below a label that wraps: the option and, beside its control, the row label; 0 where the label stands above its control
     assert.match(controls, /\.segmented__option \{[^}]*padding: 4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/s);
@@ -3867,7 +3892,7 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.doesNotMatch(payload, /showName: data\.get|showLink: data\.get/);
   });
 
-  it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the check glyph comes from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
+  it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the two eyes come from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
     const code = await source();
     const group = stripComments(topLevelFunction(code, "createToggleGroup"));
     assert.match(group, /createNode\("div", "chip-group"\)/);
@@ -3882,11 +3907,14 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     const option = stripComments(topLevelFunction(code, "createSegmentedOption"));
     assert.match(option, /function createSegmentedOption\(input, text, glyph, variant = "segment"\)/);
     assert.match(option, /const chip = variant === "chip";/);
-    assert.match(option, /const kind = chip \? "check" : glyph;/);
+    assert.match(option, /const kind = chip \? "eye" : glyph;/);
     assert.match(option, /createNode\("label", chip \? "chip" : "segmented__option"\)/);
-    assert.match(option, /createNode\("i", chip \? "chip__glyph" : `segmented__glyph segmented__glyph--\$\{kind\}`\)/);
+    assert.match(option, /option\.append\(input, createOptionLabel\(text, kind\)\);/);
     assert.doesNotMatch(option, /optionClass/);
-    assert.match(option, /mark\.setAttribute\("aria-hidden", "true"\);/);
+    const label = stripComments(topLevelFunction(code, "createOptionLabel"));
+    assert.match(label, /createNode\("i", chip \? "chip__glyph" : `segmented__glyph segmented__glyph--\$\{kind\}`\)/);
+    assert.match(label, /mark\.setAttribute\("aria-hidden", "true"\);/);
+    assert.match(label, /if \(chip\) mark\.append\(createIconNode\("eye", \{ size: 16 \}\), createIconNode\("eyeOff", \{ size: 16 \}\)\);/);
     const control = stripComments(topLevelFunction(code, "createSegmentedControl"));
     assert.match(control, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(control, /group\.appendChild\(createSegmentedOption\(input, text, glyph\)\);/);
@@ -3899,17 +3927,15 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
-  it("the check glyph is a 12 px slot with no box, its mark is a pseudo-element of 5 by 10 px shown only while the chip is checked, and the reserve counts its room (controls.css)", async () => {
+  it("the eye of a chip is a 16 px slot with no box that holds both icons; the style shows the open one while the chip is included (a checked box or a pressed switch), the other one while it is not, and the reserve counts its room (controls.css)", async () => {
     const controls = stripCss(await read("controls.css"));
-    assert.match(controls, /\.chip \{[^}]*--glyph-check: 12px;/s, "the one place of the 12 px");
-    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-check\);[^}]*height: var\(--glyph-check\);\s*\}/s);
+    assert.match(controls, /\.chip \{[^}]*--glyph-eye: 16px;/s, "the one place of the 16 px");
+    assert.match(controls, /\.chip__glyph \{[^}]*width: var\(--glyph-eye\);[^}]*height: var\(--glyph-eye\);\s*\}/s);
     assert.doesNotMatch(controls.match(/\.chip__glyph \{[^}]*\}/)[0], /border/, "no box in either state (docs/visual-style-fill.md decision 5)");
-    assert.match(controls, /\.chip:has\(input:checked\) \.chip__glyph::after \{[^}]*content: "";[^}]*width: 5px;\s*height: 10px;\s*border: solid currentColor;\s*border-width: 0 2px 2px 0;[^}]*transform: [^;]*rotate\(45deg\);/s);
-    const glyphRules = [...controls.matchAll(/(\.chip[^{,]*\.chip__glyph[^{,]*|\.chip__glyph[^{,]*)\{([^}]*)\}/g)];
-    assert.equal(glyphRules.length, 2, "the glyph rule and the mark rule");
-    for (const [, selector, body] of glyphRules) assert.doesNotMatch(body, /background|mask|url\(/, `no image, mask or background in ${selector.trim()}`);
-    assert.match(controls, /\.segmented__label--check \{\s*--glyph-room: calc\(var\(--glyph-check\) \+ var\(--control-gap-icon\)\);\s*\}/);
-    assert.doesNotMatch(controls, /segmented__glyph--check/, "the old selector of the toggle glyph is gone");
+    assert.match(controls, /\.chip:not\(:has\(input:checked\), \[aria-pressed="true"\]\) \.chip__glyph > :first-child,\s*\.chip:is\(:has\(input:checked\), \[aria-pressed="true"\]\) \.chip__glyph > :last-child \{\s*display: none;\s*\}/);
+    assert.doesNotMatch(controls, /\.chip__glyph::after/, "no check mark is left in a chip");
+    assert.match(controls, /\.segmented__label--eye \{\s*--glyph-room: calc\(var\(--glyph-eye\) \+ var\(--control-gap-icon\)\);\s*\}/);
+    assert.doesNotMatch(controls, /segmented__glyph--check|segmented__label--check|--glyph-check/, "the old selectors of the check mark are gone");
   });
 
   it("the ring of a focused chip: 2 px --focus-overlay-ring around the capsule plus the transparent outline, no inner ring and no ring on the group; a checked chip keeps its outline visible in forced colors (surfaces.css)", async () => {
@@ -3931,11 +3957,11 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.ok(/Highlight/.test(dialogOnly[0]), "and it is the forced-colors one (Highlight)");
   });
 
-  it("the 12 px of the check glyph is written once: the box and the reserve both read --glyph-check", async () => {
+  it("the 16 px of the eye is written once: the box and the reserve both read --glyph-eye", async () => {
     const controls = stripCss(await read("controls.css"));
-    assert.equal(controls.split("--glyph-check:").length - 1, 1, "one declaration");
-    assert.equal(controls.split("var(--glyph-check)").length - 1, 3, "width, height and the reserve");
-    assert.doesNotMatch(controls.slice(controls.indexOf(".segmented__label--check")), /12px/, "no second copy of the number after the declaration");
+    assert.equal(controls.split("--glyph-eye:").length - 1, 1, "one declaration");
+    assert.equal(controls.split("var(--glyph-eye)").length - 1, 3, "width, height and the reserve");
+    assert.doesNotMatch(controls.slice(controls.indexOf(".segmented__label--eye")), /16px/, "no second copy of the number after the declaration");
   });
 });
 
@@ -4397,9 +4423,11 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     const f = await form();
     assert.match(f, /createFormRow\("Icon", iconMode\), emojiRow, customIconRow, colorRow, manualColorRow\]/);
     assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
-    assert.match(f, /const manualColorRow = createFormRow\("Manual color", color\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
-    assert.match(f, /color\.setAttribute\("aria-label", "Manual color"\);/);
-    assert.match(f, /color\.value = isEdit \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(f, /const manualColor = createColorControl\(item\);\s*form\.manualColor = manualColor;\s*const manualColorRow = createFormRow\("Manual color", manualColor\.node\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
+    const control = stripComments(topLevelFunction(await source(), "createColorControl"));
+    assert.match(control, /color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(control, /color\.value = item \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(control, /value\.append\(color, text, copy\);/, "the colour input is the first input of the row: the row label names it");
     assert.match(f, /colorControls\.append\(backgroundColorSource, colorHint\);/, "the colour input is no longer in the Color row");
   });
 
@@ -4654,7 +4682,7 @@ describe("the Manual color row is scrolled into view and the Color hint wraps wi
 
   it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
     const f = await form();
-    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", color);');
+    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", manualColor.node);');
     const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollDialogRowIntoView\(root, manualColorRow\)/);
     assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollDialogRowIntoView(root, manualColorRow)");
     const body = f.slice(handler, f.indexOf("});", handler));
@@ -4933,7 +4961,8 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
 
   it("an included chip (:has(input:checked)) is soft: --soft-fill-strong fill, --control-edge-selected border, --text text, weight --font-weight-control; its hover is --chip-fill-included-hover and nothing else, an excluded chip's hover is --soft-fill-strong with --text (docs/visual-style-fill.md decision 2)", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
-    const [on] = ruleWith(controls, ".chip:has(input:checked)");
+    const whole = (selector) => controls.filter((r) => r.selectors.join(", ") === selector); // a `:is()` list holds a comma
+    const [on] = whole('.chip:is(:has(input:checked), [aria-pressed="true"])');
     assert.ok(on, "the included rule");
     assert.equal(declOf(on, "border-color"), "var(--control-edge-selected)");
     assert.equal(declOf(on, "background"), "var(--soft-fill-strong)");
@@ -4945,7 +4974,7 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
     const [hover] = ruleWith(controls, ".chip:hover");
     assert.equal(declOf(hover, "background"), "var(--soft-fill-strong)");
     assert.equal(declOf(hover, "color"), "var(--text)");
-    const [onHover] = ruleWith(controls, ".chip:has(input:checked):hover");
+    const [onHover] = whole('.chip:is(:has(input:checked), [aria-pressed="true"]):hover');
     assert.ok(onHover, "the hover rule of an included chip exists (without it the included chip would keep its rest fill on hover)");
     assert.equal(declOf(onHover, "background"), "var(--chip-fill-included-hover)");
     assert.deepEqual(decls(onHover), ["background: var(--chip-fill-included-hover)"], "edge and text stay as at rest: the hover rule changes the fill only");
@@ -5753,13 +5782,41 @@ describe("the theme on the page", () => {
   });
 });
 
+// docs/grid-lines.md decisions 4 to 6.
+describe("newtab.js: the switch Grid lines", () => {
+  const code = async () => stripComments(await source());
+
+  it("is a button with the label of a chip, the third of the panel, told by aria-pressed", async () => {
+    const text = await code();
+    assert.match(text, /const gridLinesButton = createNode\("button", "chip"\);\s*gridLinesButton\.type = "button";\s*gridLinesButton\.append\(createOptionLabel\("Grid lines", "eye"\)\);/);
+    assert.match(topLevelFunction(text, "showGridLines"), /gridLinesButton\.setAttribute\("aria-pressed", String\(gridLines\)\);\s*favoritesRoot\?\.toggleAttribute\("data-grid-lines", gridLines\);/);
+  });
+
+  it("reads and writes localStorage only inside try, and hears only the event of its own key or of a cleared storage", async () => {
+    const text = await code();
+    assert.match(topLevelFunction(text, "readGridLines"), /try \{\s*gridLines = localStorage\.getItem\(GRID_LINES_KEY\) !== "off";\s*\} catch \{\s*\}/);
+    assert.match(text, /try \{\s*localStorage\.setItem\(GRID_LINES_KEY, gridLines \? "on" : "off"\);\s*\} catch/);
+    assert.equal((text.match(/localStorage\.\w+Item\(GRID_LINES_KEY/g) ?? []).length, 2);
+    assert.match(text, /if \(event\.key === GRID_LINES_KEY \|\| event\.key === null\) readGridLines\(\);\s*\}\);\s*readGridLines\(\);/);
+  });
+
+  it("the ring is that of the buttons beside it, CanvasText on the pressed one in forced colors (newtab.css)", async () => {
+    const css = (await readFile(new URL("../src/newtab.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const controls = (await readFile(new URL("../src/controls.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.match(controls, /\.button:focus-visible,\s*button\.chip:focus-visible \{\s*outline: 3px solid var\(--focus\);\s*outline-offset: 2px;\s*\}/);
+    assert.doesNotMatch(css, /\.grid-actions \.chip:focus-visible \{/, "one rule of the ring, no second copy");
+    assert.match(css, /\.grid-bar :is\(\.button, \.chip\):focus-visible \{\s*box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);\s*outline-color: transparent;\s*\}/);
+    assert.match(css, /@media \(forced-colors: active\) \{[\s\S]*\.grid-actions \.chip\[aria-pressed="true"\],\s*\.grid-actions \.chip\[aria-pressed="true"\]:hover \{\s*forced-color-adjust: none;[^}]*\}\s*\.grid-actions \.chip\[aria-pressed="true"\]:focus-visible \{\s*outline-color: CanvasText;/);
+  });
+});
+
 describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", () => {
   const code = async () => stripComments(await source());
 
   it("the second button of the action panel, after Tidy up, with the icon scaling", async () => {
     const text = await code();
     assert.match(text, /createIconButton\("button", "Size for all…", "scaling"\)/);
-    assert.match(text, /gridActions\.append\(tidyButton, sizeForAllButton\);/);
+    assert.match(text, /gridActions\.append\(tidyButton, sizeForAllButton, gridLinesButton\);/);
   });
 
   it("a press opens the dialog only while there is a tile to resize, else the chip says so", async () => {
@@ -5836,7 +5893,7 @@ describe("icon upload: the row Picture and the tile", () => {
     const wait = await fn("submitAfterRead");
     assert.match(wait, /const ready = form\.picture\.press\(\);\s*if \(ready === true\) return save\(\);\s*if \(ready === false\) return;/);
     assert.match(wait, /root\.setAttribute\("aria-busy", "true"\);\s*announce\(PICTURE_COPY\.reading\);/);
-    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected\) save\(\);/);
+    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected && colorReads\(\)\) save\(\);/);
     assert.equal((await fn("buildDialogContent")).split("submitAfterRead(root, form, ").length - 1, 2);
   });
 

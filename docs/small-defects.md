@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/manual-color.md`** (run 81): AS-SD-09: the digits of the colour value are not of one width.
+>
 > **Amended by `docs/app-settings.md`** (run 70): decision 7: the announcement of edit mode is `Editing grid. Activate Edit grid to finish.`
 
 Run №64 (`small-defects`), backlog rows 185, 194, 200, 205, 206, 207, 208, 209, 210. Row 203 was checked together with them, does not reproduce and is dropped (Kier, 2026-12-18; Live measurement 6). The run goes before run №63 (the sample page of all components), so that the page shows the components as they look after these changes.
@@ -86,7 +88,7 @@ Chromium of the E2E harness, 2026-12-18, `RUN64_BASE`, 16px browser font unless 
    - **The mouse counts as well.** When a click leaves the focus on the city field or on a starter row that is partly under the button row, the wizard card scrolls by the least amount until that control is whole between the card's top edge and the button row. It happens as part of the `click` (for a row in the `change` that the click causes, after the row has toggled), never at the press, so nothing moves under a pressed button and one click toggles a row once. A row is measured after the error of `Finish`, which its change clears, has left the layout. Space on such a row does the same as the click. A control that is already whole moves nothing. The list of starter rows keeps its own scroll untouched: of a row that the edge of that list cuts, the part the list shows is what counts. Locked rows take no focus and are not scrolled to. As after a typed letter, the focus ring may touch the button row; Tab keeps its own 5px.
    - The order in the document, the Tab order, names, sizes and the behaviour of the buttons do not change. The city window does not change (Ruling 1).
 2. **An included chip is soft (209, K2, K3).**
-   - Included, at rest: fill `--color-fill-soft-strong`, edge and text `--color-text`, weight 600, the check mark as today.
+   - Included, at rest: fill `--color-fill-soft-strong`, edge and text `--color-text`, weight 600, the check mark as today. **Amended by `docs/grid-lines.md`** (run 83): the mark is an open eye, and a crossed-out one on an excluded chip, not a check mark.
    - Included, hover: fill `--chip-fill-included-hover`, a new token: `#d0ccc4` light, `#49453e` dark (one step towards the text colour in each theme); edge and text as at rest.
    - Excluded chips, sizes, paddings, focus ring, forced colors (`Highlight` / `HighlightText`), names and keys do not change. There is still no transition.
    - `docs/visual-language-controls.md`: Ruling 5 and Accepted exception 3 get a line "superseded by `docs/small-defects.md` decision 2"; the same exception leaves `docs/design-system.md`.

@@ -97,6 +97,20 @@ describe("the theme is documented (run 73, AS-THM-20)", () => {
   });
 });
 
+describe("the choice of the grid lines is documented (run 83, docs/grid-lines.md, Texts)", () => {
+  it("docs/privacy.md names quietTabGridLines in localStorage, not synced", async () => {
+    const text = normalize(await readRepoFile("docs/privacy.md"));
+    const local = text.slice(text.indexOf("## Data Stored"), text.indexOf("in `chrome.storage.sync`:"));
+    assert.match(local, /It also keeps two values in the page's own `localStorage`/);
+    assert.match(local, /\(`quietTabGridLines`, saved when you press it\)\. The second one is not synced\./);
+  });
+
+  it("store/privacy-disclosure.md names the key in the storage justification, on this device only", async () => {
+    const text = normalize(await readRepoFile("store/privacy-disclosure.md"));
+    assert.match(text, /grid lines of edit mode on or off \(`quietTabGridLines`\) is kept there too, on this device only\./);
+  });
+});
+
 describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
   it("docs/privacy.md says the font is part of the package and is requested from nowhere", async () => {
     const text = normalize(await readRepoFile("docs/privacy.md"));

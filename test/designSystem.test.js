@@ -300,7 +300,16 @@ describe("visual language tokens (run 60)", () => {
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
     "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 8%)",
     "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 10%)",
-    "--radius-pill": "999px"
+    "--radius-pill": "999px",
+    // run 81 (docs/manual-color.md decisions 6 and 7): the band shows both themes at once, so its tokens do not follow the theme; nor does the mark on a circle
+    "--sample-light-lightness": "88%",
+    "--sample-light-saturation": "0.85",
+    "--sample-light-text": "#15130f",
+    "--sample-dark-lightness": "24%",
+    "--sample-dark-saturation": "0.45",
+    "--sample-dark-text": "#f5f2ec",
+    "--swatch-mark-ink": "#15130f",
+    "--swatch-mark-paper": "#ffffff"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
@@ -309,6 +318,15 @@ describe("visual language tokens (run 60)", () => {
       assert.deepEqual(declared(light, name), [l], `${name} light`);
       assert.notEqual(d, l, `${name}: the table row has two different values`);
       assert.deepEqual(declared(dark, name), [d], `${name} dark`);
+    }
+  });
+
+  it("the band Light / Dark draws the fill and the text of a tile of each theme: its tokens equal the tile tokens (docs/manual-color.md decision 6)", async () => {
+    const sets = split(strip(await read("design-tokens.css")));
+    for (const theme of ["light", "dark"]) {
+      for (const [band, tile] of [["lightness", "--tile-fill-lightness"], ["saturation", "--tile-fill-saturation"], ["text", "--color-text"]]) {
+        assert.deepEqual(declared(sets.light, `--sample-${theme}-${band}`), declared(sets[theme], tile), `${theme} ${band}`);
+      }
     }
   });
 
@@ -449,7 +467,7 @@ describe("the vendored font Onest (run 61)", () => {
     assert.doesNotMatch(tokens, /--font-numeric-air-quality/, "the exception of the air quality tile is replaced by the weather token");
     const numericRules = [];
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) for (const m of strip(await read(sheet)).matchAll(/([^{}]+)\{([^{}]*font-variant-numeric:[^{}]*)\}/g)) numericRules.push(`${m[1].trim()} { ${/font-variant-numeric:\s*([^;]+);/.exec(m[2])[1].trim()} }`);
-    assert.deepEqual(numericRules.sort(), [".weather-tile__values { var(--font-numeric-weather) }", "body { var(--font-numeric) }"]);
+    assert.deepEqual(numericRules.sort(), [".favorite-input.color-value { normal }", ".weather-tile__values { var(--font-numeric-weather) }", "body { var(--font-numeric) }"]);
     for (const sheet of ["controls.css", "surfaces.css", "newtab.css"]) {
       const families = [...strip(await read(sheet)).matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
       for (const f of families) assert.equal(f, "var(--font-family)", `${sheet}: no second family`);
@@ -570,10 +588,10 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
     assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
   });
 
-  it("prefers-contrast: more switches the page texture off in the tokens file; the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11)", async () => {
+  it("prefers-contrast: more switches the page texture off in the tokens file; the grid line colour and the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11, docs/grid-lines.md decision 1)", async () => {
     const more = moreBlock(await read());
     assert.match(more, /--page-texture:\s*0;/);
-    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--grid-line: color-mix(in srgb, var(--color-text) 40%, transparent)", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
   });
 
   it("no token of the page texture is set to a remote address", async () => {
@@ -625,7 +643,7 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture"], "nothing of the wallpaper: the control edges are the only other tokens of the block");
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture", "--grid-line"], "nothing of the wallpaper: the grid line colour and the control edges are the only other tokens of the block");
   });
 });
 

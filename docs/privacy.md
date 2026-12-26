@@ -76,9 +76,10 @@ when a removal failed. Choosing another kind of icon for a link keeps its pictur
 uses. **Reset grid**, offered only when the stored grid can't be read, removes all of them.
 The pictures also go with the extension or its data.
 
-It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
+It also keeps two values in the page's own `localStorage`, in this browser profile only: a copy of
 the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in
-that theme from the start.
+that theme from the start, and whether **Grid lines** is on in edit mode (`quietTabGridLines`,
+saved when you press it). The second one is not synced.
 
 The extension stores the following in `chrome.storage.sync`:
 
@@ -135,6 +136,14 @@ returns a position.
 Removing the extension through the browser's extension manager removes its
 local extension storage according to the browser's normal
 extension-data behavior.
+
+## Open-Meteo
+
+Weather data by [Open-Meteo](https://open-meteo.com/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Quiet Tab changes the data: it
+shows a selection of the values, works out the highest chance of rain for the rest of the
+day and the hour it is expected from, rounds the PM2.5 value, and adds level names and tile
+colors.
 
 ## OpenStreetMap
 

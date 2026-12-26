@@ -311,7 +311,7 @@ The seeds of the harness describe rows from the top; they convert to stored rows
 
 ## Non-goals
 
-- The visible lattice and its switch (part B).
+- The visible lattice and its switch (part B). (**Amended by `docs/grid-lines.md`** (run 83): done there.)
 - The tables of the onboarding islands: shapes and members do not change, only `dy`.
 - Tidy Up and any rearranging of the user's tiles.
 - Migration of stored rows.

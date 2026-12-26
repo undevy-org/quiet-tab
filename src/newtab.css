@@ -172,6 +172,22 @@ html[data-page-moment] body::after {
   scroll-margin: 6px;
 }
 
+/* The grid lines of edit mode (docs/grid-lines.md decisions 1 to 3): one static layer under the tiles, the highlight and everything above them. It is as high as the window or the grid,
+   whichever is more, and reaches half a gap around the outer cells, inside the padding of .desktop: no scroll of its own. It has no events of its own: a press on it is a press on the grid. */
+.desktop[data-edit="true"][data-grid-lines] > .desktop-grid::before {
+  --step: calc(var(--cell-size) + var(--grid-gap));
+  position: absolute;
+  top: calc(var(--grid-gap) / -2);
+  left: calc(var(--grid-gap) / -2);
+  width: calc(var(--grid-columns) * var(--step));
+  height: calc(max(var(--rows), var(--window-rows)) * var(--step));
+  background: var(--grid-line);
+  -webkit-mask: var(--grid-line-shape) 0 0 / var(--step) var(--step);
+  mask: var(--grid-line-shape) 0 0 / var(--step) var(--step);
+  content: "";
+  forced-color-adjust: none; /* --grid-line is a system colour there */
+}
+
 /* Remove badge (edit mode only): 24 px hit target on the tile's top-left corner, placed right after its tile. */
 .desktop-grid > .tile-remove {
   position: absolute;
@@ -268,7 +284,8 @@ html[data-page-moment] body::after {
 }
 
 /* Drag (Task 9). The dragged tile is position:fixed under the pointer (set inline by newtab.js), still, above the
-   badges, and lets the pointer through to the grid. The drop highlight sits under the tiles at the target block. */
+   badges, and lets the pointer through to the grid. The drop highlight sits at the target block: under the tiles when
+   the place is free, over them when it is taken. */
 .desktop[data-edit="true"] .desktop-grid {
   user-select: none;
   -webkit-user-select: none;
@@ -308,14 +325,16 @@ html[data-page-moment] body::after {
 .desktop-grid > .drop-highlight[data-valid="true"] {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  background: var(--drop-fill);
 }
 
-/* Invalid target: the error color PLUS a dashed outline (never color alone); --danger is >= 3:1 on --bg in both themes. */
+/* A taken place: the error colour PLUS stripes (never colour alone), over the tiles that take it, so it is seen where they stand; the dragged tile (z 3) and the remove badges (z 2, later
+   in the grid) stay above it. --danger is >= 3:1 on --bg in both themes. */
 .desktop-grid > .drop-highlight[data-valid="false"] {
-  outline: 2px dashed var(--danger);
+  z-index: 2;
+  outline: 2px solid var(--danger);
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  background: var(--drop-stripes), var(--drop-veil);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -505,8 +524,36 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   width: auto; /* never stretched by the narrow-window rule of .button */
 }
 
+/* The switch Grid lines is a chip (controls.css) that takes no more than its own width and has the font of the buttons beside it. Off, it takes the stronger fill and the full text colour
+   while it is pressed too, so the muted colour never stands on a stronger fill. The room of its bold text is held at every width: the panel has no nowrap block of its own. */
+.grid-actions .chip {
+  flex: none;
+  font-family: var(--font-family);
+  font-size: inherit;
+}
+
+/* The room is that of the bold text; the eye and the text stand at its start, so neither moves when the weight changes. */
+.grid-actions .chip .segmented__content {
+  justify-self: start;
+}
+
+.grid-actions .chip:not([aria-pressed="true"]):active {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+/* The twin of the reserve in controls.css, at every width: this panel has no nowrap block. */
+.grid-actions .chip .segmented__label::after {
+  grid-area: 1 / 1;
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  padding-inline-start: var(--glyph-room, 0);
+  visibility: hidden;
+  font-weight: var(--font-weight-control);
+}
+
 /* The soft ring of the overlays, as on .desktop-status__reload. */
-.grid-bar .button:focus-visible {
+.grid-bar :is(.button, .chip):focus-visible {
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
   outline-color: transparent;
 }
@@ -1437,5 +1484,30 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   .city-hint-tile,
   .desktop-grid > .drop-highlight {
     corner-shape: squircle;
+  }
+}
+
+/* The place under a dragged tile in forced colors (docs/grid-lines.md decision 10): a free one has an edge in Highlight, a taken one an edge and stripes in CanvasText. */
+@media (forced-colors: active) {
+  .desktop-grid > .drop-highlight[data-valid="true"] {
+    outline-color: Highlight;
+  }
+
+  .desktop-grid > .drop-highlight[data-valid="false"] {
+    forced-color-adjust: none; /* forced colors set a gradient to none: the stripes are drawn by system colours only, so they are kept */
+    outline-color: CanvasText;
+  }
+
+  /* The pressed switch Grid lines, as the pressed icon of the icon bar; its transparent focus outline would stay transparent under `none`. */
+  .grid-actions .chip[aria-pressed="true"],
+  .grid-actions .chip[aria-pressed="true"]:hover { /* the hover fill of an included chip (controls.css) is more specific than the first selector and would stay under `none` */
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: CanvasText;
+    color: HighlightText;
+  }
+
+  .grid-actions .chip[aria-pressed="true"]:focus-visible {
+    outline-color: CanvasText;
   }
 }
