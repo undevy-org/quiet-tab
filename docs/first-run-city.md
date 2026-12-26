@@ -109,7 +109,8 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
    - The block opened again meanwhile shows the stored city, and is ready for a pick. A new pick replaces the one that runs: that one saves nothing and says nothing. If the block is open when the saving ends, its row changes too.
    - `Replace my grid` from a grid file that has a city, done while a saving runs, is the later act: the city of the file stays, and the saving writes nothing and says nothing, whatever ends first. A file without a city and `Add missing links` change no city, as today, and the saving goes on.
    - Closing the tab drops the saving, as today.
-   - A failure with the window open puts the error under the suggestions; they stay, and the same press tries again. A pick of the city that is stored already asks and writes nothing: the window closes; in the settings the field is emptied.
+   - A failure with the window open puts the error under the suggestions; they stay, and the same press tries again.
+   - **The city that is stored already** is not written again and no forecast is asked for to save it: the window closes; in the settings the field is emptied; the first run goes on. What is stored is read at the moment of the pick, in the first run at `Continue`, and is not taken from what the tab shows: another tab may have changed the city. If the picked city is the stored one and this tab showed another, the tab takes it: the row, the section and the tiles show it, the end is that of a saved city, with `City set to Berlin, Germany`, and its weather loads as for any stored city. If the picked city is the one this tab showed and another is stored, it is saved as any other pick. A city that cannot be read counts as another one. This reading belongs to the pick: an open window still reads nothing by itself.
 
 7. **The three places.**
    - **The city window** (K3) opens from the tile `Set a city`, has the title `City` and the cross, and no buttons. The focus is in the field. After a save the focus is on the weather tile that took the place of `Set a city`; after closing without one, on `Set a city`.
@@ -121,7 +122,7 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
    - **Step 1**, `Where should we show weather?`: the block, the line about Chrome Sync (at every height of the window, K8), `Skip` and `Continue`. `Continue` is disabled until a city is marked. A stored city is marked from the start, and `Continue` with it goes on without a request.
    - A pick empties the field, shows the city in the row and puts the focus on `Continue` (R4), unless the person has moved it meanwhile.
    - `Continue` says `Saving…` while it works, from 200 ms on, as every working button of the shell, and at the same moment the check in the row of the chosen city becomes a ring (the frame `S1Saving`); from the first moment nothing can be pressed, and the only thing that closes the window is a grid from Chrome Sync, as today. After a failure the mark with its check, `Skip` and `Continue` are back, and the error stands under the block.
-   - The city is written before its forecast is asked for, so there are three ends that are not a success, all as today. **The storage refuses:** the step stays, nothing is stored, `Couldn't save your city. Try again in a moment.` **The forecast fails:** the city is stored, step 2 opens, and the weather tiles show the failure later. **Nothing has come after 15 s:** the step stays with `The request took too long. Check your connection and try again.` The city may be stored by then, so the text says nothing about it. `Continue` makes a new attempt, `Skip` goes on, and a city that was stored stays.
+   - The city is written before its forecast is asked for, so there are three ends that are not a success, all as today. **The storage refuses:** the step stays, nothing is stored, `Couldn't save your city. Try again in a moment.` **The forecast fails:** the city is stored, step 2 opens, and the weather tiles show the failure later. **Nothing has come after 15 s:** the step stays with `The request took too long. Check your connection and try again.` The city may be stored by then, so the text says nothing about it. `Continue` tries again, or just goes on when the city turns out to be stored (decision 6); `Skip` goes on, and a city that was stored stays.
    - `Skip` goes on and saves nothing. After `Back` the mark and the typed text are still there (rule 1 of the shell); a search or a lookup that was running is dropped, and its line with it.
    - **Escape and the backdrop** (step 1) press `Continue` when a city is marked and `Skip` when none is (K7).
    - **Step 2**, `Add starter links`: the tiles (decision 9), `Back` and `Finish` at the bottom, no arrow in the head. Escape and the backdrop press `Finish`, as today. `Finish` works with no tile marked. It says `Adding…`, in the same way.
@@ -343,7 +344,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-18 `Continue` fails or takes long
 - Given: a marked city; separately a storage that refuses, a forecast that fails, a forecast that does not come
 - When: `Continue` is pressed; Escape, the backdrop, `Skip` and a tile of the list are pressed meanwhile
-- Then: `Saving…` and the ring in the row of the city from 200 ms on, with quick answers never; nothing else works from the start. The storage refuses: the step, the mark with its check and the focus stay, nothing is stored, `Couldn't save your city. Try again in a moment.` The forecast fails: the city is stored and step 2 opens. The forecast does not come: after 15 s step 1 is still there with the mark and `The request took too long. Check your connection and try again.`, the city is stored, and a late answer changes nothing; then `Continue` with a good forecast opens step 2, and separately `Skip` opens it and the city is still stored after `Finish`
+- Then: `Saving…` and the ring in the row of the city from 200 ms on, with quick answers never; nothing else works from the start. The storage refuses: the step, the mark with its check and the focus stay, nothing is stored, `Couldn't save your city. Try again in a moment.` The forecast fails: the city is stored and step 2 opens. The forecast does not come: after 15 s step 1 is still there with the mark and `The request took too long. Check your connection and try again.`, the city is stored, and a late answer changes nothing; then `Continue` opens step 2 without a second write, and separately `Skip` opens it and the city is still stored after `Finish`
 - Verified by: E2E
 
 ### AS-FRC-19 Leaving step 1 (K7)
@@ -414,8 +415,8 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 
 ### AS-FRC-30 Two tabs
 - Given: the city window or the step `City` open in one tab
-- When: another tab changes the city, then this one picks a city other than the one it shows; separately: this tab is returned to without a pick
-- Then: the last pick is stored; after the return the block does not lose the typed text
+- When: another tab changes the city, then this one picks (a) a third city, (b) the city it still shows, (c) the city the other tab has stored; the same (b) and (c) by `Continue` in the first run; separately: this tab is returned to without a pick
+- Then: the city picked last is stored and shown in every case. (a) and (b) are saved as usual; in (c) nothing is written, the row, the section and the tiles change to that city, and in the city window and the settings `City set to …` is told once. After the return nothing is read for the block, and it does not lose the typed text
 - Verified by: E2E
 
 ### AS-FRC-31 The package
