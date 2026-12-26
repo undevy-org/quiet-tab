@@ -334,7 +334,7 @@ describe("sample page: the long dash and the product texts", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the five components, the accent button, the ring and the wallpaper frames on the page.
+// Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the four components, the accent button, the ring and the wallpaper frames on the page.
 
 describe("sample page: the new look of docs/visual-language-moments.md", () => {
   const sectionOf = (html, theme, idPrefix) => {
@@ -362,7 +362,7 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("says in its section note that three of the five have no consumer yet", async () => {
+  it("says in its section note that three of the four have no consumer yet", async () => {
     assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other three yet/);
   });
 

@@ -67,8 +67,15 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       event.stopPropagation();
     }
   }, true);
-  // A held Enter presses once, a held arrow moves a choice once; during work no arrow moves it at all.
+  // A held Enter presses once, a held arrow moves a choice once; during work no arrow moves it at all, and Enter and Space
+  // do nothing on a control of the body or the foot (a choice acts on Enter itself, not through a click).
+  const CONTROLS = ":is(.window__body, .window__foot) :is(button, a[href], input, select, textarea)";
   root.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && held() && event.target.closest(CONTROLS)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const arrow = event.key.startsWith("Arrow") && event.target.type === "radio";
     if ((event.repeat && (event.key === "Enter" || arrow)) || (arrow && held())) event.preventDefault();
   }, true);
@@ -76,14 +83,22 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
 
   function place() {
     if (!root.isConnected || !top()) return;
+    const { body, foot } = top();
+    const scrolled = [body.scrollTop, root.scrollTop];
+    // Measured from the same state each time, or the two attributes would turn each other on and off.
+    root.dataset.scrolls = "false";
     const free = window.innerHeight - root.offsetHeight;
     home ??= Math.max(EDGE_PX, Math.floor(free / 2));
     topEdge = Math.max(EDGE_PX, Math.min(home, topEdge, free - EDGE_PX)); // never down again within a step: the rows stay under the pointer
     root.style.setProperty("--window-top", `${topEdge}px`);
-    const { body, foot } = top();
-    const fixed = (above?.offsetHeight ?? 0) + head.offsetHeight + foot.offsetHeight;
-    root.dataset.low = String(fixed + BODY_MIN_PX > window.innerHeight - 2 * EDGE_PX && body.scrollHeight > BODY_MIN_PX);
-    root.dataset.scrolls = String(root.dataset.low === "false" && body.scrollHeight > body.clientHeight);
+    // the most the body could get
+    const room = () => window.innerHeight - 2 * EDGE_PX - (root.offsetHeight - root.clientHeight) - (above?.offsetHeight ?? 0) - head.offsetHeight - foot.offsetHeight;
+    const over = body.scrollHeight > room();
+    root.dataset.scrolls = String(over); // the two lines take room of their own
+    const low = over && room() < BODY_MIN_PX;
+    root.dataset.low = String(low);
+    root.dataset.scrolls = String(over && !low);
+    [body.scrollTop, root.scrollTop] = scrolled; // a layout without the lines can clamp them
   }
   const center = () => {
     home = null;
@@ -199,7 +214,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   // The control a step starts on: the marked radio button or the first enabled control of the body, else of the foot.
   function focusDefault(entry) {
     const first = (place) =>
-      place.querySelector("input:checked:not(:disabled)") ??
+      place.querySelector("input[type=radio]:checked:not(:disabled)") ??
       place.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], button:not(:disabled, [aria-disabled="true"])');
     const asked = entry.hooks.focus?.(); // null: the focus stays where it is
     return asked === null ? null : (asked ?? first(entry.body) ?? first(entry.foot));
@@ -211,7 +226,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       under.scroll = { body: under.body.scrollTop, card: root.scrollTop };
       under.opener = from;
     }
-    const entry = { step, body: createNode("div", "window__body"), foot: createNode("div", "window__foot"), scroll: { body: 0, card: 0 }, working: 0 };
+    const entry = { step, hooks: {}, body: createNode("div", "window__body"), foot: createNode("div", "window__foot"), scroll: { body: 0, card: 0 }, working: 0 };
     entry.body.setAttribute("role", "group");
     entry.body.setAttribute("aria-labelledby", title.id);
     stack.push(entry);
@@ -334,7 +349,10 @@ function createRow({ text, note, value, end, open, href, id }) {
   if (open) {
     row.type = "button";
     row.addEventListener("click", () => row.ariaDisabled !== "true" && open(row));
-  } else if (href) Object.assign(row, { href, target: "_blank", rel: "noopener noreferrer" });
+  } else if (href) {
+    Object.assign(row, { href, target: "_blank", rel: "noopener noreferrer" });
+    for (const type of ["click", "auxclick"]) row.addEventListener(type, (event) => row.ariaDisabled === "true" && event.preventDefault());
+  }
   row.set = ({ disabled, ...change }) => {
     if (disabled !== undefined) row.ariaDisabled = disabled ? "true" : null; // not `disabled`: the row keeps the focus
     Object.assign(state, change);
@@ -367,8 +385,8 @@ function createChoice(className, { legend, name, options, value, change }, fill)
     input.checked = option.value === value;
     label.append(input, ...fill(option));
     if (option.open) {
-      // A press or Enter goes on into the step, after `change`; an arrow or Space only marks.
-      input.addEventListener("click", (event) => event.detail === 1 && setTimeout(() => option.open(input)));
+      // A press or Enter goes on into the step, after `change`; an arrow or Space only marks (their click has no detail).
+      input.addEventListener("click", (event) => event.detail > 0 && setTimeout(() => input.isConnected && option.open(input)));
       input.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" || event.repeat) return;
         event.preventDefault(); // else the same Enter presses the control that gets the focus on the new step

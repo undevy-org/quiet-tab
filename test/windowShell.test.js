@@ -7,8 +7,16 @@ const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf
 const code = async () => (await read("windowShell.js")).replace(/\/\/[^\n]*/g, "");
 
 describe("windowShell.js: DOM only (AS-WSH-24)", () => {
+  // every way to load a module: `import x from`, a bare `import`, `export from` and `import()`
+  const loads = (text) => [...text.matchAll(/^\s*(?:import|export)\b(?:[^"';]*?\bfrom)?\s*["']([^"']+)["']|\bimport\s*\(\s*([^)]*)\)/gm)].map((m) => m[1] ?? m[2]);
+
+  it("sees every way to load a module", () => {
+    const sample = 'import a from "./a.js";\nimport "./b.js";\nexport * from "./c.js";\nconst d = await import("./d.js");';
+    assert.deepEqual(loads(sample), ["./a.js", "./b.js", "./c.js", '"./d.js"']);
+  });
+
   it("imports only the icons", async () => {
-    assert.deepEqual([...(await code()).matchAll(/^import[^;]*from "([^"]+)";/gm)].map((m) => m[1]), ["./icons.js"]);
+    assert.deepEqual(loads(await code()), ["./icons.js"]);
   });
 
   it("reads no storage and no state of the app, and inserts no markup", async () => {

@@ -5759,7 +5759,14 @@ describe("the theme on the page", () => {
     assert.match(await code(), /sync: \{ get: async \(key\) => syncStorageArea\.get\(key\), set: async \(items\) => syncStorageArea\.set\(items\) \}/);
   });
 
-  // Retired (docs/window-shell.md decisions 4 and 6): the pins of createAppearanceSection (legend, radios, polite line, arrow repeat, scroll kept on a press). The group is createPictureChoice of the shell, its behaviour is dg-120 g10 and g11.
+  // Retired (docs/window-shell.md decisions 4 and 6): the pins of createAppearanceSection (legend, radios, polite line, arrow repeat, scroll kept on a press). The group is createPictureChoice of the shell, its behaviour is dg-120 g10 (the held arrow too) and g11.
+  it("a write of the import leaves neither the button nor the card busy, however it ends", async () => {
+    const text = await code();
+    assert.match(text, /const end = screen\.busy\(button, text\);\s*try \{\s*await importGrid\(screen, content, replace, button\);\s*\} finally \{\s*end\(\);\s*\}/);
+    const write = text.slice(text.indexOf("async function importGrid("), text.indexOf("const importChoiceStep"));
+    assert.match(write, /\} finally \{\s*root\.removeAttribute\("aria-busy"\);\s*\}/);
+  });
+
   it("the step Appearance: the three themes as a picture choice, the choice saved by the theme, the error on the group", async () => {
     const text = await code();
     const step = text.slice(text.indexOf("const appearanceStep = {"), text.indexOf("const backupStep = {"));

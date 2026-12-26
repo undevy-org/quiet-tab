@@ -3464,30 +3464,34 @@ async function importGrid(screen, content, replace, button) {
   const root = desktopDialogRoot;
   root.setAttribute("aria-busy", "true");
   let text;
-  const ok = await runDesktopMutation(async (columns) => {
-    let done;
-    try {
-      done = replace ? await widgetsService.replaceGrid(content) : await widgetsService.addMissing(content, { columns });
-    } catch (error) {
-      throw new Error(ownMessage(error, GRID_READ_ERROR));
-    }
-    const { state } = done;
-    if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});
-    const { added, present, lost } = await widgetsService.restorePictures(content.images, redrawFilePicture, state.items);
-    if (replace) takeStoredDesk({ metaKind: "valid", itemIds: state.items.map(({ id }) => id), state, city: content.city ?? weatherLocation });
-    text = sentences(
-      importSummary((replace ? content.links : done.missing).length, replace ? present : added, replace ? "imported" : "added", done, lost),
-      unread(content.skipped),
-      lost > 0 && `${countOf(lost, "picture")} couldn't be saved.`
-    );
-    return state;
-  }, {
-    onFailure: (message) => {
-      renderFavorites();
-      if (screen.current()) screen.fail(message, button);
-    }
-  });
-  root.removeAttribute("aria-busy");
+  let ok;
+  try {
+    ok = await runDesktopMutation(async (columns) => {
+      let done;
+      try {
+        done = replace ? await widgetsService.replaceGrid(content) : await widgetsService.addMissing(content, { columns });
+      } catch (error) {
+        throw new Error(ownMessage(error, GRID_READ_ERROR));
+      }
+      const { state } = done;
+      if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});
+      const { added, present, lost } = await widgetsService.restorePictures(content.images, redrawFilePicture, state.items);
+      if (replace) takeStoredDesk({ metaKind: "valid", itemIds: state.items.map(({ id }) => id), state, city: content.city ?? weatherLocation });
+      text = sentences(
+        importSummary((replace ? content.links : done.missing).length, replace ? present : added, replace ? "imported" : "added", done, lost),
+        unread(content.skipped),
+        lost > 0 && `${countOf(lost, "picture")} couldn't be saved.`
+      );
+      return state;
+    }, {
+      onFailure: (message) => {
+        renderFavorites();
+        if (screen.current()) screen.fail(message, button);
+      }
+    });
+  } finally {
+    root.removeAttribute("aria-busy");
+  }
   if (!ok) return;
   closeDesktopDialog();
   if (replace) window.scrollTo(0, 0);
@@ -3508,8 +3512,11 @@ const importChoiceStep = ({ name, content, plan, pictures }) => ({
     const run = async (button, replace, text) => {
       screen.clear();
       const end = screen.busy(button, text);
-      await importGrid(screen, content, replace, button);
-      end();
+      try {
+        await importGrid(screen, content, replace, button);
+      } finally {
+        end();
+      }
     };
     const save = createWindowButton("Export current grid first", { icon: "download", kind: "soft", press: (button) => exportGrid(screen, button) });
     const add = createWindowButton("Add", { icon: "plus", press: (button) => run(button, false, "Adding\u2026") });
@@ -3529,9 +3536,8 @@ const importChoiceStep = ({ name, content, plan, pictures }) => ({
       options: [{ value: "add", text: "Add missing links" }, { value: "replace", text: "Replace my grid" }],
       value: "add",
       change(value) {
-        screen.clear();
         show(value);
-        about.scrollIntoView({ block: "nearest" }); // the warning comes into view
+        screen.say(""); // the empty line under the warning comes into view, and with it the warning; the focused row stays whole
       }
     });
     describeBy(choice, file, about); // what is in the file is heard before Replace

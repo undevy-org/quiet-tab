@@ -364,10 +364,12 @@ button.row {
 .window-field__start { left: 12px; gap: 12px; }
 .window-field__end { right: 2px; }
 .window-field [aria-invalid="true"] { border-color: var(--danger); }
+.window-field > .window__error { margin: 0; }
+.window-field > .window__error:not(:empty) { margin-top: 6px; }
 
 /* ---- stage */
 .tile-stage { position: relative; display: grid; place-items: center; height: 176px; overflow: hidden; border-radius: var(--radius-tile); background: var(--stage-image), var(--color-bg); outline: 1px solid var(--border); outline-offset: -1px; }
-.tile-stage__tile { width: calc(var(--w) * 72px + (var(--w) - 1) * 10px); height: calc(var(--h) * 72px + (var(--h) - 1) * 10px); }
+.tile-stage__tile { width: calc(var(--w) * var(--cell-size) + (var(--w) - 1) * var(--grid-gap)); height: calc(var(--h) * var(--cell-size) + (var(--h) - 1) * var(--grid-gap)); }
 
 @media (prefers-reduced-motion: no-preference) {
   .tile-stage__tile {
