@@ -67,7 +67,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 2. **Reading.** The page reads the file on this computer and sends it nowhere. No new permission.
    - Comments go first, whole, with everything in them; one that does not end takes the rest of the file. A link in a comment is not a bookmark.
-   - Then the page walks the tags and their attributes by the rules of HTML, and takes what a browser would take from the same text. Its white space is the five characters of HTML (tab, line feed, form feed, carriage return, space): a no-break space does not end the name of a tag. `</dl-x>` is not `</dl>`; a tag inside the value of an attribute is not a tag. Tags as loose as HTML allows are read: no space between attributes, `<A/HREF=…>`, an address without quotes. The folders come from `dl` and `h2` to `h6`. A tag that is not of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`) is text.
+   - Then the page walks the tags and their attributes by the rules of HTML for tags, attributes and comments, so a link is taken where a browser would see one, with the exception of two places that no bookmarks file has ("Accepted exceptions"). Its white space is the five characters of HTML (tab, line feed, form feed, carriage return, space): a no-break space does not end the name of a tag. `</dl-x>` is not `</dl>`; a tag inside the value of an attribute is not a tag. Tags as loose as HTML allows are read: no space between attributes, `<A/HREF=…>`, an address without quotes. The folders come from `dl` and `h2` to `h6`. A tag that is not of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`) is text.
    - `DOMParser`, which runs no script and loads nothing, gets no tag of the file. It gets a flat list that the page writes itself, one element with an address and a name for each bookmark and folder, with nothing in one another, and only decodes the entities. Nothing of its document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
    - From a bookmark: `HREF` and the text. From a folder: its heading (`H2` to `H6`) before a `DL`. Nothing else: `ICON`, `ICON_URI`, dates, tags, keywords, descriptions (`DD`) and separators are ignored.
    - Spaces and line breaks in a name become one space. HTML entities and any alphabet read as they should; the file is UTF-8.
@@ -387,6 +387,8 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 - The names in the note are those of Chrome in English; other browsers and languages call them differently.
 - A site that was never opened in this Chrome shows a letter (R2).
 - The window `Import bookmarks` and the second note under `Backup and import` will be made anew by idea 18, the new look of the windows (K5). So no look beyond this spec is invented for them.
+- A link inside an element whose content HTML reads as text (`<SCRIPT>`, `<STYLE>`) or inside a declaration such as `<! …>` is taken as a bookmark, and a browser would not take it. Nothing is run, the address goes through the same check as any other, and no browser writes such a file.
+- A file with a huge number of folders is slow, not stuck: 50,000 folders open in 3 to 4 s, and then each press of a checkbox takes about 2 s. No limit is set for it.
 
 ## Non-goals
 
