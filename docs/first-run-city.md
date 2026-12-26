@@ -10,7 +10,7 @@ Run №86 (`first-run-city`), idea 19. The first run, the city window and a new 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added or changed.
 
-Its base is `main` `8d5f59c`. The code starts after runs №84 (`bookmarks-import`) and №85 (`window-shell`) are merged: it stands on the shell of `docs/window-shell.md`, read here in its full text of 2026-12-26 (`3cb708e`, status `draft`). The spec is compared with `main` again before the first line of code.
+Its base is `main` `8d5f59c`. The code starts after runs №84 (`bookmarks-import`) and №85 (`window-shell`) are merged: it stands on the shell of `docs/window-shell.md`, read here in its full text of 2026-12-26 (`db9e699`, status `draft`). The spec is compared with `main` again before the first line of code.
 
 Amends:
 - `docs/city-suggestion-list.md`: the list no longer pops up over the window and has no docked form (its decision 3); the choice of a suggestion saves in two of the three places. The combobox and the listbox, the arrows and the Tab order (its decisions 1 and 2) stay.
@@ -135,7 +135,7 @@ The city is chosen in a form that fills a field, opens a list over the window an
 
 The mechanics are those of `docs/window-shell.md`; this spec invents none. If its finished text decides one of these in another way, that spec is right, and this one follows before the code begins.
 
-| # | Needed | For | In `docs/window-shell.md`, `3cb708e` |
+| # | Needed | For | In `docs/window-shell.md`, `db9e699` |
 |---|---|---|---|
 | S1 | A shell without a cross, with a node over the title | decision 8 | yes: `close: false`, `above` |
 | S2 | An inner step without the arrow; `shell.back()` still works | step 2 | yes: `back: false` |
@@ -149,10 +149,10 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. If it
 | S10 | A focused control and an error are never under the head or the buttons that stay | decision 10 | yes: AS-WSH-19 |
 | S11 | A field with an icon and a clear button and no visible label: the accepted frames have none, and the title says `City` already | decision 1 | yes: `labelHidden`, `clear` |
 | S12 | One more section, and `Backup and import` over the whole width | decision 7 | yes: `createSectionTiles`, `wide`, `setValue` |
-| S13 | The first screen can open without taking the focus | decision 8 | **no**: a default control is focused always. Asked. Otherwise the first screen is opened before the card is put into the page |
-| S14 | The ring in a row that the block builds itself | decision 6 | **not clear**: the class of the ring is not named in the contract. Asked. Otherwise the block draws its own |
+| S13 | The first screen can open without taking the focus | decision 8 | yes: the hook `focus` returns `null` |
+| S14 | The ring in a row that the block builds itself | decision 6 | yes: the class `ring` |
 
-None of the open ones changes what a person sees.
+Everything needed is there. What still waits is an answer of Kier: Q-59 in S9.
 
 The run does not touch `src/windowShell.js` or `src/windows.css`. It brings its own: the stepper, the block with its list, the starter tiles and their ground.
 
