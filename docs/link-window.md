@@ -167,7 +167,7 @@ Taken as published: `createWindowShell` with two levels, `createTileStage`, `cre
 | P4 | While the link is written, nothing in the window can be changed | given: rule 5, typing included |
 | P5 | The stage does not fade with the rest of a step | given: `data-still` on the stage; the pair of `Custom color` has it too |
 | P6 | A button that tells of work while the other controls go on working: the wait for a file | given: `busy(button, text, { hold: false })` |
-| P7 | Choice tiles with icons whose names fit with a large text | given: `look: "icon"` puts up to four in a row, fewer when a large font does not let the names fit; the gap is 8 px, down to 4 px with a large text, always 8 px in forced colors. Measured on the code: with the usual text four in a row down to a window of 320 px; with a text of 24 px four in a card of 360 px, three and one below in windows of 360 and 320 px; with 32 px three and one in a card of 360 px, two and two in a window of 320 px |
+| P7 | Choice tiles with icons whose names fit with a large text | given: `look: "icon"` puts up to four in a row, fewer when a large font does not let the names fit; the gap is 8 px, down to 4 px with a large text, always 8 px in forced colors. Measured on the code: with the usual text four in a row down to a window of 320 px; with a text of 24 px four in a card of 360 px (in forced colors three and one there, for the gap of 8 px), three and one below in windows of 360 and 320 px; with 32 px three and one in a card of 360 px, two and two in a window of 320 px |
 
 Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture, the look of the window while it writes and the ring in the button (own styles over the contract; tried on its code). `src/windowShell.js` and `src/windows.css` are not changed.
 
@@ -372,7 +372,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 
 ### AS-LNW-24 Narrow, low, large text
 - Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
-- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; the names of the choice tiles are whole inside their edges (P7); at 1280×600, when `Picture` with a file has moved the card up, `Letter` leaves its top edge and the choice tiles at their pixels, and Back works the place out anew; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
+- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600, when `Picture` with a file has moved the card up, `Letter` leaves its top edge and the choice tiles at their pixels, and Back works the place out anew; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-25 Contrast and forced colors
@@ -393,7 +393,7 @@ First run: the first-run window does not use these steps; not covered here.
 
 ## Affected earlier scenarios
 
-At least 46 of 120 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 16 need another way to a control or to the close button, 30 check the old look and are rewritten or lose groups. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them. `dg-120` (run №85) compares Add link and Edit link with the base pixel by pixel (AS-WSH-23): these two leave that check.
+At least 52 of 121 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 21 need another way to a control, to the close button or to the error of the window, 30 check the old look and are rewritten or lose groups, and `dg-120` loses two windows from one group. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them. `dg-120` (run №85) compares Add link and Edit link with the base pixel by pixel (AS-WSH-23): these two leave that check.
 
 ## Review focus
 
