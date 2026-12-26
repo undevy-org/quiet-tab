@@ -133,7 +133,7 @@ const step = {
     screen.body.append(...);
     screen.foot.append(...);   // optional: buttons that stay at the bottom edge while the body scrolls
     return {             // every hook is optional
-      focus: () => node, // any control of the window, also screen.arrow; default: the marked radio button or the first
+      focus: () => node, // any control of the window, also screen.arrow; null: the focus stays where it is; default: the marked radio button or the first
                          // enabled control of the body, else of the foot
       update() {},       // the screen is shown again after a deeper one, or shell.update() was called
       leave() {}         // the step is taken away (back or close), not when a deeper one opens
@@ -149,7 +149,7 @@ const step = {
 | `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` gets `aria-describedby` while the error is shown). It comes into view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
 | `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
-| `busy(button, text)` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. Returns the function that ends it |
+| `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it |
 
 **Markup.** `div.window[role=dialog][data-step]` > `header.window__head` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
@@ -167,7 +167,7 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    whose first press changed the step, however slow. On a button of `createWindowButton` and on a link only the first press of a series counts,
    so a double click makes one file and opens one tab. On rows, tiles, radio buttons and checkboxes every press counts. A held Enter presses
    once; a held arrow moves a choice once.
-5. **Work.** While `isBusy()` is true or a button is marked by `busy`, the controls of the body and the foot do nothing: no press, no typing,
+5. **Work.** While `isBusy()` is true or a button is marked by `busy` (without `hold: false`), the controls of the body and the foot do nothing: no press, no typing,
    no pasting, no arrow of a radio group. The focus stays where it is and Tab goes on; a step needs no `inert` of its own. `isBusy()` also
    holds the arrow, the × and Escape; `busy` does not. Whether a write must hold the window is up to the caller. A result that comes after
    its step was left is dropped by `current()`; a caller that wants to keep it (a picture for a draft) keeps it itself.
@@ -199,7 +199,7 @@ A row is `{ text, note, value, end, open, href, id }`: `open` makes it a button,
 text or a node (a colour circle). `end` is a list drawn after the value: `"check"`, `"chevron"`, `"external"`, `"ring"` or an icon name;
 by default a chevron for `open` and an outward arrow for `href`. `row.set({ value, end, note, disabled })` changes a row in place; a disabled
 row is dimmed, has `aria-disabled` and does nothing, but keeps the focus.
-The classes `row-group`, `row`, `row__words`, `row__name`, `row__note`, `row__end`, `row__value` are part of the contract too: a list that
+The classes `row-group`, `row`, `row__words`, `row__name`, `row__note`, `row__end`, `row__value` and `ring` (the ring of `"ring"`, a `span`) are part of the contract too: a list that
 needs other roles (the suggestions of a city, rows with a checkbox) is built from them by its feature, and
 `data-active="true"` gives a row the look it has under the pointer.
 
@@ -427,9 +427,9 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 - Verified by: `test/buildZip.test.js`
 
 ### AS-WSH-26 The parts no window of this run uses
-- Given: a window built in the page of the extension from `src/windowShell.js`: a field with one node at the start and two at the end, a field with a hidden label and a clear button, a group with a disabled row, a step with a stage and a choice whose last option opens a step
+- Given: a window built in the page of the extension from `src/windowShell.js`: a field with one node at the start and two at the end, a field with a hidden label and a clear button, a group with a disabled row, a step with a stage and a choice whose last option opens a step; a step whose `focus` hook gives null; a button marked by `busy` with `hold: false`
 - When: two steps are opened in a row with `from`; the choice is walked by the arrow keys, by Enter, by a press and by a double click; a radio button of the same name outside the choice is pressed; the disabled row is pressed; a write runs while a person types, presses and uses Escape
-- Then: the arrow leads back twice, each time to the control named in `from`. Arrow keys mark and open nothing; Enter opens the step and does not press the arrow of its head; a press and a double click give one `change` and then one `open`. The outside radio button takes the mark off every row. The stage does not fade. The disabled row keeps the focus and does nothing. During the write the text, the step and the marks stay as they were and the focus does not move. The text of a field never lies under the nodes at its ends, and `Tab` reaches those that are buttons
+- Then: the arrow leads back twice, each time to the control named in `from`. Arrow keys mark and open nothing; Enter opens the step and does not press the arrow of its head; a press and a double click give one `change` and then one `open`. The outside radio button takes the mark off every row. The stage does not fade. The disabled row keeps the focus and does nothing. During the write the text, the step and the marks stay as they were and the focus does not move. With null the focus stays outside the window. With `hold: false` the marked button does nothing and the row beside it works. The text of a field never lies under the nodes at its ends, and `Tab` reaches those that are buttons
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### Affected earlier scenarios
@@ -475,7 +475,7 @@ On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patc
 - Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 188 (219 with an error), the choice 329 with Add and 419 with Replace. The first screen opens at 262 px from the top, and every step but the last fits under that edge at 800 px.
 - 320×256: the first screen, `Appearance` and `About` scroll in the body; Replace scrolls as a whole card. At 320×568 with a font of 32 px nothing scrolls sideways; the tiles, the pictures and the texts stand one under another.
 - The parts of AS-WSH-26, driven in the page of the extension: as it says (`contract.mjs` next to the pictures).
-- The archive: 316 974 bytes with the old styles still in it, 7 257 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
+- The archive: 317 027 bytes with the old styles still in it, 7 310 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
 - A double click on a row, on `Export grid` and on the arrow: as AS-WSH-06 says. The circle of Tab and of Shift+Tab on the first screen and on `Appearance`: as AS-WSH-04 says.
 
 Not measured: a live screen reader, Windows, the native forced colors of Windows (only the emulation of Chrome).
