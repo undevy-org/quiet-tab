@@ -6,18 +6,18 @@
 
 Run №86 (`first-run-city`), idea 19. The first run, the city window and a new section `City` of the settings get the look accepted on 2026-12-26. The city is chosen by one and the same block in all three.
 
-**Answers of Kier are awaited**: Q-63 and Q-64 of this run, and Q-58, Q-59, Q-60 of `docs/window-shell.md`, whose rules this spec follows (Q-62 was the same question as Q-59 and is dropped). The text is written by the recommended answer of each, and every place that depends on one says so; "If the answer is another" lists what changes.
+**Answers of Kier are awaited**: Q-63, Q-64 and the line about Chrome Sync in a low window (R8) of this run, and Q-58, Q-59, Q-60 of `docs/window-shell.md`, whose rules this spec follows (Q-62 was the same question as Q-59 and is dropped). The text is written by the recommended answer of each, and every place that depends on one says so; "If the answer is another" lists what changes.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added or changed.
 
-Its base is `main` `8d5f59c`. The code starts after runs №84 (`bookmarks-import`) and №85 (`window-shell`) are merged: it stands on the shell of `docs/window-shell.md`, read here in its full text of 2026-12-26 (`552fc5c`, status `draft`). The spec is compared with `main` again before the first line of code.
+Its base is `main` `8d5f59c`. The code starts after runs №84 (`bookmarks-import`) and №85 (`window-shell`) are merged: it stands on the shell of `docs/window-shell.md`, read here in its full text of 2026-12-26 (`3cb708e`, status `draft`). The spec is compared with `main` again before the first line of code.
 
 Amends:
 - `docs/city-suggestion-list.md`: the list no longer pops up over the window and has no docked form (its decision 3); the choice of a suggestion saves in two of the three places. The combobox and the listbox, the arrows and the Tab order (its decisions 1 and 2) stay.
 - `docs/onboarding-wizard.md`, `docs/onboarding-starter-rows.md`, `docs/starter-rows-polish.md`, `docs/starter-rows-icon-chip.md`: the look of both steps; rows with checkboxes become tiles. The table of links, the three that are marked at first, `Finish` and its errors stay.
 - `docs/use-my-location.md`, `docs/city-modal-focus-copy.md`: the sentence with the link `use your location` becomes the row `Use my location`.
 - `docs/modal-overlay-design.md`, `docs/city-modal-low-window.md`, `docs/dialog-threshold-jump.md`, `docs/docked-list-focus-ring.md`, `docs/city-error-ux.md`, `docs/title-group-spacing.md`: what they say about the geometry of the city window and of the first run ends; the shell decides it.
-- `docs/new-device-onboarding.md` decision 3: the line about Chrome Sync stands under the block and is not hidden in a low window.
+- `docs/new-device-onboarding.md` decision 3: the line about Chrome Sync stands under the block and is not hidden in a low window (R8, waits for Kier).
 - `docs/window-shell.md`: decisions 1 and 2, the first screen of the settings gets a fourth section with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
 - `docs/tile-text-options.md`: the row `City` of `Edit weather` becomes a line of text.
 
@@ -47,7 +47,7 @@ The city is chosen in a form that fills a field, opens a list over the window an
 - R5. The row of the chosen city is a line of text, not a button. Cost: a press on it does nothing, and somebody may try.
 - R6. A city cannot be removed, only replaced, as today. Cost: a person who wants no weather hides the tiles.
 - R7. With the font of the browser enlarged the starter tiles stand three or two in a row instead of four. K2 is kept at the usual font at every width. Cost: a longer window for these people.
-- R8. The line about Chrome Sync is not hidden in a low window: it scrolls with the content. Kier's decision of 2026-12-24 to hide it was about a window that had no room; now the middle scrolls. Cost: a little more to scroll.
+- R8 (**waits for Kier**, because it ends a decision of his). The line about Chrome Sync is not hidden in a low window: it scrolls with the content. Kier's decision of 2026-12-24 to hide it was about a window that had no room; now the middle scrolls. Cost: a little more to scroll.
 
 ## Terms
 
@@ -135,19 +135,19 @@ The city is chosen in a form that fills a field, opens a list over the window an
 
 The mechanics are those of `docs/window-shell.md`; this spec invents none. If its finished text decides one of these in another way, that spec is right, and this one follows before the code begins.
 
-| # | Needed | For | In `docs/window-shell.md`, `552fc5c` |
+| # | Needed | For | In `docs/window-shell.md`, `3cb708e` |
 |---|---|---|---|
 | S1 | A shell without a cross, with a node over the title | decision 8 | yes: `close: false`, `above` |
 | S2 | An inner step without the arrow; `shell.back()` still works | step 2 | yes: `back: false` |
-| S3 | A row that is dimmed and cannot be pressed but keeps the focus | decisions 4, 6 | `row.set({ disabled })` does not say that the focus stays, and in the prototype it is the native `disabled`, which loses it. The block does not use it: it sets `aria-disabled` and drops the press itself |
-| S4 | The classes of the row group and the row, to build a listbox of the same look | decisions 1, 3 | yes: `row-group`, `row`, `row__*`; the rule for the active row is the block's |
+| S3 | A row that is dimmed and cannot be pressed but keeps the focus | decisions 4, 6 | yes: `row.set({ disabled })`, `aria-disabled` |
+| S4 | The classes of the row group and the row, to build a listbox of the same look | decisions 1, 3 | yes: `row-group`, `row`, `row__*`, and `data-active` for the row under the pointer or the arrows |
 | S5 | Quick presses on different tiles count | decision 9 | yes: rule 4. It holds for rows too, see decision 3 |
 | S6 | Escape and the backdrop of the first run do not go through the shell | decision 8 | yes: a caller may handle Escape itself |
 | S7 | A write that does not hold the window | decision 6 | yes: rule 5, `isBusy` is up to the caller |
 | S8 | A line that appears while the person types does not scroll the window, an error of an act does | decisions 10, 11 | yes: the error of an act is `fail`, with `lines` placed under the block. The line of a search stands in the place of the list and is the block's own |
 | S9 | The top edge stays when the height changes | the field does not move while the list grows | yes: rule 7, waits for Q-59 |
 | S10 | A focused control and an error are never under the head or the buttons that stay | decision 10 | yes: AS-WSH-19 |
-| S11 | A field with an icon and a clear button and no visible label: the accepted frames have none, and the title says `City` already | decision 1 | **no**: `label` is always drawn. Asked to make it optional when the input has a name of its own. Otherwise the block hides it from the eye by a rule of its own |
+| S11 | A field with an icon and a clear button and no visible label: the accepted frames have none, and the title says `City` already | decision 1 | yes: `labelHidden`, `clear` |
 | S12 | One more section, and `Backup and import` over the whole width | decision 7 | yes: `createSectionTiles`, `wide`, `setValue` |
 | S13 | The first screen can open without taking the focus | decision 8 | **no**: a default control is focused always. Asked. Otherwise the first screen is opened before the card is put into the page |
 | S14 | The ring in a row that the block builds itself | decision 6 | **not clear**: the class of the ring is not named in the contract. Asked. Otherwise the block draws its own |
@@ -164,6 +164,7 @@ The run does not touch `src/windowShell.js` or `src/windows.css`. It brings its 
 | Q-59 (№85), the place of the window when its height changes | the top edge stays | always centered: the field moves by up to 110 px when suggestions come. AS-FRC-04 checks that instead |
 | Q-60 (№85), the change of a step | a fade of 120 ms | nothing here |
 | Q-63, closing while a picked city is being saved | A: the window closes, the saving goes on | B: closing drops the saving in silence, as the code can do now; the two messages about a closed window go. C: nothing closes for up to 15 s; `isBusy` returns true. AS-FRC-13 and 14 change |
+| R8, the line about Chrome Sync in a low window | it stays and scrolls with the content | as decided on 2026-12-24: it is hidden in a window up to 288 px high (more with a large font). AS-FRC-27 at 320×256 checks that instead |
 | Q-64, Escape and the backdrop with a marked city | A: as `Continue` | B: as `Skip`, the mark is not saved. AS-FRC-19 changes |
 
 ## Texts
@@ -393,9 +394,9 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 - Verified by: E2E
 
 ### AS-FRC-27 Low windows
-- Given: 1280×600, 1280×420, 1280×320, 320×480
+- Given: 1280×600, 1280×420, 1280×320, 320×480, 320×256
 - When: a list of six appears; the arrows go to the last one; an error of an act appears; step 2 is open
-- Then: the head and the buttons stay, or the whole window scrolls where less than 120 px is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus and the error are whole in view; a line of a search moves nothing; the line about Chrome Sync and every tile can be reached by scrolling
+- Then: the head and the buttons stay, or the whole window scrolls where less than 120 px is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus and the error are whole in view; a line of a search moves nothing; the line about Chrome Sync (R8) and every tile can be reached by scrolling
 - Verified by: E2E
 
 ### AS-FRC-28 A large font
