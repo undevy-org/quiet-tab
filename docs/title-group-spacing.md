@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 4: the line about sync stands under the block of the city and is shown at every height of the window.
+
 Run №74 (`title-group-spacing`), idea 16.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage is not touched.
@@ -61,7 +63,7 @@ The distance between the title and the subtitle is smaller than the distance fro
 
 3. **Confirm dialogs.** `Delete link?`, `Hide <metric>?`, `Reset grid?` and `Tidy up the grid?`: 4px, then 16px to the buttons as today. The card is 8px shorter. In `Tidy up the grid?` the paragraphs stay 8px apart. None of the four shows an error of its own: when its action fails, the dialog closes and the page says so.
 
-4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3): 4px under the subtitle, 20px above the city field. Its margins are counted from the two tokens. Where the window is too low for it and it is not shown, the subtitle is 20px above the field. The heights at which it disappears (`23em` or 288px, the larger) do not change.
+4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3): 4px under the subtitle, 20px above the city field. Its margins are counted from the two tokens. It is shown at every height of the window (owner decision, 2026-12-26, `docs/first-run-city.md` K8).
 
 5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px taller while it does not scroll.
 
