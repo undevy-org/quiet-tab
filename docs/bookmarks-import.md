@@ -78,37 +78,49 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - Comments go first, whole, with everything in them; one that does not end takes the rest of the file. A link in a comment is not a bookmark.
    - Then the page walks the tags and their attributes by the rules of HTML for tags, attributes and comments, so a link is taken where a browser would see one, with the exception of two places that no bookmarks file has ("Accepted exceptions"). Its white space is the five characters of HTML (tab, line feed, form feed, carriage return, space): a no-break space does not end the name of a tag. `</dl-x>` is not `</dl>`; a tag inside the value of an attribute is not a tag. Tags as loose as HTML allows are read: no space between attributes, `<A/HREF=…>`, an address without quotes. The folders come from `dl` and `h2` to `h6`. A tag that is not of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`) is text.
    - `DOMParser`, which runs no script and loads nothing, gets no tag of the file. It gets a flat list that the page writes itself, one element with an address and a name for each bookmark and folder, with nothing in one another, and only decodes the entities. Nothing of its document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
+   - A tag whose end never comes, for example after a quote that is not closed, takes the rest of the file, as in a browser.
    - From a bookmark: `HREF` and the text. From a folder: its heading (`H2` to `H6`) before a `DL`. Nothing else: `ICON`, `ICON_URI`, dates, tags, keywords, descriptions (`DD`) and separators are ignored.
    - Spaces and line breaks in a name become one space. HTML entities and any alphabet read as they should; the file is UTF-8.
    - An address is taken only when it begins with `http:` or `https:` and Add link would accept it. The scheme is asked first, because the rule of Add link completes what a person typed: it would turn `javascript:1` into the site `https://javascript:1/`. All others (`javascript:`, `chrome:`, `file:`, `data:`, `about:`, `place:` of Firefox, `ftp:`, an address that is too long) are counted as bookmarks that can't be added.
-   - Folders more than 100 deep in one another are refused as not a bookmarks file. So is any file on which the reading fails in a way that is not foreseen here: an error of the code is never shown.
+   - A name longer than 100 characters is cut to at most 100 with "…" as the last one (R3). A character here is a code point, as in the limit of Add link; the cut falls between signs as a person sees them, so a flag, a family or a skin tone is kept whole or left out.
+   - More than 100 lists (`DL`) open at once, the outer one included, are refused as not a bookmarks file. So is any file on which the reading fails in a way that is not foreseen here: an error of the code is never shown.
    - So no file of 64 MB can hang the tab by its nesting: files made for that, of 0.1 to 4 MB, are refused within 0.1 s. `DOMParser` on the file as it is could: 16,000 lists in one another with links that are not closed (768 KB) hung the tab for 48 s. The time grows only with the number of bookmarks and folders: 20,000 bookmarks in 2,000 folders open in 0.3 s; the worst made, 64 MB of 3.9 million shortest links, is read in 10 s.
 
-3. **Which file it is.** Both import steps take both files. The content decides: the first character that is not a space is `<` for bookmarks and `{` for a grid file. Any other content is judged by the step in which it was chosen.
+3. **Which file it is.** Both import steps take both files. The content decides, in this order, and the first answer counts:
+   1. The first bytes of a ZIP (`PK\x03\x04`): the text about the ZIP, in both steps and at any size.
+   2. The kind: the first character after a byte order mark and white space is `<` for bookmarks and `{` for a grid file. Any other content, an empty file too, is judged by the step in which it was chosen.
+   3. The size, by the limit of that kind, before the whole file is read: 64 MB for bookmarks (5,000 bookmarks with icons take 8 to 58 MB), 12 MB for a grid file, as today.
+   4. For bookmarks, the first line: after a byte order mark and white space the file begins with `<!DOCTYPE NETSCAPE-Bookmark-file-1`, in capital or small letters. Any other HTML is not a bookmarks file, with links in it or without.
+   5. A file with that first line and no bookmark that can be added, also with nothing else in it: `There are no bookmarks in this file that can be added.`
+
+   What follows from it:
    - A bookmarks file in `Import grid` opens the step with the folders (decision 4). A grid file in `Import bookmarks` does what it does in `Import grid`: it opens the choice, or replaces a starter grid at once; if that write fails, the message stands in the step in which the file was chosen. The arrow back leads to the step in which the file was chosen.
    - Errors stand in the step, under `Choose file…`, one at a time; the button is described by the error, and another file can be chosen at once. The texts are in "Texts".
-   - The size is checked before the whole file is read: 64 MB for bookmarks (5,000 bookmarks with icons take 8 to 58 MB), 12 MB for a grid file, as today.
    - A grid that is unreadable or newer is not touched: the message of `Import grid` in the same place, and no step with folders.
 
 4. **The step with the folders (K7, K11, K12).** It has the title `Import bookmarks` too and follows the step with the file. From top to bottom: the name of the file with what it holds; the list of folders; the text about the choice; the place of the result of the export and of an error; `Export current grid first`; `Add`. The two buttons are as wide as the step, one under the other. In a low window they do not stay at the bottom edge, where they would cover the list and the text: they are reached by scrolling (S12).
    - **The list** has one row per folder in the order of the file: a check mark, the name, the number of bookmarks that can be added, with those of the folders inside. The first row is `All bookmarks`. If the file has bookmarks outside every folder as well as folders, `Not in a folder` is the second. Each level is moved 18 px to the right, up to the fifth; deeper ones stand under the fifth.
    - A file without folders has no list: the line about the file, the text and the buttons.
    - Marking a row marks everything inside it; unmarking unmarks it. A row with a part of its bookmarks marked has a dash in place of the check mark, and its number says `12 of 42`. A press on it marks all.
+   - The line about the file counts first the bookmarks that can be added, the same number as in `All bookmarks`; those that can't be added are not in it and are named after it.
    - A folder with an empty name is `Unnamed folder`. Folders with the same name are separate rows; a screen reader hears which folder each one is in.
    - **At first everything is marked** (K7), whatever the size of the file. So the text about the choice says at once how many links will be added and how many have no room.
    - One press on `All bookmarks` unmarks everything; then the folders that are wanted are marked. `Add` is disabled while nothing would be added.
    - The first row, `All bookmarks`, has the focus (R9); in a file without folders, where there is no list, it is on `Export current grid first`, and on an empty grid on the arrow back: never on `Add`. Enter does nothing on a row, held or pressed again. Space unmarks, which imports nothing.
    - The list scrolls by itself: six rows and a half, and fewer in a low window or with a larger font, so that the text about the choice stays in view. Everything else scrolls as the shell scrolls.
    - A click in the first 300 ms does nothing on a row and on a button, as in the other windows opened from a click. A quick second click on the same row is a second press: the text about the choice may change the height (K12), but it never moves a row from under the pointer.
+   - A change of a mark clears the line with the result of the export or with an error, as a change of the choice does in `Import grid`.
    - The arrow back leads to the step with the file. The marks are not kept: a file chosen again starts with everything marked. The cross closes the window without a change.
 
 5. **The text about the choice** (`role="status"`) is counted anew at every change, on the grid as it was when the step opened. It has one of four forms:
    - **something will be added**: how many links; how many addresses are on the grid already; how many repeat in the file; how many have no room, which of the two limits it is, and that the first ones in the file are taken; `There's no undo.` when the grid has links;
    - **nothing new**: `Nothing new to add.` with the same numbers;
-   - **there is something new and no room for any of it**: only that there is no room, and which limit it is, whatever is marked;
+   - **there is something new and no room for any of it**: only that there is no room, and which limit it is. With something marked this is asked of what is marked, with nothing marked of the whole file;
    - **nothing is marked**: `Choose what to add.`, and how much room there is, if not everything in the file fits. This is the moment to choose folders, and the number is what to choose by. While something is marked, this sentence is not needed: the count says it.
 
-6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again on the stored grid and the free bytes, both read under that lock. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
+   **How the room is counted.** The new links are taken in the order of the file, each address once, up to the first one that does not fit; none after it is tried, also a shorter one. Two limits end the count: 200 links on the grid, and the bytes of Chrome Sync less the 3,000 that stay free (R5). The one that ends it first is named. With nothing marked the number is counted over the whole file. When the bytes are the limit, it is an estimate for any other choice, because links differ in length; as soon as something is marked, the text counts exactly that.
+
+6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again, by the same count as in decision 5, on the stored grid and the free bytes, both read under that lock. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
    - A new link: the address, the name, the icon `Site`, no color, the usual texts on the tile, **2×1** (K8), so that the name is seen. Bookmarks are often several pages of one site, and at 1×1 they would look the same.
    - The window closes and the message says what was done, in the same words as before the press. The focus goes to the Settings tile, as after `Import grid`.
    - While it runs, the window is busy, and after 200 ms the button says `Adding…`: the rows, `Export current grid first`, the arrow back, the cross, Escape and the backdrop do nothing. A second press adds nothing twice.
@@ -125,12 +137,12 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Compa
 |---|---|---|---|
 | S1 | A row in the step `Backup and import`: name, a line under it, a chevron; it opens a step | decision 1 | yes: the row group, `note`, `open` |
 | S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rules 1 and 2: the focus comes back to `Choose file…` also when finished work opened the step |
-| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one | R9 | yes: `focus`, which may give back `screen.arrow` |
+| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one. The control named so may be described by texts of the step, the arrow too | R9, "Controls" | yes: `focus`, which may give back `screen.arrow`; the description of the arrow: to check in part B |
 | S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5, `busy`; the backdrop is the page's |
 | S5 | A click in the first 300 ms after a step has opened does nothing, also when a file has opened it | decision 4 | yes: rule 4 |
 | S6 | Buttons as wide as the step, one under the other, main and second, with an icon and a text for the wait; the places of an explanation, a result and an error | decisions 1, 3, 4 | yes: `createWindowButton`, `createWindowActions` with `data-stack`, `busy`, `say`, `fail` |
 | S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. A list that scrolls inside that body is of this run: to check in part B |
-| S8 | What stands above does not move when the text about the choice gets shorter or longer | decision 4 | yes: rule 7. The text is longest when the step opens, with everything marked, so the window never has to move up later |
+| S8 | What stands above does not move when the text about the choice gets shorter or longer | decision 4 | yes: rule 7. The text is usually longest when the step opens, with everything marked; if it gets longer later, rule 7 decides |
 | S9 | A close after the work is done: the message on the grid, the focus on the Settings tile | decision 6 | the page's, as after `Import grid` |
 | S10 | What opens for a grid file in `Import grid` can be opened from another step | decision 3 | yes: "What the other specs do with it" |
 | S11 | A quick second click on a row with a checkbox counts as a second press | decision 4 | yes: rule 4, every press on a checkbox counts |
@@ -167,7 +179,7 @@ Errors in the step with the file, new:
 | When | Text |
 |---|---|
 | any other HTML, a text, an empty file | `This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.` |
-| a ZIP in `Import bookmarks` | `This is a ZIP archive. Open it and choose the file Bookmarks.html from it.` |
+| a ZIP, in both steps | `This is a ZIP archive. Open it and choose the file Bookmarks.html from it.` |
 | no bookmark that can be added | `There are no bookmarks in this file that can be added.` |
 | over 64 MB | `This file is too big to be a bookmarks file.` |
 
@@ -191,12 +203,12 @@ The way to the file in Chrome: Google Chrome Help, "Create, find and edit bookma
 |---|---|---|---|
 | `Import bookmarks` | the text and the line under it | a row of the shell | as the shell |
 | `Choose file…` | the text; described by the error, if there is one | a button of the shell | as the shell |
-| a folder's row: a native checkbox | `Work, in Bookmarks bar, 21`; mixed: `…, 12 of 42` and the state "mixed" | the whole row, at least 42 px high; the box 20 px | an outline of 2 px inside the row |
+| a folder's row: a native checkbox | `Work, in Bookmarks bar, 21`; mixed: `…, 12 of 42` and the state "mixed" | the whole row, at least 42 px high, on purpose less than the 48 px of the other rows: the list is long; the box 20 px | an outline of 2 px inside the row |
 | `Export current grid first`, `Add` | the text | buttons of the shell | as the shell |
 
 The order of Tab is the order of the screen: the title with its controls, then every row, `Export current grid first`, `Add` (when it is enabled); how the circle closes is the shell's. Space changes a row. Each row is a stop: a list of native checkboxes is what screen readers know.
 
-The list is a group named `Folders to add`, described by the line about the file and the text about the choice. A step opens inside an open window, whose own description is not read again, so the group carries both. In a file without folders `Add` is described by them.
+The list is a group named `Folders to add`, described by the line about the file and the text about the choice. A step opens inside an open window, whose own description is not read again, so the group carries both. In a file without folders there is no group, so the control that gets the focus (`Export current grid first`, or the arrow back on an empty grid) is described by both, and `Add` too: what can be added is heard when the step opens, also when `Add` is disabled.
 
 ## Contrast
 
@@ -245,13 +257,13 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-05 More than 200 links
 - Given: a grid with six links; a file with 1,500 bookmarks in 25 folders, with names up to 40 characters and addresses up to 50, so that Chrome Sync is not the limit
 - When: the step opens; the person unmarks `All bookmarks`; marks folders with more bookmarks than there is room; presses `Add`
-- Then: at once the text says how many will be added, how many have no room, and that the first ones in the file are taken; with nothing marked it says how much room there is; then the numbers of the marked folders; the first ones in the order of the file are added, 200 links in all; the message says the same numbers. On a full grid the text says that there is no room, and `Add` stays disabled whatever is marked
+- Then: at once the text says how many will be added, how many have no room, and that the first ones in the file are taken; with nothing marked it says how much room there is; then the numbers of the marked folders, and with nothing marked again the first number; the first ones in the order of the file are added, 200 links in all; the message says the same numbers. On a full grid the text says that there is no room, and `Add` stays disabled whatever is marked
 - Verified by: E2E
 
 ### AS-BMI-06 The room of Chrome Sync
 - Given: a storage filled so that about 20 links fit; bookmarks with long names and addresses
-- When: the person leaves 98 bookmarks marked and presses `Add`
-- Then: the text names Chrome Sync, not the 200 links; the write succeeds; at least 2,000 bytes stay free. If less room is left at the press than when the step opened, fewer are added and the message says how many. The same file again adds at most one or two links more
+- When: the person unmarks `All bookmarks`, marks it again, with 98 bookmarks in the file, and presses `Add`
+- Then: the text names Chrome Sync, not the 200 links; with nothing marked it says `There's room for N more links, not for everything.`, and N is the number that the text names with everything marked and that the message names after `Add`; the links added are the first N new ones of the file, also when a shorter one stands after them; the write succeeds; at least 2,500 bytes stay free (3,000 less the inaccuracy of the count). If less room is left at the press than when the step opened, fewer are added and the message says how many. The same file again adds at most one link more. With a storage in which no link fits, the text says that Chrome Sync is full, marked or not, and `Add` is disabled
 - Verified by: E2E
 
 ### AS-BMI-07 Duplicates
@@ -260,22 +272,22 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Then: `Nothing new to add.` with both numbers; `Add` is disabled. The same address in two marked folders is added once and counted once as repeated; with one of the folders marked it is not counted
 - Verified by: E2E
 
-### AS-BMI-08 An empty and a starter grid
-- Given: a grid without links; a grid with the starter links of the wizard
-- When: bookmarks are added
-- Then: the same step; the links that were there stay; the city and the weather tiles do not change. Without links there is no `Export current grid first` and no `There's no undo.`
+### AS-BMI-08 An empty and a starter grid, the first run
+- Given: a grid without links; a grid with the starter links of the wizard; a new profile, its settings opened by the address `?settings` before the first-run wizard was ever finished
+- When: bookmarks are added; in the new profile a new tab is opened after it
+- Then: the same step; the links that were there stay; the city and the weather tiles do not change. Without links there is no `Export current grid first` and no `There's no undo.` In the new profile the new tab shows the grid with the added links and no wizard, as after the import of a grid file (AS-GBK-06), and no city is asked for
 - Verified by: E2E
 
 ### AS-BMI-09 Addresses that are not taken
-- Given: bookmarks with `javascript:1`, `javascript:alert(1)`, `chrome://settings/`, `file:///x`, `data:text/html,x`, `about:blank`, `place:sort=8`, `ftp://a.example/`, an empty address, one of 5,000 characters, among good ones
+- Given: bookmarks with `javascript:1`, `javascript:alert(1)`, `chrome://settings/`, `file:///x`, `data:text/html,x`, `about:blank`, `place:sort=8`, `ftp://a.example/`, an empty address, one of 5,000 characters, among ten good ones
 - When: the file is opened and all is added
-- Then: they are counted in the line about the file, and in no row; none becomes a link. A file with nothing else gives the error `There are no bookmarks in this file that can be added.`
+- Then: the line about the file says `10 bookmarks` and then how many can't be added; they are in no row; none becomes a link. A file with nothing else gives the error `There are no bookmarks in this file that can be added.`
 - Verified by: E2E and unit tests
 
 ### AS-BMI-10 Names
-- Given: a name in Cyrillic with `&amp;`, `&lt;b&gt;` and a line break; no name; 300 characters; an emoji at the place of the cut
+- Given: a name in Cyrillic with `&amp;`, `&lt;b&gt;` and a line break; no name; 300 characters; at the place of the cut, each in a name of its own: an emoji, a flag, a family of several people joined into one sign, a hand with a skin tone
 - When: they are added
-- Then: entities are characters, spaces are single, tags are shown as text; without a name it is the site; the long one has 100 characters with "…" at the end and no broken emoji
+- Then: entities are characters, spaces are single, tags are shown as text; without a name it is the site; the long ones have at most 100 characters with "…" at the end, and the emoji, the flag, the family and the hand are whole or not there
 - Verified by: unit tests, E2E for the tile
 
 ### AS-BMI-11 The files of the browsers
@@ -285,9 +297,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E for one file of each, in the real parser; unit tests of the folders and tags on a stand-in for it (Node has no `DOMParser`)
 
 ### AS-BMI-12 Not a bookmarks file
-- Given: an ordinary HTML page with links; a text; an empty file; a ZIP; a file with the right first line and nothing in it; one over 64 MB
+- Given: an ordinary HTML page with links; a text; an empty file; a ZIP, also one over 64 MB; a file with the right first line and nothing in it; the right first line in small letters after a byte order mark and empty lines, with one good bookmark; a bookmarks file over 64 MB. Separately, in `Import grid`: a ZIP; a bookmarks file over 12 MB
 - When: each is chosen in `Import bookmarks`
-- Then: the step stays, with the text of "Texts" under the button, one at a time, and the button is described by it; the next good file opens the folders, and after the arrow back no old error is there
+- Then: the step stays, with the text of "Texts" under the button, one at a time, and the button is described by it: the page, the text and the empty file are not a bookmarks file, the file with nothing in it has no bookmarks that can be added, the ZIP is a ZIP at any size and in both steps. The one in small letters and the one over 12 MB open. After an error the next good file opens the folders, and after the arrow back no old error is there
 - Verified by: E2E
 
 ### AS-BMI-13 The other step
@@ -297,9 +309,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-14 A hostile file
-- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; a link in a comment; 3,000 lists in one another; `<DL></dl-x><p><DT><A HREF="https://a.example/">x` 16,000 times; `<A HREF="https://a.example/">x` 118,000 times with a no-break space (U+00A0) after `<A`, alone and after one good bookmark; 50,000 folders with one bookmark in each
+- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; a link in a comment; 3,000 lists in one another; 100 and 101 lists; a quote that is not closed in a tag before a good bookmark; `<DL></dl-x><p><DT><A HREF="https://a.example/">x` 16,000 times; `<A HREF="https://a.example/">x` 118,000 times with a no-break space (U+00A0) after `<A`, alone and after one good bookmark; 50,000 folders with one bookmark in each
 - When: it is opened and added
-- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the link in the comment is not added; both deep files are refused within 1 s; the file with no-break spaces answers within 1 s, alone with `There are no bookmarks in this file that can be added.`, after the good one with that one bookmark; the 50,000 folders open within 10 s
+- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the link in the comment is not added; both deep files are refused within 1 s, 100 lists open and 101 are refused; nothing after the quote that is not closed is a bookmark; the file with no-break spaces answers within 1 s, alone with `There are no bookmarks in this file that can be added.`, after the good one with that one bookmark; the 50,000 folders open within 10 s
 - Verified by: E2E, unit tests
 
 ### AS-BMI-15 A big file
@@ -309,9 +321,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-16 The write fails, the grid cannot be read
-- Given: the folders with marks; Chrome refuses the write once. Separately: an unreadable grid, a grid of a newer version
-- When: `Add` is pressed, and pressed again. Separately: a file is chosen
-- Then: the message about Chrome Sync between the text about the choice and the two buttons, the step and the marks stay, nothing changed; the second press adds. Separately: the message of `Import grid` under the button, no folders, nothing written
+- Given: the folders with marks; Chrome refuses the write once. Separately: an unreadable grid, a grid of a newer version; a starter grid and a grid file chosen in `Import bookmarks`, when Chrome refuses the write once
+- When: `Add` is pressed, a mark is changed and changed back, `Add` is pressed again. Separately: a file is chosen
+- Then: the message about Chrome Sync between the text about the choice and the two buttons, the step and the marks stay, nothing changed; the change of a mark clears the message; the second press adds. Separately: the message of `Import grid` under the button, no folders, nothing written; for the starter grid the message of the failed write stands under `Choose file…` of `Import bookmarks`, the grid is what it was, and the same file chosen again replaces it
 - Verified by: E2E
 
 ### AS-BMI-17 Two tabs
@@ -326,10 +338,10 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Then: the file is saved, the step and the marks stay; at the end the grid is what it was
 - Verified by: E2E
 
-### AS-BMI-19 Quick and repeated actions
-- Given: the folders; a slow storage
+### AS-BMI-19 Waiting, quick and repeated actions
+- Given: the folders; a slow storage. The reading and the write each answer after 2 s, and separately at once
 - When: `Add` is pressed three times; the file is chosen by a double click whose second click falls on the page; rows, the arrow back, the cross, Escape and the backdrop are pressed while it runs; the arrow back is pressed while a large file is read; a slow double click on `Choose file…`; two quick clicks on one row, also on `All bookmarks`, whose text gets shorter
-- Then: the file that was left opens no step later; one write; nothing changes and the window stays until the end; a click in the first 300 ms presses neither `Add` nor a row; the two quick clicks unmark and mark
+- Then: after a wait of 200 ms `Choose file…` says `Reading…` and `Add` says `Adding…`, the button that works has `aria-busy="true"`, and the other controls that decisions 1 and 6 name do nothing; when the answer comes, the folders open, and the window closes with its message. With an answer at once neither word is seen. The file that was left opens no step later; one write; nothing changes and the window stays until the end; a click in the first 300 ms presses neither `Add` nor a row; the two quick clicks unmark and mark
 - Verified by: E2E
 
 ### AS-BMI-20 Keyboard, the full circle
@@ -345,9 +357,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-22 Narrow and low windows, large font
-- Given: 320×640, 500×800, 1280×600, 1280×420, a font of 24 px, a folder name of 200 characters without a space
+- Given: 320×640, 500×800, 1280×600, 1280×420, each with the usual font of 16 px and with one of 24 px; a folder name of 200 characters without a space
 - When: each of the two steps is open
-- Then: nothing is cut or scrolls sideways, a long name wraps, both buttons can be reached. When the folders open, the title, at least two rows and the text about the choice are in view at every one of these sizes, with the long text of AS-BMI-05 too
+- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps, every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
 - Verified by: E2E
 
 ### AS-BMI-23 Themes and contrast
@@ -428,3 +440,24 @@ On a prototype (Chromium of Playwright, Mac mini; the numbers of time under the 
 - Reading the ZIP of Safari.
 - Undo of an import; replacing the grid by bookmarks.
 - Exporting the grid as a bookmarks file.
+
+## What changed after the first review
+
+2026-12-26, two independent readings of `b3ca4dc`: the review of the spec (I, M) and the design gate (L0).
+
+| Finding | Change |
+|---|---|
+| I1 | AS-BMI-19: `Reading…`, `Adding…`, `aria-busy`, what is blocked, with a slow and an immediate answer |
+| M1 | decision 2, AS-BMI-10: a name is cut between signs as a person sees them, at most 100 characters |
+| M2 | decision 2, AS-BMI-14: a quote that is not closed takes the rest of the file |
+| M3 | decision 2, AS-BMI-14: the limit counts open lists; 100 open, 101 do not |
+| M4, L0-01 | decision 3, AS-BMI-12: the first line is the condition; which of the two texts a file with nothing in it gets |
+| M5, L0-02 | decision 5, AS-BMI-05 and 06: how the room is counted, marked and not |
+| M6, L0-05 | decision 3, "Texts", AS-BMI-12: the order of the checks; a ZIP is explained in both steps |
+| L0-03 | AS-BMI-22: every size with both fonts; at 1280×420 with 24 px the first view does not hold everything |
+| L0-04 | decision 5, AS-BMI-06: 3,000 bytes and the inaccuracy of the count |
+| L0-06 | decision 4, AS-BMI-09: the first number is of bookmarks that can be added |
+| L0-07 | AS-BMI-08: the first run through `?settings` |
+| L0-08 | "Controls", S3: without folders the control with the focus is described |
+| L0-09 | rejected by the second reader; "Controls" now says that 42 px is on purpose |
+| L0-10 | decision 4, AS-BMI-16: a change of a mark clears the result and the error; the failed write of a starter grid |
