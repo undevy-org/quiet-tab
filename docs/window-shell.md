@@ -146,7 +146,7 @@ const step = {
 |---|---|
 | `body`, `foot` | The two places for content |
 | `current()` | False once the step was left: asynchronous work drops its result then |
-| `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` is described by the error while it is shown; a description of its own follows the error and is there again after it). It comes into view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
+| `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` is described by the error while it is shown; a description of its own follows the error and is there again after it). It comes into view, but only as far as the focused control stays whole in view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
 | `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
 | `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
@@ -297,7 +297,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-03 Focus on every step
 - Given: the first screen, opened by Enter on the tile `Settings`
 - When: every step is opened by the keyboard
-- Then: the focus is on: the tile `Appearance`; the picture of the chosen theme; the row `Export grid`; the button `Export grid`; the button `Choose file…`; the row `Add missing links`; the link `Privacy policy`. The focused control is inside a group named by the title of the step
+- Then: the focus is on: the tile `Appearance`; the picture of the chosen theme; the row `Export grid`; the button `Export grid`; the button `Choose file…`; the row `Add missing links`; the link `Privacy policy`. The focused control is inside a group named by the title of the step. The buttons `Export grid` and `Choose file…` are described by the text of their step
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-04 The full circle of Tab
@@ -345,7 +345,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-11 The theme cannot be saved
 - Given: Chrome Sync refuses the write
 - When: `Dark` is chosen; the person goes back and opens `Appearance` again; then a saving succeeds
-- Then: the page is dark, `Couldn't save the theme for your other devices.` stands in red under `System follows your computer.` and is announced; it is the description of the group `Theme`; the first screen shows and announces nothing of it; it is there after coming back; it goes with the first saving that succeeds
+- Then: the page is dark, `Couldn't save the theme for your other devices.` stands in red under `System follows your computer.` and is announced; it is the description of the group `Theme`; the first screen shows and announces nothing of it; it is there after coming back; it goes with the first saving that succeeds. At 320×256 the picture that has the focus stays whole in view when the line comes
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-12 Export
@@ -516,4 +516,4 @@ Not measured: a live screen reader, Windows, the native forced colors of Windows
 
 Review of 2026-12-26 (stage 1, and the check against run №84). Changed: what `.window` gives a card without a class, and the repeats of Escape (I1); the signatures of the field and of the picture choice, the description under `setError` (I2); the scroll of a low card (I3, AS-WSH-19); one column by the room and not by the page (I4, AS-WSH-19); the data of AS-WSH-08, the measured places, the button of a starter grid, AS-WSH-14, the focus after a file, "while busy", two works at a time, the documents to amend, a press during work (M1 to M7); AS-WSH-26 and `dg-118`; the limit of the archive. No name of the contract has changed.
 
-Second pass and the review of the spec by the design lens: a step opens at its top unless its focused control needs more (R1); where a failed saving of the theme is told (L0-01); the smallest picture, two more documents, the icons and the ring, the texts of two steps as descriptions (R2, L0-02 to L0-06).
+Second pass and the review of the spec by the design lens: a step opens at its top unless its focused control needs more (R1); where a failed saving of the theme is told (L0-01); the smallest picture, two more documents, the icons and the ring, the texts of two steps as descriptions (R2, L0-02 to L0-06). After the gate: a line that comes into view does not push out the focused control (AS-WSH-11), the descriptions of the two buttons are in AS-WSH-03 (L0-07, L0-08).
