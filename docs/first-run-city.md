@@ -96,7 +96,7 @@ The city is chosen in a form that fills a field, opens a list over the window an
    The orders and the wait of 15 s are today's. The marked city of the first run is written nowhere before `Continue`.
 
 6. **While a picked city is being saved** in the city window and in the settings, the picked suggestion shows a ring, the others are dimmed, the field waits. A second press does nothing. No control loses the focus: nothing in the block is natively `disabled`, the field becomes read-only and the rows `aria-disabled`.
-   - **Leaving is allowed (waits for Q-63; written by A).** The cross, the arrow back, Escape and the backdrop work at once, and the saving goes on. Its result is a message on the grid: `City set to Berlin, Germany`, or `Couldn't change the city to Berlin. Check your connection and try again.` After a failure the old city is untouched.
+   - **Leaving is allowed (waits for Q-63; written by A).** The cross, the arrow back, Escape and the backdrop work at once, and the saving goes on. Its result is a message on the grid: `City set to Berlin, Germany`, or `Couldn't change the city to Berlin. Check your connection and try again.` After a failure the old city is untouched. The grid shows no message under an open window (`docs/layers-low-window.md` decision 1), so a result that comes while another window or another step is open is shown once it is closed; a success that the open step or the section `City` shows already is not repeated.
    - The block opened again meanwhile shows the stored city, and is ready for a pick. A new pick replaces the one that runs: that one saves nothing and says nothing. If the block is open when the saving ends, its row changes too.
    - Closing the tab drops the saving, as today.
    - A failure with the window open puts the error under the suggestions; they stay, and the same press tries again. A pick of the city that is stored already asks and writes nothing: the window closes; in the settings the field is emptied.
@@ -304,7 +304,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-13 Closing while saving (Q-63)
 - Given: a slow forecast; the city window, the step `City`, the first screen of the settings after the arrow back
 - When: the window is closed by the cross, Escape or the backdrop; then the forecast comes, or fails, or does not come for 15 s
-- Then: the window closes at once and the focus is where closing puts it; later the message is `City set to Berlin, Germany` and the tiles show it, or the message of the failure with the name of the city, and the old city stays; the focus is not moved, except from a `Set a city` that is gone
+- Then: the window closes at once and the focus is where closing puts it; later the message is `City set to Berlin, Germany` and the tiles show it, or the message of the failure with the name of the city, and the old city stays; the focus is not moved, except from a `Set a city` that is gone. With the first screen of the settings still open: the section changes to `Berlin`, a failure is told when the settings are closed
 - Verified by: E2E
 
 ### AS-FRC-14 A new pick while an old one is being saved (Q-63)
