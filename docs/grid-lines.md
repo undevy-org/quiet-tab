@@ -20,7 +20,7 @@ Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/tile-group
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-grid-lines/`, the sheets `v2-*.png`. Where a picture differs from this spec, the spec is right.
 
-**Waiting for Kier: his yes to the look on the sheets `v2-*.png`** (decisions 1, 4 and 10). Q-52 to Q-54 are answered. No code before that yes.
+Nothing waits for Kier before the code. The frame of the store picture is his to approve before the merge (decision 8).
 
 ## Problem
 
@@ -37,6 +37,7 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 | K5 | 2026-12-26 | Q-52, on the four looks he was shown: "Variant D: a dashed contour of every cell. Finish it and play with the colours and the contrast, so that it does not look like the highlight of the place during a move, or rethink the highlight itself. The lines must not be very noticeable. So neither of the two axes stands out, as that becomes impossible." (translated) | decisions 1, 10 |
 | K6 | 2026-12-26 | Q-53: "It must be the same button with two states, on and off, as in `On tile: Name, Link`. Only all of them have to be rethought: instead of the check mark I want an eye, and for the one that is off a crossed-out eye. We do so here, and change the icons in the settings window." (translated) The settings window is read as the link dialogs with the row `On tile`: the only place in the product with this button. | decisions 4, 11 |
 | K7 | 2026-12-26 | Q-54: "A, I agree." The store picture `3-edit-link.png` is taken again in this run, and he approves the frame before the merge. | decision 8 |
+| K8 | 2026-12-26 | "Yes, I approve", to the question whether the new look of the lines, of the highlight and of the buttons is approved as on the pictures, or with quieter red stripes on a taken place (translated). He had seen all the sheets `v2-*.png` and the two sentences of "Texts" and had no objection. | decisions 1, 4, 10, 11; "Texts" |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. The choice is kept on this computer, in `localStorage`, and is not synced. The lines are useful on a large monitor and may be too much on a laptop, so one value for all devices would be wrong for one of them. It is read at once, before edit mode can start, and it takes nothing of the quota of Chrome Sync. Cost: a person with two computers turns the lines off twice. Moving the value to Chrome Sync later is a small change.
@@ -114,7 +115,7 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 
 A screen reader says the name, the kind and the state in its own words, for example "Grid lines, toggle button, pressed". There is no other new text: no tooltip, no announcement, no error.
 
-Two documents of privacy get a sentence each (the last word is Kier's):
+Two documents of privacy change; Kier has seen both sentences (K8):
 
 - `docs/privacy.md`, in place of the paragraph "It also keeps one value in the page's own `localStorage`…":
 
