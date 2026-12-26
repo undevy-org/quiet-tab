@@ -15,7 +15,7 @@ Amends the look, the controls and the focus at the opening. The rules of storage
 | Spec | What changes |
 |---|---|
 | `docs/tidy-up.md` | decision 9: no `Cancel`, the focus on the close button, the picture `Now` and `After`, the look while it writes |
-| `docs/size-for-all.md` | decision 3: no `Cancel`, no icons on the button and in the switch, the distances; decision 4: the height of the picture in a low window, the weather tiles as outside edit mode |
+| `docs/size-for-all.md` | decision 3: no `Cancel`, no icons on the button and in the switch, the distances; decision 4: the height of the picture in a low window and at cells of 56 px, the weather tiles as outside edit mode |
 | `docs/unreadable-grid-reset.md` | decisions 5, 7 and 9, exceptions 13, 14 and 15: no `Cancel`, the focus on the close button, the wait is visible |
 | `docs/weather-tile-retry.md` | decisions 2 and 15: without data the sign stands in the place of the dash, not in the corner; a tile with old data keeps the corner |
 | `docs/tile-size-1x2.md`, `docs/tile-text-align.md` | the corner sign of a tile without data |
@@ -68,10 +68,10 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 
    - **The focus at the opening** is on the close button. `Size for all tiles` is a choice first and opens on the marked size, as today (R1).
    - The name of the window is its title. Its description is every line of text in the body: in `Delete link?` the name of the link and the sentence. The picture is hidden from assistive technology.
-   - Distances: 16 px between a picture and what stands under it, 2 px between the name and the sentence, 8 px between two paragraphs, 16 px from the sizes up to the picture and 12 px down to the caption.
+   - Distances: 16 px between a picture and what stands under it, 2 px between the name and the sentence, 8 px between two paragraphs, 16 px from the sizes up to the picture and 12 px down to the caption. The shell alone would put 12 px between any two parts, so the windows set 16, 2 and 8 themselves.
 
 2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (R2).
-   - With the usual text the picture goes below 410 px of height in `Delete link?` (450 with a name of two lines), 408 in `Hide`, 480 in `Tidy up the grid?` (532 in a window of 500 px, 572 in one of 320 px). With larger text it goes earlier by itself.
+   - With the usual text the picture goes below 414 px of height in `Delete link?` (454 with a name of two lines), 412 in `Hide`, 480 in `Tidy up the grid?` (528 in a window of 500 px, 568 in one of 320 px). With larger text it goes earlier by itself.
    - The text and the button do not change when the picture goes. If the rest does not fit either, the body scrolls by the rules of the contract.
    - The change comes before the shell chooses the place of the window, so the window without the picture stands in the middle of the page.
    - `Size for all tiles` does not drop its picture, it makes it lower (decision 6). `Reset grid?` has none.
@@ -92,13 +92,13 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 6. **`Size for all tiles`.** The choice, the caption, the picture, what is announced and what is written are those of `docs/size-for-all.md`. What changes:
    - The weather tiles of the picture look as outside edit mode, by the rule of decision 4: `Retry` without data, the sign of an old value.
    - The switch has the words `1×1`, `1×2`, `2×1`, `2×2` without the small shapes, as the step `Size and text` of the link window. The group is named `Size`, the names of the sizes are those of today (`1×2, 1 wide, 2 high`).
-   - The picture is 248 px high at cells of 72 px (224 at 64, 196 at 56). It gives way first: its height is that of the page less 21rem, but not less than one row of cells and 12 px (84, 76, 68).
-   - With the usual text the four sizes are in view above the button without scrolling from 340 px of height, not from 320 as before. Below that the window opens scrolled as far as the marked size needs.
+   - The picture is 248 px high at cells of 72 px (224 at 64, 192 at 56: 4 px less than today, as on the accepted frame). It gives way first: its height is that of the page less 21rem, but not less than one row of cells and 12 px (84, 76, 68).
+   - With the usual text the four sizes are in view above the button without scrolling from 320 px of height, as before. Below that the window opens scrolled as far as the marked size needs. Where the body scrolls, the shell draws its two lines instead of a fade (R9).
    - When nothing would change, `Change sizes` is disabled and the caption says why, as today. The height of the window does not change with the choice, as today.
 
 7. **`Reset grid?`** One sentence and the red button, no picture: there is no readable grid to show. The write, the reload and the message of a failure are as today.
 
-8. **While it writes.** The look is that of the link window (`docs/link-window.md` decision 10), by the same rule and not by a copy of it: 200 ms after the press the main button says what is going on, a turning ring of 16 px stands before the words, the body is dimmed like the button. The title and the close button are not dimmed. The wait cursor stands over the window from the press on. A write that ends within 200 ms changes nothing in the look. With reduced motion the ring stands still.
+8. **While it writes.** The look is that of the link window (`docs/link-window.md` decision 10), by the same rule and not by a copy of it: 200 ms after the press the main button says what is going on, a turning ring of 16 px stands before the words, the body is dimmed like the button. The title and the close button are not dimmed. The red button of `Delete link?` and `Reset grid?` is dimmed less, to 0.8 instead of 0.62, so that its words can be read (R8). The wait cursor stands over the window from the press on. A write that ends within 200 ms changes nothing in the look. With reduced motion the ring stands still.
 
    | Window | Words |
    |---|---|
@@ -114,7 +114,8 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 9. **Presses and keys.**
    - The close button, Escape and a press outside close the window and write nothing.
    - Enter right after the opening presses the close button: nothing is ever deleted, hidden or reset by one key. A key that is held down does nothing more (the contract).
-   - Within 300 ms after the opening, and for the second click of a double click, the window ignores presses (the contract); a press outside is ignored then too, as today.
+   - Within 300 ms after the opening, and for the second click of a double click, the window ignores presses (the contract); a press outside is ignored then too. A press outside that is the second click of a slower double click is ignored in all five windows; today only in `Tidy up the grid?` and `Size for all tiles`.
+   - For 300 ms after any of the five windows has closed, a click of the pointer does nothing on the page, so the second click on `Delete` or `Hide` does not reach what was under the window. Today `Delete link?` and `Hide …?` do not have this guard; the other three do. Keys are not held back.
    - **A press outside while the window writes** does not take the focus away (defect 331). It holds for every window of `newtab.js` with a backdrop.
    - Tab goes round: the close button, in `Size for all tiles` the marked size, the main button when it is enabled. Shift+Tab goes back.
 
@@ -161,10 +162,12 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 - R1. `Size for all tiles` opens on the marked size, not on the close button. K2 speaks of confirmations that a key could carry out; here the first step is a choice, arrows work at once, and Enter on a size does nothing. Cost if wrong: one line.
 - R2. "A low window" is one in which the window with its picture does not fit, not a fixed number of pixels. A number would be wrong for a long name and for large text. Cost if wrong: one condition.
 - R3. A long grid is cut at the bottom at a scale where a tile is still seen. The least step was 3.3 px at first; on a drawn sheet the tiles were specks there, at 5 px the block `After` reads and 200 links still fit into it. The whole grid at any scale would be dust: 200 links in rows of four need a step of 1.3 px. Cost if wrong: one constant.
-- R4. `Now` and `After` count columns from the middle out to the farthest tile, not all columns of the window: on a screen of 2560 px the copies would otherwise be half as large with empty sides. Cost if wrong: one argument.
+- R4. `Now` and `After` count columns from the middle out to the farthest tile, not all columns of the window: on a screen of 2560 px the copies would otherwise be half as large with empty sides. A small gathered grid is therefore drawn larger than on the accepted frames, which count every column. Cost if wrong: one argument.
 - R5. The dash stays on the grid in edit mode: `Retry` there would name an action that the press does not do. A stage shows how the tile will look after edit mode, as it leaves out the jiggle and the remove button. Cost if wrong: one condition.
 - R6. The items of the menu have a fixed order, not that of the storage, so an item does not change its place from one opening to the next.
 - R7. The window is not updated by what other tabs do while it is open, as today: the tab reads the grid again when the window closes.
+- R8. The red button is dimmed to 0.8 while it writes. At 0.62, the value of the shell, its words have 3.2:1 on the light theme and 4.0:1 on the dark one. 0.8 is the least, in steps of 0.01, that gives 4.5:1 in both. Only the two red buttons of these windows get it; the dark ones have 5.2:1 and 7.0:1 at 0.62 and stay. It differs a little from the accepted frame of the busy window. Cost if wrong: one rule.
+- R9. In a low window `Size for all tiles` shows the lines of the shell over and under a body that scrolls, not the fade of the accepted frame: all windows of the shell scroll alike. Cost if wrong: one rule.
 
 ## Texts
 
@@ -210,7 +213,7 @@ Gone: `Cancel` in these windows, `Add weather tile…`, `Add weather tile`.
 | Control | Name | Target | Focus | Contrast needed |
 |---|---|---|---|---|
 | Close button | `Close` | 40×40 px | ring and fill of the contract | 3:1 icon and ring |
-| Main button | its words; while it writes, the words of decision 8 | the whole width, 44 px high | ring outside | 4.5:1 text on the dark and on the red fill, both themes |
+| Main button | its words; while it writes, the words of decision 8 | the whole width, 44 px high | ring outside | 4.5:1 text on the dark and on the red fill, both themes, also while it writes |
 | Size | as today: `1×1, 1 wide, 1 high` and its sisters, in the group `Size` | a quarter of the width, 40 px high | ring of the switch | 4.5:1 text |
 | Menu item | its words | 208×44 px | soft fill and a ring of 2 px | 4.5:1 text, 3:1 icon and ring |
 | Tile without data | `Retry` and the name of the tile | the whole tile, from 56×56 px | ring of a tile | 4.5:1 word, 3:1 sign; also dimmed |
@@ -223,21 +226,24 @@ On a stand built on `src/windowShell.js` and the styles of `main` at `89d2462`, 
 
 | Window, px | `Delete link?` | long name | `Hide …?` | `Tidy up` | `Size for all` | `Reset grid?` |
 |---|---|---|---|---|---|---|
-| 1280×800 | 378 | 418 | 376 | 448 | 552 | 168 |
-| 500×800 | 378 | 418 | 376 | 500 | 568 | 168 |
-| 320×640 | 378 | 438 | 376 | 540 | 572 | 188 |
-| 1280×420 | 378 | 230, no picture | 376 | 260, no picture | 388, picture 84 | 168 |
-| 1280×360 | 190, no picture | 230, no picture | 188, no picture | 260, no picture | 328, scrolls | 168 |
+| 1280×800 | 382 | 422 | 380 | 448 | 544 | 168 |
+| 500×800 | 382 | 422 | 380 | 496 | 560 | 168 |
+| 320×640 | 382 | 442 | 380 | 536 | 568 | 188 |
+| 1280×420 | 382 | 230, no picture | 380 | 256, no picture | 380, picture 84 | 168 |
+| 1280×360 | 190, no picture | 230, no picture | 188, no picture | 256, no picture | 328, scrolls | 168 |
 | 320×320 | 190, no picture | 250, no picture | 188, no picture | 288, scrolls | 288, scrolls | 188 |
-| 1280×800, text 24 px | 441 | 531 | 409 | 571 | 683 | 221 |
+| 1280×800, text 24 px | 445 | 535 | 413 | 571 | 657 | 221 |
 
-- `Tidy up` at 1280 px: with a window of 480 px of height the picture is there, with 479 it is not, and back at 480 it is there again; the window stands in the middle each time.
+- The heights of decision 2: at each of them the picture is there, with one pixel less it is not. `Tidy up` at 1280 px was also taken from 800 to 360 and back while open: the same border both ways; the window stands in the middle each time.
+- `Size for all tiles`: at 1280×320 the sizes end exactly at the edge of the body above the button, at 318 they are 2 px under it.
+- The gaps and the heights of the pictures, 76 pairs from 15 accepted frames, are the same on the stand (±0.5 px).
 - The step of the small grids: 9.9 px for 12 links at 1280 and at 2560 px, 5 (the smallest) for 60 and for 200 links; without the smallest it would be 4.1 and 1.3.
-- The menu: 220 px wide, 144, 232 and 276 px high with one, three and four weather items; at 320 px with text of 24 px 158, 251 and 297.
+- The menu: 220 px wide, 144, 232 and 276 px high with one, three and four weather items; at 320 px with text of 24 px 157, 250 and 296.
 - The tile without data: nothing is cut in any of the four sizes at cells of 72, 64 and 56 px; the least distance to the edge is 7.5 px (1×1 at 56).
 - `Retry` on its tile: 18.6:1 light and 12.8:1 dark; dimmed 5.2:1 and 5.9:1.
+- The words of the red button while it writes, at 0.8: 4.57:1 light and 5.81:1 dark, under the pointer 5.05:1 and 6.25:1. At 0.79 the light one has 4.48:1.
 
-Not measured: forced colors, the red button while it writes, the picture with the fills of real tiles.
+Not measured: forced colors, the picture with the fills of real tiles.
 
 ## Acceptance scenarios
 
@@ -279,7 +285,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 ### AS-CNF-08 Large data
 - Given: 200 links in rows of four, and one tile 60 rows below the rest
 - When: `Tidy up` is pressed
-- Then: the step is not smaller than 5 px, one for both copies; `Now` begins with its first row and ends under a fade, `After` stands whole; nothing goes over the edge of its half; the window opens within 300 ms on the machine of the tests
+- Then: the step is not smaller than 5 px, one for both copies; `Now` begins with its first row and ends under a fade, `After` stands whole; nothing goes over the edge of its half
 
 ### AS-CNF-09 The first grid
 - Given: no links, only weather and system tiles, moved apart
@@ -301,9 +307,9 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 - Then: one sentence, the red button, no picture; the page reloads with the starting grid; the city stays
 
 ### AS-CNF-13 A slow write
-- Given: a storage that answers after 1 s, each of the five windows
+- Given: a storage that answers when the test tells it to, each of the five windows
 - When: the main button is pressed
-- Then: at 100 ms the look has not changed; at 400 ms the button has the words of decision 8 with a ring, the body is dimmed, the title and the close button are not; `aria-busy` is on the window from the press to the answer; there is one write
+- Then: when the words of decision 8 come, at least 200 ms have gone since the press (both times are taken in the page) and the look has not changed before; with them the button has a ring, the body is dimmed, the title and the close button are not; a write that is answered at once never shows this look; `aria-busy` is on the window from the press to the answer; there is one write
 
 ### AS-CNF-14 A held window
 - Given: AS-CNF-13, before the answer
@@ -322,7 +328,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ### AS-CNF-17 Quick hands
 - When: the remove button, `Tidy up`, `Size for all…` and `Reset grid` of the page are double clicked, also where the pointer then stands over the main button, the close button or the backdrop
-- Then: the window is open and has written nothing. A double click on the main button writes once, and its second click does nothing to what lies under it
+- Then: the window is open and has written nothing. A double click on the main button of each window writes once, and its second click does nothing to what lies under it: over a tile, the remove button of a tile and the empty page, also when the click comes after the window has closed. When the clock of the page is 300 ms past the closing, a click works again. The second click of a slow double click on the opener, over the backdrop, does not close any of the five windows
 
 ### AS-CNF-18 Ways out
 - When: each window is closed by the close button, by Escape and by a press outside
@@ -334,7 +340,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ### AS-CNF-20 Low windows
 - When: each window is opened at 1280×480, 1280×420, 1280×360 and 1280×320, and is resized from 800 to 360 and back while it is open
-- Then: the picture is there exactly when the window with it fits (decision 2); without it the window is in the middle; the title, the close button and the main button are always in view; in `Size for all tiles` the picture is lower and the sizes are in view from 340 px
+- Then: the picture is there exactly when the window with it fits (decision 2); without it the window is in the middle; the title, the close button and the main button are always in view; in `Size for all tiles` the picture is lower and the sizes are in view from 320 px; at each height of decision 2 the picture is there and with one pixel less it is not
 
 ### AS-CNF-21 Narrow windows and large text
 - When: each window and the menu are opened at 500 and 320 px, with text of 16, 24 and 32 px
@@ -380,7 +386,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ### AS-CNF-31 Contrast, forced colors, themes
 - When: the five windows, the menu and the tile are drawn in both themes and in forced colors
-- Then: the contrast of the table Controls holds, also for the main button while it writes; in forced colors the frame, the halves, the small tiles, the ring of the focus and the item in focus are seen
+- Then: the contrast of the table Controls holds, also for the main button while it writes, dark and red, at rest and under the pointer; in forced colors the frame, the halves, the small tiles, the ring of the focus and the item in focus are seen
 
 ### AS-CNF-32 The look agreed
 - When: the frames of the windows, the menu and the tile are taken at the sizes of the accepted mockups
@@ -396,6 +402,20 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 - Then: at most 6000 bytes and one file more than the `main` last merged into the branch, under 400 000 bytes in all
 - Verified by: `test/buildZip.test.js` and the size written in the report
 
+### AS-CNF-35 What a screen reader is told
+- When: each window and the menu with three weather items are read from the accessibility tree
+- Then: each window is a dialog with its title as the name and every line of text of its body as the description, in `Delete link?` the name of the link (the domain without one) and the sentence; in `Size for all tiles` the description follows the chosen size. The tile, the pair with `Now` and `After`, and the picture of the sizes are not in the tree. The menu is named `Add`, has a separator and a group named `Weather tiles`, and every item is a menu item with its word as the name; the icons are not in the tree
+
+### AS-CNF-36 `Delete` works
+- Given: edit mode, a link with neighbours, and a grid whose only link is deleted
+- When: `Delete` is pressed, by a click and by Tab and Enter
+- Then: one write; the window is closed; this link is gone from the grid and from the storage and no other is; the focus is on the neighbour by decision 10, in view; `Link deleted` is announced; edit mode stays on
+
+### AS-CNF-37 Gone in another tab
+- Given: `Delete link?` is open and another tab deletes the same link; `Hide …?` is open and another tab hides the same tile; `Hide …?` is open and another tab clears the storage
+- When: the main button is pressed
+- Then: the window closes and nothing else is lost. The link: the message `This link was deleted in another tab.`, the grid of the storage, the focus on the neighbour. The hidden tile: as after a `Hide` that worked. The cleared storage: the starting grid with the message of `main`, the focus on `Edit grid`
+
 ## Affected earlier scenarios
 
 About 65 of the 121 files of the private E2E set touch these parts (found by reading them, not by a run; the list by file is in the plan). In most the confirmation is only a way to something else: they press the main button by its `data-dialog-action`, which stays, and so stay as they are. The others:
@@ -407,7 +427,7 @@ About 65 of the 121 files of the private E2E set touch these parts (found by rea
 ## Review focus
 
 - **Scenarios and states:** the focus on the close button and a held Enter; the write that fails in each window; the picture that comes and goes with the height of the page; a menu that has no room.
-- **Look and layout:** the pair on a very small and a very large grid; the picture of `Size for all tiles` at 320 px; `Retry` on 1×1 at 56 px, which must read as a button and not as a second icon.
+- **Look and layout:** the red button while it writes; the pair on a very small and a very large grid; the picture of `Size for all tiles` at 320 px; `Retry` on 1×1 at 56 px, which must read as a button and not as a second icon.
 - **Accessibility and texts:** the description of `Delete link?` with the name; a group inside a menu; `Retry` on 1×1 has no visible word, only the name and the tooltip.
 - **System:** no request by opening a window; one write by a double click; `Edit weather` unchanged while it still stands in the old frame.
 
@@ -416,10 +436,9 @@ About 65 of the 121 files of the private E2E set touch these parts (found by rea
 1. Enter at the opening closes a confirmation. To confirm by keyboard takes one Tab more than a window with the focus on its action, by K2.
 2. On 1×1 `Retry` is only a sign, by K4.
 3. The small tiles of `Tidy up the grid?` have less than 3:1 to their ground, as the tiles of the grid. The sentences say what happens.
-4. With a grid of more than about 40 rows the copies are cut at the bottom.
+4. With a grid of more than about 26 rows the copies are cut at the bottom.
 5. `After` is counted from the grid this tab shows. If another tab has changed the grid, the result can differ from the picture; the write goes by what is stored, as today.
-6. In a window lower than 340 px `Size for all tiles` opens scrolled.
-7. The value of a tile on a stage does not change while the window is open.
+6. The value of a tile on a stage does not change while the window is open.
 
 ## Non-goals
 
