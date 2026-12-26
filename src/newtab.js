@@ -892,7 +892,8 @@ function createPictureControl(item, urlField) {
 
 // Add and Save wait for a file that is being read (docs/icon-upload.md decision 2). Without one the save starts in the same task.
 function submitAfterRead(root, form, save) {
-  if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value === "manual" && !form.manualColor.check()) return;
+  const colorReads = () => form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual" || form.manualColor.check();
+  if (!colorReads()) return;
   const ready = form.picture.press();
   if (ready === true) return save();
   if (ready === false) return; // one press is already waiting
@@ -900,7 +901,7 @@ function submitAfterRead(root, form, save) {
   announce(PICTURE_COPY.reading);
   void ready.then((go) => {
     root.removeAttribute("aria-busy");
-    if (go && form.isConnected) save(); // a closed dialog saves nothing
+    if (go && form.isConnected && colorReads()) save(); // a closed dialog saves nothing; the colour may have been spoiled during the wait
   });
 }
 

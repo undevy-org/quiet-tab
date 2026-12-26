@@ -5838,7 +5838,7 @@ describe("icon upload: the row Picture and the tile", () => {
     const wait = await fn("submitAfterRead");
     assert.match(wait, /const ready = form\.picture\.press\(\);\s*if \(ready === true\) return save\(\);\s*if \(ready === false\) return;/);
     assert.match(wait, /root\.setAttribute\("aria-busy", "true"\);\s*announce\(PICTURE_COPY\.reading\);/);
-    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected\) save\(\);/);
+    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected && colorReads\(\)\) save\(\);/);
     assert.equal((await fn("buildDialogContent")).split("submitAfterRead(root, form, ").length - 1, 2);
   });
 
