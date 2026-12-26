@@ -66,9 +66,16 @@ describe("bookmarks file (docs/bookmarks-import.md)", () => {
   });
 
   it("a quote that is not closed takes the rest of the file, as in a browser; the name before it stays", () => {
-    for (const tag of ['<IMG ALT="x> <A HREF=https://hidden.example/>y', "<A T='x> <A HREF=https://hidden.example/>y", '<A HREF = "https://hidden.example/>y</A>', '</DL X="></DL>']) {
+    for (const tag of ['<IMG ALT="x> <A HREF=https://hidden.example/>y', "<A T='x> <A HREF=https://hidden.example/>y", '<A HREF = "https://hidden.example/>y</A>', '<IMG ALT= "x> <A HREF=https://hidden.example/>y', "<A T=\t'x> <A HREF=https://hidden.example/>y", '</DL X="></DL>']) {
       assert.deepEqual(read(`<A HREF="https://a.example/">name ${tag}`).links.map(({ domain, label }) => [domain, label]), [["a.example", "name"]], tag);
     }
+  });
+
+  it("`<?` and `</` before anything but a letter are comments up to the next `>`", () => {
+    const urls = (text) => read(text).links.map(({ domain }) => domain);
+    for (const start of ["<?x ", "</ ", "</1"]) assert.deepEqual(urls(`${start}<A HREF="https://hidden.example/">h</A>${link("a")}`), ["a.example"], start);
+    for (const inside of ["<?x <!-- ?>", "</ <!-- >", "</>"]) assert.deepEqual(urls(inside + link("a")), ["a.example"], inside);
+    assert.throws(() => read('<?x <A HREF="https://hidden.example/"'), /There are no bookmarks/);
   });
 
   it("a no-break space is a part of the name of an attribute, not white space", () => {

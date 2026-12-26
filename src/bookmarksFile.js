@@ -10,11 +10,11 @@ export const BOOKMARKS_FILE_MAX_BYTES = 64 * 1024 * 1024;
 const MAX_DEPTH = 100; // lists open at once, the outer one too
 const NOT_BOOKMARKS = "This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.";
 
-// The tags and their attributes, by the rules of HTML: its white space is these five characters and not `\s`, `</dl-x>` is not `</dl>`, a `</dl>` inside a value is not a tag.
+// The tags and their attributes, by the rules of HTML: its white space is these five characters and not `\s`, `</dl-x>` is not `</dl>`, a `</dl>` inside a value is not a tag, `<?` and `</1` begin a comment.
 // ATTRIBUTE finds nothing where the file ends inside a tag, also after a quote that is not closed.
-const TAG = /<!--(?:-?>|[^]*?(?:--!?>|$))|<(\/?)([a-z][^\t\n\f\r />]*)/gi;
+const TAG = /<!--(?:-?>|[^]*?(?:--!?>|$))|<(?:\?|\/(?=[^a-z]))[^>]*(?:>|$)|<(\/?)([a-z][^\t\n\f\r />]*)/gi;
 const OF_FORMAT = /^(?:a|h[1-6]|d[ltd])$/;
-const ATTRIBUTE = /[\t\n\f\r /]*(?:(>)|([^\t\n\f\r />][^\t\n\f\r />=]*)(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|(?!["'])([^\t\n\f\r >]*))|(?![\t\n\f\r ]*=)))/y;
+const ATTRIBUTE = /[\t\n\f\r /]*(?:(>)|([^\t\n\f\r />][^\t\n\f\r />=]*)(?![^\t\n\f\r />=])(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|(?![\t\n\f\r "'])([^\t\n\f\r >]*))|(?![\t\n\f\r ]*=)))/y;
 
 // In one pass, what stands in the file: "dl", "/dl", and for a link or a heading the two halves of its `html`, written here anew.
 // So the parser gets no tag of the file: a flat list of our own, nothing in one another. A tag that is not of the format is text.
