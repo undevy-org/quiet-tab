@@ -112,7 +112,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - Under the row stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except where decision 9 speaks of the whole window.
    - **Back with a value that does not read** is allowed. The draft keeps the text; the tile and the row keep the last good colour. The step opened again shows the text with its error. `Add` and `Save` open the step (decision 9). `None`, `Auto` or a square drops the text.
 
-8. **The step `Size and text`.** The switch of four sizes; `On tile` with the chips `Name` and `Link`; `Alignment` with `Left`, `Center`, `Right`. All of them always stand there, so no choice changes the height of the window.
+8. **The step `Size and text`.** The switch of four sizes, in words only as on the accepted frames (the group is named `Size`, the names of the sizes are those of today); `On tile` with the chips `Name` and `Link`; `Alignment` with `Left`, `Center`, `Right`. All of them always stand there, so no choice changes the height of the window.
 
    | Size | Dimmed | At the end of the label |
    |---|---|---|
@@ -129,7 +129,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - The address and the name: under the field, with the focus in it.
    - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
    - **`Picture` with no address and no file** (K6): the step `Icon` opens with `Choose a file or enter a picture address` under the field. The same holds for a link that was stored so earlier.
-   - A write that failed, and the limit of 200 links: above the button of the first screen (`screen.lines` stands in the foot), with the focus on the button.
+   - A write that failed, and the limit of 200 links: above the button of the first screen (`screen.lines` stands in the foot), with the focus on the button. It stands 12 px under what is above it and 16 px over the button (frames `ErrSave`, `ErrFull`); the window's own styles give the 16.
    - **When an error goes:** the error of a field with the next change of that field, the value of a colour only when it reads again (`docs/manual-color.md` AS-MCL-04); the error of a field that another icon or colour takes away goes with it; the error of a file and of a write with any change of the draft; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
 
@@ -372,7 +372,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 
 ### AS-LNW-24 Narrow, low, large text
 - Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
-- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600, when `Picture` with a file has moved the card up, `Letter` leaves its top edge and the choice tiles at their pixels, and Back works the place out anew; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
+- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; between the error of a write and the button there are 16 px (±0.5); the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600, when `Picture` with a file has moved the card up, `Letter` leaves its top edge and the choice tiles at their pixels, and Back works the place out anew; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-25 Contrast and forced colors
@@ -393,7 +393,7 @@ First run: the first-run window does not use these steps; not covered here.
 
 ## Affected earlier scenarios
 
-At least 52 of 121 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 21 need another way to a control, to the close button or to the error of the window, 30 check the old look and are rewritten or lose groups, and `dg-120` loses two windows from one group. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them. `dg-120` (run №85) compares Add link and Edit link with the base pixel by pixel (AS-WSH-23): these two leave that check.
+At least 52 of 121 files of the private E2E set (listed by reading them, not by a run; the list by file is in the plan): 21 need another way to a control, to the close button or to the error of the window (in one of them, `dg-04`, two expectations of the look change too), 30 check the old look and are rewritten or lose groups, and `dg-120` loses two windows from one group. Rules that stay (files, emoji, values of a colour, validation, one write) keep their checks through a new helper that opens a step. Checks of things that are gone (rows and labels at the side, the footer with two equal buttons, the scroll to a row, the band `Light` / `Dark`, `Cancel` in these two windows) are removed where no other dialog has them. `dg-120` (run №85) compares Add link and Edit link with the base pixel by pixel (AS-WSH-23): these two leave that check.
 
 ## Review focus
 
