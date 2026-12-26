@@ -176,7 +176,7 @@ function normalizeLabel(label, domain) {
 }
 
 // Lenient key for the wizard's de-duplication: an old stored link is never re-validated (no-users policy, decision 1).
-function dedupKey(url) {
+export function dedupKey(url) {
   try {
     return new URL(url).href;
   } catch {

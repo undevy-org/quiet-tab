@@ -17,6 +17,20 @@ export function firstGrapheme(text) {
   return graphemes.segment(text)[Symbol.iterator]().next().value?.segment ?? "";
 }
 
+// A title of a page as the name of a link (docs/bookmarks-import.md R3): cut, not refused, and never inside a sign that a person sees as one.
+export function cutLabel(text) {
+  const start = text.slice(0, 4 * LINK_LABEL_MAX_LENGTH); // more than enough, and short work for a name of 60 MB
+  if ([...start].length <= LINK_LABEL_MAX_LENGTH) return start;
+  let cut = "";
+  let room = LINK_LABEL_MAX_LENGTH - 1;
+  for (const { segment } of graphemes.segment(start)) {
+    room -= [...segment].length;
+    if (room < 0) break;
+    cut += segment;
+  }
+  return `${cut.trimEnd()}…`;
+}
+
 // The Unicode set of docs/emoji-icon.md decision 4, built when first needed: the `v` flag as a literal would stop this module from
 // parsing in Chrome older than 112. `null` where the constructor throws: there nothing is an emoji.
 let emojiPattern;

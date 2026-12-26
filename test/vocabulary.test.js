@@ -331,7 +331,13 @@ const ALLOWED = {
   ],
   id: ["favorite-form-row-label-", "favorite-form-color-hint-", "favorite-form-emoji-hint-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
   "type value": ["favorite"],
-  "lock name": ["quiet-tab:widgets-mutation"]
+  "lock name": ["quiet-tab:widgets-mutation"],
+  // The bookmarks of a browser and the file it exports (docs/bookmarks-import.md), never a link, a tile or the grid. String by string: a new one is judged anew.
+  "browser's own": [
+    "This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.",
+    "There are no bookmarks in this file that can be added.",
+    "All bookmarks"
+  ]
 };
 const ALLOWED_REASON = new Map();
 for (const [reason, literals] of Object.entries(ALLOWED)) for (const literal of literals) ALLOWED_REASON.set(literal, reason);
