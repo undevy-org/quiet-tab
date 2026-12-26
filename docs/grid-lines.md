@@ -325,6 +325,7 @@ Found by a run of 54 scenarios on the prototype of this look (18 642 of 18 769 c
 | `dg-95` AS-BC-12 | the press "beside the panel" is 145 px left of the middle, and the panel now takes 190 px on each side | the press is 205 px left of the middle |
 | `dg-98b` g22 | `prefers-contrast: more` changes exactly four custom properties | also the tokens of the lines |
 | `dg-100` g7 | the page under the backdrop of `Change city`, opened from edit mode, equals an older build | the lines are hidden for this picture, as the panel is; `dg-118` checks them |
+| `dg-59` g12 | the markup of the grid equals an older build | equal, except for the attribute `data-grid-lines` on the root, which says that the lines are on. Found by the full run on the finished code, not by the run on the prototype |
 | `dg-94` g5, g6; `dg-98` g7, g8; `dg-98b` g21; `dg-99` g7; `dg-103` g5, g14 | a chip has a check mark, drawn by CSS in a slot of 12 px, and an excluded one has an empty slot; the text of a chip is read from its first `span` | an open eye or a crossed-out one in a slot of 16 px, the reserve for the bold face 22 px instead of 18; the text is read from the element of the text; sizes, fills, texts, edges and focus stay |
 
 The shared checks `controls.mjs`, `controlsPage.mjs` and `smallDefects.mjs` of the stand change with the last row.
