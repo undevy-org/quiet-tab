@@ -51,7 +51,7 @@ The window is a form of four rows of equal weight. The tile that is being change
    | the switch of the size | 16 px |
    | `Alignment`: the label, 6 px, the switch | 16 px |
    | `City name`: the label, 6 px, the switch | 16 px |
-   | in the foot: the error of a write, when there is one | as in the link window: 12 px over it, 16 px under it |
+   | in the foot: the error of a write, when there is one | as in the link window: 12 px over it, 8 px while the middle scrolls, 16 px under it |
    | in the foot: `Save`, over the whole width | 16 px |
    | in the foot: the line about the city, in the middle | 12 px |
 
@@ -82,7 +82,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 
 5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. `Shown` is marked unless the tile has `showCity: false`.
 
-6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city without its country and is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
+6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city without its country (one frame has it with the country) and is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
 7. **Saving.**
    - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today.
@@ -96,7 +96,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 9. **A write that failed** shows the message of today above the button, and the focus stays on the button. The draft is whole. The message goes with the next change of a choice or the next `Save`.
    - A tile that is gone (the storage was cleared in another tab) closes the window, and the message stands on the grid, as today.
 
-10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. The line about the city is a part of the foot there too. The control in focus stays in view.
+10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. The line about the city is a part of the foot there too (R6). The control in focus stays in view.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The accepted frame `NoCity22` leaves `Alignment` working without a city. The tile `Set a city` has no alignment, so a press would change nothing that is seen; K5 is applied instead. The value is kept. Cost if wrong: one condition.
@@ -104,6 +104,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 - R3. `Settings` in the line is not a link: Kier saw and accepted a text. A link would throw the draft away or need a question. Cost if wrong: one control and one rule for the draft.
 - R4. In the link window Enter on a radio button does nothing; here it saves, because this window has nothing else to type or press and has worked so until now. Cost if wrong: one listener.
 - R5. A new file, `src/weatherWindow.js`, holds the window, as `src/linkWindow.js` holds the link window.
+- R6. The accepted frames of a low window, `Low` and `LowError`, have no line about the city; here it stays under the button. It is the only place that says where the city is changed, and without a city it matters most. It takes 31 px from the middle. Cost if wrong: one rule, and a check that the window does not jump at the height where the middle starts to scroll.
 
 ## Texts
 
@@ -155,7 +156,7 @@ Tab goes: Close, the size, `Alignment`, `City name`, `Save`, and round again; Sh
 
 Needed contrast: labels, reasons, the line and working choices 4.5:1; edges and focus rings 3:1. Measured on the real styles: labels, reasons and the line 6.5:1 in the light theme and 6.3:1 in the dark one. A dimmed choice has no needed contrast (a marked one has 4.6:1 and 5.9:1, the others 2.5:1 and 3.1:1). In forced colors the marked choice is filled with the colour of the system, the stage and the groups have edges.
 
-**Measured size** (the window built from the real shell and styles, not in the extension): at 1280×800 the card is 360 px wide and 571 px high at each of the four sizes, with and without a city; at 320 px 590 px with `Weather for Tbilisi…`, which takes two lines there, and 571 px without a city; with a text of 24 px 637 px at 1280 and 665 px at 320.
+**Measured size** (the window built from the real shell and styles, not in the extension): at 1280×800 the card is 360 px wide and 575 px high at each of the four sizes, with and without a city; at 320 px 594 px with `Weather for Tbilisi…`, which takes two lines there, and 575 px without a city; with a text of 24 px 641 px at 1280 and 669 px at 320. At 1280×600 and 1280×520 the middle scrolls (401 and 321 px of it are seen); at 1280×520 there are 8 px over the error of a write and 16 px under it.
 
 ## Acceptance scenarios
 
@@ -226,7 +227,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 ### AS-WTW-12 A write that fails
 - Given: sync refuses the write.
 - When: `Save`; a choice is changed; `Save` with sync working again.
-- Then: the message stands above the button and is in view, with 16 px to the button (±0.5 px), and the focus is on the button; the choices are whole; the change of a choice takes the message away; the last press writes once and closes.
+- Then: the message stands above the button and is in view, with 12 px over it and 16 px to the button (±0.5 px), and the focus is on the button; the choices are whole; the change of a choice takes the message away; the last press writes once and closes.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-13 The window is held while it writes
@@ -248,7 +249,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 
 ### AS-WTW-16 Narrow, low, large text
 - Given: windows 500×800, 320×800, 1280×600, 1280×520, 320×560; a text of 24 px; with and without the error of a write.
-- Then: nothing is cut at the sides and nothing scrolls sideways; the 2×2 tile is whole on the stage; the names of all choices are whole; head and foot stay in view while the middle is at least 7.5rem high, else the card scrolls; the control in focus is in view after each Tab; the line about the city stands under the button in all of them.
+- Then: nothing is cut at the sides and nothing scrolls sideways; the 2×2 tile is whole on the stage; the names of all choices are whole; head and foot stay in view while the middle is at least 7.5rem high, else the card scrolls; over the error of a write there are 12 px, or 8 px where the middle scrolls, and 16 px under it (±0.5 px); the control in focus is in view after each Tab; the line about the city stands under the button in all of them.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-17 Contrast and forced colors
