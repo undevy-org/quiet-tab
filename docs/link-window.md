@@ -8,7 +8,7 @@ Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `3cb708e` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P6).
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `db9e699` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P6).
 
 **Waits for Kier:** Q-65 (Chrome's own colour window) and Q-66 (`Picture` without a picture), and three questions of run №85 that this window follows: Q-58 (Escape on a step), Q-59 (the place of the window), Q-60 (the change of a step). The text is written for the recommended answers; every place that changes with another answer is marked with the number of the question.
 
@@ -155,7 +155,7 @@ Taken as published: `createWindowShell` with two levels, `createTileStage`, `cre
 | P3 | After `Add` has opened a step with an error, Back leads to the row, not to `Add` | given: `open(step, { from })`, two in a row for `Custom color` |
 | P4 | While the link is written, nothing in the window can be changed | given: rule 5, typing included |
 | P5 | The stage does not fade with the rest of a step | given: `data-still` on the stage; the pair of `Custom color` has it too |
-| P6 | A button that tells of work while the other controls go on working: the wait for a file | not given (`busy` holds the controls of the screen). Here: for that time the button is replaced by one with the text of the wait, the focus goes with it, and it does nothing |
+| P6 | A button that tells of work while the other controls go on working: the wait for a file | given: `busy(button, text, { hold: false })` |
 
 Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture. `src/windowShell.js` and `src/windows.css` are not changed.
 
