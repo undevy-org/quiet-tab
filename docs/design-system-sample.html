@@ -1930,6 +1930,12 @@ a)[data-sample-state~="focus"] {
   max-height: clamp(118px, 100vh - 24rem, 278px);
   overflow-y: auto;
 }
+@supports (top: round(down, 50%, 1px)) {
+  .folder-list {
+    --row: calc(max(42px, 1lh + 12px) + 1px);
+    max-height: clamp(3.5 * var(--row), round(down, 100vh - 24rem - var(--row) / 2, var(--row)) + var(--row) / 2, 6.5 * var(--row));
+  }
+}
 .row.folder-row {
   position: relative;
   min-height: 42px;
@@ -1955,6 +1961,14 @@ a)[data-sample-state~="focus"] {
 .folder-row:has(:focus-visible),
 .folder-row:has([data-sample-state~="focus"]) {
   outline: 2px solid transparent;
+}
+.folder-row:has(:focus-visible) > :is(.folder-row__box,
+.row__end),
+.folder-row:has([data-sample-state~="focus"]) > :is(.folder-row__box,
+.row__end) {
+  position: sticky;
+  top: 11px;
+  bottom: 11px;
 }
 .folder-row__input {
   position: absolute;

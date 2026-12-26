@@ -3514,7 +3514,9 @@ async function importGrid(screen, content, replace, button) {
     }, {
       onFailure: (message) => {
         renderFavorites();
-        if (screen.current()) screen.fail(message, button);
+        if (!screen.current()) return;
+        screen.fail(message, button);
+        button.scrollIntoView({ block: "nearest" }); // an error above the button pushes it down
       }
     });
   } finally {

@@ -107,7 +107,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - **At first everything is marked** (K7), whatever the size of the file. So the text about the choice says at once how many links will be added and how many have no room.
    - One press on `All bookmarks` unmarks everything; then the folders that are wanted are marked. `Add` is disabled while nothing would be added.
    - The first row, `All bookmarks`, has the focus (R9); in a file without folders, where there is no list, it is on `Export current grid first`, and on an empty grid on the arrow back: never on `Add`. Enter does nothing on a row, held or pressed again. Space unmarks, which imports nothing.
-   - The list scrolls by itself: six rows and a half, and fewer in a low window or with a larger font, so that the text about the choice stays in view. Everything else scrolls as the shell scrolls.
+   - The list scrolls by itself: six rows and a half, and fewer in a low window or with a larger font, so that the text about the choice stays in view; always a number of one-line rows and a half, at least three and a half, so that the cut one says there is more (a name in two lines moves the cut, and Chrome before 125 can end the list between two rows). A name can make a row higher than the list; while such a row has the focus, its check mark and its number stay in view. Everything else scrolls as the shell scrolls.
    - A click in the first 300 ms does nothing on a row and on a button, as in the other windows opened from a click. A quick second click on the same row is a second press: the text about the choice may change the height (K12), but a row stays under the pointer. For that the top edge of the window goes one way while this step is shown: up, when the text needs more room than it ever had in this step, and never down again when the text gets shorter; the place under a shorter window stays free. It is counted anew when the step changes or the page is resized. The one case left, a text longer than all before it, is in "Accepted exceptions".
    - A change of a mark clears the line with the result of the export or with an error, as a change of the choice does in `Import grid`.
    - The arrow back leads to the step with the file. The marks are not kept: a file chosen again starts with everything marked. The cross closes the window without a change.
@@ -223,7 +223,7 @@ Measured on the prototype and again on `main` `8d5f59c`, in both themes, with `p
 | the edge of an empty box to the row | 3.03 | light, pointer | 3 |
 | the edge of an empty box to its inside | 4.14 | light | 3 |
 | a marked box to the row | 10.75 | dark, pointer | 3 |
-| the check mark and the dash to the box | 14.18 | dark | 3 |
+| the check mark and the dash to the box | 16.60 | dark | 3 |
 | the focus outline to the row | 3.75 | light, pointer | 3 |
 
 The window has a background of its own, so the glow of the page does not change these numbers. With `prefers-contrast: more` the list has an edge like the lists of the shell. The colors are the tokens of the accepted look (`--soft-fill`, `--panel`, `--text`, `--muted`); if the shell changes a token, the numbers are measured again. In forced colors a box has the edge `CanvasText`, a marked one is `Highlight` with the mark in `HighlightText`, and rows are divided by lines.
@@ -349,7 +349,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-20 Keyboard, the full circle
 - Given: the step with the file, and the folders with `Add` disabled and enabled
 - When: a full circle of Tab and of Shift+Tab from the first and from the last stop; Space on rows; Enter on `Add`; Escape
-- Then: the stops are those of "Controls" and the focus never leaves the window; the focused row is scrolled into view with its whole outline; after `Add` and the cross the focus is on the Settings tile; Escape does what the shell says
+- Then: the stops are those of "Controls" and the focus never leaves the window; the focused row is scrolled into view with its whole outline; one that is higher than the list fills it, with its check mark and number in view; after `Add` and the cross the focus is on the Settings tile; Escape does what the shell says
 - Verified by: E2E
 
 ### AS-BMI-21 Screen reader
@@ -361,7 +361,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-22 Narrow and low windows, large font
 - Given: 320×640, 500×800, 1280×600, 1280×420, each with the usual font of 16 px and with one of 24 px; a folder name of 200 characters without a space, on the third row or later; a file whose name has 200 characters without a space
 - When: each of the two steps is open
-- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps (the one of the file too, and then the step opens at its top, whatever fits), every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
+- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps (the one of the file too, and then the step opens at its top, or scrolled only as far as the row with the focus needs), every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
 - Verified by: E2E
 
 ### AS-BMI-23 Themes and contrast
@@ -379,7 +379,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-25 The package and the pictures
 - Given: the package
 - When: it is built
-- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and fits in the limit of the package, 400,000 bytes. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
+- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and fits in the limit of the package, 400,000 bytes; this run adds to `main` (318,275 bytes) at most 7,500, more than the 6,000 first planned, because the steps built on the shell came out larger than the prototype. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
 - Verified by: unit test of the package (55 files, the limit); the pictures: design review only (a person compares)
 
 ## Affected earlier scenarios
