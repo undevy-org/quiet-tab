@@ -35,7 +35,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 | K2 | 2026-12-06 | No direct access to the bookmarks of Chrome (`chrome.bookmarks`, a new permission with a warning at the install) and no formats of other speed dials. | Non-goals |
 | K3 | 2026-12-06 | How to choose what to take (for example one folder) and the warning about the limit are for the spec. | decisions 4, 5 |
 | K4 | 2026-12-06 | The consequences are told before the action. | decision 5 |
-| K5 | 2026-12-26 | "Yes, start it", to the question whether to write the spec of the rest of idea 5 now, as the pair of the first run of idea 7 (translated). | the order of the runs |
+| K5 | 2026-12-26 | "Yes, start it", to the question whether to write the spec of the rest of idea 5 now, as the pair of the first run of idea 7 (translated). Later on the same day, to the question when to write the code, before the new look of the windows (idea 18) or after it: "Before, run 84 alone" (translated). So the order is this run, idea 18, idea 7, and there is no pair. | the order of the runs; "Accepted exceptions" |
 | K6 | 2026-12-26 | Q-55 (the way in): "55 and 57 by the recommendations" (translated): a row of its own `Import bookmarks…`, a note about where to get the file under the list, the section `Backup and import`. | decision 1 |
 | K7 | 2026-12-26 | Q-56 (what to take): "56 - A2" (translated): a list of folders with check marks, and at first everything is marked. The recommendation was to mark nothing. | decision 4 |
 | K8 | 2026-12-26 | Q-57 (the size of the new tiles): by the recommendation, 2×1 with the name (the same answer as K6). | decision 6 |
@@ -386,6 +386,7 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 - `Add` with more bookmarks than room takes the first ones (R6). A large file opens in this state, because everything is marked at first (K7).
 - The names in the note are those of Chrome in English; other browsers and languages call them differently.
 - A site that was never opened in this Chrome shows a letter (R2).
+- The window `Import bookmarks` and the second note under `Backup and import` will be made anew by idea 18, the new look of the windows (K5). So no look beyond this spec is invented for them.
 
 ## Non-goals
 
