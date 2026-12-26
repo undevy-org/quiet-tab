@@ -7,6 +7,10 @@ const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
+const CONTROL = "button, a[href], input, select, textarea";
+// for the default focus: enabled, and not in an inert part
+const FREE = ':not(:disabled, [aria-disabled="true"], [inert] *)';
+const MOVES_VALUE = /^(Arrow|Home|End|Page|.$)/; // keys that change a select or a slider
 
 export function createNode(tagName, className, textContent) {
   const node = document.createElement(tagName);
@@ -38,6 +42,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   let pressedAt = 0; // the first press of the last series of clicks
   let home = null; // the top edge the window was opened at
   let topEdge = Infinity; // the highest one of the shown step
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const captured = { capture: true, signal };
+  const jobs = new WeakMap(); // a busy button: how many works run on it, and its own text
   root.classList.add("window");
   const title = createNode("h2", "window__title");
   title.id = root.getAttribute("aria-labelledby");
@@ -59,17 +67,17 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return repeated || (event.detail > 0 && Date.now() - changedAt < PRESS_GUARD_MS);
   };
   // else the press takes the focus off the new step, or off the control that works
-  root.addEventListener("mousedown", (event) => (early(event) || heldAt(event.target)) && event.preventDefault(), true);
+  root.addEventListener("mousedown", (event) => (early(event) || heldAt(event.target)) && event.preventDefault(), captured);
   root.addEventListener("click", (event) => {
     const working = heldAt(event.target) || event.target.closest('button[aria-busy="true"]');
     if (working || (early(event) && event.target.closest("button, a[href], label, input"))) {
       event.preventDefault();
       event.stopPropagation();
     }
-  }, true);
-  // A held Enter presses once, a held arrow moves a choice once; during work no arrow moves it at all, and Enter and Space
-  // do nothing on a control of the body or the foot (a choice acts on Enter itself, not through a click).
-  const CONTROLS = ":is(.window__body, .window__foot) :is(button, a[href], input, select, textarea)";
+  }, captured);
+  // A held Enter presses once, a held arrow moves a choice once; during work no key moves a choice, a select or a slider,
+  // and Enter and Space do nothing on a control of the body or the foot (a choice acts on Enter itself, not through a click).
+  const CONTROLS = `:is(.window__body, .window__foot) :is(${CONTROL})`;
   root.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && held() && event.target.closest(CONTROLS)) {
       event.preventDefault();
@@ -77,9 +85,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       return;
     }
     const arrow = event.key.startsWith("Arrow") && event.target.type === "radio";
-    if ((event.repeat && (event.key === "Enter" || arrow)) || (arrow && held())) event.preventDefault();
-  }, true);
-  root.addEventListener("beforeinput", (event) => held() && event.preventDefault(), true); // no typing, pasting or cutting during work
+    const moves = event.target.matches("select, input[type=range]") && MOVES_VALUE.test(event.key) && !event.metaKey && !event.ctrlKey;
+    if ((event.repeat && (event.key === "Enter" || arrow)) || ((arrow || moves) && held())) event.preventDefault();
+  }, captured);
+  root.addEventListener("beforeinput", (event) => held() && event.preventDefault(), captured); // no typing, pasting or cutting during work
 
   function place() {
     if (!root.isConnected || !top()) return;
@@ -122,11 +131,11 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const box = line.getBoundingClientRect();
     inView = Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
   };
-  root.addEventListener("focusin", note);
-  root.addEventListener("scroll", note, true); // of the body and of the card: the event does not bubble
+  root.addEventListener("focusin", note, { signal });
+  root.addEventListener("scroll", note, captured); // of the body and of the card: the event does not bubble
   const sizes = new ResizeObserver(place);
   sizes.observe(root);
-  window.addEventListener("resize", center);
+  window.addEventListener("resize", center, { signal });
 
   // A line comes into view by the least amount, but the focused control stays whole in view.
   function reveal(line) {
@@ -208,7 +217,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       },
       busy(button, text, { hold = true } = {}) {
         const label = button.querySelector(".window-button__text");
-        const before = label.textContent;
+        const job = jobs.get(button) ?? { left: 0, before: label.textContent };
+        jobs.set(button, job);
+        job.left += 1;
         let done = false;
         if (hold) entry.working += 1;
         button.setAttribute("aria-busy", "true");
@@ -221,10 +232,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
           done = true;
           clearTimeout(timer);
           if (hold) entry.working -= 1;
+          if (--job.left) return; // another work still runs on this button
+          jobs.delete(button);
           button.removeAttribute("aria-busy");
           if (button.dataset.working === undefined) return;
           delete button.dataset.working;
-          label.textContent = before;
+          label.textContent = job.before;
         };
       }
     };
@@ -232,9 +245,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
 
   // The control a step starts on: the marked radio button or the first enabled control of the body, else of the foot.
   function focusDefault(entry) {
-    const first = (place) =>
-      place.querySelector("input[type=radio]:checked:not(:disabled)") ??
-      place.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], button:not(:disabled, [aria-disabled="true"])');
+    const first = (place) => place.querySelector(`input[type=radio]:checked${FREE}`) ?? place.querySelector(`:is(${CONTROL})${FREE}`);
     const asked = entry.hooks.focus?.(); // null: the focus stays where it is
     return asked === null ? null : (asked ?? first(entry.body) ?? first(entry.foot));
   }
@@ -279,7 +290,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     },
     dispose() {
       sizes.disconnect();
-      window.removeEventListener("resize", center);
+      listeners.abort();
       while (stack.length) stack.pop().hooks.leave?.();
     },
     get step() {
@@ -359,10 +370,11 @@ function createRowWords(text, note) {
 function createRow({ text, note, value, end, open, href, id }) {
   const row = createNode(open ? "button" : href ? "a" : "div", "row");
   if (id) row.id = id;
-  const state = { note, value, end: end ?? (open ? ["chevron"] : href ? ["external"] : []) };
+  const ownEnd = open ? ["chevron"] : href ? ["external"] : [];
+  const state = { note, value, end };
   const draw = () => {
     const hidden = href ? [createNode("span", "sr-only", " (opens in a new tab)")] : [];
-    row.replaceChildren(createRowWords(text, state.note), ...hidden, createRowEnd(state.value, state.end));
+    row.replaceChildren(createRowWords(text, state.note), ...hidden, createRowEnd(state.value, state.end ?? ownEnd));
   };
   draw();
   if (open) {
