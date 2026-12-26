@@ -168,6 +168,9 @@ Soft fill of a link tile and of the letter circle. The stored colour supplies on
 | Token | Light | Dark |
 |-------|-------|------|
 | `--tile-fill-lightness` / `--tile-fill-saturation` | `88%` / `0.85` | `24%` / `0.45` |
+| `--sample-light-lightness` / `--sample-light-saturation` / `--sample-light-text` | `88%` / `0.85` / `#15130f` | the same |
+| `--sample-dark-lightness` / `--sample-dark-saturation` / `--sample-dark-text` | `24%` / `0.45` / `#f5f2ec` | the same |
+| `--swatch-mark-ink` / `--swatch-mark-paper` | `#15130f` / `#ffffff` | the same |
 | `--chip-fill-lightness` / `--chip-fill-saturation` | `86%` / `0.85` | `30%` / `0.4` |
 
 **Two border roles.** `--color-border` is the quiet decorative line: card and popover edges, row dividers. WCAG 1.4.11 does not require it to

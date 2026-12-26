@@ -1426,7 +1426,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("fix wave 2: the link dialog's color input has its own accessible name (Manual color, run 60 decision 6); the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
     const code = await source();
-    assert.match(fn(code, "createFavoriteForm"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(fn(code, "createColorControl"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
     assert.doesNotMatch(fn(code, "createFavoriteForm"), /Background color/, "the label the input had before the row Color named a three-way group");
     const css = await appStyles();
     const gridCss = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
@@ -4397,9 +4397,11 @@ describe("the Color and Manual color rows of the link dialog (run 60, decisions 
     const f = await form();
     assert.match(f, /createFormRow\("Icon", iconMode\), emojiRow, customIconRow, colorRow, manualColorRow\]/);
     assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
-    assert.match(f, /const manualColorRow = createFormRow\("Manual color", color\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
-    assert.match(f, /color\.setAttribute\("aria-label", "Manual color"\);/);
-    assert.match(f, /color\.value = isEdit \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(f, /const manualColor = createColorControl\(item\);\s*form\.manualColor = manualColor;\s*const manualColorRow = createFormRow\("Manual color", manualColor\.node\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
+    const control = stripComments(topLevelFunction(await source(), "createColorControl"));
+    assert.match(control, /color\.setAttribute\("aria-label", "Manual color"\);/);
+    assert.match(control, /color\.value = item \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
+    assert.match(control, /value\.append\(color, text, copy\);/, "the colour input is the first input of the row: the row label names it");
     assert.match(f, /colorControls\.append\(backgroundColorSource, colorHint\);/, "the colour input is no longer in the Color row");
   });
 
@@ -4654,7 +4656,7 @@ describe("the Manual color row is scrolled into view and the Color hint wraps wi
 
   it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
     const f = await form();
-    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", color);');
+    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", manualColor.node);');
     const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollDialogRowIntoView\(root, manualColorRow\)/);
     assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollDialogRowIntoView(root, manualColorRow)");
     const body = f.slice(handler, f.indexOf("});", handler));

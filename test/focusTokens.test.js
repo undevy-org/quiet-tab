@@ -81,6 +81,7 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
       ".desktop-dialog .button:focus-visible",
       ".desktop-dialog .city-field:focus-visible",
       ".desktop-dialog .favorite-color-input:focus-visible",
+      ".desktop-dialog .color-button:focus-visible",
       ".desktop-dialog .segmented:has(input:focus-visible)"
     ],
     ".city-modal :is(button, input, .weather-form__suggestion):focus-visible": [

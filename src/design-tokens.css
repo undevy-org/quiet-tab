@@ -218,6 +218,17 @@
      the theme picks how light and how vivid the fill is. */
   --tile-fill-lightness: 88%;
   --tile-fill-saturation: 0.85;
+  /* The band `Light` / `Dark` of the Manual color row (docs/manual-color.md decision 6): the fill and the text of a tile in each theme, the same in both. Equal to
+     --tile-fill-lightness, --tile-fill-saturation and --color-text of the themes (a unit test holds them together). */
+  --sample-light-lightness: 88%;
+  --sample-light-saturation: 0.85;
+  --sample-light-text: #15130f;
+  --sample-dark-lightness: 24%;
+  --sample-dark-saturation: 0.45;
+  --sample-dark-text: #f5f2ec;
+  /* The check mark on a circle of `Colors in your grid`, by the contrast with its colour. */
+  --swatch-mark-ink: #15130f;
+  --swatch-mark-paper: #ffffff;
   --chip-fill-lightness: 86%;
   --chip-fill-saturation: 0.85;
 
