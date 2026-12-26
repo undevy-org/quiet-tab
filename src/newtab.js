@@ -9,6 +9,7 @@ import {
   createDefaultFaviconChecker
 } from "./defaultFavicon.js";
 import { GRID_FILE_MAX_BYTES, GridFileError, gridFileName, isStarterGrid, readGridFile, writeGridFile } from "./gridFile.js";
+import { gridColors, isLightColor, readColor, writeColor } from "./colorValue.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
 import { createLatestRead, readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
@@ -884,12 +885,15 @@ function createPictureControl(item, urlField) {
       fail("");
       return read.press();
     },
+    quiet: () => fail(""),
     drop
   };
 }
 
 // Add and Save wait for a file that is being read (docs/icon-upload.md decision 2). Without one the save starts in the same task.
 function submitAfterRead(root, form, save) {
+  const colorReads = () => form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual" || form.manualColor.check();
+  if (!colorReads()) return;
   const ready = form.picture.press();
   if (ready === true) return save();
   if (ready === false) return; // one press is already waiting
@@ -897,8 +901,251 @@ function submitAfterRead(root, form, save) {
   announce(PICTURE_COPY.reading);
   void ready.then((go) => {
     root.removeAttribute("aria-busy");
-    if (go && form.isConnected) save(); // a closed dialog saves nothing
+    if (go && form.isConnected && colorReads()) save(); // a closed dialog saves nothing; the colour may have been spoiled during the wait
   });
+}
+
+// The control of the row `Manual color` (docs/manual-color.md). The colour input keeps the value that is saved; the text field, the preview and the
+// marked colour of the grid follow it.
+let colorPick = null; // the open screen picker: its AbortController
+const COLOR_COPIED_MS = 1500; // decision 2: the check mark on the Copy button
+const COLOR_COPY = {
+  unreadable: "Can't read this color. Use HEX, RGB or HSL.",
+  pickFailed: "Couldn't pick a color. Try again.",
+  copyFailed: "Couldn't copy the color. Try again."
+};
+
+function createColorButton(className, name, icon) {
+  const button = createNode("button", "icon-button");
+  button.classList.add("color-button", className);
+  button.type = "button";
+  button.setAttribute("aria-label", name);
+  button.title = name; // the tooltip layer of the page serves the grid only
+  button.append(createIconNode(icon));
+  return button;
+}
+
+// The colours of the other links (decision 7): one radio group, or nothing.
+function createGridColors(item) {
+  const group = createNode("div", "color-swatches");
+  group.setAttribute("role", "radiogroup");
+  group.setAttribute("aria-label", "Colors in your grid");
+  for (const hex of gridColors(widgetsState?.items ?? [], item?.id)) {
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "gridColor";
+    input.value = hex;
+    input.setAttribute("aria-label", hex);
+    const swatch = createNode("label", "color-swatch");
+    swatch.style.setProperty("--swatch", hex);
+    if (isLightColor(hex)) swatch.dataset.mark = "dark";
+    swatch.append(input, createIconNode("check", { size: 16 }));
+    group.append(swatch);
+  }
+  return group;
+}
+
+// `check()`: the value can be saved (else the error is shown and the focus is in the field); `leave()`: `Manual` is not chosen any more;
+// `quiet()`: another error of the dialog, or a save, takes the place of the one shown here.
+function createColorControl(item) {
+  const color = createNode("input", "favorite-color-input");
+  color.name = "backgroundColor";
+  color.type = "color";
+  color.setAttribute("aria-label", "Manual color");
+  color.value = item ? item.manualColor ?? item.backgroundColor : "#24292f";
+
+  const text = createNode("input", "favorite-input");
+  text.classList.add("color-value");
+  text.name = "colorValue";
+  text.type = "text";
+  text.autocomplete = "off";
+  text.spellcheck = false;
+  text.setAttribute("aria-label", "Color value");
+  const error = createNode("p", "color-error"); // in the page only while there is one
+  error.id = `color-error-${formRowIdSeq++}`;
+  error.setAttribute("role", "alert");
+  const formats = createSegmentedControl("colorFormat", [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]], "hex");
+  formats.setAttribute("aria-label", "Color format");
+  const written = () => writeColor(color.value, formats.querySelector("input:checked").value);
+
+  const node = createNode("div", "favorite-form__control-column");
+  node.classList.add("color-control");
+  const preview = createNode("div", "color-preview");
+  preview.setAttribute("aria-hidden", "true");
+  for (const [theme, name] of [["light", "Light"], ["dark", "Dark"]]) {
+    const half = createNode("span", "color-preview__theme", name);
+    half.dataset.sample = theme;
+    preview.append(half);
+  }
+  const swatches = createGridColors(item);
+  const copy = createColorButton("color-copy", "Copy color", "copy");
+  copy.append(createIconNode("check"));
+  const pick = createColorButton("color-pick", "Pick a color from the screen", "pipette");
+  pick.hidden = typeof window.EyeDropper !== "function";
+
+  let copyRun = 0; // the last press wins; a change of the value or of the format ends the mark and drops a late answer
+  let copiedTimer = 0;
+  const markCopied = (on) => {
+    clearTimeout(copiedTimer);
+    copy.toggleAttribute("data-copied", on); // both icons stay in the button: replacing the one under a press would lose the click
+    if (on) copiedTimer = setTimeout(() => markCopied(false), COLOR_COPIED_MS);
+  };
+  const endCopy = () => {
+    copyRun += 1;
+    markCopied(false);
+  };
+
+  // An error stands in the place of the preview and has its height: nothing below moves under a press. One that stands already is not put in again (it would be
+  // said twice). `scroll: false`: the field is being left, perhaps by a press on what would scroll away.
+  const openDialog = () => (desktopDialogRoot?.contains(node) ? desktopDialogRoot : null);
+  const clearError = () => {
+    error.remove();
+    preview.hidden = false;
+    text.removeAttribute("aria-invalid");
+    text.removeAttribute("aria-describedby");
+  };
+  const clearOtherErrors = () => {
+    const root = openDialog();
+    if (!root) return;
+    clearDialogError(root); // it clears aria-invalid of every field, so it goes before the marks of this one
+    node.closest("form").picture.quiet();
+  };
+  const fail = (message, { source = text, scroll = true } = {}) => {
+    if (!error.isConnected || error.textContent !== message) {
+      clearError();
+      clearOtherErrors();
+      error.textContent = message;
+      preview.hidden = true;
+      preview.after(error);
+      if (source === text) {
+        text.setAttribute("aria-invalid", "true");
+        text.setAttribute("aria-describedby", error.id);
+      }
+    }
+    if (scroll && openDialog()) scrollDialogErrorIntoView(openDialog(), error, source);
+  };
+  // The colour a person settled on: what an unreadable text gives way to. A part of a value that happens to read while it is typed (`#336` of `#3366cc`) is not one.
+  let settled = color.value;
+  const show = (hex) => {
+    color.value = hex;
+    const { hue, saturation } = tileFillChannels(hex);
+    preview.style.setProperty("--tile-hue", hue);
+    preview.style.setProperty("--tile-saturation", saturation);
+    for (const input of swatches.querySelectorAll("input")) input.checked = input.value === hex;
+    endCopy();
+  };
+  const accept = (hex) => {
+    show(hex);
+    copy.removeAttribute("aria-disabled");
+    clearError();
+  };
+  const set = (hex) => {
+    settled = hex;
+    accept(hex);
+    text.value = written();
+  };
+  const restore = () => set(settled);
+  // Typing: a value that reads changes the colour at once and is left as typed; the field is tidied, or the error shown, on leaving it.
+  text.addEventListener("input", (event) => {
+    const hex = readColor(text.value);
+    const pasted = ["insertFromPaste", "insertFromDrop"].includes(event.inputType);
+    if (hex) {
+      if (pasted) settled = hex;
+      return accept(hex);
+    }
+    show(settled);
+    copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
+    if (pasted) fail(COLOR_COPY.unreadable);
+    // Every other error goes now, one of a copy or of the picker too (Copy is unavailable), not on leaving the field: some have height of their own, and leaving may be a press.
+    else if (!text.hasAttribute("aria-invalid")) clearOtherErrors();
+  });
+  // Untouched text is not read back: HSL has whole numbers only, and the colour would drift.
+  const settle = () => {
+    if (text.value === written()) {
+      settled = color.value;
+      return true;
+    }
+    const hex = readColor(text.value);
+    if (hex) set(hex);
+    else fail(COLOR_COPY.unreadable, { scroll: false });
+    return hex !== null;
+  };
+  text.addEventListener("change", settle);
+  text.addEventListener("focusin", () => text.select()); // a press that brings the focus selects too: Chrome keeps the selection
+  for (const type of ["input", "change"]) color.addEventListener(type, () => set(color.value));
+  formats.addEventListener("change", restore);
+  // The marked circle sends no `change`, and by Space no `click` either; it is a way out of an error all the same.
+  const choose = (event) => { if (event.target.name === "gridColor" && (event.type !== "keydown" || event.key === " ")) set(event.target.value); };
+  for (const type of ["change", "click", "keydown"]) swatches.addEventListener(type, choose);
+
+  copy.addEventListener("click", async () => {
+    if (copy.getAttribute("aria-disabled") === "true") return;
+    clearError(); // an earlier error goes first, so the same one is said again
+    endCopy();
+    const run = copyRun;
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(written());
+    } catch {
+      copied = false;
+    }
+    if (run !== copyRun || !node.isConnected) return;
+    if (!copied) return fail(COLOR_COPY.copyFailed, { source: copy });
+    markCopied(true);
+    announce("Color copied");
+  });
+
+  pick.addEventListener("click", async () => {
+    if (colorPick) return;
+    const run = new AbortController();
+    const backdrop = document.querySelector(".desktop-backdrop");
+    // At once on an abort, not with the answer: a picker that never answers must not hold Escape and the next picker.
+    const end = () => {
+      if (colorPick !== run) return;
+      colorPick = null;
+      delete backdrop.dataset.picking;
+    };
+    run.signal.addEventListener("abort", end);
+    colorPick = run;
+    if (!text.hasAttribute("aria-invalid")) clearError(); // an error of the last try or of a copy
+    backdrop.dataset.picking = "true"; // no dimming: a colour of the page is picked as it is
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { sRGBHex } = await new EyeDropper().open({ signal: run.signal });
+      const hex = readColor(sRGBHex);
+      if (run.signal.aborted || !hex) return;
+      set(hex);
+      announce(`Color set to ${hex}`);
+    } catch (reason) {
+      if (run.signal.aborted || reason?.name === "AbortError") return;
+      if (text.hasAttribute("aria-invalid")) restore();
+      fail(COLOR_COPY.pickFailed, { source: pick });
+    } finally {
+      end();
+    }
+  });
+
+  const value = createNode("div", "color-line");
+  value.append(color, text, copy);
+  const format = createNode("div", "color-line");
+  format.append(formats, pick);
+  node.append(value, format, preview);
+  if (swatches.childElementCount > 0) node.append(swatches);
+  restore();
+  return {
+    node,
+    check: () => {
+      if (settle()) return true;
+      text.focus({ preventScroll: true });
+      fail(COLOR_COPY.unreadable); // it stands already: only the scroll
+      return false;
+    },
+    leave: restore,
+    quiet: () => {
+      if (text.hasAttribute("aria-invalid")) restore();
+      else clearError();
+    }
+  };
 }
 
 function createFavoriteForm(item) {
@@ -1014,13 +1261,12 @@ function createFavoriteForm(item) {
   const colorRow = createFormRow("Color", colorControls);
 
   // The `Manual color` row, in the layout only while Manual is checked (the pattern of the Custom icon row). The colour it opens with: the last manual colour, else the stored one.
-  const color = createNode("input", "favorite-color-input");
-  color.name = "backgroundColor";
-  color.type = "color";
-  color.setAttribute("aria-label", "Manual color");
-  color.value = isEdit ? item.manualColor ?? item.backgroundColor : "#24292f";
-  const manualColorRow = createFormRow("Manual color", color);
+  const manualColor = createColorControl(item);
+  form.manualColor = manualColor;
+  const manualColorRow = createFormRow("Manual color", manualColor.node);
   manualColorRow.classList.add("favorite-form__row--manual-color");
+  // Leaving Manual puts back the last good colour: a text that does not read would come back with the row and without its error.
+  backgroundColorSource.addEventListener("change", (event) => { if (event.target.value !== "manual") manualColor.leave(); });
   // Choosing Manual shows the row; where the dialog scrolls it may end under the sticky footer, so the dialog scrolls to it (docs/visual-language-font-glow.md decision 8).
   backgroundColorSource.addEventListener("change", () => {
     if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual") return;
@@ -3783,6 +4029,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 // write, the close after Add link) focuses the target with preventScroll; `reveal: true` (after a successful write that can move or
 // remove the target: Save, Delete, Hide, a gone-link recovery) also brings the target in by the nearest edge when it is not safely inside.
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
+  colorPick?.abort();
   const fallback = desktopUi.dialog?.id ?? null;
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
@@ -4563,6 +4810,7 @@ function clearDialogError(dialogRoot) {
   if (!slot) return;
   slot.textContent = "";
   slot.hidden = true;
+  dialogRoot.querySelector("form")?.manualColor?.quiet(); // one error text at a time (docs/manual-color.md decision 8)
   for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
     input.removeAttribute("aria-invalid");
     if (input.dataset.hintId) input.setAttribute("aria-describedby", input.dataset.hintId);
@@ -5717,6 +5965,11 @@ if (favoritesRoot) {
     }
 
     // One layer per press, topmost first (desktopUiState.escapeLayer); the DOM-owned flags come from here.
+    if (colorPick) {
+      event.preventDefault();
+      colorPick.abort();
+      return;
+    }
     const layer = escapeLayer(desktopUi, {
       tooltip: !tooltipLayer.hidden,
       citySuggestions: isSuggestionsOpen(weatherUi) && Boolean(onboardingWizardRoot ?? cityModalRoot),

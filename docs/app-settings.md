@@ -47,7 +47,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 | K8 | 2026-12-23 | It is closed by a × in the top right corner, not by a `Close` button at the bottom. | decision 7 |
 | K9 | 2026-12-23 | The three system tiles show their names in tooltips. | decision 5 |
 | K10 | 2026-12-23 | The starting blocks are those of the mockup; with no links the block is 3×3 with a 1×1 temperature, with eight links 5×4 with a 2×2 first link. | decision 4 |
-| K11 | 2026-12-23 | About has the line `Weather data by Open-Meteo`. A link next to the weather itself is a separate idea (14). | decision 8 |
+| K11 | 2026-12-23 | About has the line `Weather data by Open-Meteo`. A link next to the weather itself was a separate idea (14); decided on 2026-12-26: there will be none, this line is the only link to Open-Meteo in the extension. | decision 8 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. The new id is `chrome:edit`; it takes over everything the old Settings tile did, and `chrome:settings` becomes the new tile. The other way (keep `chrome:settings` for edit mode) would save the change of old tests, but the id would say the opposite of the name for ever. Cost: a mechanical replacement in tests.
@@ -344,4 +344,4 @@ The pictures of the store, of the README and of the promo show the grid, so they
 - A popup of the extension's icon, a shortcut key for the window.
 - Hiding or deleting system tiles; two tiles instead of three.
 - Any change of what `Add` does.
-- New words about sync or data in About. A link to Open-Meteo next to the weather itself is a task of its own (idea 14); the line in About does not replace it.
+- New words about sync or data in About. A link to Open-Meteo next to the weather itself: decided against on 2026-12-26 (K11).

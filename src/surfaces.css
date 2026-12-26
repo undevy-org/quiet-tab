@@ -760,6 +760,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   scroll-margin-block: calc(var(--control-height) / 2 + 5px);
 }
 
+/* The same for a circle of the Manual color row: half of its 28px, the ring of 4px outside it, one pixel for the offsets. */
+.desktop-dialog .color-swatch input {
+  scroll-margin: 19px;
+}
+
 .desktop-dialog__title {
   margin: 0 0 var(--title-margin-bottom);
   font-size: var(--font-size-title);
@@ -902,6 +907,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
 /* The color input (the Manual color row): the shared transparent outline above (forced colors) plus the same soft ring as the other fields. */
 .desktop-dialog .favorite-color-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+/* The Copy and picker buttons of the same row: `.icon-button` has no ring of its own in this dialog. */
+.desktop-dialog .color-button:focus-visible {
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 

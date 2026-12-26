@@ -97,7 +97,10 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       ".grid-unreadable .button",
       ".onboarding-wizard__starter-check",
       ".choice-row",
-      ".choice-row::before"
+      ".choice-row::before",
+      // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
+      ".color-button",
+      ".color-swatch"
     ];
     assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
   });
