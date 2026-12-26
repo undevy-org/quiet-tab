@@ -2,10 +2,10 @@
 //
 //   Command: node scripts/build-sample-page.mjs          (writes the page and prints the number of components and states)
 //            node scripts/build-sample-page.mjs --selftest (two builds into a temporary folder must be the same bytes; prints `ok`)
-//   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, newtab.css, src/icons.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
+//   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, windows.css, newtab.css, src/icons.js, src/windowShell.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
 //   and after a change of the markup of a builder in src/newtab.js: that markup is copied below and edited here by hand; no test sees a miss.
 //
-// The page is static: no script, no request (the font is the vendored one, by a relative path). The four stylesheets are read, not copied by hand:
+// The page is static: no script, no request (the font is the vendored one, by a relative path). The five stylesheets are read, not copied by hand:
 //   - `:root`, `html` and `body` become the two theme containers, [data-sample-theme="light"] and [data-sample-theme="dark"];
 //   - every dark block of the system-theme media query, also the nested ones, becomes a rule under [data-sample-theme="dark"], so the viewer's system theme changes nothing
 //     and a derived token (--bg: var(--color-bg)) is computed in its own container;
@@ -18,6 +18,8 @@
 // createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, createCityLocationDescription, createCityForm, buildDialogContent,
 // buildOnboardingWizard, buildOnboardingStep2, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
+// The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
+// step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
 // splitTwoToneTitle, tileFillChannels), and the icons from src/icons.js, imported.
 
@@ -29,14 +31,18 @@ import { isLightColor } from "../src/colorValue.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
-import { ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
+import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
+import {
+  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
+  createWindowField, createWindowShell, createWindowText, describeBy
+} from "../src/windowShell.js";
 
 export const COMMAND = "node scripts/build-sample-page.mjs";
 export const OUTPUT = "docs/design-system-sample.html";
-const SHEETS = ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"];
+const SHEETS = ["design-tokens.css", "controls.css", "surfaces.css", "windows.css", "newtab.css"];
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // ===========================================================================================================================
@@ -647,45 +653,6 @@ function emojiRow(c, { value = "", errorId = "" } = {}) {
   return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
 }
 
-const closeButton = (state = "") => `<button type="button" class="icon-button settings-close" aria-label="${esc(P("Close"))}"${S(state)}>${icon("x")}</button>`;
-
-// The note, the line of a result and the empty place of an error under a card or a button (docs/grid-backup.md).
-const fileNote = (c, text = "") => `<p class="settings-note" id="${c.id("grid-file-note")}" role="status">${esc(text)}</p>`;
-function backupSection(c, state = "") {
-  const row = (action, text, glyph) => `<li><button type="button" class="settings-row" data-file-action="${action}"${action === "export" ? S(state) : ""}>${esc(P(text))}${icon(glyph, { size: 16 })}</button></li>`;
-  const titleId = c.id("settings-backup");
-  return `<div class="settings-section"><h3 class="settings-section__title" id="${titleId}">${esc(P("Backup"))}</h3><ul class="settings-list" aria-labelledby="${titleId}">${row("export", "Export grid", "download")}${row("import", "Import grid\u2026", "upload")}</ul><p class="settings-note">${esc(P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."))}</p>${fileNote(c)}${errorSlot(c.id("desktop-dialog-error"))}</div>`;
-}
-
-// The window of the import (buildImportDialog): with Add marked, or with Replace marked and its button to export first.
-function importDialog(c, { replace = false, exported = false } = {}) {
-  const titleId = c.id("desktop-dialog-title");
-  const textId = c.id("import-grid-text");
-  const fileId = c.id("import-grid-file");
-  const name = c.id("import");
-  const rows = choiceRow(name, { text: P("Add missing links"), value: "add", checked: !replace }) + choiceRow(name, { text: P("Replace my grid"), value: "replace", checked: replace });
-  const about = replace
-    ? "Your links, weather tiles and city are replaced on all your devices, and the pictures on this computer. This can't be undone."
-    : "4 links will be added. Already on your grid: 8 links.";
-  const save = button(P("Export current grid first"), { iconName: "download", attrs: { "data-file-action": "export", hidden: !replace } });
-  const act = replace
-    ? button(P("Replace"), { variant: "button--danger", iconName: "refresh" })
-    : button(P("Add"), { variant: "button--primary", iconName: "plus" });
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${fileId}" data-dialog="import-grid"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Import grid"))}</h2><p class="desktop-dialog__body" id="${fileId}">quiet-tab-grid-2026-12-20.json: 12 links, city Berlin.</p><fieldset class="theme-rows" aria-describedby="${textId}"><legend class="sr-only">${esc(P("What to do with the file"))}</legend>${rows}</fieldset><p class="desktop-dialog__body" id="${textId}" role="status">${esc(about)}</p>${save}${fileNote(c, exported ? "8 links exported." : "")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), act)}</div>`;
-}
-
-function settingsDialog(c, { failed = false, state = "" } = {}) {
-  const link = (text) => `<li><a class="settings-row" href="#">${esc(P(text))}<span class="sr-only">${esc(P(" (opens in a new tab)"))}</span>${icon("externalLink", { size: 16 })}</a></li>`;
-  const rows = `<li><div class="settings-row">${esc(P("Version"))}<span class="settings-row__value">0.0.0</span></div></li>${["Privacy policy", "Source code", "Weather data by Open-Meteo"].map(link).join("")}`;
-  const titleId = c.id("desktop-dialog-title");
-  const lineId = c.id("settings-theme-note");
-  const name = c.id("theme");
-  const themes = ["System", "Light", "Dark"].map((text) => choiceRow(name, { text: P(text), value: text.toLowerCase(), checked: text === "System" })).join("");
-  const line = failed ? esc(P("Couldn't save the theme for your other devices.")) : "";
-  const appearance = `<div class="settings-section"><h3 class="settings-section__title">${esc(P("Appearance"))}</h3><fieldset class="theme-rows" aria-describedby="${lineId}"><legend class="sr-only">${esc(P("Theme"))}</legend>${themes}</fieldset><p class="settings-note" id="${lineId}" role="status">${line}</p></div>`;
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="settings"><div class="settings-head"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Settings"))}</h2>${closeButton()}</div>${appearance}${backupSection(c, state)}<div class="settings-section"><h3 class="settings-section__title">${esc(P("About"))}</h3><ul class="settings-list">${rows}</ul></div></div>`;
-}
-
 // The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
 // "missing" a stored mark without its picture on this computer, "refused" a chosen file that cannot be used, "reading" a file that is being read. `removeState`: the drawn state of Remove picture. `url`: a refused address in the field.
 function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = "" } = {}) {
@@ -888,11 +855,7 @@ function fields(c) {
 function iconButtons(c) {
   // The clear button stands inside its field (position: absolute against .weather-form__field).
   const clear = (state) => inCityCard(`<div class="weather-form__field">${textInput({ value: "Tbilisi", aria: P("City") })}<button type="button" class="icon-button weather-form__clear"${A({ "aria-label": P("Clear city") })}${S(state)}>${icon("x")}</button></div>`);
-  const close = (state) => inDialog(`<div style="width:240px"><div class="settings-head"><h2 class="desktop-dialog__title">${esc(P("Settings"))}</h2>${closeButton(state)}</div></div>`);
-  return [
-    row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]),
-    row(c, "Close button of the settings window (the same look)", () => [fig(c, "rest", close("")), fig(c, "hover", close("hover")), fig(c, "focus", close("focus"))])
-  ].join("");
+  return row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]);
 }
 
 function colorInput(c) {
@@ -953,26 +916,8 @@ function chips(c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Five components drawn ahead, three with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
-// The markup is what the rules read: .choice-row is a label around a native radio, with .choice-row__text carrying the same words in data-text and .choice-row__label holding the visible ones;
-// the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
-
-// One row of a group of choices. `state` is the drawn state of the label ("hover") or of its radio ("focus").
-function choiceRow(name, { text, value, checked = false, disabled = false, state = "" }) {
-  const input = `<input type="radio" name="${name}" value="${esc(value)}"${A({ checked, disabled })}${S(state === "focus" ? "focus" : "")}>`;
-  return `<label class="choice-row"${S(state === "hover" ? "hover" : "")}>${input}<span class="choice-row__text" data-text="${esc(text)}"><span class="choice-row__label">${esc(text)}</span></span></label>`;
-}
-
-// A group of choices: native radios of one name in a fieldset with a legend (one Tab stop, the arrows choose). The first row carries the state under test.
-function choiceGroup(c, first) {
-  const name = c.id("choice");
-  const rows = [
-    choiceRow(name, { text: "Keep both", value: "both", ...first }),
-    choiceRow(name, { text: "Replace the old one", value: "replace" }),
-    choiceRow(name, { text: "Skip it", value: "skip" })
-  ];
-  return `<fieldset class="sample-choices"><legend class="sample-choices__legend">If a link is already there</legend>${rows.join("")}</fieldset>`;
-}
+// Four components drawn ahead, three with no consumer yet (docs/visual-language-moments.md decision 5, Ruling 3): the rules are in the sheets, these are their samples. The words are placeholders.
+// The markup is what the rules read: the icon bar is a named group of buttons with aria-label and aria-pressed; the strip is one text and one .button--primary; the counter and the tag are plain spans.
 
 // The icon bar: a named group of buttons that each carry an aria-label and aria-pressed; `pressed`, `hover` and `focus` are the index of the button in that state (-1: none).
 function iconBar({ pressed = -1, hover = -1, focus = -1 } = {}) {
@@ -987,13 +932,6 @@ const actionStrip = (width) => `<div style="width:${width}px;max-width:100%"><di
 function fiveComponents(c) {
   const tag = (text, tone) => `<span class="tag"${tone ? ` data-tone="${esc(tone)}"` : ""}>${esc(text)}</span>`;
   return [
-    row(c, "Choice row", () => [
-      fig(c, "rest", choiceGroup(c, {})),
-      fig(c, "hover", choiceGroup(c, { state: "hover" })),
-      fig(c, "chosen", choiceGroup(c, { checked: true })),
-      fig(c, "focus", choiceGroup(c, { state: "focus" })),
-      fig(c, "disabled", choiceGroup(c, { disabled: true }))
-    ], { note: "<code>.choice-row</code>: a label around a native radio, the radios of one name in a <code>fieldset</code> with a <code>legend</code> (one Tab stop, the arrows choose). The chosen row has a 2px edge and the filled mark; nothing inside it moves." }),
     row(c, "Icon bar", () => [
       fig(c, "rest", iconBar()),
       fig(c, "hover", iconBar({ hover: 1 })),
@@ -1329,8 +1267,6 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Settings (sections of rows, no row of buttons)", () => [fig(c, "card", dialogStage(settingsDialog(c))), fig(c, "theme not saved", dialogStage(settingsDialog(c, { failed: true }))), fig(c, "hover on a row", dialogStage(settingsDialog(c, { state: "hover" }))), fig(c, "focus on a row", dialogStage(settingsDialog(c, { state: "focus" })))]),
-    row(c, "Dialog card: Import grid (two choices, export first with Replace)", () => [fig(c, "Add marked", dialogStage(importDialog(c))), fig(c, "Replace marked, exported", dialogStage(importDialog(c, { replace: true, exported: true })))]),
     row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
@@ -1507,6 +1443,348 @@ function tokenTables(c, tokens) {
 }
 
 // ===========================================================================================================================
+// The window with steps and its parts (docs/window-shell.md decision 7): the builders of src/windowShell.js make the nodes.
+
+// What the builders touch of the DOM, and nothing more: a call that is not here throws, so a new one in windowShell.js stops the build.
+const REFLECTED = { id: "id", name: "name", type: "type", value: "value", href: "href", target: "target", rel: "rel", htmlFor: "for", ariaDisabled: "aria-disabled", ariaBusy: "aria-busy" };
+const BOOLEAN = ["checked", "disabled", "inert", "hidden"];
+const dashed = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag;
+    this.attrs = new Map();
+    this.styles = new Map();
+    this.children = [];
+    this.parent = null;
+    this.raw = "";
+    this.scrollTop = 0;
+    this.isConnected = false; // the shell measures and scrolls only what is on a screen
+    this.style = { setProperty: (name, value) => this.styles.set(name, String(value)) };
+    this.classList = { add: (...names) => (this.className = [this.className, ...names].filter(Boolean).join(" ")) };
+    this.dataset = new Proxy({}, {
+      get: (_, key) => this.attrs.get(`data-${dashed(key)}`),
+      set: (_, key, value) => Boolean(this.attrs.set(`data-${dashed(key)}`, String(value))),
+      deleteProperty: (_, key) => this.attrs.delete(`data-${dashed(key)}`) || true
+    });
+  }
+  get className() { return this.attrs.get("class") ?? ""; }
+  set className(value) { this.attrs.set("class", value); }
+  set innerHTML(value) { this.raw = value; }
+  get textContent() { return this.children.map((child) => (typeof child === "string" ? child : child.textContent)).join(""); }
+  set textContent(value) { this.replaceChildren(...(value === "" ? [] : [String(value)])); }
+  get parentNode() { return this.parent; }
+  get childElementCount() { return this.children.filter((child) => typeof child !== "string").length; }
+  getAttribute(name) { return this.attrs.get(name) ?? null; }
+  setAttribute(name, value) { this.attrs.set(name, String(value)); }
+  removeAttribute(name) { this.attrs.delete(name); }
+  toggleAttribute(name, on) { if (on) this.attrs.set(name, ""); else this.attrs.delete(name); }
+  adopt(nodes) {
+    return nodes.map((node) => {
+      if (typeof node === "string") return node;
+      node.remove();
+      node.parent = this;
+      return node;
+    });
+  }
+  append(...nodes) {
+    const adopted = this.adopt(nodes); // first: it replaces the list of the old parent, which may be this node
+    this.children.push(...adopted);
+  }
+  prepend(...nodes) {
+    const adopted = this.adopt(nodes);
+    this.children.unshift(...adopted);
+  }
+  replaceChildren(...nodes) {
+    for (const child of this.children) if (typeof child !== "string") child.parent = null;
+    this.children = [];
+    this.append(...nodes);
+  }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+    this.parent = null;
+  }
+  all() { return this.children.flatMap((child) => (typeof child === "string" ? [] : [child, ...child.all()])); }
+  has(name) { return this.className.split(" ").includes(name); }
+  contains(node) { return node === this || this.all().includes(node); }
+  querySelector(selector) {
+    if (!/^\.[\w-]+$/.test(selector)) throw new Error(`build-sample-page: the stand-in DOM does not read the selector ${selector}`);
+    return this.all().find((node) => node.has(selector.slice(1))) ?? null;
+  }
+  querySelectorAll(selector) {
+    if (selector !== ":scope > :is(.window__body, .window__foot)") throw new Error(`build-sample-page: the stand-in DOM does not read the selector ${selector}`);
+    return this.children.filter((child) => typeof child !== "string" && (child.has("window__body") || child.has("window__foot")));
+  }
+  addEventListener() {}
+  focus() {}
+  scrollIntoView() {}
+}
+for (const [property, attribute] of Object.entries(REFLECTED)) {
+  Object.defineProperty(FakeElement.prototype, property, {
+    get() { return this.attrs.get(attribute) ?? ""; },
+    set(value) { if (value === null) this.attrs.delete(attribute); else this.attrs.set(attribute, String(value)); }
+  });
+}
+for (const property of BOOLEAN) {
+  Object.defineProperty(FakeElement.prototype, property, {
+    get() { return this.attrs.has(property); },
+    set(value) { this.toggleAttribute(property, value); }
+  });
+}
+
+// Runs `make` with the stand-in in the place of the browser's globals. Timers wait in a queue: `flush` runs them (the text of a working button).
+function withFakeDom(make) {
+  const timers = [];
+  const fake = {
+    document: { createElement: (tag) => new FakeElement(tag), activeElement: null },
+    window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    Node: FakeElement,
+    setTimeout: (run) => timers.push(run),
+    clearTimeout() {}
+  };
+  const before = Object.fromEntries(Object.keys(fake).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  try {
+    for (const [key, value] of Object.entries(fake)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+    return make(() => timers.splice(0).forEach((run) => run()));
+  } finally {
+    for (const [key, descriptor] of Object.entries(before)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+}
+
+// The nodes as markup. Ids and radio names get the counter and the theme of the page: the shell names its own by the step, and both themes hold the same steps.
+function writeCard(c, root) {
+  const nodes = [root, ...root.all()];
+  const ids = new Map(nodes.filter((node) => node.id).map((node) => [node.id, c.id(node.id.replace(/-\d+.*$/, ""))]));
+  const names = new Map();
+  const nameOf = (name) => names.get(name) ?? names.set(name, c.id(name)).get(name);
+  const value = (node, key, text) => {
+    if (["id", "for", "aria-labelledby", "aria-describedby"].includes(key)) return text.split(" ").map((id) => ids.get(id) ?? id).join(" ");
+    return key === "name" && node.type === "radio" ? nameOf(text) : text;
+  };
+  const write = (node) => {
+    if (typeof node === "string") return esc(node);
+    const attrs = [...node.attrs].sort(([a], [b]) => (b === "class") - (a === "class"));
+    if (node.styles.size) attrs.push(["style", [...node.styles].map(([k, v]) => `${k}:${v}`).join(";")]);
+    const written = attrs.map(([key, text]) => (text === "" && !["value", "data-working"].includes(key) ? ` ${key}` : ` ${key}="${esc(value(node, key, text))}"`)).join("");
+    if (node.tagName === "input") return `<input${written}>`;
+    return `<${node.tagName}${written}>${node.raw.replace(/ xmlns="[^"]*"/g, "")}${node.children.map(write).join("")}</${node.tagName}>`;
+  };
+  return write(root);
+}
+
+// One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
+function windowCard(c, steps, after = () => {}) {
+  return withFakeDom((flush) => {
+    const root = new FakeElement("div");
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-labelledby", c.id("window-title"));
+    const shell = createWindowShell(root, { onClose() {} });
+    let shown = null;
+    for (const step of steps) {
+      shell.open({ ...step, build: (screen) => ((shown = screen), step.build(screen), { focus: () => null }) });
+    }
+    after(shown, root, flush);
+    return writeCard(c, root);
+  });
+}
+
+// The words of the steps of src/newtab.js (settingsStep and the ones after it).
+const SAMPLE_VERSION = "0.2.0";
+const settingsSample = () => ({
+  name: "settings",
+  title: P("Settings"),
+  build({ body }) {
+    body.append(createSectionTiles([
+      { name: P("Appearance"), value: P("System"), icon: "contrast" },
+      { name: P("Backup and import"), value: P("Export, import"), icon: "download" },
+      { name: P("About"), value: P("Version ${version}", { version: SAMPLE_VERSION }), icon: "info", wide: true }
+    ]));
+  }
+});
+const themePicture = (look) => {
+  const picture = createNode("span", "theme-picture");
+  picture.dataset.look = look;
+  for (let i = 0; i < 6; i += 1) picture.append(createNode("i"));
+  return picture;
+};
+const appearanceSample = () => ({
+  name: "appearance",
+  title: P("Appearance"),
+  build({ body }) {
+    const options = [["system", P("System")], ["light", P("Light")], ["dark", P("Dark")]].map(([value, text]) => ({ value, text, picture: themePicture(value) }));
+    body.append(createPictureChoice({ legend: P("Theme"), name: "theme", options, value: "system" }), createNode("p", "window__note", P("System follows your computer.")));
+  }
+});
+const backupSample = () => ({
+  name: "backup",
+  title: P("Backup and import"),
+  build({ body }) {
+    body.append(createRowGroup([
+      { text: P("Export grid"), note: P("Save your grid to a file"), open: () => {} },
+      { text: P("Import grid"), note: P("From a Quiet Tab file"), open: () => {} }
+    ]));
+  }
+});
+const fileSample = (name, title, text, label, glyph) => ({
+  name,
+  title,
+  build({ body }) {
+    const about = createWindowText(text);
+    const button = createWindowButton(label, { icon: glyph });
+    describeBy(button, about);
+    body.append(about, createWindowActions(button));
+  }
+});
+const exportSample = () => fileSample("export", P("Export grid"), P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."), P("Export grid"), "download");
+const importSample = () => fileSample("import", P("Import grid"), P("Choose a file made by Export grid. If your grid has links you added or edited, you'll see what the file holds first."), P("Choose file\u2026"), "upload");
+const choiceSample = (mark) => ({
+  name: "import-choice",
+  title: P("Import grid"),
+  build({ body, foot }) {
+    const file = createWindowText(P("${name}: ${holds}.", { name: "quiet-tab-grid.json", holds: "11 links, 2 pictures, city Tbilisi" }));
+    const about = createNode("p", "window__note");
+    about.setAttribute("role", "status");
+    about.textContent = mark === "add"
+      ? `${P("${what} ${verb}.", { what: "3 links", verb: P("will be added") })} ${P("Already on your grid: ${n}.", { n: "8 links" })}`
+      : P("Your links${more} are replaced on all your devices, and the pictures on this computer. This can't be undone.", { more: ", weather tiles and city" });
+    const actions = createWindowActions(...(mark === "add"
+      ? [createWindowButton(P("Add"), { icon: "plus" })]
+      : [createWindowButton(P("Export current grid first"), { icon: "download", kind: "soft" }), createWindowButton(P("Replace"), { icon: "refresh", kind: "danger" })]));
+    actions.dataset.stack = "";
+    const options = [{ value: "add", text: P("Add missing links") }, { value: "replace", text: P("Replace my grid") }];
+    const choice = createRowChoice({ legend: P("What to do with the file"), name: "import", options, value: mark });
+    describeBy(choice, file, about);
+    body.append(file, choice, about);
+    foot.append(actions);
+  }
+});
+
+// The parts that the steps of Settings do not use. The title and the words of the rows are the page's own.
+const partStep = (fill) => ({
+  name: "parts",
+  title: "Parts",
+  build(screen) {
+    screen.body.append(...fill());
+  }
+});
+function sampleField(c, { value = "", clear = false, error = "" } = {}) {
+  const input = createNode("input");
+  Object.assign(input, { id: c.id("window-field"), type: "text", value });
+  if (!value) input.setAttribute("placeholder", "Tbilisi");
+  const field = createWindowField({ label: P("City"), input, icon: "mapPin", clear: clear ? { name: P("Clear city"), press() {} } : undefined });
+  if (error) field.setError(error);
+  return field;
+}
+function stageSample() {
+  const tile = createNode("div");
+  tile.innerHTML = gridBox(linkTile({ label: "Example", domain: "example.com", w: 2, h: 1 }), { w: 2, h: 1 });
+  const stage = createTileStage();
+  stage.show(tile, { w: 2, h: 1 });
+  return stage;
+}
+function statedButtons() {
+  return ["", "hover", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
+    const button = createWindowButton(text, { kind });
+    if (state === "disabled") button.disabled = true;
+    else if (state) button.dataset.sampleState = state;
+    return button;
+  })));
+}
+
+// Every part that changes under the pointer or in keyboard focus, in the state named: the arrow and the × in the head, the parts in the body.
+// In a choice the pointer is over the label and the focus on the radio, as in the sheet; the option taken is not the marked one.
+function statedParts(c, state) {
+  return {
+    name: "parts",
+    title: "Parts",
+    build(screen) {
+      const tiles = createSectionTiles([{ name: P("Appearance"), value: P("Dark"), icon: "contrast" }, { name: P("About"), value: SAMPLE_VERSION, icon: "info" }]);
+      const rows = createRowGroup([{ text: P("Export grid"), open: () => {} }]);
+      const options = [["system", P("System")], ["light", P("Light")], ["dark", P("Dark")]].map(([value, text]) => ({ value, text, picture: themePicture(value) }));
+      const icons = [["favicon", P("Site"), "info"], ["letter", P("Letter"), "pencil"]].map(([value, text, glyph]) => ({ value, text, picture: createIconNode(glyph, { size: 20 }) }));
+      const choices = [
+        createRowChoice({ legend: P("Color"), name: "color", value: "none", options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }] }),
+        createPictureChoice({ legend: P("Theme"), name: "theme", options, value: "system" }),
+        createPictureChoice({ look: "icon", legend: P("Icon"), name: "icon", options: icons, value: "favicon" })
+      ];
+      const field = sampleField(c, { value: "Tbilisi", clear: true });
+      screen.body.append(tiles, rows, ...choices, field);
+      const second = (choice) => choice.children[2]; // after the legend and the marked option
+      for (const node of [tiles.children[0], rows.children[0].children[0], field.querySelector(".window-field__clear"), ...choices.map((choice) => (state === "hover" ? second(choice) : second(choice).children[0]))]) {
+        node.dataset.sampleState = state;
+      }
+    }
+  };
+}
+
+function windows(c) {
+  const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
+  const work = (shown, root, flush) => {
+    const button = shown.body.querySelector(".window-button");
+    shown.busy(button, P("Exporting\u2026"));
+    flush();
+  };
+  const under = [settingsSample(), backupSample()];
+  return [
+    row(c, "Steps of Settings", () => [
+      card("first screen", [settingsSample()]),
+      card("Appearance", [settingsSample(), appearanceSample()]),
+      card("Backup and import", under),
+      card("Export grid with a result", [...under, exportSample()], (shown) => shown.say(P("${n} exported.", { n: "8 links" }))),
+      card("Import grid with an error", [...under, importSample()], (shown) => shown.fail(P("This file is too big to be a Quiet Tab grid file."), shown.body.querySelector(".window-button"))),
+      card("the choice: Add missing links", [...under, importSample(), choiceSample("add")]),
+      card("the choice: Replace my grid", [...under, importSample(), choiceSample("replace")]),
+      card("a working button", [...under, exportSample()], work)
+    ]),
+    row(c, "Field", () => [
+      card("field at rest", [partStep(() => [sampleField(c)])]),
+      card("field with a clear button", [partStep(() => [sampleField(c, { value: "Tbilisi", clear: true })])]),
+      card("field with an error", [partStep(() => [sampleField(c, { error: P("Enter a city name") })])])
+    ]),
+    row(c, "Choices, rows, buttons and the stage", () => [
+      card("picture choice with icons", [partStep(() => [createPictureChoice({
+        look: "icon", legend: P("Icon"), name: "icon", value: "letter",
+        options: [["favicon", P("Site"), "info"], ["letter", P("Letter"), "pencil"], ["emoji", P("Emoji"), "sun"], ["custom", P("Custom"), "upload"]].map(([value, text, glyph]) => ({ value, text, picture: createIconNode(glyph, { size: 20 }) }))
+      })])]),
+      card("a choice with an option that opens a step", [partStep(() => [createRowChoice({
+        legend: P("Color"), name: "color", value: "manual",
+        options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }, { value: "manual", text: P("Manual"), open: () => {} }]
+      })])]),
+      card("rows: a ring, a value, a disabled one", [partStep(() => {
+        const group = createRowGroup([
+          { text: "Looking for the city", note: "The ring turns while the answer is awaited", end: ["ring"] },
+          { text: P("Version"), value: SAMPLE_VERSION },
+          { text: "A row that opens", open: () => {} },
+          { text: "A disabled row", note: "It keeps the focus", open: () => {} },
+          { text: P("Source code"), href: "#sample-rows" }
+        ]);
+        group.children[3].children[0].set({ disabled: true });
+        return [group];
+      })]),
+      card("buttons: rest, hover, focus, disabled", [partStep(statedButtons)]),
+      card("focus on a section tile and a row, hover on a row", [partStep(() => {
+        const tiles = createSectionTiles([{ name: P("Appearance"), value: P("Dark"), icon: "contrast" }, { name: P("About"), value: SAMPLE_VERSION, icon: "info" }]);
+        const group = createRowGroup([{ text: P("Export grid"), open: () => {} }, { text: P("Import grid"), open: () => {} }]);
+        tiles.children[0].dataset.sampleState = "focus";
+        group.children[0].children[0].dataset.sampleState = "focus";
+        group.children[1].children[0].dataset.sampleState = "hover";
+        return [tiles, group];
+      })]),
+      card("stage with a tile", [partStep(() => [stageSample()])])
+    ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
+    row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
+      card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
+        for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
+      })
+    ), { note: "Every part with a state at once; in use one control has it. A picture and an icon of a choice have no look of their own under the pointer." })
+  ].join("");
+}
+
+// ===========================================================================================================================
 // 4. The sample page's own style: classes with the prefix sample-, apart from the product's
 
 const SAMPLE_CSS = `
@@ -1587,12 +1865,12 @@ const SAMPLE_CSS = `
 .sample-screen__wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .sample-screen > .city-modal { position: absolute; inset: 0; padding: 0; }
 .sample-screen .grid-unreadable { position: absolute; inset: 0; min-height: 0; }
-.sample-choices { display: grid; gap: 8px; width: 300px; max-width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
-.sample-choices__legend { margin: 0 0 4px; padding: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-control); }
 .sample-corner { position: absolute; }
 .sample-corner .desktop { min-height: 0; padding: 0; }
 .sample-corner--tl { top: 16px; left: 16px; }
 .sample-corner--br { right: 16px; bottom: 16px; }
+.sample-theme .window.window { position: relative; top: auto; left: auto; transform: none; max-width: 100%; max-height: none; }
+.sample-theme .tile-stage .sample-tilebox { padding: 0; }
 [data-sample-theme="light"] { color-scheme: light; }
 [data-sample-theme="dark"] { color-scheme: dark; }
 `;
@@ -1614,7 +1892,7 @@ function themeContainer(theme, registry, tokens) {
     ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
-    ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo, and the choice row the settings window; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
+    ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
     ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
@@ -1626,6 +1904,7 @@ function themeContainer(theme, registry, tokens) {
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
     ["tile", "Tiles", "Link, weather, the three system tiles and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
     ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],
+    ["window", "Window with steps and its parts", "<code>.window</code> with <code>.window__head</code>, <code>.window__body</code> and <code>.window__foot</code>, made by the builders of <code>src/windowShell.js</code>; here the cards stand in the flow of the page.", () => windows(c)],
     ["dialog", "Dialogs and windows", "<code>.desktop-dialog</code>, <code>.city-modal__dialog</code>, <code>.desktop-backdrop</code>.", () => dialogs(c)]
   ];
   const body = sections
@@ -1658,9 +1937,9 @@ export function buildSamplePage({ root = REPO } = {}) {
   const lightStates = registry.size;
   const lightComponents = new Set([...registry].map((k) => k.split("\u0000")[0]));
   const dark = themeContainer("dark", new Set(), tokens);
-  const intro = `<header class="sample-intro"><h1>Quiet Tab: component sample</h1><p>Every component of <code>docs/design-system.md</code>, drawn by the real stylesheets, in the light and the dark theme side by side. Hover, pressed and keyboard focus are shown beside rest, each captioned. The page is generated: <code>${COMMAND}</code> rebuilds it after a change of a stylesheet or of <code>src/icons.js</code>.</p><p>The two themes are two containers. The system theme of the viewer changes nothing. Open the page from its place in the repository: the font is read from <code>../src/fonts/</code>.</p><p>Narrow the window to see the narrow variants of the dialogs and windows: their widths follow the width of the window.</p></header>`;
+  const intro = `<header class="sample-intro"><h1>Quiet Tab: component sample</h1><p>Every component of <code>docs/design-system.md</code>, drawn by the real stylesheets, in the light and the dark theme side by side. Hover, pressed and keyboard focus are shown beside rest, each captioned. The page is generated: <code>${COMMAND}</code> rebuilds it after a change of a stylesheet, of <code>src/icons.js</code> or of <code>src/windowShell.js</code>.</p><p>The two themes are two containers. The system theme of the viewer changes nothing. Open the page from its place in the repository: the font is read from <code>../src/fonts/</code>.</p><p>Narrow the window to see the narrow variants of the dialogs and windows: their widths follow the width of the window.</p></header>`;
   const html = `<!doctype html>
-<!-- Generated by ${COMMAND}. Do not edit by hand: change a stylesheet, src/icons.js or scripts/build-sample-page.mjs, then rebuild. -->
+<!-- Generated by ${COMMAND}. Do not edit by hand: change a stylesheet, src/icons.js, src/windowShell.js or scripts/build-sample-page.mjs, then rebuild. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">

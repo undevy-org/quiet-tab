@@ -38,10 +38,15 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
-- Your grid can be saved to a file and read back (`docs/grid-backup.md`): the settings window has a new section, `Backup`.
+- The settings window is now one window with steps (`docs/window-shell.md`): the first screen has three section tiles,
+  `Appearance`, `Backup and import` and `About`, and each opens inside the same window, with an arrow back and Escape
+  leading one step back. The theme is chosen by three pictures; export, import and the choice of what to do with a file are
+  steps of this window, without a second dialog and without `Cancel`; a working button says what it does. Where an entry
+  below names a section, a row or a window of the settings, this is how it looks now.
+- Your grid can be saved to a file and read back (`docs/grid-backup.md`): the settings window has `Backup and import`.
   - `Export grid` saves one file with your links, the weather and system tiles, the city and the pictures you chose from
     files. It is not encrypted: keep it private. It is made on your computer, and the extension sends it nowhere.
-  - `Import grid…` reads such a file: `Add missing links` adds what your grid lacks, `Replace my grid` replaces your
+  - `Import grid` reads such a file: `Add missing links` adds what your grid lacks, `Replace my grid` replaces your
     links, weather tiles and city on all your devices and the pictures on this computer, and can't be undone. You can
     export the current grid first. A grid without links, or with untouched starter links only, is replaced at once.
   - No new permission.
@@ -55,7 +60,7 @@ weather are tiles in four sizes that you place yourself.
   - The text stands 4px under the title (it was 12px) in the city window, both steps of the first-run wizard and the four confirm dialogs.
   - The field or the list under the group stands 20px lower than it (it was 12px); the buttons of a confirm dialog stay 16px under the text, so these dialogs are 8px shorter.
   - The first section of the settings window stands 20px under the title, as the sections do from each other.
-- The theme can be chosen (`docs/app-theme.md`): the settings window has a new first section, `Appearance`, with `System`, `Light` and `Dark`.
+- The theme can be chosen (`docs/app-theme.md`): the settings window has a first section, `Appearance`, with `System`, `Light` and `Dark`.
   - A choice applies at once, without a fade, in every open tab of this browser. `System` is the default and follows the system as before.
   - Chrome Sync brings the choice to your other devices: a tab there takes it when you return to it, a new tab when it opens. The later choice wins.
   - The page is drawn in the chosen theme from its first frame: a copy of the choice is kept in this browser (`localStorage`).

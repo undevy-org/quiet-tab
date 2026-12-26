@@ -1,0 +1,422 @@
+/* The window with steps and the parts of its screens (docs/window-shell.md). */
+
+/* Everything a card needs, also a bare one: the class twice wins over the look the card had before. */
+.window.window {
+  position: fixed;
+  top: var(--window-top, var(--viewport-margin));
+  left: 50%;
+  transform: translateX(-50%);
+  left: round(down, 50%, 1px);
+  transform: translate(round(-50%, 1px), 0); /* whole pixels, as the other cards */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(var(--window-max-width), calc(100vw - 2 * var(--viewport-margin)));
+  max-height: calc(100vh - 2 * var(--viewport-margin));
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  scroll-padding: 8px;
+  border: var(--control-border-width) solid var(--border);
+  border-radius: var(--radius-modal);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-modal);
+  font-size: var(--font-size-md);
+}
+
+@supports (corner-shape: squircle) {
+  .window.window {
+    corner-shape: squircle;
+  }
+}
+
+.window__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: var(--surface-modal-padding) var(--surface-modal-padding) 0;
+}
+
+.window__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-title);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}
+
+.window__head > .icon-button {
+  flex: none;
+  margin: -8px;
+  border-color: var(--control-edge);
+  color: var(--text);
+}
+
+.window__head > .icon-button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--soft-fill-strong);
+}
+
+.window__back + .window__title {
+  margin-left: 8px;
+}
+
+/* The body scrolls between the head and the foot. Its padding holds the rings of the controls at its edges. */
+.window__body {
+  container-type: inline-size;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--surface-modal-padding);
+  scroll-padding: 8px;
+}
+
+.window__body:has(+ .window__foot) {
+  padding-bottom: 0;
+}
+
+.window__foot {
+  flex: none;
+  padding: 16px var(--surface-modal-padding) var(--surface-modal-padding);
+}
+
+.window[data-scrolls="true"] > .window__head {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--border);
+}
+
+.window[data-scrolls="true"] > .window__body {
+  padding-top: 12px;
+}
+
+.window[data-scrolls="true"] > .window__body:has(+ .window__foot) {
+  padding-bottom: 12px;
+}
+
+.window[data-scrolls="true"] > .window__foot {
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+
+/* Too low for a head and a foot that stay: the whole card scrolls. */
+.window.window[data-low="true"] {
+  overflow-y: auto;
+}
+
+.window[data-low="true"] > * {
+  flex: none;
+}
+
+.window__body > * {
+  margin: 0;
+}
+
+.window__body > * + :not(:empty) {
+  margin-top: 12px;
+}
+
+.window__text,
+.window__note {
+  color: var(--muted);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}
+
+.window__note {
+  font-size: var(--font-size-sm);
+}
+
+.window__lines {
+  display: contents;
+}
+
+/* An empty line keeps its place in the accessibility tree, so its first text is announced. */
+.window__lines > .window__note {
+  margin: 0;
+}
+
+.window__lines > .window__note:not(:empty) {
+  margin-top: 12px;
+}
+
+.window__error {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .window__body > :not([data-still]),
+  .window__lines > *,
+  .window__foot {
+    animation: window-step 120ms ease-out;
+  }
+}
+
+@keyframes window-step {
+  from { opacity: 0; }
+}
+
+/* ---- buttons */
+.window__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.window__actions[data-stack] {
+  flex-direction: column;
+}
+
+/* Outside a row of actions a button is as wide as its window. */
+.window__body > .window-button,
+.window__foot > .window-button {
+  width: 100%;
+}
+
+.window__body > .window__actions {
+  margin-top: 16px;
+}
+
+.window-button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-pill);
+  background: var(--soft-fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+  cursor: pointer;
+}
+
+.window-button:hover:not(:disabled) { background: var(--soft-fill-strong); }
+.window-button--primary { background: var(--primary); color: var(--primary-contrast); }
+.window-button--primary:hover:not(:disabled) { background: var(--primary-hover); }
+.window-button--danger { background: var(--danger); color: var(--primary-contrast); }
+.window-button--danger:hover:not(:disabled) { background: var(--danger-hover); }
+.window-button:disabled { opacity: var(--control-disabled-opacity); cursor: default; }
+.window-button[aria-busy="true"] { cursor: wait; }
+.window-button[data-working] { opacity: var(--control-disabled-opacity); }
+
+/* While the caller writes: the wait cursor over the whole window. */
+.window[aria-busy="true"],
+.window[aria-busy="true"] * {
+  cursor: wait;
+}
+
+/* ---- the ring of a row: something is still being looked for */
+.ring {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ring {
+    animation: window-ring 900ms linear infinite;
+  }
+}
+
+@keyframes window-ring {
+  to { transform: rotate(1turn); }
+}
+
+/* ---- section tiles */
+.section-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.section-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 112px;
+  padding: 13px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-tile);
+  background: var(--soft-fill);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.section-tile[data-wide] {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 64px;
+}
+
+.section-tile:hover { background: var(--soft-fill-strong); }
+
+.section-tile__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-section-icon);
+  background: var(--panel);
+}
+
+.section-tile__words { min-width: 0; overflow-wrap: anywhere; }
+.section-tile__name { display: block; font-weight: var(--font-weight-control); }
+.section-tile__value { display: block; color: var(--muted); font-size: var(--font-size-xs); }
+
+/* One column where the body has no room for two (a narrow page or a large font). */
+@container (width < 18rem) {
+  .section-tiles { grid-template-columns: minmax(0, 1fr); }
+  .section-tile { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; min-height: 64px; }
+}
+
+/* ---- rows */
+.row-group {
+  min-inline-size: 0;
+  padding: 0;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+  list-style: none;
+}
+
+.row-group > li + li,
+.row-choice > .choice + .choice {
+  border-top: 1px solid var(--border);
+}
+
+.row,
+.row-choice > .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  color: var(--text);
+  text-align: start;
+  text-decoration: none;
+}
+
+.row[aria-disabled="true"] { opacity: var(--control-disabled-opacity); cursor: default; }
+
+button.row {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row__words { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; /* a name with a hyphen is not broken at it */ }
+.row__note { display: block; color: var(--muted); font-size: var(--font-size-xs); }
+.row__end { display: flex; flex: none; align-items: center; gap: 8px; color: var(--muted); }
+
+.row-group > :first-child > .row,
+.row-choice > legend + .choice { border-start-start-radius: calc(var(--radius-control) - 1px); border-start-end-radius: calc(var(--radius-control) - 1px); }
+.row-group > :last-child > .row,
+.row-choice > .choice:last-child { border-end-start-radius: calc(var(--radius-control) - 1px); border-end-end-radius: calc(var(--radius-control) - 1px); }
+
+.row[data-active="true"],
+:is(a, button).row:hover:not([aria-disabled="true"]),
+.row-choice > .choice:hover { background: var(--soft-fill-strong); }
+
+/* ---- choices: the radio covers its label and takes the press, focus and scroll */
+.choice { position: relative; cursor: pointer; }
+.choice__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.row-choice .row__end > :first-child { color: var(--text); visibility: hidden; }
+.row-choice > .choice:has(:checked) .row__end > :first-child { visibility: visible; }
+
+/* Three in a row, fewer when a name in a large font would not fit under its picture. */
+.picture-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.1rem, 1fr)); gap: 8px; min-inline-size: 0; padding: 0; border: 0; }
+.picture-choice > .choice { display: block; border-radius: var(--radius-control); }
+.picture-choice__picture { display: block; box-sizing: border-box; height: 96px; overflow: hidden; border: 2px solid var(--border-control); border-radius: var(--radius-control); }
+.choice:has(:checked) > .picture-choice__picture { border-color: var(--text); }
+.picture-choice__name { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; font-size: var(--font-size-sm); font-weight: var(--font-weight-control); }
+.picture-choice__name > .icon { display: none; }
+.choice:has(:checked) > .picture-choice__name > .icon { display: inline-flex; }
+
+/* Up to four in a row: a column holds the longest name of an icon (under 3rem) and the two edges; a large font takes room from the gap first. */
+.picture-choice--icon { grid-template-columns: repeat(auto-fit, minmax(calc(3rem + 4px), 1fr)); gap: clamp(4px, 16px - .5rem, 8px); }
+.picture-choice--icon > .choice { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; min-height: 76px; border: 2px solid var(--control-edge); background: var(--soft-fill); color: var(--muted); }
+.picture-choice--icon > .choice:has(:checked) { border-color: var(--text); background: var(--panel); color: var(--text); }
+.picture-choice--icon .picture-choice__picture { height: auto; border: 0; }
+
+/* the pictures of the theme, the same in both themes */
+.theme-picture { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-content: center; height: 100%; padding: 0 8px; background: var(--theme-page); }
+.theme-picture[data-look="light"] { --theme-page: var(--theme-light-page); --theme-tile: var(--theme-light-tile); }
+.theme-picture[data-look="dark"] { --theme-page: var(--theme-dark-page); --theme-tile: var(--theme-dark-tile); }
+.theme-picture[data-look="system"] { --theme-page: linear-gradient(105deg, var(--theme-light-page) 50%, var(--theme-dark-page) 50%); --theme-tile: var(--theme-both-tile); }
+.theme-picture > i { height: 18px; border-radius: calc(var(--radius-section-icon) * 0.5); background: var(--theme-tile); }
+
+/* ---- field */
+.window-field__label { display: block; margin-bottom: 6px; color: var(--muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-control); }
+.window-field__box { position: relative; }
+.window-field__box > .favorite-input { width: 100%; padding-inline: calc(12px + 28px * var(--start-places)) calc(12px + 36px * var(--end-places)); }
+.window-field__start,
+.window-field__end { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; color: var(--muted); }
+.window-field__start { left: 12px; gap: 12px; }
+.window-field__end { right: 2px; }
+/* The slot rule, as for the clear button of the city field: no edge and no fill of its own, a muted icon, a fill under the pointer. */
+.window-field .window-field__clear { border-color: transparent; background: transparent; color: var(--muted); }
+.window-field .window-field__clear:is(:hover, :focus-visible):not(:disabled) { background: var(--soft-fill-strong); color: var(--text); }
+.window-field [aria-invalid="true"] { border-color: var(--danger); }
+.window-field > .window__error { margin: 0; }
+.window-field > .window__error:not(:empty) { margin-top: 6px; }
+
+/* ---- stage */
+.tile-stage { position: relative; display: grid; place-items: center; height: 176px; overflow: hidden; border-radius: var(--radius-tile); background: var(--stage-image), var(--color-bg); outline: 1px solid var(--border); outline-offset: -1px; }
+.tile-stage__tile { width: calc(var(--w) * var(--cell-size) + (var(--w) - 1) * var(--grid-gap)); height: calc(var(--h) * var(--cell-size) + (var(--h) - 1) * var(--grid-gap)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile-stage__tile {
+    transition: width 420ms cubic-bezier(0.3, 0.9, 0.3, 1), height 420ms cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+}
+
+/* ---- focus: as in the dialogs; forced colors draw the transparent outline */
+.window :is(.window-button, .section-tile, .row, .icon-button):focus-visible,
+.window .choice:has(:focus-visible) {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+
+.window :is(.row, .row-choice > .choice):is(:focus-visible, :has(:focus-visible)) {
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px var(--focus-overlay-ring);
+}
+
+@media (forced-colors: active) {
+  .choice:has(:checked) > .picture-choice__picture { border-color: Highlight; }
+  .choice:not(:has(:checked)) > .picture-choice__picture { border-color: CanvasText; }
+  /* by icons the edge is the choice itself */
+  .picture-choice--icon > .choice:has(:checked) { border-color: Highlight; }
+  .picture-choice--icon > .choice:not(:has(:checked)) { border-color: CanvasText; }
+  /* and not by its colour alone: a second line outside the edge, which moves nothing; the ring stands off it, in a wider gap */
+  .picture-choice--icon { gap: 8px; }
+  .picture-choice--icon > .choice:has(:checked)::after { content: ""; position: absolute; inset: -4px; border: 2px solid Highlight; border-radius: calc(var(--radius-control) + 2px); pointer-events: none; }
+  .window .picture-choice--icon > .choice:has(:focus-visible) { outline-offset: 4px; }
+  /* the gap of the ring would be painted over */
+  .ring { forced-color-adjust: none; border-color: CanvasText; border-top-color: transparent; }
+  .theme-picture { forced-color-adjust: none; }
+}
