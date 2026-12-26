@@ -213,7 +213,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Given: 188 links; and a low window (1280×300) where the rows are shifted by the row offset.
 - When: the page is scrolled to its end.
 - Then: every free cell of the grid has its contour, in the first row and in the last one too; the last row can be scrolled out from under the panel.
-- And: while a tile is dragged to the row below the last one, the free cells of that row have contours too; after the drag they are gone and the page is as high as before.
+- And: while a tile is dragged to the row below the last one, the free cells of that row have contours too. The drag is cancelled with Escape and the page is scrolled back to where the drag began: the grid and what can be scrolled are as high as before the drag, and no contour is left below the grid. (Until it is scrolled back the page may stay higher, by the hold of `docs/drag-scroll-target.md`.)
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-05 The switch
@@ -298,7 +298,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-19 The place under a dragged tile
 - Given: links on every kind of fill (none, a grey, a light and a dark colour), the system tiles, both themes, forced colors; the lines on, then off.
 - When: a 1×1 tile is held over a free cell, then over a cell that one tile takes completely; a 2×2 tile over a place that is taken in part.
-- Then: a free place has a solid edge and a plain fill and no stripes. A taken one has a solid edge in the error colour and stripes, both seen where the other tile stands; the stripes are at least 3:1 to what is between them and the edge at least 3:1 to what is on both sides of it, on every fill. The remove button and the dragged tile lie over it. Neither has a dashed edge.
+- Then: a free place has a solid edge and a plain fill and no stripes. A taken one has a solid edge in the error colour and stripes, both seen where the other tile stands; the stripes are at least 3:1 to what is between them and the edge at least 3:1 to the page beside it and to what is between the stripes inside it, on every fill. The remove button and the dragged tile lie over it. Neither has a dashed edge.
 - And: which places are free or taken, the drop and the return of the tile are as in `main`; after the end no highlight is left.
 - Verified by: E2E `dg-118-grid-lines.mjs`, a unit test of the two rules
 
