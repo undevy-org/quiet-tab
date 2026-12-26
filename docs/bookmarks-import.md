@@ -67,13 +67,13 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 2. **Reading.** The page reads the file on this computer and sends it nowhere. No new permission.
    - Comments go first, whole, with everything in them; one that does not end takes the rest of the file. A link in a comment is not a bookmark.
-   - Then the page finds the tags of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`), by the rules of HTML: `</dl-x>` is not `</dl>`, and neither is a `</dl>` inside the value of an attribute. The folders come from these tags. The `<` of anything else is text.
-   - `DOMParser`, which runs no script and loads nothing, gets only a flat list of the names and addresses, with nothing in one another. Nothing of its document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
+   - Then the page walks the tags and their attributes by the rules of HTML, and takes what a browser would take from the same text. Its white space is the five characters of HTML (tab, line feed, form feed, carriage return, space): a no-break space does not end the name of a tag. `</dl-x>` is not `</dl>`; a tag inside the value of an attribute is not a tag. Tags as loose as HTML allows are read: no space between attributes, `<A/HREF=…>`, an address without quotes. The folders come from `dl` and `h2` to `h6`. A tag that is not of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`) is text.
+   - `DOMParser`, which runs no script and loads nothing, gets no tag of the file. It gets a flat list that the page writes itself, one element with an address and a name for each bookmark and folder, with nothing in one another, and only decodes the entities. Nothing of its document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
    - From a bookmark: `HREF` and the text. From a folder: its heading (`H2` to `H6`) before a `DL`. Nothing else: `ICON`, `ICON_URI`, dates, tags, keywords, descriptions (`DD`) and separators are ignored.
    - Spaces and line breaks in a name become one space. HTML entities and any alphabet read as they should; the file is UTF-8.
    - An address is taken only when it begins with `http:` or `https:` and Add link would accept it. The scheme is asked first, because the rule of Add link completes what a person typed: it would turn `javascript:1` into the site `https://javascript:1/`. All others (`javascript:`, `chrome:`, `file:`, `data:`, `about:`, `place:` of Firefox, `ftp:`, an address that is too long) are counted as bookmarks that can't be added.
-   - Folders more than 100 deep in one another are refused as not a bookmarks file.
-   - So no file of 64 MB can hang the tab by its nesting. `DOMParser` on the file as it is could: lists in one another with links that are not closed took 0.2 s at 2,000 and 3 s at 8,000, and 16,000 (768 KB) hung the tab for 48 s. Read as above, that file is refused in 1 ms.
+   - Folders more than 100 deep in one another are refused as not a bookmarks file. So is any file on which the reading fails in a way that is not foreseen here: an error of the code is never shown.
+   - So no file of 64 MB can hang the tab by its nesting: files made for that, of 0.1 to 4 MB, are refused within 0.1 s. `DOMParser` on the file as it is could: 16,000 lists in one another with links that are not closed (768 KB) hung the tab for 48 s. The time grows only with the number of bookmarks and folders: 20,000 bookmarks in 2,000 folders open in 0.3 s; the worst made, 64 MB of 3.9 million shortest links, is read in 10 s.
 
 3. **Which file it is.** Both import rows take both files. The content decides: the first character that is not a space is `<` for bookmarks and `{` for a grid file. Any other content is judged by the row that was pressed.
    - A bookmarks file through `Import grid…` opens the window `Import bookmarks`. A grid file through `Import bookmarks…` does what `Import grid…` does with it.
@@ -246,7 +246,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-11 The files of the browsers
 - Given: one file in the form of each: Chrome, Firefox, Safari
 - When: each is opened
-- Then: the folders and numbers are right, by the table "The files of the browsers": bookmarks outside folders, a `DD` between the heading and the list, no outer `DL`, a folder without a name, a byte order mark at the start, the comment at the head of the Chrome file (`DO NOT EDIT!`)
+- Then: the folders and numbers are right, by the table "The files of the browsers": bookmarks outside folders, a `DD` between the heading and the list, no outer `DL`, a folder without a name, a byte order mark at the start, the comment at the head of the Chrome file (`DO NOT EDIT!`). Bookmarks written as `HREF="…"ADD_DATE="1"`, `<A/HREF=…>` and with an address without quotes are read too
 - Verified by: E2E for one file of each, in the real parser; unit tests of the folders and tags on a stand-in for it (Node has no `DOMParser`)
 
 ### AS-BMI-12 Not a bookmarks file
@@ -262,9 +262,9 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-14 A hostile file
-- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; a link in a comment; 3,000 lists in one another; `<DL></dl-x><p><DT><A HREF="https://a.example/">x` 16,000 times
+- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; a link in a comment; 3,000 lists in one another; `<DL></dl-x><p><DT><A HREF="https://a.example/">x` 16,000 times; `<A HREF="https://a.example/">x` 118,000 times with a no-break space (U+00A0) after `<A`, alone and after one good bookmark; 50,000 folders with one bookmark in each
 - When: it is opened and added
-- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the link in the comment is not added; both deep files are refused within 1 s
+- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the link in the comment is not added; both deep files are refused within 1 s; the file with no-break spaces answers within 1 s, alone with `There are no bookmarks in this file that can be added.`, after the good one with that one bookmark; the 50,000 folders open within 10 s
 - Verified by: E2E, unit tests
 
 ### AS-BMI-15 A big file
@@ -361,7 +361,7 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 
 | What | Number |
 |---|---|
-| the package | 306,475 bytes, 52 files; `main` has 301,266 and 51: **+5,209** |
+| the package | 306,798 bytes, 52 files; `main` has 301,266 and 51: **+5,532** |
 | parse and read 5,000 bookmarks, 8.2 MB | 28 ms + 15 ms |
 | 20,000 bookmarks, 32.6 MB | 108 ms + 60 ms |
 | 5,000 bookmarks with large icons, 58.2 MB | 159 ms + 13 ms |
