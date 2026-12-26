@@ -54,6 +54,11 @@ sync, pictures stay in this profile, and the tiles load their icons and weather 
 for example, an icon given by address is loaded from that address, and weather is asked
 for the city of the file if you replaced your grid and the file has a city.
 
+**Import bookmarks** reads the bookmarks file that you exported from a browser, also on
+this computer; it is sent nowhere either. Only the addresses and names in the folders you
+mark become links, stored and synced as your other links. The pictures inside the file are
+not read. The extension has no access to the bookmarks of your browser.
+
 ## Data Stored
 
 The extension stores the following in `chrome.storage.local`, scoped to this

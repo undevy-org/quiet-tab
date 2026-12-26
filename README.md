@@ -24,14 +24,16 @@ tiles — nothing else.
   on the background turns it off): tiles jiggle, a − badge deletes a link or
   hides a weather tile, and any tile can be dragged to a free cell.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
-  new links start at 1×1 and can be resized when editing. In edit mode the Add
+  new links start at 1×1 (links from bookmarks at 2×1) and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
 - The Settings tile opens a settings window over the grid with three sections, each one step inside the same window:
-  Appearance (the theme: System, Light or Dark), Backup and import (export and import of the grid) and About (the version,
+  Appearance (the theme: System, Light or Dark), Backup and import (export and import of the grid, import of bookmarks) and About (the version,
   the privacy policy, the source code and the source of the weather data). "Options" in the extension's menu opens a new tab
   with that window.
 - Exports your grid to one file (links, weather tiles, city and your pictures, not encrypted) and imports it back:
   add the missing links or replace the grid.
+- Adds links from the bookmarks file (HTML) that Chrome, Firefox or Safari exports: you mark the folders and see how many
+  links will be added.
 - Opens saved links in the current tab.
 - Uses site favicons, or a letter, one emoji or a custom picture in their place: an image address, or a file from your
   computer, which the extension sends nowhere (it goes only into the grid file you export yourself).
@@ -120,6 +122,7 @@ src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
 src/favorite*.js       Link tile icon/color logic, shared constants
 src/gridFile.js        The file of Export grid and Import grid: written, checked and read
+src/bookmarksFile.js   The bookmarks file of a browser: read, its folders, the links of the marked ones
 src/iconPicture.js     A chosen file redrawn into a link's picture
 src/iconPictureStore.js  The pictures of links kept on this computer
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants

@@ -29,6 +29,7 @@ QUIET BY DESIGN
 • Works with the keyboard and screen readers.
 • Your links, city and theme sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
 • Export your grid to a file and import it back: add the missing links or replace the grid.
+• Bring links from your browser: export your bookmarks to a file, pick the folders, add them.
 • A picture you choose from a file is sent nowhere by the extension. It doesn't sync and leaves your computer only in a grid file you export.
 
 PRIVATE

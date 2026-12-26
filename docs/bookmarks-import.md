@@ -353,15 +353,15 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-21 Screen reader
-- Given: the steps of AS-BMI-02; a file without folders: on a grid with links with something to add and with nothing new, and on an empty grid with something to add
+- Given: the steps of AS-BMI-02; a file without folders: on a grid with links with something to add and with nothing new, and on an empty grid with something to add; every other step of the window
 - When: the tree of accessibility is read, at first and after `Clients` is unmarked
 - Then: a dialog named `Import bookmarks`, without a landmark `banner` in it, on these steps as on every other step of the window; the numbered lines are a list; a group `Folders to add`, described by the line about the file and the text about the choice; checkboxes with the names of "Controls" and the states true, false, mixed; the text about the choice is a status. Without folders there is no group, and the control with the focus (`Export current grid first`, or the arrow back on an empty grid) and `Add` are described by the line about the file and the text about the choice
 - Verified by: E2E
 
 ### AS-BMI-22 Narrow and low windows, large font
-- Given: 320×640, 500×800, 1280×600, 1280×420, each with the usual font of 16 px and with one of 24 px; a folder name of 200 characters without a space, on the third row or later
+- Given: 320×640, 500×800, 1280×600, 1280×420, each with the usual font of 16 px and with one of 24 px; a folder name of 200 characters without a space, on the third row or later; a file whose name has 200 characters without a space
 - When: each of the two steps is open
-- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps, every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
+- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps (the one of the file too, and then the step opens at its top, whatever fits), every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
 - Verified by: E2E
 
 ### AS-BMI-23 Themes and contrast
@@ -400,7 +400,7 @@ The settings window and `Import grid` got their new look and new scenarios in ru
 - `store/privacy-disclosure.md`: the same in one sentence at `storage`. No new permission, no new kind of data.
 - `store/listing.md`: the line about export gets a neighbour: `• Bring links from your browser: export your bookmarks to a file, pick the folders, add them.` The text of the store itself changes only when Kier publishes it.
 - `README.md`: the list of features; "new links start at 1×1" gets "links from bookmarks at 2×1" (K8); the table of files gets `src/bookmarksFile.js`. "Links are not Chrome bookmarks" stays true.
-- `CHANGELOG.md`, `docs/architecture.md`, `docs/design-system.md` with its sample page.
+- `CHANGELOG.md`, `docs/architecture.md`, `docs/design-system.md` with its sample page; `docs/grid-backup.md` and `docs/window-shell.md` get their "Amended by" lines.
 
 ## Measured
 

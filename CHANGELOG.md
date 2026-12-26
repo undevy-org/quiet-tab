@@ -258,6 +258,16 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Links from the bookmarks of a browser (`docs/bookmarks-import.md`): `Backup and import` has a third row, `Import bookmarks`.
+  - Choose the HTML file that Chrome, Firefox or Safari exports, mark the folders, and the page says before the press how
+    many links will be added, how many are on your grid already or repeated in the file, and how many have no room (200 links,
+    or the room of Chrome Sync). Nothing that is on the grid changes; the new tiles are 2×1.
+  - The file is read on your computer and sent nowhere; the pictures in it are not read, and the extension has no access to
+    the bookmarks of the browser.
+  - `Import grid` opens a bookmarks file too, and `Import bookmarks` a grid file. A ZIP archive, as Safari makes, gets an
+    answer that says what to do.
+  - The title of the settings window is no longer announced as a landmark `banner` inside the dialog.
+
 - Grid lines (`docs/grid-lines.md`): in edit mode a faint dashed contour shows every cell that a tile can stand on, so you can see which tiles share a row or a column.
   - The switch `Grid lines`, next to `Tidy up` and `Size for all…`, turns them off and on. They are on by default; the choice stays on this computer and is not synced.
   - While you drag, a free place has a solid edge and a plain fill, and a taken one has red stripes and a red edge over the tiles that take it, so it is seen also

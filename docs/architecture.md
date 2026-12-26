@@ -32,6 +32,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/colorValue.js` | Pure, for the row `Manual color` (`docs/manual-color.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor`, `gridColors` (the manual colours of the other links, at most 8) and `isLightColor` (which check mark is seen on a colour). |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
 | `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
+| `src/bookmarksFile.js` | Pure but for the browser's `DOMParser`, which is passed in: the bookmarks file of a browser (`docs/bookmarks-import.md`). `readBookmarks` (one pass over the tags of an untrusted file; the parser gets a flat list written by the module, no tag of the file), `folderRows` (the rows to mark with their numbers) and `chosenLinks` (the links of the marked folders, each address once). |
 | `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `read` (from the storage, for export and import), `put` and `sweep` (removes every picture whose mark is not in the given set). |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
 | `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
@@ -135,6 +136,17 @@ write the links in one `set` under the mutation lock; Replace takes the whole
 stored order, links still on their way included, and empties old keys with
 `null` in the same `set`, so Chrome takes it whole or not at all. Pictures
 follow; after the links are written nothing fails the import.
+
+### Bookmarks file
+
+`Import bookmarks` adds the links of the marked folders of a file that a browser
+exports (`docs/bookmarks-import.md`). It writes through the same path as `Add
+missing links`, with one more limit: a link is taken only while Chrome Sync has
+room for it and 3,000 bytes stay free. The room is counted when the folders open
+and again under the mutation lock, so the numbers told after the press are those
+of the write; the first links that fit are taken, in the order of the file. What
+a file is, its first 4,096 bytes say, in both import steps; each kind has a size
+limit of its own (64 MB, 12 MB) that is checked before the whole file is read.
 
 **Reading a grid.** An item whose other fields are valid but whose `grid` is
 missing, malformed or out of range is kept and shown "unplaced": the read drops
@@ -546,8 +558,8 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 The `Settings` tile (`chrome:settings`) opens a dialog of kind `settings` over the grid, in and outside edit mode. It is a window
 with steps (`src/windowShell.js`): a head (the title of the shown step, an arrow `Back` on every step but the first and a close
 button named `Close`) over the body of that step. The first screen holds three section tiles: `Appearance` (see Theme below),
-`Backup and import` with the steps `Export grid` and `Import grid` (see "Grid file"; a file that was read opens the choice as a
-next step, not a dialog of its own) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
+`Backup and import` with the steps `Export grid`, `Import grid` and `Import bookmarks` (see "Grid file" and "Bookmarks file"; a
+file that was read opens the choice as a next step, not a dialog of its own; both import steps take both kinds of file) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
 links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new tab. The steps are objects in
 `newtab.js` that the shell builds when they are opened; a step under a deeper one is kept with its nodes, scroll and focus.
 
