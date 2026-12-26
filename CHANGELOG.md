@@ -80,7 +80,7 @@ weather are tiles in four sizes that you place yourself.
     segment has no dark ring: a white thumb with a soft shadow (a lighter one in the dark theme) and the bold weight mark it. When the system asks for more
     contrast, the lines come back at 3:1.
   - `Size` shows one solid shape of the tile's proportions beside the numbers.
-  - An included `On tile` chip has a mark and no box; an excluded one has quieter text. A chip does not move when it is toggled.
+  - An `On tile` chip has a mark and no box; an excluded one also has quieter text. A chip does not move when it is toggled.
   - The city field of Edit weather ends in a chevron instead of the word `Change`, which stays in its accessible name.
   - Only `Delete link?` keeps a second grey tone, for the link's name. Every other title is one text in one colour.
   - The starter links stand in two columns of 48 px rows, all eight in view without scrolling; a very narrow window or a very large browser font has one column that scrolls.

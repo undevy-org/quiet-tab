@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №83 (`grid-lines`), idea 13, part B. In edit mode a faint contour shows every cell that a tile can stand on, and a switch in the action panel turns the contours off. The place under a dragged tile gets a clearer look, and the two switches `On tile` of the link dialogs take the look of the new switch. Part A, the vertical center, is `docs/vertical-center.md` (run №66).
 
@@ -338,6 +338,13 @@ On the prototype over `main` `038fcc9` (private notes, `prototype.patch`), Chrom
 - the chips `On tile`: at 1280, 451, 400 and 320 px, with a text of 16 and 24 px, the row and the dialog have the size they have on `main`, in every state; the text moves by 0.3 to 0.7 px at a press, as on `main`; nothing is cut;
 - the package: 302 674 bytes, 1 408 more than the 301 266 of `main`, no new file;
 - the six pictures of the store and the README, taken by the stand from `main` and from the prototype one after the other: five are the same in every pixel (within 8 of 255), `3-edit-link.png` changes. The chips `On tile` are on no other picture; the promo tiles are built of the same grid.
+
+Measured again on the finished code (E2E `dg-118`, `main` at `22f417e` merged in):
+- the strongest pixel of a contour in 24 conditions (two themes, widths of 1280, 560 and 340 px, a tall grid at the top, in the middle and at the end, an empty grid): 1.37 to 1.42:1 in the light theme, 1.48 to 1.64:1 in the dark one; with more contrast 2.53 to 2.55 and 3.55; in forced colors 2.85 and 3.66;
+- the panel: 379×52 px at 500 px of width, 328×100 px at 360 px, 288×100 px at 320 px, 288×148 px at 320 px with a text of 24 px;
+- the drag of AS-GRL-17: the median of the six ratios is 1.01 to 1.03 in three runs; the only elements the page has more than `main` are those of the switch;
+- the package: 309 697 bytes, 1 959 more than the 307 738 of `main`, no new file;
+- the pictures: `3-edit-link.png` is the approved sheet byte for byte; the other five are the same in every pixel as the ones taken from `main` on the same day.
 
 Not checked: a real screen reader, Windows, a screen with a scale that is not a whole number.
 
