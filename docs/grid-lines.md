@@ -20,7 +20,7 @@ Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/tile-group
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-grid-lines/`, the sheets `v2-*.png`. Where a picture differs from this spec, the spec is right.
 
-Nothing waits for Kier before the code. The frame of the store picture is his to approve before the merge (decision 8).
+Nothing waits for Kier, neither before the code nor before the merge: the store picture is checked without him (K9, decision 8).
 
 ## Problem
 
@@ -36,8 +36,9 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 | K4 | 2026-12-22 | The switch lives in the action panel of edit mode, next to `Tidy up`. The choice is remembered. | decisions 4, 6 |
 | K5 | 2026-12-26 | Q-52, on the four looks he was shown: "Variant D: a dashed contour of every cell. Finish it and play with the colours and the contrast, so that it does not look like the highlight of the place during a move, or rethink the highlight itself. The lines must not be very noticeable. So neither of the two axes stands out, as that becomes impossible." (translated) | decisions 1, 10 |
 | K6 | 2026-12-26 | Q-53: "It must be the same button with two states, on and off, as in `On tile: Name, Link`. Only all of them have to be rethought: instead of the check mark I want an eye, and for the one that is off a crossed-out eye. We do so here, and change the icons in the settings window." (translated) The settings window is read as the link dialogs with the row `On tile`: the only place in the product with this button. | decisions 4, 11 |
-| K7 | 2026-12-26 | Q-54: "A, I agree." The store picture `3-edit-link.png` is taken again in this run, and he approves the frame before the merge. | decision 8 |
+| K7 | 2026-12-26 | Q-54: "A, I agree." The store picture `3-edit-link.png` is taken again in this run, and he approves the frame before the merge. (The approval is taken back by K9; the picture is still taken again.) | decision 8 |
 | K8 | 2026-12-26 | "Yes, I approve", to the question whether the new look of the lines, of the highlight and of the buttons is approved as on the pictures, or with quieter red stripes on a taken place (translated). He had seen all the sheets `v2-*.png` and the two sentences of "Texts" and had no objection. | decisions 1, 4, 10, 11; "Texts" |
+| K9 | 2026-12-26 | "Let us cancel my part here. I will not approve this. Just take it and check it yourself, without involving me." (translated) Said about the frame of the store picture of this run, before the merge. It changes K7: nobody waits for his approval of `3-edit-link.png`. | decision 8 |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. The choice is kept on this computer, in `localStorage`, and is not synced. The lines are useful on a large monitor and may be too much on a laptop, so one value for all devices would be wrong for one of them. It is read at once, before edit mode can start, and it takes nothing of the quota of Chrome Sync. Cost: a person with two computers turns the lines off twice. Moving the value to Chrome Sync later is a small change.
@@ -91,7 +92,7 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 
 7. **Where there are no lines.** Outside edit mode. On the screens without a grid, where edit mode does not start: `Your grid couldn't be read.`, a grid of a newer version, a grid that could not be loaded, the first-run wizard. A grid with only the three system tiles has them.
 
-8. **Pictures.** `store/screenshots/3-edit-link.png` shows the dialog `Edit link` over edit mode, so the lines, the third button and the two eyes of `On tile` are on it: it is taken again with the lines on, and Kier approves the frame before the merge. The other store pictures, the two of the README and the promo tiles do not change.
+8. **Pictures.** `store/screenshots/3-edit-link.png` shows the dialog `Edit link` over edit mode, so the lines, the third button and the two eyes of `On tile` are on it: it is taken again with the lines on. Kier does not approve it (K9). The one who builds the run compares it with the sheet `v2-store-3.png`, whose look he approved (K8), and with this spec; the independent verifier takes it again from the final head and confirms what AS-GRL-18 says. A difference is repaired in the run. The other store pictures, the two of the README and the promo tiles do not change.
 
 9. **The package.** This run adds no file and at most 2 000 bytes to the archive. The limit stays 340 000.
 
@@ -284,8 +285,9 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-18 The package and the pictures
-- Then: the archive grew by at most 2 000 bytes and has as many files as `main`; of the pictures only `store/screenshots/3-edit-link.png` is in the diff, with the lines, the three buttons and the two eyes of `On tile` on it, and Kier has approved it.
-- Verified by: `node scripts/build-zip.mjs`, `git diff --name-only`, Kier
+- Then: the archive grew by at most 2 000 bytes and has as many files as `main`; of the pictures only `store/screenshots/3-edit-link.png` is in the diff, with the lines, the three buttons of the panel and the two eyes of `On tile` on it, nothing cut off, a PNG of 1280×800 as before.
+- And: the same picture taken again from the final head shows the same; the other pictures taken again show what they show on `main`.
+- Verified by: `node scripts/build-zip.mjs`, `git diff --name-only`, the capture of `3-edit-link.png` and of the other pictures by the independent verifier
 
 ### AS-GRL-19 The place under a dragged tile
 - Given: links on every kind of fill (none, a grey, a light and a dark colour), the system tiles, both themes, forced colors; the lines on, then off.
