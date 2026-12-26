@@ -5796,9 +5796,11 @@ describe("newtab.js: the switch Grid lines", () => {
 
   it("the ring is that of the buttons beside it, CanvasText on the pressed one in forced colors (newtab.css)", async () => {
     const css = (await readFile(new URL("../src/newtab.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
-    assert.match(css, /\.grid-actions \.chip:focus-visible \{\s*outline: 3px solid var\(--focus\);\s*outline-offset: 2px;\s*\}/);
+    const controls = (await readFile(new URL("../src/controls.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.match(controls, /\.button:focus-visible,\s*button\.chip:focus-visible \{\s*outline: 3px solid var\(--focus\);\s*outline-offset: 2px;\s*\}/);
+    assert.doesNotMatch(css, /\.grid-actions \.chip:focus-visible \{/, "one rule of the ring, no second copy");
     assert.match(css, /\.grid-bar :is\(\.button, \.chip\):focus-visible \{\s*box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);\s*outline-color: transparent;\s*\}/);
-    assert.match(css, /@media \(forced-colors: active\) \{[\s\S]*\.grid-actions \.chip\[aria-pressed="true"\] \{\s*forced-color-adjust: none;[^}]*\}\s*\.grid-actions \.chip\[aria-pressed="true"\]:focus-visible \{\s*outline-color: CanvasText;/);
+    assert.match(css, /@media \(forced-colors: active\) \{[\s\S]*\.grid-actions \.chip\[aria-pressed="true"\],\s*\.grid-actions \.chip\[aria-pressed="true"\]:hover \{\s*forced-color-adjust: none;[^}]*\}\s*\.grid-actions \.chip\[aria-pressed="true"\]:focus-visible \{\s*outline-color: CanvasText;/);
   });
 });
 

@@ -524,7 +524,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   width: auto; /* never stretched by the narrow-window rule of .button */
 }
 
-/* The switch Grid lines is a chip (controls.css) as high and as spaced as the buttons beside it, with their font and their focus ring. Off, it takes the stronger fill and the full text colour
+/* The switch Grid lines is a chip (controls.css) that takes no more than its own width and has the font of the buttons beside it. Off, it takes the stronger fill and the full text colour
    while it is pressed too, so the muted colour never stands on a stronger fill. The room of its bold text is held at every width: the panel has no nowrap block of its own. */
 .grid-actions .chip {
   flex: none;
@@ -540,11 +540,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 .grid-actions .chip:not([aria-pressed="true"]):active {
   background: var(--soft-fill-strong);
   color: var(--text);
-}
-
-.grid-actions .chip:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .grid-actions .chip .segmented__label::after {
@@ -1503,7 +1498,8 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   }
 
   /* The pressed switch Grid lines, as the pressed icon of the icon bar; its transparent focus outline would stay transparent under `none`. */
-  .grid-actions .chip[aria-pressed="true"] {
+  .grid-actions .chip[aria-pressed="true"],
+  .grid-actions .chip[aria-pressed="true"]:hover { /* the hover fill of an included chip (controls.css) is more specific than the first selector and would stay under `none` */
     forced-color-adjust: none;
     background: Highlight;
     border-color: CanvasText;

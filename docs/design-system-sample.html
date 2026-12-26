@@ -770,7 +770,9 @@
   background: var(--chip-fill-included-hover);
 }
 .button:focus-visible,
-.button[data-sample-state~="focus"] {
+.button[data-sample-state~="focus"],
+button.chip:focus-visible,
+button.chip[data-sample-state~="focus"] {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -2385,11 +2387,6 @@ button.weather-tile {
   background: var(--soft-fill-strong);
   color: var(--text);
 }
-.grid-actions .chip:focus-visible,
-.grid-actions .chip[data-sample-state~="focus"] {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
 .grid-actions .chip .segmented__label::after {
   grid-area: 1 / 1;
   content: attr(data-text);
@@ -3250,7 +3247,9 @@ button.weather-tile {
     forced-color-adjust: none;
     outline-color: CanvasText;
   }
-  .grid-actions .chip[aria-pressed="true"] {
+  .grid-actions .chip[aria-pressed="true"],
+  .grid-actions .chip[aria-pressed="true"]:hover,
+  .grid-actions .chip[aria-pressed="true"][data-sample-state~="hover"] {
     forced-color-adjust: none;
     background: Highlight;
     border-color: CanvasText;

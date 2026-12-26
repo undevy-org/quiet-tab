@@ -579,7 +579,8 @@
   background: var(--chip-fill-included-hover);
 }
 
-.button:focus-visible {
+.button:focus-visible,
+button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of the buttons beside it */
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
