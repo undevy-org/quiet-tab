@@ -5,6 +5,8 @@
 `implemented`. No change to `src/`, `manifest.json`, `rules/` or the PNG icons: the new tab page and the store package
 are those of `main`.
 
+> **Amended by `docs/app-icon.md`** (run 79): the drawing of the icon (a gradient square with a white dot) and decision 1: the five files of `icons/` and the two promo tiles are one approved set, held byte for byte by `test/storeAssets.test.js`. The table and the scenarios below describe the icon of 0.2.0.
+
 Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`).
 
 ## What changes
