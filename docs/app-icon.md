@@ -95,6 +95,8 @@ This specification was written on `main` `7afe141` with prototypes of both runs 
 2. **The six scenes** hold: eight rows in the wizard, `Edit link` opens with `Icon` at `Site` and without the row `Picture`, 14 columns and 36 tiles (29 links, 4 weather, 3 system). Against the prototypes the pictures differ by the shimmer of the site icons (at most 102 pixels by more than 8 levels of 255, the largest difference 28), and the third one by the stronger edge behind the backdrop (at most 5 levels). No tile of `layout.json` has a picture of its own.
 3. **The archive:** 288 753 bytes on `main`, 292 009 with the new icon (plus 3 256), 50 files in both; 7 991 bytes are left under the guard.
 
+Checked once more on 2026-12-26 with `main` `01274a5` (run №80) merged in. The grid of the marquee is the stored one, and the marquee built from it equals the approved file in every pixel. All six pictures were taken again into a folder outside the repository: the four of the store equal the approved files in every pixel; the two of the README differ by 103 (light) and 74 (dark) pixels by more than 8 levels, the largest difference 28, all of them inside four icons that come from the network, and the eye sees no difference. The approved files stay. The archive is 301 266 bytes, 51 files (decision 6).
+
 If `main` moves on before the pictures are taken (run №80 is the pair of this one), the grid of the marquee is compared once more. Any difference that the eye can see on it is a question to Kier, with a picture; without his word the file does not change.
 
 ## Acceptance scenarios
