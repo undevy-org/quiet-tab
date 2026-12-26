@@ -2,12 +2,95 @@
 
 ## Status
 
-`draft`. Only the contract below is written (2026-12-26): it is published first, because three other specs build on it
-(`docs/bookmarks-import.md`, the first run and the city, the link windows). Decisions, texts, scenarios and measurements follow in the same file.
+`draft`
+
+Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
+
+**Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or request is added or changed.
+
+Amends, in the same pull request as the code: `docs/app-settings.md` decisions 7 and 8, `docs/app-theme.md` decisions 1 and 2 and "Controls", `docs/grid-backup.md` decisions 1, 3, 4, "Texts" and "Controls", `docs/design-system.md`, `docs/architecture.md`. Each gets a line at the changed place that points here ("Amendments").
+
+Visual reference: private notes, `superpowers/mockups/2026-12-26-settings-redesign/` (the accepted frames, `now/png/`) and `superpowers/mockups/2026-12-26-window-shell/` (`prototype.png`: this spec in the real extension). Where a picture and this text differ, this text is right.
+
+## Problem
+
+Settings is one long column. The theme, the backup, the notes under it, the results and the links of About all stand on the first screen, and every new section makes it longer. Import opens a second window that looks different and does not lead back. Each window of the extension has its own head, rows and buttons, so four coming features would each draw them again.
+
+## Decisions of Kier
+
+| # | Date | Decision | Where it lands |
+|---|------|----------|----------------|
+| D1 | 2026-12-26 | The look of Settings, accepted on mockups: section tiles; the first screen has only the ways in; long explanations stand in a step; `Appearance` by three pictures. | decisions 1, 2, 5 |
+| D2 | 2026-12-26 | The visual language of the windows, accepted with it: one ground for a group of rows, capsule buttons, the main button in the text colour, no yellow in these windows, steps with an arrow back. | "The parts" |
+| K1 | 2026-12-26 | The step before choosing a file stays: the row opens a step, the errors of the file stand there. | decisions 2, 4 |
+| K2 | 2026-12-26 | The height of a window is kept only where a tile size is chosen (the link windows); elsewhere it may change. | rule 7 |
+| K4 | 2026-12-26 | No `What's new`; `About` has a row `Version`. | decision 2 |
+| K5 | 2026-12-26 | No `Cancel` on the steps of the import: the arrow and the × are enough. | decision 4 |
+| K7 | 2026-12-26 | Pairs: this run with the import of bookmarks, then the first run with the city beside the link windows. The shared parts are made here. | "What the other specs do with it" |
+
+Source: the README of the mockups and the audit of 2026-12-26, whose numbers K1 to K7 are (private notes, `superpowers/mockups/2026-12-26-redesign-audit.md`; K3 and K6 are about other runs). Accepted there as proposals of the agent, not said by Kier word by word: the steps of the export and the import, the texts, the place of the version. Kier leaves the texts of the interface to the agent (2026-12-26).
+
+**Waiting for Kier** (Q-58, Q-59, Q-60 of the private list). The text below is written by the recommendation; another answer changes only the named place:
+
+| Question | Written as | Another answer changes |
+|---|---|---|
+| Q-58 Escape on an inner step | one level back; on the first screen it closes | rule 3, AS-WSH-05 |
+| Q-59 the place of a window whose steps differ in height | the top edge stays | rule 7, AS-WSH-08 |
+| Q-60 the change of a step | a fade of 120 ms | rule 8, AS-WSH-09 |
+
+**Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
+
+- R1. The window is 360 px wide, as in the accepted frames; today's dialogs are 420. Windows that this work does not touch keep 420. Cost: for some time two widths live side by side.
+- R2. The focus at opening goes to the first control of the step, not to the ×, as today. The × and the arrow stay two Tab stops at the start. Cost: one Shift+Tab more to close by keyboard; Escape closes anyway.
+- R3. A click on the backdrop closes the whole window from any step, like the ×. Nothing is lost by it: no step keeps a draft. Cost: a miss on `Import grid` means choosing the file again.
+- R4. The step with the choice has the title `Import grid`, as the step before it. Cost: two steps with one title; the text under it names the file.
+- R5. The theme pictures always show the two themes as they are, whatever theme the page has. Cost: five fixed colours in the tokens that must follow the palette; a test compares them.
+- R6. `.choice-row` goes away with its last two users. Its place is taken by the rows of a choice in one group. Cost: none seen.
+
+## Terms
+
+- **The shell**: the head, the place for the screen and the way between steps. **A step**: one screen of the window. **The first screen**: the step the window was opened with.
+- **The card**: the node with `role="dialog"`.
+- **A series**: presses of a pointer that the browser counts as one double or triple click.
+
+## Decisions
+
+1. **The first screen of Settings.** Section tiles, in this order: `Appearance` with the name of the chosen theme, `Backup and import` with `Export, import`, and over the whole width `About` with `Version 0.2.0`. A tile is one button. There is nothing else on the screen: no note, no result, no error. The value of `Appearance` follows the theme also when another tab changes it. Without a version in the manifest the second line of `About` is empty.
+
+2. **Steps of Settings.**
+
+   | Step | Opened from | Holds |
+   |---|---|---|
+   | `Appearance` | its tile | the three pictures, `System follows your computer.`, the error of a failed saving |
+   | `Backup and import` | its tile | a group of two rows: `Export grid` / `Save your grid to a file`, `Import grid` / `From a Quiet Tab file` |
+   | `Export grid` | its row | the note about personal data, the button `Export grid`, under it the result or the error |
+   | `Import grid` | its row | a text, the button `Choose file…`, under it the error |
+   | `Import grid`, the choice | a file that was read | what the file holds, two rows to choose from, the text about the chosen one, the result or the error, at the bottom the buttons |
+   | `About` | its tile | a group: `Version` with the number, and the three links |
+
+3. **Both doors.** The tile `Settings` and the address `?settings` open the first screen, never a step, also in edit mode and on the screens without a grid. Every rule of `docs/app-settings.md` about opening, closing, the messages of a failed start, the address and the inert page stays, but for the place of the focus (R2) and the levels of Escape (rule 3).
+
+4. **Export and import.** What is read, written, counted, refused and cancelled stays as `docs/grid-backup.md` says. What changes:
+   - The step `Export grid` has the note above its button, not under a list.
+   - The error of a file stands in the step `Import grid` under the button; the same button chooses another file.
+   - A file that was read opens the choice as the next step, not a window. The arrow back leads to `Import grid`, with the focus on `Choose file…`; the file is forgotten.
+   - A starter grid is replaced at once, as before: the window closes and the message is on the grid. If that write fails, the message stands in the step `Import grid`.
+   - `Add missing links` shows one button `Add`; `Replace my grid` shows `Export current grid first` and under it `Replace`. There is no `Cancel`. With nothing to add, `Add` is disabled.
+   - After a successful import the window closes, the message is on the grid, the focus on the tile `Settings`.
+   - Work that takes longer than 200 ms is told by the button itself: `Exporting…`, `Reading…`, `Adding…`, `Replacing…`. The button is dimmed and keeps its icon and its width. Quick work changes nothing, so nothing flashes.
+   - While a file is made or read, the controls of the step do nothing; the arrow, the ×, Escape and the backdrop work and drop the result: no download, no next step, no message. While the grid is written, they do nothing either.
+
+5. **The theme.** Three pictures in a row, each a small page with six tiles: `System` is half light and half dark, `Light`, `Dark`. Under a picture stands its name, with a check at the chosen one, whose edge is 2 px in the text colour. Choosing by a press or by an arrow, the instant switch, saving, other tabs and devices stay as `docs/app-theme.md` says. The error of a failed saving stands under the line `System follows your computer.`, also when the step is opened after the failure, and goes at the next saving that succeeds.
+
+6. **What goes away.** The window kind `import-grid`; the styles `.settings-*`, `.theme-rows`, `[data-dialog="import-grid"]` and `.choice-row` with their rows in `docs/design-system.md` and on the sample page; the heading `Backup`; the `…` after `Import grid`; `Cancel` of the import window.
+
+7. **The sample page** shows, in both themes: the first screen, `Appearance`, `Backup and import`, `Export grid` with a result, `Import grid` with an error, both choices, a working button, the field at rest, with a clear button and with an error, the picture choice with icons, the stage with a tile. So the parts that Settings does not use itself are seen and checked before their first user.
+
+8. **Package.** Two new files (`src/windowShell.js`, `src/windows.css`), 54 in all. At most 7 000 bytes more; the limit of 340 000 stays.
 
 ## Contract of the shell and the shared parts
 
-Names in this section are fixed: another spec may rely on them. What is marked "open" waits for an answer and changes behaviour only, no name.
+Names in this section are fixed: other specs rely on them. Rules 3, 7 and 8 wait for an answer of Kier; it changes behaviour only, no name.
 
 ### Files
 
@@ -23,7 +106,7 @@ A feature adds its steps in `newtab.js` or in a file of its own. It does not cha
 
 ```js
 const shell = createWindowShell(root, {
-  onClose,               // the close button, and Escape on the first screen
+  onClose,               // the close button, and shell.escape() on the first screen
   isBusy: () => false,   // true: close, back and Escape do nothing (a write is running)
   close: true,           // false: no close button (the first run)
   above: null            // a node over the title (the stepper of the first run)
@@ -37,15 +120,17 @@ shell.step; shell.depth; // the name of the shown step; 0 on the first screen
 ```
 
 `root` is any card with `role="dialog"`: the desktop dialog, the card of the city window, the card of the first run. The caller owns the
-backdrop, `inert`, the focus trap, the opener and the Escape order; the shell owns everything inside the card.
+backdrop, `inert`, the focus trap, the opener and the Escape order; the shell owns everything inside the card. A caller may handle Escape itself
+and not call `escape()` (the first run does).
 
 ```js
 const step = {
   name: "export",        // root.dataset.step
   title: "Export grid",
+  back: true,            // false: no arrow in the head of this step (it has a Back of its own)
   build(screen) {        // runs once, when the step is opened
     screen.body.append(...);
-    screen.foot.append(...);   // optional: buttons that stay at the bottom edge of a scrolling window
+    screen.foot.append(...);   // optional: buttons that stay at the bottom edge while the body scrolls
     return {             // every hook is optional
       focus: () => node, // default: the marked radio button or the first enabled control of the body, else of the foot
       update() {},       // the screen is shown again after a deeper one, or shell.update() was called
@@ -59,28 +144,34 @@ const step = {
 |---|---|
 | `body`, `foot` | The two places for content |
 | `current()` | False once the step was left: asynchronous work drops its result then |
-| `say(text)`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` gets `aria-describedby`). It stands at the end of the body, or above the buttons of the foot, and comes into view |
-| `busy(button, text)` | Marks a button as working: `aria-busy`, a ring and `text` ("Exporting…") after 200 ms, presses ignored. Returns the function that ends it |
+| `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` gets `aria-describedby` while the error is shown). It comes into view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
+| `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
+| `busy(button, text)` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. Returns the function that ends it |
 
 **Markup.** `div.window[role=dialog][data-step]` > `header.window__head` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
-when empty). The title keeps the id that `aria-labelledby` of the card names.
+when empty). The title has the id that `aria-labelledby` of the card names, so the name of the window is the title of its step.
 
 **Rules.**
 
 1. **A screen under a deeper one is kept**, not rebuilt: its nodes, typed text, marked choice and scroll position are as they were. Only the
    shown screen is in the document.
 2. **Focus.** Going in puts it on the default control of the new step; the body is a group named by the title, so a screen reader says the
-   step and then the control. Going back returns it to the control that opened the step.
-3. **Escape** goes one level back, and closes on the first screen (open: Q1). A held key does one level only.
-4. **Double clicks.** For 300 ms after each step change a pointer press on a control does nothing, and neither does any click with
-   `detail > 1`. A held Enter opens one step.
-5. **Leaving during work.** Reading a file or making one is dropped (`current()` is false). A write holds the window through `isBusy`.
-6. **Size.** `min(360px, 100vw - 32px)` wide, radius 28, padding 20, at most `100vh - 32px` high. A window that does not fit scrolls whole;
-   the head sticks to the top and the foot to the bottom (`data-scrolls`, as the dialogs do now). A new step opens at its top.
+   step and then the control. Going back returns it to the control that had it when the deeper step opened, also when a finished work opened
+   that step and not a press. Tab goes round: the arrow, the ×, the controls of the body, of the foot.
+3. **Escape** goes one level back, and closes on the first screen. A held key does one level only.
+4. **Quick presses.** For 300 ms after a step was shown a pointer does nothing on a control and moves no focus. So does the rest of a series
+   whose first press changed the step, however slow. On a button of `createWindowButton` and on a link only the first press of a series counts,
+   so a double click makes one file and opens one tab. On rows, tiles, radio buttons and checkboxes every press counts. A held Enter presses
+   once; a held arrow moves a choice once.
+5. **Leaving during work.** Reading a file or making one is dropped (`current()` is false). A write that must not be left holds the window
+   through `isBusy`; whether a write must is up to the caller.
+6. **Size.** `min(360px, 100vw - 32px)` wide, radius 28, padding 20, at most `100vh - 32px` high. When the content is higher, the body
+   scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 120px would be left for the
+   body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top; going back restores the scroll.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
-   needs (open: Q2). A resize of the page centres it again.
-8. **Step change** is a short fade of the body, 120 ms, none with reduced motion (open: Q3).
+   needs to keep 16px. A resize of the page centres it again.
+8. **Step change** is a fade of the body and the foot, 120 ms; the head changes at once. None with reduced motion.
 
 ### The parts
 
@@ -92,15 +183,17 @@ Every builder returns the node and sets no listener on the document. Every part 
 | Section tile | `createSectionTiles([{ name, value, icon, wide, open }])`; `setValue(name, text)` on the result | Two columns, gap 10; `--soft-fill`, radius 19, padding 14, from 112 high; a 32px square of the surface with the icon, the name, the value 12px muted. `wide`: the whole row, from 64, the icon at the left. One column in a narrow window | Settings |
 | Row group | `createRowGroup(rows, { label })` | One `--soft-fill` ground, radius 14; rows from 48 with a 1px divider; a note 12px under the name | Everywhere |
 | Row choice | `createRowChoice({ legend, name, options, value, change })`, `options: [{ value, text, note }]` | The same rows over native radio buttons; the marked one has a check at the end | Import grid, `Color` |
-| Picture choice | `createPictureChoice({ legend, name, options, value, change, look })`, `options: [{ value, text, picture }]` | `look: "picture"`: 3 in a row, 96 high, radius 14, the name with a check under the picture. `look: "icon"`: 4 in a row, 76 high, the name inside. The marked one has a 2px edge in the text colour | Appearance; the icon of a link |
+| Picture choice | `createPictureChoice({ legend, name, options, value, change, look })`, `options: [{ value, text, picture }]` | `look: "picture"`: 3 in a row (fewer when a large font does not let the names fit), 96 high, radius 14, the name with a check under the picture. `look: "icon"`: 4 in a row, 76 high, the name inside. The marked one has a 2px edge in the text colour | Appearance; the icon of a link |
 | Field | `createWindowField({ label, input, icon, clear })` | A 13px / 600 muted label over the field; 40 high, radius 14; the icon at the left, the clear button at the right; `setError(text)` writes under it and marks the field | City, link windows |
-| Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `div.window__actions` they share the row; `data-stack` puts them under each other | Everywhere |
+| Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `createWindowActions(...buttons)` (`div.window__actions`) they share the row; `data-stack` on it puts them under each other. In the body or in the foot, as the step wants | Everywhere |
 | Text | `createWindowText(text)` | 14px for the explanation at the top of a step, 13px muted (`.window__note`) under what it explains | Everywhere |
 | Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius 19, the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, later `Edit weather` |
 
 A row is `{ text, note, value, end, open, href, id }`: `open` makes it a button, `href` a link to a new tab, neither a plain line. `value` is a
 text or a node (a colour circle). `end` is a list drawn after the value: `"check"`, `"chevron"`, `"external"`, `"ring"` or an icon name;
-by default a chevron for `open` and an outward arrow for `href`. `row.set({ value, end, note })` changes a row in place.
+by default a chevron for `open` and an outward arrow for `href`. `row.set({ value, end, note, disabled })` changes a row in place.
+The classes `row-group`, `row`, `row__words`, `row__name`, `row__note`, `row__end`, `row__value` are part of the contract too: a list that
+needs other roles (the suggestions of a city, rows with a checkbox) is built from them by its feature, with its own rule for an active row.
 
 The caller draws the tile of the stage: `windowShell.js` knows nothing of links and weather. The segmented control and the chips of today
 (`.segmented`, `.chip`) already have the accepted look inside a window and stay as they are.
@@ -109,8 +202,288 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 
 | Spec | Takes | Brings itself |
 |---|---|---|
-| `docs/bookmarks-import.md` | A row in the step `Backup and import`, a step with the text and `Choose file…`, a step with the folders | The list of steps for a browser, the checkbox rows of the folders, reading the file. A chosen file decides by its content which next step opens, from either import step; `Back` returns to the step where the file was chosen |
-| The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
+| `docs/bookmarks-import.md` | A row in the step `Backup and import`, a step with the text and `Choose file…`, a step with the folders, `lines` above buttons in the body | The list of steps for a browser, the checkbox rows of the folders, reading the file. A chosen file decides by its content which next step opens, from either import step; the arrow returns to the step where the file was chosen |
+| The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`, `back: false`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
 | The link windows | Shell with two levels, stage, field, row group with values, both choices, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
 
 Windows that are not in this list keep their look: the confirmations, `Edit weather`, `Size for all…`, the Add menu.
+
+## Texts
+
+Texts of the shell and the steps. A message that `docs/grid-backup.md` "Texts" has and this table does not name stays word for word, with its new place.
+
+| Where | Text | When |
+|---|---|---|
+| Head, arrow | `Back` | not visible; on every step but the first |
+| Head, × | `Close` | not visible; always |
+| Titles | `Settings`, `Appearance`, `Backup and import`, `Export grid`, `Import grid`, `About` | the step is shown; `Import grid` for the choice too |
+| Tile, second line | `System`, `Light` or `Dark` | the chosen theme |
+| Tile, second line | `Export, import` | always |
+| Tile, second line | `Version 0.2.0` | the version of the running extension |
+| `Appearance`, name of the group | `Theme` | not visible |
+| `Appearance`, names | `System`, `Light`, `Dark` | always |
+| `Appearance`, line | `System follows your computer.` | always |
+| `Appearance`, error | `Couldn't save the theme for your other devices.` | after a failed saving, until one succeeds |
+| `Backup and import`, rows | `Export grid`, under it `Save your grid to a file`; `Import grid`, under it `From a Quiet Tab file` | always |
+| `Export grid`, text | `The file holds your links, their pictures and your city as plain text — keep it private.` | always |
+| `Export grid`, button | `Export grid`; working: `Exporting…` | working: from 200 ms to the end |
+| `Import grid`, text | `Choose a file made by Export grid. You'll see what it holds before anything changes.` | always |
+| `Import grid`, button | `Choose file…`; working: `Reading…` | the same |
+| The choice, buttons | `Add`; `Export current grid first`, `Replace`; working: `Adding…`, `Exporting…`, `Replacing…` | by the chosen row |
+| `About`, rows | `Version` with the number; `Privacy policy`, `Source code`, `Weather data by Open-Meteo`, each with `(opens in a new tab)`, not visible | always |
+
+`You'll see what it holds before anything changes.` is not true of a starter grid, which is replaced at once: there is nothing of the person's own to lose (accepted, "Accepted exceptions").
+
+## Controls
+
+| Control | Name, role | Size | Focus |
+|---|---|---|---|
+| Arrow, × | `Back`, `Close`, buttons | 36×36 px | the soft ring of the dialogs (`--focus-overlay-ring`, 2 px, 2 px off) |
+| Section tile | its two lines, a button | from 112 px high, half the width; `About` and every tile in a narrow window: from 64 px, the whole width | the same |
+| Row that opens | its two lines, a button | the whole width, from 48 px | the same ring, inside the row |
+| Row that is a link | its text and `(opens in a new tab)`, a link | the same | the same |
+| Picture of a theme | `System`, `Light`, `Dark`, radio buttons of the group `Theme` | from 80×120 px with the name | the soft ring around picture and name |
+| Row of a choice | its text, a radio button of the group `What to do with the file`, described by the text under it | the whole width, from 48 px | the ring inside the row |
+| Buttons | their text; `aria-busy` while working | the whole width, from 44 px | the soft ring |
+
+With `prefers-contrast: more` the arrow, the ×, the tiles, the groups and the soft button get the edge `--color-border-control`. In forced colors every control and group has an edge in a system colour, the focus is an outline, the chosen picture has the edge `Highlight` and keeps its check, and the pictures of the themes keep their own colours.
+
+## Contrast
+
+Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of a pair on a canvas in the page: both themes, without and with `prefers-contrast: more`. Every pair is a flat colour on a flat colour, so the place in the window and its size change nothing.
+
+| Pair | Needs | Light | Dark |
+|---|---|---|---|
+| Text on the card; on a tile or row | 4.5 | 18.55; 15.31 | 14.18; 12.59 |
+| Muted text on the card; on a tile or row; the same under the pointer | 4.5 | 6.53; 5.39; 4.77 | 6.26; 5.56; 4.75 |
+| Error on the card | 4.5 | 6.54 | 7.18 |
+| Main button, at rest; under the pointer | 4.5 | 18.55; 13.11 | 16.60; 13.05 |
+| Red button, at rest; under the pointer (`--danger-hover`) | 4.5 | 6.54; 7.60 | 8.41; 9.11 |
+| Focus ring on the card; on a row; on a row under the pointer | 3 | 4.10; 3.90; 3.76 | 5.94; 5.52; 4.96 |
+| Edge of a chosen picture on the card; of another one | 3 | 18.55; 4.14 | 14.18; 4.39 |
+
+`prefers-contrast: more` changes none of these colours; it adds the edges ("Controls"): 4.14 light, 4.39 dark on the card. The dimmed look of a working or disabled button is not held to 4.5 (WCAG exempts inactive controls); the text of a working button is repeated by nothing, but its end is always told by a line, a step or the closing of the window.
+
+## Acceptance scenarios
+
+"The grid of 8" is eight links, four weather tiles, three system tiles and the city Tbilisi. The window of the browser is 1280×800 unless said otherwise. "Quick" presses have no wait between them.
+
+### AS-WSH-01 The first screen
+- Given: the grid of 8, theme System
+- When: the tile `Settings` is pressed
+- Then: the window has the title `Settings`, a ×, no arrow, and three tiles in this order with these texts: `Appearance` / `System`, `Backup and import` / `Export, import`, `About` / `Version` and the version of the manifest. The first two stand side by side, equally wide, 10 px apart; the third has the whole width. The window is 360 px wide and in the middle of the page. There is no other text and no heading. The focus is on the tile `Appearance`
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-02 In and back
+- Given: the first screen
+- When: each section is opened and left by the arrow; then `Backup and import`, `Export grid`, and twice the arrow
+- Then: each step shows its title in the head, an arrow named `Back` and the ×; the name of the dialog is that title. The content is that of decision 2. After the arrow the screen is as it was left, with the focus on the control that opened the step. On the first screen there is no arrow. Edit mode, if it was on, is still on after the window is closed
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-03 Focus on every step
+- Given: the first screen, opened by Enter on the tile `Settings`
+- When: every step is opened by the keyboard
+- Then: the focus is on: the tile `Appearance`; the picture of the chosen theme; the row `Export grid`; the button `Export grid`; the button `Choose file…`; the row `Add missing links`; the link `Privacy policy`. The focused control is inside a group named by the title of the step
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-04 The full circle of Tab
+- Given: each step; the choice with each of its two rows marked, `Appearance` with each of the three themes chosen
+- When: Tab is pressed from the first stop and Shift+Tab from the first and from the last stop, once around
+- Then: the order is the arrow (not on the first screen), the ×, the controls of the body, those of the foot, and round again; a radio group is one stop, on its marked option; the disabled `Add` is no stop. The focus never leaves the window, and each focused control is whole in view with its ring
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-05 Escape, ×, backdrop
+- Given: the step `Export grid`, two levels in
+- When: Escape is pressed three times; separately: Escape is held; the × is pressed; the backdrop is pressed
+- Then: Escape shows `Backup and import`, then the first screen, then closes the window. A held Escape goes one level. The × and the backdrop close the window at once. After closing the focus is on the tile `Settings`, the page has not scrolled, and the window opens on the first screen again
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-06 Quick and repeated presses
+- Given: the first screen
+- When: a double click on `Backup and import`; a double click on `Export grid` (the button); a double click on the arrow; a double click on `Privacy policy`; Enter held on a tile; three quick presses on three pictures of a theme; a double click on the × over a link of the grid
+- Then: one step opens and nothing in it is pressed, the focus is on its first control; one file; one level back, the focus on the opener; one new tab; one step; the last pressed theme is chosen; the window closes and the link is not opened. The second press of a slow double click (400 ms) behaves as that of a quick one
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-07 A step keeps its state
+- Given: the choice with `Replace my grid` marked and the result of `Export current grid first`; `Backup and import` with the focus on `Import grid`
+- When: the arrow is pressed on the choice, and the same file is chosen again
+- Then: `Import grid` is shown with the focus on `Choose file…` and without an error; the new choice is fresh: `Add missing links` marked, no result. Going back from `Import grid` puts the focus on the row `Import grid`
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-08 The place of the window
+- Given: 1280×800 and 1280×600
+- When: the steps are walked through, both rows of the choice are marked in turn, an error appears; then the window of the browser is resized
+- Then: the window opens in the middle. The top edge stays at the same pixel on every step where the bottom has 16 px left, else the window moves up by exactly what is missing, and comes back on a shorter step. The left edge and the width never change. After a resize the window is in the middle again. No scrollbar of the page appears
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-09 The change of a step
+- Given: any step
+- When: another one is shown
+- Then: the body and the foot fade in within 120 ms, the head and the card do not move or fade. With reduced motion there is no animation, also none of the ring and the stage on the sample page
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-10 The theme by pictures
+- Given: `Appearance`, theme System
+- When: `Dark` is pressed; then the arrow key to the left; then the arrow back
+- Then: the page is dark at once, `Dark` has the edge and the check, the window stays open and the focus on the picture; then `Light` in the same way; the first screen shows `Light` under `Appearance`. The three pictures look the same in both themes. When another tab chooses `Dark` while the window is open, on this step the mark moves and on the first screen the line changes
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-108-app-theme.mjs`
+
+### AS-WSH-11 The theme cannot be saved
+- Given: Chrome Sync refuses the write
+- When: `Dark` is chosen; the person goes back and opens `Appearance` again; then a saving succeeds
+- Then: the page is dark, `Couldn't save the theme for your other devices.` stands in red under `System follows your computer.` and is announced; it is there after coming back; it goes with the first saving that succeeds
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-12 Export
+- Given: the grid of 8
+- When: `Export grid` is pressed on its step
+- Then: one file is saved, as `docs/grid-backup.md` says, and `8 links exported.` stands under the button and is announced. A second export replaces the line. Leaving the step and coming back shows no line
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-13 Export cannot be made
+- Given: a grid without a link; links still on their way; a grid that cannot be read; a grid of a newer version; an unreadable grid reached through "Options"
+- When: `Export grid` is pressed
+- Then: no file. The message of `docs/grid-backup.md` for that case stands in red under the button, is announced and is the description of the button. The button works again; the next press removes the message first
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-115-grid-backup.mjs`
+
+### AS-WSH-14 A file that is not taken
+- Given: `Import grid`
+- When: a file is chosen that is not ours, too big, of a newer format, without links, unreadable; or the system dialog is closed without a file
+- Then: the step stays, the message for that case stands in red under the button and describes it; a good file chosen next opens the choice and leaves no error behind. A closed dialog changes nothing
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-115-grid-backup.mjs`
+
+### AS-WSH-15 The choice
+- Given: the grid of 8 and a file with 11 links, 3 of them new
+- When: the file is chosen; `Replace my grid` is marked; `Export current grid first` is pressed; `Add missing links` is marked again and `Add` is pressed
+- Then: the step says what the file holds, `Add missing links` is marked, the text says `3 links will be added. Already on your grid: 8 links.`, one button `Add`. With `Replace my grid` the text is that of Replace, the buttons are `Export current grid first` and under it the red `Replace`. The export saves a file and its result stands above the buttons; changing the row removes it. `Add` closes the window, the message is on the grid, the focus on the tile `Settings`. With a file that has nothing new `Add` is disabled
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-115-grid-backup.mjs`
+
+### AS-WSH-16 The import cannot be written
+- Given: the choice; Chrome Sync refuses the write
+- When: `Add` is pressed; separately `Replace`; separately a starter grid with a good file
+- Then: nothing on the grid changes, the window stays, the usual message about Chrome Sync stands above the buttons (for the starter grid: under `Choose file…`) and is announced; the next press tries again and, when the write succeeds, closes the window
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-17 Slow work
+- Given: a storage that answers after 2 seconds; a storage that answers at once
+- When: export, reading a file, add, replace
+- Then: from 200 ms on the button says `Exporting…`, `Reading…`, `Adding…`, `Replacing…`, is dimmed and as wide as before, and `aria-busy` is `true`; the other controls of the step do nothing. During export and reading the arrow, the ×, Escape and the backdrop work, and afterwards there is no file, no step and no message. During a write they do nothing, and nor does a held or repeated Escape. With the fast storage the text of the button never changes
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-18 About
+- Given: `About`
+- When: it is read and a link is pressed
+- Then: `Version` with the number of the manifest at the end of its row, which is no control; three links as in `docs/app-settings.md` decision 8, each in a new tab without an opener; the window stays. Opening the window and every step makes no request
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-105-app-settings.mjs`
+
+### AS-WSH-19 Narrow, low, large font
+- Given: 500 and 320 px wide; 600, 400 and 256 px high; a browser font of 16, 24 and 32 px; a file name of 200 characters without a space
+- When: every step is opened and walked through by Tab
+- Then: the window has 16 px on every side at least, nothing scrolls sideways, no text is cut or lies on another. At 320 px and with a large font the section tiles stand one under another. When the content is higher than the window, the body scrolls, the head and the foot stay and have a line; at 320×256 the choice with `Replace my grid` scrolls as a whole card. A focused control is whole in view, never behind the head or the foot. Marking `Replace my grid` brings its text into view
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-20 Both themes, more contrast, forced colors
+- Given: every step in light and dark; with `prefers-contrast: more`; in forced colors with a light and a dark system theme
+- When: it is looked at, with each control at rest, under the pointer and focused
+- Then: the numbers of "Contrast" hold; the edges of "Controls" are there; in forced colors the focus, the chosen picture and the chosen row can be told, and the pictures of the themes keep their colours
+- Verified by: E2E `dg-120-window-shell.mjs`; the sample page in design review
+
+### AS-WSH-21 Where there is no grid, and the first run
+- Given: `?settings` with an unreadable grid, with a newer one, with a storage that fails, and on the first run
+- When: the page opens; the steps are walked through; the window is closed
+- Then: the first screen is shown with the focus on `Appearance`; the theme and About work, export and import refuse with their messages; after closing the page is as `docs/app-settings.md` says for that state, the address has no `?settings`, and the wizard does not start in that load
+- Verified by: E2E `dg-120-window-shell.mjs`, `dg-105-app-settings.mjs`
+
+### AS-WSH-22 A big grid
+- Given: 200 links with 200 pictures and a file with as many
+- When: export, then import with `Replace my grid`
+- Then: the texts have the real numbers, the button tells the work, the window does not jump while it lasts, and it closes with the message on the grid
+- Verified by: E2E `dg-115-grid-backup.mjs`
+
+### AS-WSH-23 The other windows stay
+- Given: `Add link`, `Edit link`, `Edit weather`, the window of the city, `Size for all…`, the confirmations, the first run
+- When: each is compared with `main` before this run, in both themes
+- Then: not one pixel differs, apart from what an older run left random. Their focus, Escape and quick presses are as they were
+- Verified by: E2E `dg-120-window-shell.mjs`
+
+### AS-WSH-24 The shared parts on the sample page
+- Given: the sample page in both themes
+- When: the field, its error, the picture choice with icons, the ring at the end of a row and the stage are looked at
+- Then: they look as "The parts" says; the field with an error has a red edge and its message; a stage shows a tile at its real size, and a change of size takes 420 ms, or none with reduced motion
+- Verified by: unit test `test/windowShell.test.js` for the source; design review for the look
+
+### AS-WSH-25 The package and the pictures
+- Given: the archive of the extension
+- When: it is built
+- Then: 54 files, at most 7 000 bytes more than `main` before this run, under 340 000. No picture of the store, the README or the promo shows the Settings window, so none changes
+- Verified by: `test/buildZip.test.js`
+
+### Affected earlier scenarios
+
+Found in two ways: a search of `e2e/scenarios/` and `e2e/lib/` for the names of the old window (its classes, `data-dialog`, `Export grid`, `Import grid…`), and a run of all scenarios on the prototype. "Red" is what that run showed. The expected value is a literal of this document; a check of the old look that has no successor is retired with its reason, never widened.
+
+| Scenario | Red | What changes |
+|---|---|---|
+| `dg-105-app-settings` | 21 | The way to every control goes through a section. Sections, heads, sizes, the order of Tab: AS-WSH-01, 03, 04, 10. The doors, the closing, the messages of the grid and `?settings` keep their checks |
+| `dg-108-app-theme` | 36 | `lib/appTheme.mjs`: open `Appearance`, then choose; the row is a picture; the failed saving is an alert. Copy, other tabs, other devices, failures and races keep their checks |
+| `dg-109-title-group-spacing` | 4 | The kind `import-grid` is gone; `settings` has the head of the shell, not a title group; the opener of `Import grid` goes (g1, g6, g8) |
+| `dg-111-size-for-all` | 2 | g4b: the stops of `Settings` are the × and three tiles |
+| `dg-112b-tile-groups-behaviour` | 1 | g10 changes the theme: through `Appearance` |
+| `dg-115-grid-backup` | 26 | Every group reaches the export and the import by the steps; `Cancel` and the window `Import grid` go. AS-WSH-22 names what must hold |
+| `dg-118-grid-lines` | 3 and an error | g14 and g16 reach the theme, the export and the import by the steps. g17 is not about this window: it takes the switch `Grid lines` off its count, but `main` has that switch since run 83 (969 nodes here, 968 on `main`, 15 of them the switch), so it is red on `main` too; its expected number becomes "as `main`, and one more for the link to `windows.css`" |
+| `dg-100-visual-language-moments` | run going on | `.choice-row` leaves the sample page ("Five components" become four): the figure, its checks and the ones in `lib/moments.mjs` |
+| `dg-97-visual-language-font-glow` | run going on | g1: 54 files in the archive |
+| Scenarios that read the sheets, the tokens or the sample page: `dg-86`, `dg-92`, `dg-94`, `dg-95b`, `dg-98b`, `dg-99`, `dg-102`, `dg-113`, `dg-114` | run going on | The list of linked sheets has one more; checks of `.settings-*` go |
+| `dg-106-new-device-onboarding` | 0 | It names `Settings` but not its inside: no change |
+
+Unit tests that were red on the prototype: `buildZip`, `desktopUiState`, `designSystem`, `designSampleSource`, `layersLowWindowSource`, `newtabSource`, `tokenOnly`. Tests that name the old classes without being red, or that need the new texts: `borderContrast`, `focusTokens`, `theme`, `vocabulary`.
+
+## Amendments to other documents
+
+| Document | Place | What changes |
+|---|---|---|
+| `docs/app-settings.md` | decision 7 | Head, sections, the focus at opening, Escape and the order of Tab: this document. The doors, the closing, the messages and the inert page stay |
+| `docs/app-settings.md` | decision 8 | The four rows stand in the step `About`; the rows and links are the same |
+| `docs/app-theme.md` | decision 1, 2, "Controls" | Three pictures in the step `Appearance` instead of rows in a section. The error of a failed saving is an alert, not a polite status |
+| `docs/grid-backup.md` | decision 1 | No section `Backup`: two steps |
+| `docs/grid-backup.md` | decisions 3, 4, "Texts", "Controls" | The choice is a step, not a window; no `Cancel`; the arrow leads back; the texts of the working buttons; `Import grid` without `…`. K4 and K8 there (the buttons in the settings window, rows with an icon at the end) give way to D1 and K1 here; K9 there (two choices, one action) stays |
+| `docs/design-system.md` | "The settings window", "Five components, drawn ahead", the window `Import grid`, rules 2 and 3, the tokens | The shell, the parts and the new tokens replace them; four components stay drawn ahead |
+| `docs/architecture.md` | the list of modules; "Settings window and the second door" | `src/windowShell.js`, `src/windows.css`; the sections are steps, the choice of the import is no dialog of its own |
+| `README.md`, `docs/privacy.md`, `store/privacy-disclosure.md` | the settings window; the row `Import grid…` | the sections by their new names, the module; `Import grid` without `…` |
+| `CHANGELOG.md` | `[Unreleased]` | one entry |
+
+Nothing else in these files, in `store/listing.md` or in the pictures becomes untrue: checked by search on 2026-12-26; the run repeats it on its own head.
+
+## Measured
+
+On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patch` next to the pictures):
+
+- Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 188 (219 with an error), the choice 329 with Add and 419 with Replace. The first screen opens at 262 px from the top, and every step but the last fits under that edge at 800 px.
+- 320×256: the first screen, `Appearance` and `About` scroll in the body; Replace scrolls as a whole card. At 320×568 with a font of 32 px nothing scrolls sideways; the tiles, the pictures and the texts stand one under another.
+- The archive: 316 437 bytes with the old styles still in it, 6 720 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
+- A double click on a row, on `Export grid` and on the arrow: as AS-WSH-06 says. The circle of Tab and of Shift+Tab on the first screen and on `Appearance`: as AS-WSH-04 says.
+
+Not measured: a live screen reader, Windows, the native forced colors of Windows (only the emulation of Chrome).
+
+## Review focus
+
+- **Scenarios and states.** The rest of a double click after a step change (rule 4): no press and no focus may land on the new step. Work that ends after its step was left. A failed write to a starter grid, whose message has only one place, the step `Import grid`. The theme that changes from another tab on every step. `?settings` on the screens without a grid.
+- **Look and layout.** The top edge while a line appears and goes, and at the limit of the window's height. The two ways to scroll at the border between them (120 px). The gap between the arrow and the title, and that the arrow and the × show no edge at rest. The focus ring of a row at the round corners of its group.
+- **Accessibility and texts.** The name of the dialog changes with the step. The first text in an empty line is announced. `aria-describedby` of a button goes with its error. The chosen picture without colour. The name of a tile reads as two parts, not as one word.
+- **Other windows.** `createNode` moves to another file and `.settings-close` shares its rules with the clear button of the city field: AS-WSH-23.
+
+## Accepted exceptions
+
+- The width 360 beside dialogs of 420 (R1), until the runs of the first run and of the link windows.
+- The text of `Import grid` promises to show the contents first; a starter grid is replaced at once (K2 of `docs/grid-backup.md`).
+- With a browser font of 32 px at 320 px a long title breaks inside a word (`Appearance`).
+- The five colours of the theme pictures do not follow the theme (R5) and are tokens outside the two theme blocks.
+- The field, the picture choice with icons, the ring and the stage have no user in the product until the next runs. They are here so that two parallel runs do not build them twice.
+- `System follows your computer.` stands there also when another theme is chosen, as in the accepted frame.
+
+## Non-goals
+
+- The import of bookmarks (its own run), `City` in Settings, the look of the first run and of the window of the city, of the link windows, `Edit weather`, `Size for all…`, the confirmations and the Add menu.
+- `Language`, `Temperature`, `What's new` and any other new setting.
+- A step that opens by its own address, a history of steps in the browser, swipes.
+- Undo of an import, a new format of the file, a new permission or request.
