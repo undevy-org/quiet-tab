@@ -6,7 +6,7 @@ const PRESS_GUARD_MS = 300; // the second press of a double click lands on what 
 const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
-const BODY_MIN_PX = 120; // less room than this between the head and the foot: the whole card scrolls
+const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
 
 export function createNode(tagName, className, textContent) {
   const node = document.createElement(tagName);
@@ -95,7 +95,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const room = () => window.innerHeight - 2 * EDGE_PX - (root.offsetHeight - root.clientHeight) - (above?.offsetHeight ?? 0) - head.offsetHeight - foot.offsetHeight;
     const over = body.scrollHeight > room();
     root.dataset.scrolls = String(over); // the two lines take room of their own
-    const low = over && room() < BODY_MIN_PX;
+    const low = over && room() < BODY_MIN_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
     root.dataset.low = String(low);
     root.dataset.scrolls = String(over && !low);
     [body.scrollTop, root.scrollTop] = scrolled; // a layout without the lines can clamp them
