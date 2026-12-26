@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-26 (run №85)
 
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
 
@@ -480,13 +480,13 @@ Nothing else in these files, in `store/listing.md` or in the pictures becomes un
 
 ## Measured
 
-On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patch` next to the pictures):
+On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patch` next to the pictures), and again on the finished code with the same numbers, except where it is said:
 
-- Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 208 (239 with an error), the choice 329 with Add and 419 with Replace. The first screen opens at 262 px from the top, and every step fits under that edge at 800 px.
+- Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 208 (239 with an error), the choice 329 with Add and 419 with Replace (a file with the name the export gives; a name that needs one line less makes the choice 20 lower). The first screen opens at 262 px from the top, and every step fits under that edge at 800 px.
 - 320×256: the first screen, `Appearance` and `About` scroll in the body; Replace scrolls as a whole card. At 320×568 with a font of 32 px nothing scrolls sideways; the tiles, the pictures and the texts stand one under another.
-- The place, 18 links: a window opened at 1280×600 and centred again on the choice after the page became 500 high: `Import grid` and the choice with Add at 85 px from the top, with Replace at 65, with Add again at 65, back on `Import grid` at 85 (`place.mjs` next to the pictures). Opened at 1280×500 the first screen stands at 112 (worked out from the heights above, not measured), so the numbers of AS-WSH-08 are measured by its scenario.
-- The parts of AS-WSH-26, driven in the page of the extension: as it says (`contract.mjs` next to the pictures).
-- The archive: 317 358 bytes with the old styles still in it, 7 641 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
+- The place, 18 links: a window opened at 1280×600 and centred again on the choice after the page became 500 high: `Import grid` and the choice with Add at 85 px from the top, with Replace at 65, with Add again at 65, back on `Import grid` at 85 (`place.mjs` next to the pictures).
+- The parts of AS-WSH-26, driven in the page of the extension: as it says (E2E `dg-120-window-shell.mjs`).
+- The archive: 318 275 bytes, 8 558 more than `main` (the prototype: 7 641 more, with the old styles still in it).
 - A double click on a row, on `Export grid` and on the arrow: as AS-WSH-06 says. The circle of Tab and of Shift+Tab on the first screen and on `Appearance`: as AS-WSH-04 says.
 
 Not measured: a live screen reader, Windows, the native forced colors of Windows (only the emulation of Chrome).
