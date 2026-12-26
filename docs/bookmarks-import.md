@@ -434,7 +434,8 @@ On a prototype (Chromium of Playwright, Mac mini; the numbers of time under the 
 - A site that was never opened in this Chrome shows a letter (R2).
 - A link inside an element whose content HTML reads as text (`<SCRIPT>`, `<STYLE>`) or inside a declaration such as `<! …>` is taken as a bookmark, and a browser would not take it. Nothing is run, the address goes through the same check as any other, and no browser writes such a file.
 - A file with a huge number of folders is slow, not stuck: 50,000 folders open in 3 to 4 s, and then each press of a checkbox takes about 2 s. No limit is set for it.
-
+- Which file it is, is told by its first 4,096 characters. A file that begins with more white space than that opens in its own step, and in the other one it is called a wrong file. No browser and no `Export grid` writes such a file.
+- In a low window with a large font (1280×420 at 24 px) both buttons of the step with the folders are below the edge of the window, and one scrolls or tabs to them. At 320px with a font of 32 px the title `Import bookmarks` breaks inside its last word.
 - When a change of the marks makes the text about the choice longer than it ever was in this step, a window that is already 16 px from the bottom goes up by the difference, one or two lines, and the rows with it. Everything is marked at first, so the text usually begins with its longest form. In a window whose content scrolls and is scrolled to its end, a shorter text moves the rows too: there is nothing under them any more.
 
 ## Non-goals

@@ -29,7 +29,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
-   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows from 48px, a 36px arrow and close button).
+   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows from 48px, the rows of folders from 42px, a 36px arrow and close button).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
    `Tidy up`, `Size for all…` and the switch `Grid lines` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar :is(.button, .chip):focus-visible`), not the 3px outline.
@@ -71,10 +71,10 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
-| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the Copy and picker buttons and the circles of the `Manual color` row, of the checkbox of a starter row, of a theme picture that is not chosen, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
+| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the Copy and picker buttons and the circles of the `Manual color` row, of the checkbox of a starter row and of a folder row, of a theme picture that is not chosen, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
 | `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
 | `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
-| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the edge of a free drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
+| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the checked and the partly checked box of a folder row, the edge of a free drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
@@ -189,7 +189,7 @@ Soft fill of a link tile and of the letter circle. The stored colour supplies on
 
 **Two border roles.** `--color-border` is the quiet decorative line: card and popover edges, row dividers. WCAG 1.4.11 does not require it to
 reach 3:1. `--color-border-control` marks the boundary of a control whose edge is its main affordance: text fields, the colour field, the check
-box of a starter row, a theme picture that is not chosen and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
+box of a starter row and of a folder row, a theme picture that is not chosen and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
 light, `#8d867a` dark). No tile uses it: the dashed edge of the first-run hint tile is `--tile-edge` (`docs/tile-groups.md` K5). A new field uses `--color-border-control`; a separator uses `--color-border`.
 
 **Filled controls.** Secondary and danger buttons, the segmented track and its thumb, the chips, the city field and the starter rows have a 1 px
@@ -932,7 +932,7 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |
-| Window with steps (Settings, the import) | Arrow and Close **36x36px**; section tiles from **112px** (wide **64px**); rows from **48px**; buttons from **44px**; the pictures of the theme from **76x120px** with their name |
+| Window with steps (Settings, the import) | Arrow and Close **36x36px**; section tiles from **112px** (wide **64px**); rows from **48px**, rows of folders from **42px**; buttons from **44px**; the pictures of the theme from **76x120px** with their name |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
 except the city-modal-specific rules (clear inset, suggestions) and the window with steps (its own sizes).
@@ -950,7 +950,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the window w
    document. A new token is a row here in the same change.
    **Allowlist.** A literal that cannot be a token (a colour computed from a stored hue, the corner of a fixed CSS-drawn glyph) is one
    reviewed row of the `ALLOWLIST` in `test/tokenOnly.test.js`: file, selector, property, the part of the value, and a reason of at least
-   20 characters. The number of rows is pinned (`PINNED_ROWS`, six today), so a new exception changes the pin in the same diff and goes
+   20 characters. The number of rows is pinned (`PINNED_ROWS`, seven today), so a new exception changes the pin in the same diff and goes
    through review; a row that matches no declaration fails the test.
 4. Overlay focus must follow the soft-ring pattern; grid focus uses `--focus-ring`. Controls and rows inside a scrolling overlay (a list with `overflow-y: auto`, a dialog that scrolls in a low window) keep `scroll-margin` at least as large as the ring (outline 2 + offset 2, plus 1 = 5px), or focus scrolling clips the ring.
 5. Run `npm test` and `npm run check`; UI behaviour changes need E2E per the project's design-review protocol.
