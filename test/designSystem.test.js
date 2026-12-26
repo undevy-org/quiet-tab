@@ -1159,3 +1159,23 @@ describe("the card, the tones and the coloured shadow of a tile (run 77)", () =>
     });
   });
 });
+
+// docs/window-shell.md "Amendments" and AS-WSH-24: the document describes the window with steps and its parts, and no rule of the window it replaced.
+describe("docs/design-system.md: the window with steps (AS-WSH-24)", () => {
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+  it("names every part that src/windows.css draws, and nothing of the old settings and import windows", async () => {
+    const doc = await read("docs/design-system.md");
+    const css = (await read("src/windows.css")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const parts = new Set([...css.matchAll(/\.([a-z][a-z-]+(?:__[a-z-]+)?)(?![\w-])/g)].map((m) => m[1]));
+    for (const name of parts) assert.match(doc, new RegExp(`\\.${name}(?![\\w-])`), `.${name}`);
+    for (const gone of [/choice-row|choice row/i, /\.settings-/, /theme-rows/, /data-dialog="import-grid"/, /data-dialog="settings"/, /Import grid\u2026/]) assert.doesNotMatch(doc, gone);
+  });
+
+  it("states the two rules a new window would get wrong: where the whole card scrolls, and the ring of focus", async () => {
+    const doc = (await read("docs/design-system.md")).replace(/\s+/g, " ");
+    const section = doc.slice(doc.indexOf("### The window with steps"));
+    assert.match(section, /7\.5rem/);
+    assert.match(section, /--focus-overlay-ring/);
+  });
+});

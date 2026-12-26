@@ -26,9 +26,10 @@ tiles — nothing else.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
   new links start at 1×1 and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
-- The Settings tile opens a settings window over the grid with Appearance (the
-  theme: System, Light or Dark), Backup and About: the version, the privacy policy, the source code and the source of the weather
-  data. "Options" in the extension's menu opens a new tab with that window.
+- The Settings tile opens a settings window over the grid with three sections, each one step inside the same window:
+  Appearance (the theme: System, Light or Dark), Backup and import (export and import of the grid) and About (the version,
+  the privacy policy, the source code and the source of the weather data). "Options" in the extension's menu opens a new tab
+  with that window.
 - Exports your grid to one file (links, weather tiles, city and your pictures, not encrypted) and imports it back:
   add the missing links or replace the grid.
 - Opens saved links in the current tab.
@@ -111,8 +112,10 @@ Both must pass before opening a pull request. See
 manifest.json         Manifest V3 configuration
 src/newtab.html        New tab page markup
 src/newtab.css         Grid, tile and page chrome styles
-src/design-tokens.css  Design tokens; controls.css and surfaces.css style overlays
-src/newtab.js          Renders the grid, dialogs, tooltip layer and city modal
+src/design-tokens.css  Design tokens; controls.css, surfaces.css and windows.css style overlays
+src/newtab.js          Renders the grid, dialogs, the steps of the settings window, tooltip layer and city modal
+src/windowShell.js     The window with steps and the parts its screens are made of
+src/windows.css        Their look
 src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
 src/favorite*.js       Link tile icon/color logic, shared constants

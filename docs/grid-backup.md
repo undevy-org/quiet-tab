@@ -14,6 +14,8 @@ Related: `docs/icon-upload.md` (run №78, merged; checked against its code, see
 
 Visual reference: private notes, `superpowers/mockups/2026-12-25-grid-backup/`: `settings-*.png`, `import-*.png`, `replace-*.png`. Everything is built from existing components. Where a picture and this text differ, this text is right.
 
+> **Amended by `docs/window-shell.md`** (run 85): decisions 1, 3, 4, "Texts" and "Controls": export and import are steps of the settings window.
+
 ## Problem
 
 Links live only in Chrome's own storage. Without Chrome sync they are lost with the extension or the profile, and there is no copy a person can keep. A picture chosen from a file never leaves its computer, even with sync. There is no way to carry a setup to another browser profile.
@@ -57,7 +59,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 ## Decisions
 
-1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty; a new text is scrolled into view. An error is also the description of the row that was pressed, as long as it is shown (the way of `docs/icon-upload.md` decision 3). A held Enter is one press. A new action clears the previous result and error.
+1. **The section `Backup`** stands in the settings window between `Appearance` and `About`, in both doors to that window, also in edit mode. It looks like `About`: one card with two rows, 44 px high, each a button over the full width: `Export grid` (icon `download`) and `Import grid…` (icon `upload`). Under the card, always visible, stands the note about personal data. Under it is a line for the result (`role="status"`) and the place of an error (`role="alert"`). Both take no room while empty; a new text is scrolled into view. An error is also the description of the row that was pressed, as long as it is shown (the way of `docs/icon-upload.md` decision 3). A held Enter is one press. A new action clears the previous result and error. *(Amended by `docs/window-shell.md`: there is no section `Backup`: the step `Backup and import` leads to the steps `Export grid` and `Import grid`.)*
 
 2. **The file.** `Export grid` makes a download through a link of the page: no new permission. The name is `quiet-tab-grid-YYYY-MM-DD.json` with the local date.
 
@@ -77,14 +79,14 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - While the file is being made, the two rows do nothing, the pressed one has `aria-busy="true"`, the wait cursor stands over both, and a second press makes no second file. Closing the window cancels the export: no download.
    - A grid that cannot be read, or was written by a newer version, is not exported: the usual message about it.
 
-3. **Choosing a file.** `Import grid…` opens the system dialog for one `.json` file. Closing it changes nothing. The file is read on the page and goes nowhere. An error stands under the section, and the settings window stays.
+3. **Choosing a file.** `Import grid…` opens the system dialog for one `.json` file. Closing it changes nothing. The file is read on the page and goes nowhere. An error stands under the section, and the settings window stays. *(Amended by `docs/window-shell.md`: the row and the step are named `Import grid`, without the three dots; the button `Choose file…` opens the dialog of the system, and an error stands under it.)*
    - A starter grid is replaced at once: the settings window closes and the result is shown. "Starter" (Terms) is checked in the stored grid, not in the page.
    - Otherwise the settings window gives way to the window `Import grid`.
    - While the file and the storage are being read, the two rows do nothing, the pressed one has `aria-busy="true"` and the wait cursor stands over both. Closing the window meanwhile cancels the import, for a starter grid too: nothing is written and nothing opens.
    - While a starter grid is being replaced, the settings window is busy as the import window is in decision 4: ×, Escape, the backdrop and the two rows do nothing. The theme and the links of About still answer.
    - An unreadable or newer grid is not touched: the usual message, no import. This holds for the screen of an unreadable grid too, reached through "Options".
 
-4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; the line of the export result (`role="status"`) and the place of an error (`role="alert"`), without room while empty; `Cancel` and the action.
+4. **The window `Import grid`.** From top to bottom: the title; the name of the file with what it holds; two choice rows, `Add missing links` and `Replace my grid`; a text about the marked one (`role="status"`, the description of the group); with Replace, the button `Export current grid first`; the line of the export result (`role="status"`) and the place of an error (`role="alert"`), without room while empty; `Cancel` and the action. *(Amended by `docs/window-shell.md`: the choice is a step, not a window: no `Cancel`, the arrow leads back. The line about the file describes the group of the choice, not the window. The wait cursor stands over the working button only, and over the whole window during a write. K4 and K8 give way to D1 and K1 there; K9 stays.)*
    - `Add missing links` is marked at the start and has the focus. The action is `Add` (primary, icon `plus`); with Replace it is `Replace` (danger, icon `refresh`).
    - With nothing to add, neither link nor picture, `Add` is disabled and the text says so.
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
@@ -148,6 +150,8 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 ## Texts
 
+*Amended by `docs/window-shell.md`: a working button says `Exporting…`, `Reading…`, `Adding…` or `Replacing…`, and `Import grid` has no three dots; every other message stays word for word in its new place.*
+
 | Where | Text |
 |---|---|
 | Section heading | `Backup` |
@@ -184,6 +188,8 @@ One of a thing is singular: `1 link`, `2 links`. The messages about an unreadabl
 Documents that change with the code: `docs/privacy.md` (what the file holds, that it is made and read on the computer only), `store/privacy-disclosure.md`, `store/listing.md` (one line), `README.md` (one line of the list of features, no picture), `docs/architecture.md`, `docs/design-system.md` and the sample page, `CHANGELOG.md`. The sentences there that say a chosen picture stays on its computer (`store/listing.md`, and the same claim in `docs/privacy.md` and `store/privacy-disclosure.md` where it stands) are amended: the picture also goes into the file that the person exports.
 
 ## Controls
+
+*Amended by `docs/window-shell.md`: the controls of the steps are those of that document.*
 
 | Control | Name | Focus | Contrast | Target |
 |---|---|---|---|---|

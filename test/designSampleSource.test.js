@@ -427,3 +427,63 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     assert.doesNotThrow(() => assertNoNullText("<style>a{content:null}</style><p>nullable, a nullish value</p>"));
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The window with steps and its parts (docs/window-shell.md decision 7, AS-WSH-24).
+
+describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
+  const windowSection = (html, theme) => {
+    const from = html.indexOf(`id="sample-window-${theme}"`);
+    return from < 0 ? "" : html.slice(from, html.indexOf("</section>", from));
+  };
+  // Each card with its caption: the figure of the page that holds it.
+  const figures = (section) => new Map([...section.matchAll(/<figure class="sample-fig[^"]*">([\s\S]*?)<figcaption class="sample-state">([^<]+)<\/figcaption>/g)].map((m) => [m[2], m[1]]));
+
+  it("shows the screens of decision 7 in both themes, each a card built with its step", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      const screens = [
+        ["first screen", "settings"], ["Appearance", "appearance"], ["Backup and import", "backup"], ["Export grid with a result", "export"],
+        ["Import grid with an error", "import"], ["the choice: Add missing links", "import-choice"], ["the choice: Replace my grid", "import-choice"], ["a working button", "export"]
+      ];
+      for (const [caption, step] of screens) {
+        assert.match(shown.get(caption) ?? "", new RegExp(`<div class="window" role="dialog"[^>]*data-step="${step}"`), `${theme}: ${caption}`);
+      }
+      // the arrow is on every step but the first
+      for (const [caption, step] of screens) assert.equal(shown.get(caption).includes('class="icon-button window__back"'), step !== "settings", `${theme}: the arrow of ${caption}`);
+      assert.match(shown.get("Export grid with a result"), /role="status">8 links exported\.</, theme);
+      assert.match(shown.get("Import grid with an error"), /role="alert"[^>]*>This file is too big to be a Quiet Tab grid file\.</, theme);
+      assert.match(shown.get("the choice: Add missing links"), /window-button--primary/);
+      assert.match(shown.get("the choice: Replace my grid"), /window-button--danger/);
+      assert.match(shown.get("a working button"), /<button class="window-button window-button--primary"[^>]* aria-busy="true"[^>]* data-working=""/, theme);
+      assert.ok(shown.get("a working button").includes("Exporting\u2026"), theme);
+    }
+  });
+
+  it("shows the parts Settings does not use itself: the field, the picture choice with icons, the ring of a row, the stage with a tile", async () => {
+    const html = markupOf(await page());
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      assert.match(shown.get("field at rest") ?? "", /<div class="window-field">/, theme);
+      assert.match(shown.get("field with a clear button") ?? "", /window-field__clear[^>]*aria-label="Clear city"/, theme);
+      assert.match(shown.get("field with an error") ?? "", /aria-invalid="true"[\s\S]*?role="alert">Enter a city name</, theme);
+      assert.match(shown.get("picture choice with icons") ?? "", /picture-choice picture-choice--icon/, theme);
+      assert.match(shown.get("rows: a ring, a value, a disabled one") ?? "", /<span class="ring"><\/span>[\s\S]*aria-disabled="true"|aria-disabled="true"[\s\S]*<span class="ring"><\/span>/, theme);
+      assert.match(shown.get("stage with a tile") ?? "", /<div class="tile-stage"[^>]*inert[^>]*aria-hidden="true"[\s\S]*class="favorite-tile"/, theme);
+    }
+  });
+
+  it("carries the look of the sheet of the windows: the red edge of a field, the stage and its change of size", async () => {
+    const style = stripComments(styleOf(await page()));
+    assert.match(style, /\.window-field \[aria-invalid="true"\]\s*\{[^}]*border-color:\s*var\(--danger\)/);
+    assert.match(style, /\.tile-stage\s*\{[^}]*height:\s*176px/);
+    assert.match(style, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.tile-stage__tile\s*\{[^}]*transition:[^;}]*420ms/);
+  });
+
+  it("takes the markup of the windows from the builders of src/windowShell.js, none of it written by hand", async () => {
+    const generator = await read("scripts/build-sample-page.mjs");
+    assert.match(generator, /from "\.\.\/src\/windowShell\.js"/);
+    assert.doesNotMatch(generator, /class="(?:window|section-tile|row-group|row-choice|picture-choice|window-field|window-button|tile-stage)/);
+  });
+});
