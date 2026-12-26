@@ -73,7 +73,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-border-control` | Boundary of a field one types in (text field, colour field), of the checkbox of a starter row, of a choice row that is not chosen and its mark, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
 | `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
 | `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
-| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the outline and tint of a valid drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
+| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the edge of a free drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
@@ -86,6 +86,12 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
 | `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: `--color-text` at 64 % over transparent (`color-mix`; `docs/tile-groups.md` K6), 3:1 or more against every tile fill and the page |
+| `--grid-line` | The colour of the grid lines of edit mode: `--color-text` at 16 % over transparent; 40 % with `prefers-contrast: more`; `CanvasText` at 40 % in forced colors, also with more contrast (`docs/grid-lines.md` decision 1) |
+| `--grid-line-shape` | The mask of one grid step (a cell and its gap): an inline SVG of a rounded contour of 24 dashes, 3 px inside a cell of 72 or 64 px and 4 px inside one of 56 px, corner 14. Written as `-webkit-mask` and `mask` |
+| `--drop-fill` | The opaque fill of a free place under a dragged tile: `--color-text` at 14 % mixed into `--color-bg` |
+| `--drop-veil` | The veil of a taken place, under its stripes: `--color-bg` at 70 % (`Canvas` in forced colors), so the stripes read the same on every fill of a tile |
+| `--drop-stripe` | The colour of those stripes: `--color-danger` at 80 % (`CanvasText` at 60 % in forced colors) |
+| `--drop-stripes` | The stripes: 45 degrees, 3 px wide with 6 px gaps (`repeating-linear-gradient` of `--drop-stripe`) |
 | `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest: `var(--soft-fill-strong)` in both themes, one step from the `--soft-fill` of the row |
 | `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
 | `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
@@ -131,6 +137,11 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
 | `--tile-edge` | `color-mix(in srgb, var(--color-text) 64%, transparent)` | the same formula |
+| `--grid-line` | `color-mix(in srgb, var(--color-text) 16%, transparent)` | the same formula |
+| `--grid-line-shape` | the SVG contour mask | the same |
+| `--drop-fill` | `color-mix(in srgb, var(--color-text) 14%, var(--color-bg))` | the same formula |
+| `--drop-veil` / `--drop-stripe` | `--color-bg` at 70 % / `--color-danger` at 80 % (`color-mix` over transparent) | the same formulas |
+| `--drop-stripes` | `repeating-linear-gradient(-45deg, var(--drop-stripe) 0 3px, transparent 3px 9px)` | the same |
 | `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill-strong)` / `var(--chip-fill-included-hover)` | the same aliases |
 | `--stage-image` | two `radial-gradient`s of `--page-glow-cool` and `--page-glow-warm` mixed with transparent by `--page-glow-strength` times `--page-texture` | the same formula |
 | `--stage-fade` | `linear-gradient(transparent, var(--color-bg))` | the same formula |
@@ -511,6 +522,19 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
   (`#favorites[data-reveal]`); none with reduced motion.
 
 Tests in `test/focusTokens.test.js` guard contrast and overlay replacement rules.
+
+## Grid lines and the drop highlight
+
+`docs/grid-lines.md`. In edit mode, while `#favorites` carries `data-grid-lines`, `.desktop-grid::before` draws the contour of every cell: one static layer under the tiles, masked with
+`--grid-line-shape` in steps of a cell and its gap, coloured `--grid-line`. It is as high as the window or the grid (`max(--rows, --window-rows)` steps), starts half a gap above and left of
+the first cell and takes no pointer events of its own. There is no motion, and there are no lines outside edit mode.
+
+| Drop highlight | Look | Forced colors |
+|----------------|------|---------------|
+| Free place | A solid 2px edge in `--color-primary`, the opaque fill `--drop-fill`, under the tiles | edge `Highlight` |
+| Taken place | A solid 2px edge in `--color-danger`, `--drop-stripes` over `--drop-veil`, over the tiles that take it, under the dragged tile and the remove buttons | edge and stripes `CanvasText` |
+
+No state of the highlight is dashed.
 
 ## Page layers
 

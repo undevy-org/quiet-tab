@@ -68,11 +68,31 @@ async function allSrc() {
 }
 
 describe("newtab favorites source", () => {
-  it("styles the drop highlight: invalid = --danger dashed outline with >= 3:1 against --bg in both themes", async () => {
+  // docs/grid-lines.md decisions 1 to 3.
+  it("draws the grid lines as one masked layer of the grid, only in edit mode, with -webkit-mask before mask, and the forced-colors tokens after the contrast ones", async () => {
+    const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const layer = /\.desktop\[data-edit="true"\]\[data-grid-lines\] > \.desktop-grid::before \{([^}]*)\}/.exec(css)[1];
+    assert.match(layer, /-webkit-mask: var\(--grid-line-shape\) 0 0 \/ var\(--step\) var\(--step\);\s*mask: var\(--grid-line-shape\) 0 0 \/ var\(--step\) var\(--step\);/);
+    assert.match(layer, /height: calc\(max\(var\(--rows\), var\(--window-rows\)\) \* var\(--step\)\);/);
+    assert.match(layer, /background: var\(--grid-line\);/);
+    assert.match(layer, /forced-color-adjust: none;/);
+    const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
+    assert.ok(tokens.lastIndexOf("@media (forced-colors: active)") > tokens.indexOf("@media (prefers-contrast: more)"), "forced colors win when both are asked for");
+  });
+
+  // docs/grid-lines.md decision 10: the unit test of the two rules (AS-GRL-19).
+  it("styles the drop highlight: free = a solid edge and a plain fill, taken = a solid --danger edge and stripes over a veil, never dashed", async () => {
     const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
-    assert.match(css, /\.drop-highlight\[data-valid="false"\] \{\s*outline: 2px dashed var\(--danger\);/);
-    assert.match(css, /\.drop-highlight\[data-valid="true"\] \{\s*outline: 2px solid var\(--primary\);/);
+    const rule = (valid) => new RegExp(`\\n\\.desktop-grid > \\.drop-highlight\\[data-valid="${valid}"\\] \\{([^}]*)\\}`).exec(css)[1];
+    assert.match(rule("true"), /^\s*outline: 2px solid var\(--primary\);\s*outline-offset: -2px;\s*background: var\(--drop-fill\);\s*$/);
+    assert.match(rule("false"), /^\s*z-index: 2;\s*outline: 2px solid var\(--danger\);\s*outline-offset: -2px;\s*background: var\(--drop-stripes\), var\(--drop-veil\);\s*$/);
+    assert.doesNotMatch(css, /\.drop-highlight[^{}]*\{[^}]*dashed/);
+    const forced = css.slice(css.lastIndexOf("@media (forced-colors: active)"));
+    assert.match(forced, /\.drop-highlight\[data-valid="true"\] \{\s*outline-color: Highlight;/);
+    assert.match(forced, /\.drop-highlight\[data-valid="false"\] \{\s*forced-color-adjust: none;[^\n]*\s*outline-color: CanvasText;/);
+    assert.match(tokens, /--drop-veil: color-mix\(in srgb, var\(--color-bg\) 70%, transparent\);/);
+    assert.match(tokens, /--drop-stripes: repeating-linear-gradient\(-45deg, var\(--drop-stripe\) 0 3px, transparent 3px 9px\);/);
     assert.match(css, /:is\(\.is-dragging, \.is-returning\) \{[^}]*pointer-events: none;[^}]*animation: none;/);
     const lum = (hex) => {
       const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));

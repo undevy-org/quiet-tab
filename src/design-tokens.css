@@ -60,6 +60,16 @@
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: the text colour at 64 %, 3:1 against every fill and the page beside it (docs/tile-groups.md K6). */
   --tile-edge: color-mix(in srgb, var(--color-text) 64%, transparent);
+  /* The grid lines of edit mode (docs/grid-lines.md decision 1): the colour, and the shape of one step (a cell and its gap) that masks it: a rounded contour of 24 dashes, 3 px inside a cell
+     of 72 or 64 px and 4 px inside one of 56 px. */
+  --grid-line: color-mix(in srgb, var(--color-text) 16%, transparent);
+  --grid-line-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='7.5' y='7.5' rx='14' style='width:calc(100%25 - 15px);height:calc(100%25 - 15px)' fill='none' stroke='%23000' pathLength='192' stroke-dasharray='3 5' stroke-dashoffset='1.5'/%3E%3C/svg%3E");
+  /* The place under a dragged tile (decision 10): an opaque plain fill when it is free; when it is taken, stripes of the error colour over a veil of the page, so they read the same on every
+     fill of a tile. */
+  --drop-fill: color-mix(in srgb, var(--color-text) 14%, var(--color-bg));
+  --drop-veil: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  --drop-stripe: color-mix(in srgb, var(--color-danger) 80%, transparent);
+  --drop-stripes: repeating-linear-gradient(-45deg, var(--drop-stripe) 0 3px, transparent 3px 9px);
   /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
      (the system tiles): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
   --icon-stroke: 2;
@@ -479,8 +489,18 @@
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;
+    --grid-line: color-mix(in srgb, var(--color-text) 40%, transparent);
     --control-edge: var(--color-border-control);
     --control-edge-selected: var(--color-text);
+  }
+}
+
+/* The grid lines and the stripes of a taken place in system colours (docs/grid-lines.md decisions 1 and 10). After the block above, so it wins when both are asked for. */
+@media (forced-colors: active) {
+  :root {
+    --grid-line: color-mix(in srgb, CanvasText 40%, transparent);
+    --drop-veil: color-mix(in srgb, Canvas 70%, transparent);
+    --drop-stripe: color-mix(in srgb, CanvasText 60%, transparent);
   }
 }
 

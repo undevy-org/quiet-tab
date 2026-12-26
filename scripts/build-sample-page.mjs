@@ -598,6 +598,9 @@ function hintTile(w, h, { state = "" } = {}) {
   return `<button type="button" class="city-hint-tile" data-favorite-action="set-city" data-widget-id="weather:hint" aria-label="${esc(text)}" style="${place({ w, h })}" data-w="${w}" data-h="${h}"${S(state)}>${inner}</button>`;
 }
 
+// A piece of the grid in edit mode with its grid lines (docs/grid-lines.md): 4 columns and 2 rows.
+const gridPiece = (inner) =>
+  `<div class="sample-tilebox sample-gridlines"><div class="desktop" data-edit="true" data-grid-lines><div class="desktop-grid" style="--grid-columns:4;--rows:2;--window-rows:2">${inner}</div></div></div>`;
 // The cell the highlight draws at while a link is dragged (drawDropHighlight): under the tiles, valid or not.
 const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="true" data-valid="${valid}" style="${place({ x, y: 0, w: 1, h: 1 })}"></div>`;
 
@@ -1115,6 +1118,11 @@ function tiles(c) {
       fig(c, "highlight, valid cell", one(dropHighlight(1, true) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example"), { w: 2, h: 1, edit: true })),
       fig(c, "highlight, invalid cell", one(dropHighlight(1, false) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example"), { w: 2, h: 1, edit: true }))
     ], { note: "While a tile is dragged it is fixed under the pointer; the frame here keeps it in its cell. The tile that returns to its cell takes the same look." })
+  );
+  out.push(
+    row(c, "Edit mode: the grid lines, a free and a taken place", () => [
+      fig(c, "a taken place (left) and a free one (right)", gridPiece(dropHighlight(0, false) + dropHighlight(2, true) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example")))
+    ], { note: "The dashed contour of every cell is drawn in edit mode only, under the tiles and the free place. The taken place lies over the tile that takes it." })
   );
 
   out.push(

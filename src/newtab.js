@@ -3877,6 +3877,9 @@ const sizeForAllButton = createIconButton("button", "Size for all…", "scaling"
 sizeForAllButton.type = "button";
 sizeForAllButton.addEventListener("click", pressSizeForAll);
 gridActions.append(tidyButton, sizeForAllButton);
+
+// The grid lines of edit mode are drawn while this attribute is set (docs/grid-lines.md); for now they always are.
+favoritesRoot?.setAttribute("data-grid-lines", "");
 const gridStrip = document.querySelector("#grid-strip");
 // The shown strip: { undo, resized, button, row, at, until, timer }: the service's snapshot and answer, the panel button of the action, the row offset held before
 // the write and the window it was held for, the end.
@@ -4946,6 +4949,7 @@ function renderDesktop() {
   grid.style.setProperty("--grid-columns", String(columns));
   grid.style.setProperty("--row-offset", String(pageRowOffset));
   grid.style.setProperty("--rows", String(ownRows));
+  grid.style.setProperty("--window-rows", String(windowRows())); // the grid lines fill the window when the grid is smaller
   grid.append(...entries.flatMap(({ nodes }) => nodes));
   // A render while a drag goes on keeps the drag grid's height (docs/backlog-closeout.md decision 1): the new grid is as high as the
   // allowed drop area BEFORE it replaces the old one, so the layout that restoreFocus forces has nothing to clamp scrollY to.
