@@ -284,7 +284,8 @@ html[data-page-moment] body::after {
 }
 
 /* Drag (Task 9). The dragged tile is position:fixed under the pointer (set inline by newtab.js), still, above the
-   badges, and lets the pointer through to the grid. The drop highlight sits under the tiles at the target block. */
+   badges, and lets the pointer through to the grid. The drop highlight sits at the target block: under the tiles when
+   the place is free, over them when it is taken. */
 .desktop[data-edit="true"] .desktop-grid {
   user-select: none;
   -webkit-user-select: none;

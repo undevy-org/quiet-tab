@@ -78,6 +78,7 @@ describe("newtab favorites source", () => {
     assert.match(layer, /forced-color-adjust: none;/);
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.ok(tokens.lastIndexOf("@media (forced-colors: active)") > tokens.indexOf("@media (prefers-contrast: more)"), "forced colors win when both are asked for");
+    assert.match(tokens.slice(tokens.lastIndexOf("@media (forced-colors: active)")), /--grid-line: color-mix\(in srgb, CanvasText 40%, transparent\);/);
   });
 
   // docs/grid-lines.md decision 10: the unit test of the two rules (AS-GRL-19).
