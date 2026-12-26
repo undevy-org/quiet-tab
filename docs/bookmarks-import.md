@@ -46,7 +46,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 - R2. The icon of a link is `Site`, as in Add link. The icons inside the file are not read: they are untrusted pictures, and a synced link could not carry them. Cost: a site that this Chrome has never opened shows the letter until it is opened.
 - R3. A name over 100 characters is cut and ends with "…", and a bookmark without a name gets the name of its site. In a grid file such a link is refused, but there the person wrote the names; here they are titles of pages. Cost: the end of a long title is lost.
 - R4. One address in the file twice gives one link, the first one. A grid file may hold a pair on purpose, a bookmarks file holds it by accident. Cost: the second name is lost.
-- R5. The import counts the room in Chrome Sync beforehand and takes only what fits, leaving 3,000 bytes free. A usual bookmark takes 400 to 600 bytes, so 200 of them do not fit in 100 KB: the room ends at about 170 to 185 links. Without the count the write would fail as a whole, and the person would have to guess how many to unmark. Cost: with very long addresses a few links fewer than possible.
+- R5. The import counts the room in Chrome Sync beforehand and takes only what fits, leaving 3,000 bytes free. The room is 100 KB; whether 200 links fit in it depends on their length. Measured next to six links (name / address in characters, how many were added): 40 / 52: 194, the grid is full first; 50 / 70: 187; 60 / 82: 180; 80 / 142: 156; 100 / 200: 139. Without the count the write of longer ones would fail as a whole, and the person would have to guess how many to unmark. Cost: about 3,000 bytes that the import does not fill, six or seven links.
 - R6. When not everything fits, `Add` still works and takes the first ones in the order of the file. With everything marked at first (K7) this is what a large file shows when the window opens, so the text says before the press how many are added, how many have no room, and that the first ones are taken. Cost: a person who does not read it fills the grid with links they did not want most, and deletes them by hand or goes back through an exported file.
 - R7. `Export current grid first` stands in the window whenever the grid has links: the exported file with `Replace my grid` is the only way back from an import. Cost: one more button.
 - R8. A folder in which no bookmark can be added has no row. Cost: a person may look for an empty folder.
@@ -66,11 +66,14 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - While a file is read, the window is busy as with `Import grid…`.
 
 2. **Reading.** The page reads the file on this computer and sends it nowhere. No new permission.
-   - The text becomes a document by `DOMParser`, which runs no script and loads nothing. Before that the `<` of every tag that is not of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`, the doctype) becomes text. Nothing of that document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
+   - Comments go first, whole, with everything in them; one that does not end takes the rest of the file. A link in a comment is not a bookmark.
+   - Then the page finds the tags of the format (`a`, `h1` to `h6`, `dl`, `dt`, `dd`), by the rules of HTML: `</dl-x>` is not `</dl>`, and neither is a `</dl>` inside the value of an attribute. The folders come from these tags. The `<` of anything else is text.
+   - `DOMParser`, which runs no script and loads nothing, gets only a flat list of the names and addresses, with nothing in one another. Nothing of its document is ever put into the page: only strings are taken from it, and they are shown by `textContent`.
    - From a bookmark: `HREF` and the text. From a folder: its heading (`H2` to `H6`) before a `DL`. Nothing else: `ICON`, `ICON_URI`, dates, tags, keywords, descriptions (`DD`) and separators are ignored.
    - Spaces and line breaks in a name become one space. HTML entities and any alphabet read as they should; the file is UTF-8.
    - An address is taken only when it begins with `http:` or `https:` and Add link would accept it. The scheme is asked first, because the rule of Add link completes what a person typed: it would turn `javascript:1` into the site `https://javascript:1/`. All others (`javascript:`, `chrome:`, `file:`, `data:`, `about:`, `place:` of Firefox, `ftp:`, an address that is too long) are counted as bookmarks that can't be added.
-   - Lists more than 100 deep in one another are refused as not a bookmarks file: the time of the HTML parser grows with the square of the depth (2,000 deep: 0.1 s; 8,000 deep: over 50 s).
+   - Folders more than 100 deep in one another are refused as not a bookmarks file.
+   - So no file of 64 MB can hang the tab by its nesting. `DOMParser` on the file as it is could: lists in one another with links that are not closed took 0.2 s at 2,000 and 3 s at 8,000, and 16,000 (768 KB) hung the tab for 48 s. Read as above, that file is refused in 1 ms.
 
 3. **Which file it is.** Both import rows take both files. The content decides: the first character that is not a space is `<` for bookmarks and `{` for a grid file. Any other content is judged by the row that was pressed.
    - A bookmarks file through `Import grid…` opens the window `Import bookmarks`. A grid file through `Import bookmarks…` does what `Import grid…` does with it.
@@ -95,7 +98,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - **there is something new and no room for any of it**: only that there is no room, and which limit it is, whatever is marked;
    - **nothing is marked**: `Choose what to add.`, and how much room there is, if not everything in the file fits. This is the moment to choose folders, and the number is what to choose by. While something is marked, this sentence is not needed: the count says it.
 
-6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again on the stored grid and the free bytes. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
+6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again on the stored grid and the free bytes, both read under that lock. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
    - A new link: the address, the name, the icon `Site`, no color, the usual texts on the tile, **2×1** (K8), so that the name is seen. Bookmarks are often several pages of one site, and at 1×1 they would look the same.
    - The window closes and the message says what was done, in the same words as before the press. The focus goes to the Settings tile, as after `Import grid`.
    - While it runs, the window is busy: the rows, `Export current grid first`, Cancel, Escape and the backdrop do nothing. A second press adds nothing twice.
@@ -144,7 +147,7 @@ As they are today: `Nothing new to add.`, `Couldn't read this file — choose it
 
 | Browser | What differs | Source |
 |---|---|---|
-| Chrome, Edge | The bookmarks bar is a folder; the bookmarks of `Other` and `Mobile` stand outside every folder. `ICON` holds a PNG. In an address only the quote is escaped. | Chromium, `chrome/browser/bookmarks/bookmark_html_writer.cc`. Edge is built on Chromium; its file was not read. |
+| Chrome, Edge | A comment at the head. The bookmarks bar is a folder; the bookmarks of `Other` and `Mobile` stand outside every folder. `ICON` holds a PNG. In an address only the quote is escaped. | Chromium, `chrome/browser/bookmarks/bookmark_html_writer.cc`. Edge is built on Chromium; its file was not read. |
 | Firefox | A `META` with a policy, `ICON_URI`, `SHORTCUTURL`, `TAGS`, `HR`, a `DD` between the heading and its list, `place:` addresses. | Firefox, `toolkit/components/places/BookmarkHTMLUtils.sys.mjs` |
 | Safari | No outer `DL`: the folders stand at the top. `H3 FOLDED`, folders with an empty name, the reading list as a folder, no icons. New versions export a ZIP with `Bookmarks.html` in it. | Fixtures of `duckduckgo/apple-browsers`, `shaarli/netscape-bookmark-parser`; Apple's Safari User Guide |
 
@@ -205,7 +208,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-05 More than 200 links
-- Given: a grid with six links; a file with 1,500 bookmarks in 25 folders
+- Given: a grid with six links; a file with 1,500 bookmarks in 25 folders, with names up to 40 characters and addresses up to 50, so that Chrome Sync is not the limit
 - When: the window opens; the person unmarks `All bookmarks`; marks folders with more bookmarks than there is room; presses `Add`
 - Then: at once the text says how many will be added, how many have no room, and that the first ones in the file are taken; with nothing marked it says how much room there is; then the numbers of the marked folders; the first ones in the order of the file are added, 200 links in all; the message says the same numbers. On a full grid the text says that there is no room, and `Add` stays disabled whatever is marked
 - Verified by: E2E
@@ -213,7 +216,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-06 The room of Chrome Sync
 - Given: a storage filled so that about 20 links fit; bookmarks with long names and addresses
 - When: the person leaves 98 bookmarks marked and presses `Add`
-- Then: the text names Chrome Sync, not the 200 links; the write succeeds; at least 2,000 bytes stay free. If less room is left at the press than when the window opened, fewer are added and the message says how many
+- Then: the text names Chrome Sync, not the 200 links; the write succeeds; at least 2,000 bytes stay free. If less room is left at the press than when the window opened, fewer are added and the message says how many. The same file again adds at most one or two links more
 - Verified by: E2E
 
 ### AS-BMI-07 Duplicates
@@ -243,8 +246,8 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-11 The files of the browsers
 - Given: one file in the form of each: Chrome, Firefox, Safari
 - When: each is opened
-- Then: the folders and numbers are right, by the table "The files of the browsers": bookmarks outside folders, a `DD` between the heading and the list, no outer `DL`, a folder without a name, a byte order mark at the start
-- Verified by: unit tests with a parser, E2E for one file of each
+- Then: the folders and numbers are right, by the table "The files of the browsers": bookmarks outside folders, a `DD` between the heading and the list, no outer `DL`, a folder without a name, a byte order mark at the start, the comment at the head of the Chrome file (`DO NOT EDIT!`)
+- Verified by: E2E for one file of each, in the real parser; unit tests of the folders and tags on a stand-in for it (Node has no `DOMParser`)
 
 ### AS-BMI-12 Not a bookmarks file
 - Given: an ordinary HTML page with links; a text; an empty file; a ZIP; a file with the right first line and nothing in it; one over 64 MB
@@ -259,10 +262,10 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Verified by: E2E
 
 ### AS-BMI-14 A hostile file
-- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; 3,000 lists in one another
+- Given: a file with `script`, `img` with `onerror`, `iframe`, `style` with `@import`, `ICON` and `ICON_URI` that lead to a server; a name that is HTML; a link in a comment; 3,000 lists in one another; `<DL></dl-x><p><DT><A HREF="https://a.example/">x` 16,000 times
 - When: it is opened and added
-- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the deep file is refused at once
-- Verified by: E2E
+- Then: no script runs, no request leaves the page for any of these addresses, the name is shown as text; the link in the comment is not added; both deep files are refused within 1 s
+- Verified by: E2E, unit tests
 
 ### AS-BMI-15 A big file
 - Given: 26 MB, 20,000 bookmarks in 2,000 folders
@@ -358,7 +361,7 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 
 | What | Number |
 |---|---|
-| the package | 306,068 bytes, 52 files; `main` has 301,266 and 51: **+4,802** |
+| the package | 306,475 bytes, 52 files; `main` has 301,266 and 51: **+5,209** |
 | parse and read 5,000 bookmarks, 8.2 MB | 28 ms + 15 ms |
 | 20,000 bookmarks, 32.6 MB | 108 ms + 60 ms |
 | 5,000 bookmarks with large icons, 58.2 MB | 159 ms + 13 ms |
@@ -378,6 +381,7 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 
 - Every row is a Tab stop, so a file with 200 folders has 200 of them. Shift+Tab from the first row leads to the buttons at once.
 - The settings window scrolls by about 10 px at a window height of 800 px (K6).
+- A link that is in the grid but has not come from Chrome Sync yet (`docs/late-links.md`) is known by its id only, and a bookmark has no id. If its address is in the file, it is added, and there are two when the first one comes. One that comes before the press is seen. Waiting for it is no way out: an id may never come (`docs/late-links.md` R3), and then nothing could ever be imported; and to delete one of the two later would delete a link without asking.
 - The file is read as UTF-8. A file in another encoding, as very old browsers wrote it, shows wrong letters in names; the addresses are right.
 - `Add` with more bookmarks than room takes the first ones (R6). A large file opens in this state, because everything is marked at first (K7).
 - The names in the note are those of Chrome in English; other browsers and languages call them differently.
