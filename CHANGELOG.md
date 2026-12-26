@@ -253,6 +253,12 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Manual color (`docs/manual-color.md`): the row `Manual color` of Add link and Edit link takes a value and shows what it gives.
+  - Paste or type a color as HEX, RGB or HSL; `HEX`, `RGB` and `HSL` switch how it is written, and a button copies it.
+  - A button picks a color from anywhere on the screen. No new permission.
+  - A preview shows the tile color in the light and in the dark theme at once.
+  - The colors that other links use are one press away, up to eight.
+  - The color fills its field to the edge.
 - A picture from a file for a link (`docs/icon-upload.md`): with `Custom` chosen, the row `Picture` (before: `Custom icon`) takes an address, as before, or a file (`Choose file…`).
   - The whole picture is redrawn at 128×128, without a crop; PNG, JPEG, WebP, GIF and SVG, up to 10 MB; an animation keeps its first frame.
   - The file is read on your computer and sent nowhere. The picture stays on that computer (and goes into the grid file, if you export one); sync carries only a short fingerprint of the file.

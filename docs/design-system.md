@@ -70,7 +70,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
-| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the checkbox of a starter row, of a choice row that is not chosen and its mark, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
+| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the Copy and picker buttons and the circles of the `Manual color` row, of the checkbox of a starter row, of a choice row that is not chosen and its mark, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
 | `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
 | `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
 | `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the outline and tint of a valid drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
@@ -196,7 +196,7 @@ content of a tile and its edge on hover, focus and in edit mode are not.
 | Token | Value | Use |
 |-------|-------|-----|
 | `--font-family` | `"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | `body`. Onest first; the platform fonts behind it draw only the scripts Onest has no glyphs for (Greek, Arabic, CJK) |
-| `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (counts, fields), except the weather values |
+| `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (counts, fields), except the weather values and the colour value |
 | `--font-numeric-weather` | `normal` | `font-variant-numeric` of `.weather-tile__values`: the values of all four weather tiles are set with ordinary digits (see Typography) |
 | `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint, the sync line of wizard step 1 |
 | `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, starter labels, tooltip |
@@ -392,6 +392,8 @@ The values of the four weather tiles are the exception: `.weather-tile__values` 
 (`normal`), so a `1` is set in its own narrow width and not in the width of a `0` (`docs/small-defects.md` decision 3; no value is wider than
 with the tabular digits, so none is cut that was whole). To take that back, set `--font-numeric-weather: tabular-nums`; the air quality value
 is then cut again in the narrow cells (`docs/visual-language-font-glow.md`, Changes since the spec gate).
+The colour value of the row `Manual color` (`.favorite-input.color-value`) is the second exception, with `normal`: the longest value has to be whole
+beside the Copy button (`docs/manual-color.md`, Accepted exceptions 8).
 
 | Where | Rule |
 |-------|------|
@@ -682,8 +684,24 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 
 ### `.favorite-color-input`
 
-- **40x48px**, padding **2px**, radius `--radius-control` (**14px**), border `var(--color-border-control)`
-- Lives in its own row `Manual color` (`aria-label` `Manual color`), shown only while the `Color` segmented control has `Manual` checked; there is no dimmed state
+- **48px** wide, **40px** tall, radius `--radius-control` (**14px**), border `var(--color-border-control)`, no padding: the colour reaches the edge on all sides and follows the corners
+- The first control of the row `Manual color` (`aria-label` `Manual color`), shown only while the `Color` segmented control has `Manual` checked; there is no dimmed state
+
+### The `Manual color` row (`.color-control`)
+
+`docs/manual-color.md`. A column of lines, **8px** apart; the row label stands level with the first line.
+
+| Line | Parts |
+|------|-------|
+| 1 | `.favorite-color-input`, the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`), **8px** apart |
+| 2 | a `.segmented` of `HEX`, `RGB`, `HSL` and the picker (`.color-button.color-pick`) under Copy; without `EyeDropper` the segmented control has the whole line |
+| 3 | `.color-preview`, **36px** high, radius `--radius-control`: two equal halves `Light` and `Dark` with the fill and the text of a tile in each theme (`--sample-light-*`, `--sample-dark-*`), the same on a light and a dark page, hidden from assistive technology |
+| 3, with an error | `.color-error` (`role="alert"`, `--color-danger`, `--font-size-sm`) in the place of the preview and of its height, so nothing below moves; it reaches **8px** into the side padding of the dialog. The field gets the `--color-danger` edge only when the error is about the value |
+| 4 | `.color-swatches`: up to 8 circles of **28px**, **6px** apart, the colours of the other links; no line when there are none |
+
+- **`.color-button`**: `.icon-button` of **40x40px** with a standing `--color-border-control` line; hover `--color-fill-soft`; focus the 2px `--focus-overlay-ring`. Unavailable (`aria-disabled="true"`, still a stop of Tab): the edge is `--color-border` and the icon has `--control-disabled-opacity`, the ring stays whole. A copy shows the icon `check` for 1.5 s.
+- **`.color-swatch`**: a radio drawn as a circle with a `--color-border-control` line. The chosen one has a **16px** `check` in `--swatch-mark-ink` or `--swatch-mark-paper`, by the contrast with its colour. Hover: a 2px ring of `--color-fill-soft-strong`; focus: the 2px `--focus-overlay-ring` behind a 2px gap.
+- **Forced colors**: the preview and the circles keep their colours; the edges and the rings are `CanvasText`.
 
 ### The `Color` row (`.favorite-form__color-controls`)
 
@@ -906,6 +924,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 |---------|-------|--------|
 | `.icon-button` clear in the city field | **36x36px** inside the **40px** input | Keeps a square hit target without stretching the glyph button to full row height |
 | `.favorite-color-input` | **48px** wide, **40px** tall | The native colour input needs a wider swatch than text fields |
+| `.color-swatch` | **28px**, not 40px | Eight circles fit in one line; 24px is the needed minimum |
 | Disabled buttons | `opacity: 0.62` | Existing affordance; primary does not get a separate muted fill |
 | `.favorite-tile[data-w="2"][data-h="2"]` `gap` | **6px** | Tighter stack inside 2x2; not one of the three grid spacing tokens |
 | `.tooltip` `line-height` | **1.35** | Tighter single-line tooltip; no dedicated token |
