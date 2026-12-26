@@ -15,7 +15,7 @@ Its base is `main` `8d5f59c` (with `docs/manual-color.md` and `docs/grid-lines.m
 **Built in two parts, merged as one.** Part A reads the file, counts the room and writes the links; it touches no window. Part B is the row, the steps and the documents. It is built on the shell of the windows of run №85 (`window-shell`, idea 18), after that run is merged. How a step opens and closes, where the focus goes, what Escape does, how a window scrolls: all this is decided in `docs/window-shell.md`, the spec of run №85, and only used here ("What this needs from the shell").
 
 Amends:
-- `docs/grid-backup.md`: K6 and the non-goal about a bookmarks file end here; a file is told by its content and not by the row that was pressed (decision 3); `Add missing links` gets a second limit, the room in Chrome Sync, for bookmarks only (decision 5).
+- `docs/grid-backup.md`: K6 and the non-goal about a bookmarks file end here; a file is told by its content and not by the row that was pressed, and the filter of the system dialog names both kinds (decision 3); `Add missing links` gets a second limit, the room in Chrome Sync, for bookmarks only (decision 5).
 - `docs/window-shell.md` (run №85): its step `Backup and import` gets a third row, and its step `Import grid` opens a bookmarks file too (decision 3).
 - `docs/design-system.md`: the steps of `Import bookmarks`, the row with a checkbox, the block of numbered lines, and the sample page.
 - `docs/privacy.md`, `store/privacy-disclosure.md`, `store/listing.md`, `README.md`: see "Documents".
@@ -70,8 +70,8 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 1. **The way in (K6, K10, K11).** The step `Backup and import` of the settings has a third row, `Import bookmarks`, under `Import grid`, with the same look and the line `From a browser's HTML file`. It opens the step `Import bookmarks`.
    - The step says where the file comes from, with three numbered lines for Chrome, and has one button, `Choose file…`.
-   - The button opens the system dialog for one file, `.html`, `.htm` or `.zip` (a ZIP is offered so that it can be explained, decision 3). Closing the dialog changes nothing, and the focus stays on the button.
-   - While the file is read, the button is busy and says `Reading…`. Leaving the step is allowed and drops the file, as the shell has it.
+   - The button opens the system dialog for one file. Its filter is `.json,.html,.htm,.zip`, and the same in the step `Import grid`, because each step takes both files (decision 3); otherwise the file would be grey in the dialog. A ZIP is offered so that it can be explained. Closing the dialog changes nothing, and the focus stays on the button.
+   - While the file is read, the button is busy, after 200 ms it says `Reading…`, and the other controls of the step do nothing. Leaving the step is allowed and drops the file, as the shell has it.
    - No note about bookmarks stands anywhere else.
 
 2. **Reading.** The page reads the file on this computer and sends it nowhere. No new permission.
@@ -85,7 +85,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - So no file of 64 MB can hang the tab by its nesting: files made for that, of 0.1 to 4 MB, are refused within 0.1 s. `DOMParser` on the file as it is could: 16,000 lists in one another with links that are not closed (768 KB) hung the tab for 48 s. The time grows only with the number of bookmarks and folders: 20,000 bookmarks in 2,000 folders open in 0.3 s; the worst made, 64 MB of 3.9 million shortest links, is read in 10 s.
 
 3. **Which file it is.** Both import steps take both files. The content decides: the first character that is not a space is `<` for bookmarks and `{` for a grid file. Any other content is judged by the step in which it was chosen.
-   - A bookmarks file in `Import grid` opens the step with the folders (decision 4). A grid file in `Import bookmarks` opens what `Import grid` opens for it. The arrow back leads to the step in which the file was chosen.
+   - A bookmarks file in `Import grid` opens the step with the folders (decision 4). A grid file in `Import bookmarks` does what it does in `Import grid`: it opens the choice, or replaces a starter grid at once; if that write fails, the message stands in the step in which the file was chosen. The arrow back leads to the step in which the file was chosen.
    - Errors stand in the step, under `Choose file…`, one at a time; the button is described by the error, and another file can be chosen at once. The texts are in "Texts".
    - The size is checked before the whole file is read: 64 MB for bookmarks (5,000 bookmarks with icons take 8 to 58 MB), 12 MB for a grid file, as today.
    - A grid that is unreadable or newer is not touched: the message of `Import grid` in the same place, and no step with folders.
@@ -111,7 +111,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again on the stored grid and the free bytes, both read under that lock. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
    - A new link: the address, the name, the icon `Site`, no color, the usual texts on the tile, **2×1** (K8), so that the name is seen. Bookmarks are often several pages of one site, and at 1×1 they would look the same.
    - The window closes and the message says what was done, in the same words as before the press. The focus goes to the Settings tile, as after `Import grid`.
-   - While it runs, the button says `Adding…` and the window is busy: the rows, `Export current grid first`, the arrow back, the cross, Escape and the backdrop do nothing. A second press adds nothing twice.
+   - While it runs, the window is busy, and after 200 ms the button says `Adding…`: the rows, `Export current grid first`, the arrow back, the cross, Escape and the backdrop do nothing. A second press adds nothing twice.
    - A failed write changes nothing. The step stays with the marks and the usual message; `Add` tries again.
    - If another tab added the same links meanwhile, the message says that they are on the grid already.
 
@@ -119,24 +119,24 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 ## What this needs from the shell
 
-The mechanics are those of `docs/window-shell.md`; this spec invents none. Compared with its contract of 2026-12-26 (branch `docs/window-shell-spec`, `f9087b9`, a draft). If the finished spec decides one of these in another way, that spec is right, and the text here follows it before part B begins.
+The mechanics are those of `docs/window-shell.md`; this spec invents none. Compared with the spec of 2026-12-26 (branch `docs/window-shell-spec`, `6fda0f4`, a draft; its rules 3, 7 and 8 wait for an answer). If the finished spec decides one of these in another way, that spec is right, and the text here follows it before part B begins.
 
 | # | Needed | For | In the contract |
 |---|---|---|---|
 | S1 | A row in the step `Backup and import`: name, a line under it, a chevron; it opens a step | decision 1 | yes: the row group, `note`, `open` |
-| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rule 1. The focus comes back to `Choose file…`: to confirm, because no press opened the step |
-| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one | R9 | yes: `focus`; the arrow back has to be reachable for it |
-| S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5; the backdrop is the page's |
+| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rules 1 and 2: the focus comes back to `Choose file…` also when finished work opened the step |
+| S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one | R9 | yes: `focus`, which may give back `screen.arrow` |
+| S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5, `busy`; the backdrop is the page's |
 | S5 | A click in the first 300 ms after a step has opened does nothing, also when a file has opened it | decision 4 | yes: rule 4 |
-| S6 | Buttons as wide as the step, one under the other, main and second, with an icon and a text for the wait; the places of an explanation, a result and an error | decisions 1, 3, 4 | yes: `createWindowButton`, `data-stack`, `busy`, `say`, `fail` |
-| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | the list is of this run; the title: to check in part B |
-| S8 | What stands above does not move when the text about the choice gets shorter or longer | decision 4 | yes: rule 7 (its Q2 is open). The text is longest when the step opens, with everything marked, so the window never has to move up later |
+| S6 | Buttons as wide as the step, one under the other, main and second, with an icon and a text for the wait; the places of an explanation, a result and an error | decisions 1, 3, 4 | yes: `createWindowButton`, `createWindowActions` with `data-stack`, `busy`, `say`, `fail` |
+| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. A list that scrolls inside that body is of this run: to check in part B |
+| S8 | What stands above does not move when the text about the choice gets shorter or longer | decision 4 | yes: rule 7. The text is longest when the step opens, with everything marked, so the window never has to move up later |
 | S9 | A close after the work is done: the message on the grid, the focus on the Settings tile | decision 6 | the page's, as after `Import grid` |
 | S10 | What opens for a grid file in `Import grid` can be opened from another step | decision 3 | yes: "What the other specs do with it" |
-| S11 | A quick second click on a row with a checkbox counts as a second press | decision 4 | **not clear**: rule 4 may ignore every click with `detail > 1` |
-| S12 | The result and the error above the two buttons, as in the frame `BmFail`, and the buttons not sticking in a low window | decision 4, AS-BMI-22 | **no**: the line stands above buttons only in the foot, and the foot sticks |
+| S11 | A quick second click on a row with a checkbox counts as a second press | decision 4 | yes: rule 4, every press on a checkbox counts |
+| S12 | The result and the error above the two buttons, as in the frame `BmFail`, and the buttons not sticking in a low window | decision 4, AS-BMI-22 | yes: `lines` above buttons in the body |
 
-This run brings two parts of its own, because nothing else uses them yet: the row with a checkbox and the block of numbered lines.
+This run brings two parts of its own, because nothing else uses them yet: the row with a checkbox, made of the shared classes `row-group` and `row`, and the block of numbered lines.
 
 ## Texts
 
@@ -293,7 +293,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-13 The other step
 - Given: a grid file and a bookmarks file
 - When: each is chosen in the step of the other; then the arrow back is pressed
-- Then: what that file opens is the same as from its own step; the arrow leads to the step in which the file was chosen
+- Then: the attribute `accept` of the file input is `.json,.html,.htm,.zip` in both steps; what that file opens is the same as from its own step; the arrow leads to the step in which the file was chosen
 - Verified by: E2E
 
 ### AS-BMI-14 A hostile file
@@ -311,7 +311,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-16 The write fails, the grid cannot be read
 - Given: the folders with marks; Chrome refuses the write once. Separately: an unreadable grid, a grid of a newer version
 - When: `Add` is pressed, and pressed again. Separately: a file is chosen
-- Then: the message about Chrome Sync, the step and the marks stay, nothing changed; the second press adds. Separately: the message of `Import grid` under the button, no folders, nothing written
+- Then: the message about Chrome Sync between the text about the choice and the two buttons, the step and the marks stay, nothing changed; the second press adds. Separately: the message of `Import grid` under the button, no folders, nothing written
 - Verified by: E2E
 
 ### AS-BMI-17 Two tabs
@@ -374,11 +374,11 @@ The settings window and `Import grid` get their new look and new scenarios in ru
 
 | Scenario | Why | New expectation |
 |---|---|---|
-| those of `Backup and import` (today `dg-105`, `dg-108`, `dg-109`, `dg-111`, `dg-115`, and the one that run №85 writes) | the number of rows, the circle of Tab | three rows, one stop more |
-| `dg-97` g1 | the number of files in the package | one more |
+| those of `Backup and import` (`dg-120-window-shell` and `dg-115`, as run №85 leaves them) | the number of rows, the circle of Tab | three rows, one stop more |
+| `dg-97` g1 | the number of files in the package | one more than on `main`: 53 with part A, 55 after run №85 |
 | `dg-100` g14 | the sample page | the new samples |
 
-Part A changes no scenario: with it alone `dg-115` passes as it is, 700 of 700 checks.
+Part A alone makes one of them red, `dg-97` g1 (53 files, 313,023 bytes), and its number changes together with part A. `dg-115` passes with it as it is, 700 of 700 checks.
 
 ## Documents
 
@@ -406,7 +406,7 @@ On a prototype (Chromium of Playwright, Mac mini; the numbers of time under the 
 ## Review focus
 
 - Scenarios and states: a large file with everything marked at first: is it clear before `Add` what will happen, and is an accidental import excluded; the numbers before the press and after it (AS-BMI-05, 06, 07); what is said when nothing or not everything fits; an import into a grid that changed in another tab.
-- Look and layout: the list in a low window, two scrolls in one another; the two steps next to those of `Import grid`; the levels of folders at 320 px.
+- Look and layout: the list in a low window, two scrolls in one another; the buttons of the step with the folders in a low window, where they do not stay at the bottom edge and are reached by scrolling: is it clear that they are there; the two steps next to those of `Import grid`; the levels of folders at 320 px.
 - Accessibility and texts: the mixed state; how the name of a row is read; whether the text about the choice is told once per change; many Tab stops.
 
 ## Accepted exceptions
