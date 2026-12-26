@@ -115,6 +115,26 @@ describe("bookmarks file (docs/bookmarks-import.md)", () => {
     assert.equal(inside("n".repeat(1_000_000)), `${"n".repeat(199)}…`);
   });
 
+  it("the headings: H1 is no folder, a list takes only the heading right before it, one `</dl>` too many leaves the outer list", () => {
+    assert.deepEqual(where(read(`<H1>Bookmarks</H1><DL>${link("a")}</DL>`)), [["", "a"]]);
+    assert.deepEqual(folderRows(read(`<H1>Bookmarks</H1><DL>${link("a")}</DL>`)).rows.length, 1);
+    assert.deepEqual(where(read(`<DL><H3>One</H3><DL>${link("a")}</DL><DL>${link("b")}</DL></DL>`)), [["One", "a"], ["", "b"]]);
+    assert.deepEqual(where(read(`<DL><H3>One</H3>${link("a")}<DL>${link("b")}</DL></DL>`)), [["", "a"], ["", "b"]]);
+    assert.deepEqual(where(read(`</DL></DL><H3>One</H3><DL>${link("a")}</DL>${link("b")}`)), [["One", "a"], ["", "b"]]);
+  });
+
+  it("a comment ends at `--!>` too; an address is trimmed and begins with its scheme", () => {
+    assert.deepEqual(where(read(`<!-- x --!>${link("a")}<!-- y -->`)), [["", "a"]]);
+    const { links, skipped } = read('<A HREF=" https://a.example/ ">a</A><A HREF="view-source:https://b.example/">b</A><A>c</A>');
+    assert.deepEqual([links.map(({ url }) => url), skipped], [["https://a.example/"], 2]);
+  });
+
+  it("rows: links outside every folder have their own row next to one folder; a folder of the first level is in none", () => {
+    const { rows } = folderRows(read(`<DL>${link("a")}<H3>One</H3><DL>${link("b")}<H3>Two</H3><DL>${link("c")}</DL></DL></DL>`));
+    assert.deepEqual(rows.map(({ name, inside }) => [name, inside]), [["All bookmarks", ""], ["Not in a folder", ""], ["One", ""], ["Two", "One"]]);
+    assert.deepEqual(folderRows(read(`${link("a")}<H3>One</H3><DL>${link("b")}</DL>`)).rows.map(({ name }) => name), ["All bookmarks", "Not in a folder", "One"]);
+  });
+
   it("the links of the marked folders: in the order of the file, an address once, 2×1 with the icon of the site", () => {
     const content = read(`${link("a")}<H3>F</H3><DL>${link("b")}${link("a")}</DL><H3>G</H3><DL>${link("b")}${link("c")}</DL>`);
     const of = (...marked) => { const { links, repeated } = chosenLinks(content, new Set(marked), "now"); return [links.map(({ label }) => label), repeated]; };

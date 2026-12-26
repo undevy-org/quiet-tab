@@ -92,9 +92,12 @@ function contentOf(steps, nodes) {
       const node = nodes[at++];
       heading = step.link ? null : node;
       if (!step.link) continue;
+      const href = node.getAttribute("href").trim();
+      if (!/^https?:/i.test(href)) { // the field of a link completes what a person typed, and `javascript:1` would become a site
+        skipped += 1;
+        continue;
+      }
       try {
-        const href = node.getAttribute("href").trim();
-        if (!/^https?:/i.test(href)) throw new Error("not a web address"); // the field of a link completes what a person typed, and `javascript:1` would become a site
         const address = normalizeFavoriteUrl(href);
         links.push({ folder, ...address, label: cutLabel(wordsOf(node) || address.domain) });
       } catch {
