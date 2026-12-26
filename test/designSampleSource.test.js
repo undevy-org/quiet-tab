@@ -474,6 +474,25 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
     }
   });
 
+  it("draws every part of the window under the pointer and in keyboard focus", async () => {
+    const html = markupOf(await page());
+    const fieldset = (card, kind) => card.match(new RegExp(`<fieldset class="${kind}"[\\s\\S]*?</fieldset>`))?.[0] ?? "";
+    for (const theme of ["light", "dark"]) {
+      const shown = figures(windowSection(html, theme));
+      for (const [caption, state] of [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]]) {
+        const card = shown.get(caption) ?? "";
+        const stated = (part) => new RegExp(`class="${part}"[^>]* data-sample-state="${state}"`);
+        for (const part of ["icon-button window__back", "icon-button window__close", "section-tile", "row", "icon-button window-field__clear"]) {
+          assert.match(card, stated(part), `${theme}: ${part}, ${state}`);
+        }
+        // the pointer is over the label of a choice, the focus is on its radio
+        for (const kind of ["row-group row-choice", "picture-choice picture-choice--picture", "picture-choice picture-choice--icon"]) {
+          assert.match(fieldset(card, kind), stated(state === "hover" ? "choice" : "choice__input"), `${theme}: ${kind}, ${state}`);
+        }
+      }
+    }
+  });
+
   it("carries the look of the sheet of the windows: the red edge of a field, the stage and its change of size", async () => {
     const style = stripComments(styleOf(await page()));
     assert.match(style, /\.window-field \[aria-invalid="true"\]\s*\{[^}]*border-color:\s*var\(--danger\)/);

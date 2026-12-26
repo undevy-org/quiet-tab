@@ -1695,6 +1695,32 @@ function statedButtons() {
   })));
 }
 
+// Every part that changes under the pointer or in keyboard focus, in the state named: the arrow and the × in the head, the parts in the body.
+// In a choice the pointer is over the label and the focus on the radio, as in the sheet; the option taken is not the marked one.
+function statedParts(c, state) {
+  return {
+    name: "parts",
+    title: "Parts",
+    build(screen) {
+      const tiles = createSectionTiles([{ name: P("Appearance"), value: P("Dark"), icon: "contrast" }, { name: P("About"), value: SAMPLE_VERSION, icon: "info" }]);
+      const rows = createRowGroup([{ text: P("Export grid"), open: () => {} }]);
+      const options = [["system", P("System")], ["light", P("Light")], ["dark", P("Dark")]].map(([value, text]) => ({ value, text, picture: themePicture(value) }));
+      const icons = [["favicon", P("Site"), "info"], ["letter", P("Letter"), "pencil"]].map(([value, text, glyph]) => ({ value, text, picture: createIconNode(glyph, { size: 20 }) }));
+      const choices = [
+        createRowChoice({ legend: P("Color"), name: "color", value: "none", options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }] }),
+        createPictureChoice({ legend: P("Theme"), name: "theme", options, value: "system" }),
+        createPictureChoice({ look: "icon", legend: P("Icon"), name: "icon", options: icons, value: "favicon" })
+      ];
+      const field = sampleField(c, { value: "Tbilisi", clear: true });
+      screen.body.append(tiles, rows, ...choices, field);
+      const second = (choice) => choice.children[2]; // after the legend and the marked option
+      for (const node of [tiles.children[0], rows.children[0].children[0], field.querySelector(".window-field__clear"), ...choices.map((choice) => (state === "hover" ? second(choice) : second(choice).children[0]))]) {
+        node.dataset.sampleState = state;
+      }
+    }
+  };
+}
+
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const work = (shown, root, flush) => {
@@ -1749,7 +1775,12 @@ function windows(c) {
         return [tiles, group];
       })]),
       card("stage with a tile", [partStep(() => [stageSample()])])
-    ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." })
+    ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
+    row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
+      card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
+        for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
+      })
+    ), { note: "Every part with a state at once; in use one control has it. A picture and an icon of a choice have no look of their own under the pointer." })
   ].join("");
 }
 

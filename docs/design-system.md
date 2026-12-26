@@ -81,7 +81,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--danger-hover` | The red button of a window under the pointer: `--color-danger` mixed with `--color-text` (88 % red) |
 | `--theme-light-page`, `--theme-light-tile`, `--theme-dark-page`, `--theme-dark-tile`, `--theme-both-tile` | The pictures of the theme choice: the page and the tile of each theme, the same in both themes, and the tile of `System`, which stands on both halves. They repeat values of the two palettes; `test/windowShell.test.js` compares them |
 | `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
-| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button, a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
+| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
 | `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
 | `--color-accent` | The pressed Edit grid tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
@@ -257,7 +257,7 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: its `margin-top` in the change-city window, the `padding-top` of the row in a dialog and in the first-run wizard (see Modal actions) |
 | `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
 | `--title-group-gap` | `4px` | Between a modal title and the paragraph right under it, its subtitle (see Modal titles) |
-| `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window, |
+| `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
@@ -524,7 +524,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 ### Overlays (desktop dialog, city modal)
 
 - Resting controls: no visible outline (forced colors uses a transparent outline placeholder on the shared `:focus-visible` base).
-- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the `Manual color` row: it keeps its fill and line and takes the ring alone); a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10).
+- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the `Manual color` row: it keeps its fill and line and takes the ring alone); a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10). In the [window with steps](#the-window-with-steps-window) a `.window-button` and a section tile are an exception too: they keep their fill and take the ring alone; the arrow, the × and the clear button of a field take the fill and the ring.
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Switch `Grid lines` of the action panel: the ring of the buttons beside it (`.grid-bar`), in both states.
@@ -874,7 +874,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 | Field (`.window-field`, `.window-field__label`, `.window-field__box`, `.window-field__start`, `.window-field__end`, `.window-field__clear`) | A label over a `.favorite-input`; an icon and nodes at the left, nodes and a clear button at the right, the text never under them | The label `--font-size-sm`, weight 600, muted (or hidden for the eye). An error: a `--color-danger` edge on the field and the line under it |
 | Buttons (`.window-button`, `.window-button__text`, `.window__actions`) | Capsules from **44px**; in a row of actions they share it, with `data-stack` they stand one under another; outside a row a button is as wide as the window. Icons: `download` for both exports, `upload` for `Choose file…`, `plus` for `Add`, `refresh` for `Replace` | `.window-button--primary` is `--color-primary` (the text colour with the surface on it), `.window-button--soft` the soft fill, `.window-button--danger` is filled (`--danger`, hover `--danger-hover`) |
 | Text (`.window__text`, `.window__note`, `.window__lines`, `.window__error`) | The explanation at the top of a step (`--font-size-md`), and what it explains (`--font-size-sm`), both muted | A result is a `status`, an error an `alert` in `--color-danger`; an empty line stays in the accessibility tree |
-| Stage (`.tile-stage`, `.tile-stage__tile`) | **176px** high, one tile at its real size in the middle; another size takes **420ms**, none with reduced motion | `--radius-tile`, `--stage-image` over `--color-bg`; `inert` and hidden from a screen reader |
+| Stage (`.tile-stage`, `.tile-stage__tile`) | **176px** high, one tile at its real size in the middle; another size takes **420ms**, none with reduced motion | `--radius-tile`, `--stage-image` over `--color-bg`, a 1px `--color-border` outline inside the box; `inert` and hidden from a screen reader |
 
 **Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
 
