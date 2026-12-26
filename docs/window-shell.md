@@ -111,7 +111,8 @@ const shell = createWindowShell(root, {
   close: true,           // false: no close button (the first run)
   above: null            // a node over the title (the stepper of the first run)
 });
-shell.open(step);        // the first call shows the first screen, each next one goes one level in
+shell.open(step, { from }); // the first call shows the first screen, each next one goes one level in; `from`: the control that
+                         // gets the focus on the way back, by default the focused one. Several in a row are fine
 shell.back();            // one level out; false on the first screen or while busy
 shell.escape();          // back, or onClose on the first screen; nothing while busy
 shell.update();          // calls update() of every screen that is kept
@@ -145,6 +146,7 @@ const step = {
 | `body`, `foot` | The two places for content |
 | `current()` | False once the step was left: asynchronous work drops its result then |
 | `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` gets `aria-describedby` while the error is shown). It comes into view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
+| `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
 | `busy(button, text)` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. Returns the function that ends it |
 
@@ -158,20 +160,23 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    shown screen is in the document.
 2. **Focus.** Going in puts it on the default control of the new step; the body is a group named by the title, so a screen reader says the
    step and then the control. Going back returns it to the control that had it when the deeper step opened, also when a finished work opened
-   that step and not a press. Tab goes round: the arrow, the ×, the controls of the body, of the foot.
+   that step and not a press, or to the control named in `from`; if that one is gone or disabled, to the default control. Tab goes round: the arrow, the ×, the controls of the body, of the foot.
 3. **Escape** goes one level back, and closes on the first screen. A held key does one level only.
 4. **Quick presses.** For 300 ms after a step was shown a pointer does nothing on a control and moves no focus. So does the rest of a series
    whose first press changed the step, however slow. On a button of `createWindowButton` and on a link only the first press of a series counts,
    so a double click makes one file and opens one tab. On rows, tiles, radio buttons and checkboxes every press counts. A held Enter presses
    once; a held arrow moves a choice once.
-5. **Leaving during work.** Reading a file or making one is dropped (`current()` is false). A write that must not be left holds the window
-   through `isBusy`; whether a write must is up to the caller.
+5. **Work.** While `isBusy()` is true or a button is marked by `busy`, the controls of the body and the foot do nothing: no press, no typing,
+   no pasting, no arrow of a radio group. The focus stays where it is and Tab goes on; a step needs no `inert` of its own. `isBusy()` also
+   holds the arrow, the × and Escape; `busy` does not. Whether a write must hold the window is up to the caller. A result that comes after
+   its step was left is dropped by `current()`; a caller that wants to keep it (a picture for a draft) keeps it itself.
 6. **Size.** `min(360px, 100vw - 32px)` wide, radius 28, padding 20, at most `100vh - 32px` high. When the content is higher, the body
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 120px would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top; going back restores the scroll.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. A resize of the page centres it again.
-8. **Step change** is a fade of the body and the foot, 120 ms; the head changes at once. None with reduced motion.
+8. **Step change** is a fade of the body and the foot, 120 ms; the head changes at once. A direct child of the body with `data-still` does not
+   fade: the stage has it, so it does not blink between steps that all show it. None with reduced motion.
 
 ### The parts
 
@@ -182,18 +187,20 @@ Every builder returns the node and sets no listener on the document. Every part 
 |---|---|---|---|
 | Section tile | `createSectionTiles([{ name, value, icon, wide, open }])`; `setValue(name, text)` on the result | Two columns, gap 10; `--soft-fill`, radius 19, padding 14, from 112 high; a 32px square of the surface with the icon, the name, the value 12px muted. `wide`: the whole row, from 64, the icon at the left. One column in a narrow window | Settings |
 | Row group | `createRowGroup(rows, { label })` | One `--soft-fill` ground, radius 14; rows from 48 with a 1px divider; a note 12px under the name | Everywhere |
-| Row choice | `createRowChoice({ legend, name, options, value, change })`, `options: [{ value, text, note }]` | The same rows over native radio buttons; the marked one has a check at the end | Import grid, `Color` |
+| Row choice | `createRowChoice({ legend, name, options, value, change })`, `options: [{ value, text, note, end, open }]`; `set(value)` on the result | The same rows over native radio buttons; the marked one has a check at the end. `value: null` marks none; radio buttons of the caller with the same `name` belong to the same choice. An option with `open` has a chevron after the check: a press or Enter marks it (`change`) and then calls `open`, an arrow or Space only marks | Import grid, `Color` |
 | Picture choice | `createPictureChoice({ legend, name, options, value, change, look })`, `options: [{ value, text, picture }]` | `look: "picture"`: 3 in a row (fewer when a large font does not let the names fit), 96 high, radius 14, the name with a check under the picture. `look: "icon"`: 4 in a row, 76 high, the name inside. The marked one has a 2px edge in the text colour | Appearance; the icon of a link |
-| Field | `createWindowField({ label, input, icon, clear })` | A 13px / 600 muted label over the field; 40 high, radius 14; the icon at the left, the clear button at the right; `setError(text)` writes under it and marks the field | City, link windows |
+| Field | `createWindowField({ label, labelHidden, input, icon, start, end, clear })` | A 13px / 600 muted label over the field, or with `labelHidden` a name for screen readers only; 40 high, radius 14. Left: the icon, then `start`; right: `end`, then the clear button; `start` and `end` are a node or a list, 16px and 36px a place; `setError(text)` writes under it and marks the field | City, link windows |
 | Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `createWindowActions(...buttons)` (`div.window__actions`) they share the row; `data-stack` on it puts them under each other. In the body or in the foot, as the step wants | Everywhere |
 | Text | `createWindowText(text)` | 14px for the explanation at the top of a step, 13px muted (`.window__note`) under what it explains | Everywhere |
 | Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius 19, the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, later `Edit weather` |
 
 A row is `{ text, note, value, end, open, href, id }`: `open` makes it a button, `href` a link to a new tab, neither a plain line. `value` is a
 text or a node (a colour circle). `end` is a list drawn after the value: `"check"`, `"chevron"`, `"external"`, `"ring"` or an icon name;
-by default a chevron for `open` and an outward arrow for `href`. `row.set({ value, end, note, disabled })` changes a row in place.
+by default a chevron for `open` and an outward arrow for `href`. `row.set({ value, end, note, disabled })` changes a row in place; a disabled
+row is dimmed, has `aria-disabled` and does nothing, but keeps the focus.
 The classes `row-group`, `row`, `row__words`, `row__name`, `row__note`, `row__end`, `row__value` are part of the contract too: a list that
-needs other roles (the suggestions of a city, rows with a checkbox) is built from them by its feature, with its own rule for an active row.
+needs other roles (the suggestions of a city, rows with a checkbox) is built from them by its feature, and
+`data-active="true"` gives a row the look it has under the pointer.
 
 The caller draws the tile of the stage: `windowShell.js` knows nothing of links and weather. The segmented control and the chips of today
 (`.segmented`, `.chip`) already have the accepted look inside a window and stay as they are.
@@ -204,7 +211,7 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 |---|---|---|
 | `docs/bookmarks-import.md` | A row in the step `Backup and import`, a step with the text and `Choose file…`, a step with the folders, `lines` above buttons in the body | The list of steps for a browser, the checkbox rows of the folders, reading the file. A chosen file decides by its content which next step opens, from either import step; the arrow returns to the step where the file was chosen |
 | The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`, `back: false`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
-| The link windows | Shell with two levels, stage, field, row group with values, both choices, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
+| The link windows | Shell with two levels, `from`, stage, field with `start` and `end`, row group with values, both choices, an option that opens a step, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
 
 Windows that are not in this list keep their look: the confirmations, `Edit weather`, `Size for all…`, the Add menu.
 
@@ -418,6 +425,12 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 - Then: 54 files, at most 7 000 bytes more than `main` before this run, under 340 000. No picture of the store, the README or the promo shows the Settings window, so none changes
 - Verified by: `test/buildZip.test.js`
 
+### AS-WSH-26 The parts no window of this run uses
+- Given: a window built in the page of the extension from `src/windowShell.js`: a field with one node at the start and two at the end, a field with a hidden label and a clear button, a group with a disabled row, a step with a stage and a choice whose last option opens a step
+- When: two steps are opened in a row with `from`; the choice is walked by the arrow keys, by Enter, by a press and by a double click; a radio button of the same name outside the choice is pressed; the disabled row is pressed; a write runs while a person types, presses and uses Escape
+- Then: the arrow leads back twice, each time to the control named in `from`. Arrow keys mark and open nothing; Enter opens the step and does not press the arrow of its head; a press and a double click give one `change` and then one `open`. The outside radio button takes the mark off every row. The stage does not fade. The disabled row keeps the focus and does nothing. During the write the text, the step and the marks stay as they were and the focus does not move. The text of a field never lies under the nodes at its ends, and `Tab` reaches those that are buttons
+- Verified by: E2E `dg-120-window-shell.mjs`
+
 ### Affected earlier scenarios
 
 Found in two ways: a search of `e2e/scenarios/` and `e2e/lib/` for the names of the old window (its classes, `data-dialog`, `Export grid`, `Import grid…`), and a run of all scenarios on the prototype. "Red" is what that run showed. The expected value is a literal of this document; a check of the old look that has no successor is retired with its reason, never widened.
@@ -460,7 +473,8 @@ On 2026-12-26 in the prototype (`main` `8d5f59c`; private notes, `prototype.patc
 
 - Heights at 1280×800 and a font of 16 px: `Settings` 276, `Appearance` 240, `About` 285, `Backup and import` 198, `Export grid` 188 (219 with a result), `Import grid` 188 (219 with an error), the choice 329 with Add and 419 with Replace. The first screen opens at 262 px from the top, and every step but the last fits under that edge at 800 px.
 - 320×256: the first screen, `Appearance` and `About` scroll in the body; Replace scrolls as a whole card. At 320×568 with a font of 32 px nothing scrolls sideways; the tiles, the pictures and the texts stand one under another.
-- The archive: 316 437 bytes with the old styles still in it, 6 720 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
+- The parts of AS-WSH-26, driven in the page of the extension: as it says (`contract.mjs` next to the pictures).
+- The archive: 316 974 bytes with the old styles still in it, 7 257 more than `main`; the styles of decision 6 are about 1 200 bytes of it.
 - A double click on a row, on `Export grid` and on the arrow: as AS-WSH-06 says. The circle of Tab and of Shift+Tab on the first screen and on `Appearance`: as AS-WSH-04 says.
 
 Not measured: a live screen reader, Windows, the native forced colors of Windows (only the emulation of Chrome).
