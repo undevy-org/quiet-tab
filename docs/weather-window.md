@@ -20,7 +20,7 @@ Amends, in the look, the place and the names of the controls; the rules of value
 |---|---|
 | `docs/tile-text-options.md` | decision 5 and AS-TTO-12, only for the window: the row `City label` is `City name`, dimmed where the tile cannot show it (Ruling 8, the words `City label`, ends with K1); `Save` no longer waits for a change |
 | `docs/tile-text-align.md` | decision 3 and K7, only for `Edit weather`: the row at the side is a switch under its label, dimmed at 1×1 and without a city |
-| `docs/first-run-city.md` | decision 7: the line stays word for word, its place is under the button |
+| `docs/first-run-city.md` | decision 7: the words of the line stay, its place is under the button; the city stands in it by its name alone, `Berlin`, also where the row of today says `Berlin, Germany` |
 | `docs/window-shell.md`, `docs/link-window.md` | AS-WSH-23 and AS-LNW-27 end for `Edit weather` |
 | `docs/modal-overlay-design.md`, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about `Edit weather` remains there: rows, footer with two buttons |
 
@@ -74,7 +74,7 @@ The window is a form of four rows of equal weight. The tile that is being change
    | no city, 1×1 | dimmed, `Not on 1×1` | dimmed, `No city yet` |
    | no city, any other size | dimmed, `No city yet` (R1) | dimmed, `No city yet` |
 
-   - A dimmed control is `disabled`, as in the link window: no press, no Tab stop. The switch is dimmed to `--control-disabled-opacity`; the label and the reason are not.
+   - A dimmed control is `disabled`, as in the link window: no press, no Tab stop. The switch is dimmed to `--control-disabled-opacity` (R7); the label and the reason are not.
    - It shows and keeps the stored or chosen value. A larger size, or a city, brings it back, and `Save` writes a change that was made before the group was dimmed.
    - The reason stands at the end of the line of the label and describes its group (`describeBy` of the contract). The line keeps the room of its longest reason, so with a large text a label of two lines has two lines at every size.
    - "No city" is what the line of decision 6 says. When the stage shows a weather tile although no city is known (the stored city cannot be read), only `City name` is dimmed: the alignment is visible there.
@@ -82,7 +82,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 
 5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. `Shown` is marked unless the tile has `showCity: false`.
 
-6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city without its country (one frame has it with the country) and is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
+6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, without the country, as the frame `Main` and the example of №86 do (the row of today adds the country, and so does the frame `Long`). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
 7. **Saving.**
    - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today.
@@ -90,13 +90,14 @@ The window is a form of four rows of equal weight. The tile that is being change
    - Only what was changed here is sent, as today: another tab's change of another field stays.
    - Enter on a choice is `Save`, as in the form of today (R4). A held Enter, also the one that opened the window, saves nothing.
    - After the write the window closes, the tile comes into view and takes the focus, as today. Nothing is announced, as today. Without a write the focus goes back and the page does not scroll.
+   - When the tile that opened the window is not on the grid any more, the focus goes to `Set a city`, if the city went away, else to `Edit grid`, the last place in the product after `Hide` and `Delete` too. So it is when another tab hid the tile: the choices are written, the tile stays hidden and nothing is said.
 
-8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and the stage and all three groups are dimmed with it (R2); the title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice.
+8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and everything in the middle is dimmed with it: the stage (R2), the three switches, the labels `Alignment` and `City name` and their reasons. The title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice. That a press outside leaves the focus where it was is defect 331: run №89 ends it for all windows, this run does not touch it.
 
 9. **A write that failed** shows the message of today above the button, and the focus stays on the button. The draft is whole. The message goes with the next change of a choice or the next `Save`.
    - A tile that is gone (the storage was cleared in another tab) closes the window, and the message stands on the grid, as today.
 
-10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. The line about the city is a part of the foot there too (R6). The control in focus stays in view.
+10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. While the middle scrolls, a line divides it from the head and from the foot (R8). The line about the city is a part of the foot there too (R6). The control in focus stays in view.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The accepted frame `NoCity22` leaves `Alignment` working without a city. The tile `Set a city` has no alignment, so a press would change nothing that is seen; K5 is applied instead. The value is kept. Cost if wrong: one condition.
@@ -105,6 +106,8 @@ The window is a form of four rows of equal weight. The tile that is being change
 - R4. In the link window Enter on a radio button does nothing; here it saves, because this window has nothing else to type or press and has worked so until now. Cost if wrong: one listener.
 - R5. A new file, `src/weatherWindow.js`, holds the window, as `src/linkWindow.js` holds the link window.
 - R6. The accepted frames of a low window, `Low` and `LowError`, have no line about the city; here it stays under the button. It is the only place that says where the city is changed, and without a city it matters most. It takes 31 px from the middle. Cost if wrong: one rule, and a check that the window does not jump at the height where the middle starts to scroll.
+- R7. On the accepted frames a dimmed switch has an opacity of 0.4; here it is `--control-disabled-opacity`, 0.62, so its words are darker than on the frames. It is the value of every disabled control of the product and of the same groups in the link window. Cost if wrong: one value for this window and the link window together.
+- R8. On `Low` and `LowError` the middle fades out at its edges; here the shell draws two lines and no fade. The shell is on `main` since №85, and the windows of №86 and №87 look so too. Cost if wrong: one rule of the shell, for all windows at once.
 
 ## Texts
 
@@ -139,6 +142,7 @@ Gone: `City label`, `Cancel` in this window.
 | The city comes or goes while the window is open | the tile, the reasons and the line change; the choices stay |
 | The write failed | the message above `Save`; the window stays with everything in it |
 | The tile is gone | the window closes, the message is on the grid |
+| Another tab hid the tile | the window works; after `Save` it closes, the tile is not on the grid, the focus is on `Edit grid` |
 
 First run: not touched. The grid has no weather window before the first run ends.
 
@@ -165,7 +169,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 ### AS-WTW-01 The window
 - Given: a grid with the four weather tiles.
 - When: each is pressed in edit mode.
-- Then: the title is the name of the metric; from top to bottom stage, sizes, `Alignment`, `City name`, `Save`, the line `Weather for Berlin. Change the city in Settings.`, at the distances of decision 1 (±0.5 px); no `Cancel`, no arrow, no row `City`; the marked choices are those of the tile; the focus is on the marked size; the card does not scroll. The card is described by the line. A tile without a valid stored place opens with the size the grid shows it at.
+- Then: the title is the name of the metric; from top to bottom stage, sizes, `Alignment`, `City name`, `Save`, the line `Weather for Berlin. Change the city in Settings.`, at the distances of decision 1 (±0.5 px); no `Cancel`, no arrow, no row `City`; the marked choices are those of the tile; `Shown` has an eye and `Hidden` a crossed eye, 16 px each and hidden from the accessibility tree; every control has the target of "Controls" (±0.5 px); the focus is on the marked size; the card does not scroll. The card is described by the line. A tile without a valid stored place opens with the size the grid shows it at.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-02 The stage shows the tile of the grid
@@ -175,13 +179,15 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-03 Another size moves the tile
+- Given: a tile 2×1.
 - When: 1×1, 2×2, 1×2 and 2×1 are chosen, by mouse and by arrows; again with reduced motion; two sizes within 100 ms.
 - Then: the tile takes 420 ms to its new shape and stays in the middle; with reduced motion it is there at once; after two quick choices it ends in the last one; the focus stays on the choice.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-04 Dimmed with a reason, and one height
-- When: each size is chosen, with a city and without one.
-- Then: dimmed groups and reasons are those of the table of decision 4; each dimmed group is described by its reason, a working one by nothing; a dimmed group does not answer to a press and is no stop; the height of the card and the place of every control are the same at each size (±0.5 px), also with a text of 24 px at 320 px.
+- Given: a tile 2×2, with a city; without one; with a stored city that cannot be read.
+- When: each size is chosen.
+- Then: dimmed groups and reasons are those of the table of decision 4; with the city that cannot be read `City name` is dimmed with `No city yet` at every size, and `Alignment` works at every size but 1×1 (`Not on 1×1`); each dimmed group is described by its reason, a working one by nothing; a dimmed group does not answer to a press and is no stop; the height of the card and the place of every control are the same at each size (±0.5 px), also with a text of 24 px at 320 px.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-05 A dimmed choice is kept
@@ -197,11 +203,13 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-07 `Save` without a change
+- Given: a tile 2×2; writes are counted; the page is scrolled.
 - When: `Save` is pressed at once; again after a choice was changed and changed back.
 - Then: `Save` is not dimmed; the window closes; nothing is written; the focus is on the tile and the page has not scrolled.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-08 Closing throws the choices away
+- Given: a tile 2×2; writes are counted.
 - When: all three choices are changed; then the close button, Escape, a press outside.
 - Then: the window closes without a question, nothing is written, the tile on the grid is as before; opened again, the window shows the stored values.
 - Verified by: E2E `dg-123-weather-window.mjs`
@@ -213,9 +221,9 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-10 Loading, failed, old
-- Given: a forecast held by the test; one that failed with nothing stored; an old one.
+- Given: a forecast held by the test; one that failed with nothing stored; an old one; a stored city whose key cannot be read.
 - When: the window is opened in each state.
-- Then: the ring; the tile of an error; the value with the dashed edge and its sign: each as the grid shows it outside edit mode; all controls work and `Save` writes; the window makes no request.
+- Then: the ring; the tile of an error; the value with the dashed edge and its sign: each as the grid shows it outside edit mode; all controls work and `Save` writes. With the city that cannot be read: the tile of an error, the line `No city yet. Choose one in Settings.`, `City name` dimmed and `Alignment` working, and a changed alignment is written. The window makes no request.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-11 The window follows the grid
@@ -233,31 +241,36 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 ### AS-WTW-13 The window is held while it writes
 - Given: a write held by the test, at 2×2 and at 1×1.
 - When: `Save` is pressed twice; a choice, the close button, Escape and a press outside are tried.
-- Then: nothing changes; from 200 ms on `Saving…`, a ring, the stage and the groups dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write.
+- Then: nothing changes (where the focus is after the press outside is AS-CNF-16 of run №89); from 200 ms on `Saving…`, a ring that turns, with reduced motion one that stands still, the stage, the switches, the labels and the reasons dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-14 The tile is gone
-- Given: the window is open; the storage is cleared in another tab.
-- When: a size is chosen and `Save` is pressed.
-- Then: the window closes, the message of today stands on the grid, the focus is on a tile and not on the page.
+- Given: the window is open; another tab (a) clears the storage, (b) hides this tile; (c) the city goes away while the window of the last weather tile is open.
+- When: (a), (b) a size is chosen and `Save` is pressed; (c) the window is closed by Escape.
+- Then: the window closes and the focus is on a tile and not on the page: (a) the message of today stands on the grid; (b) the size is written, the tile stays hidden, no message, the focus is on `Edit grid`; (c) the focus is on `Set a city`.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-15 Keyboard only
+- Given: edit mode, a tile 2×2; no mouse.
 - When: the window is opened by Enter, the three choices are changed by arrows, saved by Enter on a choice; the full circle of Tab and of Shift+Tab is walked from the first and from the last stop, for every marked size and every marked choice of both groups, with and without a city; Enter is held at the opening; Escape is held.
 - Then: the stops are those of "Controls", dimmed groups are left out; every stop has a ring of 3:1; Enter on a choice saves once; the held Enter saves nothing; Escape closes the window and leaves edit mode on.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-16 Narrow, low, large text
 - Given: windows 500×800, 320×800, 1280×600, 1280×520, 320×560; a text of 24 px; with and without the error of a write.
-- Then: nothing is cut at the sides and nothing scrolls sideways; the 2×2 tile is whole on the stage; the names of all choices are whole; head and foot stay in view while the middle is at least 7.5rem high, else the card scrolls; over the error of a write there are 12 px, or 8 px where the middle scrolls, and 16 px under it (±0.5 px); the control in focus is in view after each Tab; the line about the city stands under the button in all of them.
+- When: the window is opened and Tab goes round it.
+- Then: nothing is cut at the sides and nothing scrolls sideways; the 2×2 tile is whole on the stage; the names of all choices are whole; head and foot stay in view while the middle is at least 7.5rem high, else the card scrolls; over the error of a write there are 12 px, or 8 px where the middle scrolls, and 16 px under it (±0.5 px); where the middle scrolls, a line stands over it and under it; the control in focus is in view after each Tab; the line about the city stands under the button in all of them.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-17 Contrast and forced colors
+- Given: both themes; `prefers-contrast: more`; forced colors.
+- When: the window is opened at 1×1 and at 2×2, and the focus goes over every stop.
 - Then: the pairs of "Controls" reach their numbers in both themes and with `prefers-contrast: more`; in forced colors the marked choices, the edges of the stage and of the groups and the focus rings are there, and a dimmed group can be told from a working one.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-18 A long name
 - Given: the city `Llanfairpwllgwyngyllgogerychwyrndrobwll`, at 1280 and at 320 px; a name with `<b>` in it.
+- When: the window is opened at 2×2.
 - Then: the line wraps, is whole and does not widen the card; on the stage the name is cut as on the grid; the name with `<b>` is shown as text.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
@@ -268,6 +281,8 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-20 The other windows stay
+- Given: the same grid here and on the base.
+- When: each of these windows is opened.
 - Then: `Add link`, `Edit link`, the settings, `Size for all…`, the confirmations and the window of the city have the same pixels as on `main`, except what run №89 changes when it is merged first.
 - Verified by: E2E `dg-123-weather-window.mjs` (against the base)
 
