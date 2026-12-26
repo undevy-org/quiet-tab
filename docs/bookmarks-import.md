@@ -340,7 +340,7 @@ Every scenario that names the section `Backup`, walks the Tab stops of the setti
 | `dg-108` g6 | the name of the section; the Tab circle | the new name; `Import bookmarks…` after `Import grid…` |
 | `dg-109` g1, g6 | the list of the kinds of windows; the section is found by its name; the card is 687 px high; seven stops | `import-bookmarks` is in the list, and the gaps of its title are measured too; the new name; 768 px, the height of the window less its margins; eight stops |
 | `dg-111` g4b | the Tab circle of the settings window | one stop more |
-| `dg-115` g1, g9, g22 | the name, two rows; an error stands 12 px under the first note; the Tab circle | the new name, three rows; 12 px under the second note, which is now the last; one stop more |
+| `dg-115` g1, g9, g22 | the name, two rows; an error stands at most 16 px under the first note; the Tab circle | the new name, three rows; at most 16 px under the second note, which is now the last; one stop more |
 | `dg-97` g1 | the number of files in the package | one more |
 | `dg-100` g14 | the sample page | the new samples |
 
