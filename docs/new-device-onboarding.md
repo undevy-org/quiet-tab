@@ -6,7 +6,7 @@
 
 > **Amended by `docs/title-group-spacing.md`** (run 74): the line of step 1 (decision 3) stays 4px under the subtitle; the city field is now 20px under the line.
 
-> **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 3 and AS-NDO-24: the line of step 1 stands under the block of the city and is shown at every height of the window, where it scrolls with the content. The exception of 2026-12-24 for low windows is gone.
+> **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 3, AS-NDO-07 and AS-NDO-24: the line of step 1 stands under the block of the city and is shown at every height of the window, where it scrolls with the content. The exception of 2026-12-24 for low windows is gone.
 
 Run №71 (`new-device-onboarding`), idea 11.
 
@@ -77,7 +77,7 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
 2. **Finish leaves the mark for other devices.** When `Finish` closes the wizard, the synced mark is written too, also with no links chosen, and also when the local mark failed twice and the wizard closes anyway. It is written after the local one has been tried. This write does not hold the wizard open; its failure is silent. The error about the local mark stays as it is. The mark is written by nothing else and is never removed.
 
-3. **The line on step 1.** `Already use Quiet Tab? Your grid will appear when Chrome syncs it.` It is a paragraph of its own right after the subtitle and before the city field, 12 px type, `--muted`, 4 px below the subtitle; the distance to the field stays as it was below the subtitle. It is plain text: not a control, not announced on its own, read in its place. It is there for everybody, also after `Back`, also while the location is looked up. The city window outside the wizard does not have it. It is there at every height of the window and scrolls with the content (owner decision, 2026-12-26, `docs/first-run-city.md` K8; it replaces the one of 2026-12-24, by which a low window did not show it).
+3. **The line on step 1.** `Already use Quiet Tab? Your grid will appear when Chrome syncs it.` It is a paragraph of its own under the block of the city and over the buttons, in the small muted type of the window (until run 86 it stood between the subtitle and the city field; step 1 has no subtitle now). It is plain text: not a control, not announced on its own, read in its place. It is there for everybody, also after `Back`, also while the location is looked up. The city window outside the wizard does not have it. It is there at every height of the window and scrolls with the content (owner decision, 2026-12-26, `docs/first-run-city.md` K8; it replaces the one of 2026-12-24, by which a low window did not show it).
 
 4. **Listening.** The page listens to changes of the `sync` area from the moment the wizard is shown until it is closed, however it is closed. Right after it starts listening it checks the storage once, so that nothing is missed between the first read and the start. A return to the tab with the wizard open makes the same check. Each event starts a check; while one runs, any number of events makes one more after it. If the browser gives no such event, the wizard works as today.
 
@@ -124,7 +124,7 @@ Read in the documentation and in the Chromium sources (`main`, December 2026). *
 
 | Where | Text |
 |---|---|
-| Step 1, under the subtitle | `Already use Quiet Tab? Your grid will appear when Chrome syncs it.` |
+| Step 1, under the block of the city | `Already use Quiet Tab? Your grid will appear when Chrome syncs it.` |
 | Chip, after the grid has arrived | `Your grid is here, synced by Chrome.` |
 
 No other text changes.
@@ -172,7 +172,7 @@ Unless said otherwise: 1280×800, a fresh profile where the wizard may open, red
 ### AS-NDO-07 The line on step 1
 - Given: the wizard on step 1 in both themes.
 - When: it is looked at; then `Skip` and `Back`; then the city window is opened from a grid.
-- Then: the line has the text of Texts, stands between the subtitle and the city field, is smaller than the subtitle, has a contrast of at least 4.5:1, is not a stop of Tab. It is not on step 2 and is there again after `Back`. The city window does not have it.
+- Then: the line has the text of Texts, stands under the block of the city and over the buttons, is smaller than the title, has a contrast of at least 4.5:1, is not a stop of Tab. It is not on step 2 and is there again after `Back`. The city window does not have it.
 - Verified by: E2E `dg-106-new-device-onboarding.mjs`; design review
 
 ### AS-NDO-08 The grid arrives on step 1

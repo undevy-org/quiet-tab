@@ -4,7 +4,7 @@
 
 `implemented`
 
-> **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 4: the line about sync stands under the block of the city and is shown at every height of the window.
+> **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 4, R1, AS-TGS-02 and AS-TGS-07: step 1 has no subtitle, and the line about sync is no longer a part of the group of the title: it stands under the block of the city and is shown at every height of the window.
 
 Run №74 (`title-group-spacing`), idea 16.
 
@@ -40,12 +40,12 @@ There are two causes. One token, `--title-margin-bottom` (12px), is used both in
 K1 to K3 were decided by a picture "now and variant" of step 2 and of `Delete link?`, K4 by such a picture of the settings window with two sections.
 
 **Ruling** (chosen by the author, not said by Kier):
-- R1. The line about sync on step 1 belongs to the group: 4px above it, 20px below it.
+- R1. The line about sync on step 1 belongs to the group: 4px above it, 20px below it. (Until run 86, see the note at the top.)
 
 ## Terms
 
 - **Subtitle**: a paragraph (`p`) that directly follows the title (`h2`) of a window.
-- **Group**: the title, the subtitle and what continues it: the line about sync on step 1 when it is shown, the further paragraphs of `Tidy up the grid?`.
+- **Group**: the title, the subtitle and what continues it: the line about sync on step 1 (until run 86), the further paragraphs of `Tidy up the grid?`.
 - **Content**: the first visible thing under the group: a field, a list, an error, a row of buttons.
 - **Distance**: between the edges of two boxes. **Visible distance**: between the painted pixels of the letters or the edge of a control.
 
@@ -63,7 +63,7 @@ The distance between the title and the subtitle is smaller than the distance fro
 
 3. **Confirm dialogs.** `Delete link?`, `Hide <metric>?`, `Reset grid?` and `Tidy up the grid?`: 4px, then 16px to the buttons as today. The card is 8px shorter. In `Tidy up the grid?` the paragraphs stay 8px apart. None of the four shows an error of its own: when its action fails, the dialog closes and the page says so.
 
-4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3): 4px under the subtitle, 20px above the city field. Its margins are counted from the two tokens. It is shown at every height of the window (owner decision, 2026-12-26, `docs/first-run-city.md` K8).
+4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3) stands under the block of the city, by the distances of `docs/window-shell.md` (until run 86: 4px under the subtitle, 20px above the city field). It is shown at every height of the window (owner decision, 2026-12-26, `docs/first-run-city.md` K8).
 
 5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px taller while it does not scroll.
 
@@ -99,7 +99,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ### AS-TGS-02 The steps and the city window
 - Given: the wizard; the city window with and without a stored city.
 - When: step 1, step 2 and the city window are looked at.
-- Then: 4px inside; 20px from the group to the city field or to the list of links. On step 1 the line about sync is 4px under the subtitle and 20px above the field.
+- Then: 4px inside; 20px from the group to the city field or to the list of links. On step 1 the line about sync is under the block of the city.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`; design review
 
 ### AS-TGS-03 Confirm dialogs
@@ -129,7 +129,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ### AS-TGS-07 A low window
 - Given: step 1, step 2 and the city window; browser font 16 and 24; the window 500px wide.
 - When: the window is 369, 368, 320, 288 and 240px high; at font 24 also 553 and 552px.
-- Then: the line about sync is shown and hidden at the same heights as before (font 16: shown at 369, not at 368; font 24: shown at 553, not at 552). Without it the subtitle is 20px above the field. The buttons are where they were, and the card scrolls where it scrolled.
+- Then: the line about sync is shown at every height and can be reached by scrolling. The buttons are where they were, and the card scrolls where it scrolled.
 - Verified by: E2E `dg-109-title-group-spacing.mjs`, and the existing `dg-106`
 
 ### AS-TGS-08 A narrow window and a large font
@@ -159,7 +159,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ## Review focus
 
 - Does the title read as one group with the subtitle in all eight windows, and is the group separate from what is above and below it.
-- Step 1: title, subtitle and the line about sync as one group of three.
+- Step 1 (until run 86): title, subtitle and the line about sync as one group of three.
 - `Delete link?`: the smallest margin between the inner and the outer distance.
 - `Tidy up the grid?`: the first paragraph is closer to the title than to the second paragraph.
 - The settings window with two sections, light and dark.
@@ -167,7 +167,7 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 ## Accepted exceptions
 
 1. In `Tidy up the grid?` the first paragraph is 4px from the title and 8px from the second paragraph. All of them are one group; the buttons are 16px away.
-2. On step 1 the visible distance from the subtitle to the line about sync (8px) is smaller than from the title to the subtitle (14px): the line is smaller text. The group is still separated from the field by 20px.
+2. (Until run 86.) On step 1 the visible distance from the subtitle to the line about sync (8px) is smaller than from the title to the subtitle (14px): the line is smaller text. The group is still separated from the field by 20px.
 3. The distances are in px and do not grow with the browser font. At font 24 the visible difference between inside and outside is smaller (2px on step 1, and on step 2 where its subtitle wraps, as at 320px; 3 to 10px in the other windows), and the rule still holds. Larger browser fonts were not measured.
 
 ## Non-goals
