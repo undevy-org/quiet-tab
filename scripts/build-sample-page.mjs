@@ -25,6 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isLightColor } from "../src/colorValue.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
@@ -709,6 +710,27 @@ function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = ""
   return formRow(c, P("Picture"), control, { extra: "favorite-form__row--custom-icon" });
 }
 
+// The row Color with Manual chosen: the stylesheet shows the row under it only then.
+const colorRow = (c, hintId = c.id("favorite-form-color-hint")) =>
+  formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`);
+
+// The row Manual color (docs/manual-color.md). error: a value that does not read, its text in the place of the preview; picker: false where Chrome has no EyeDropper; states: the state class of a part.
+function manualColorRow(c, { value = "#24292f", text = value, format = "hex", error = false, copied = false, circles = [], marked = "", states = {}, picker = true } = {}) {
+  const errorId = c.id("color-error");
+  const part = (className, name, icons, extra = {}) => `<button type="button" class="icon-button color-button ${className}"${A({ "aria-label": P(name), title: P(name), ...extra })}${S(states[className] ?? "")}>${icons}</button>`;
+  const field = `<input class="favorite-color-input" type="color" value="${value}" aria-label="${esc(P("Manual color"))}"${S(states.swatch ?? "")}>`
+    + `<input class="favorite-input color-value" type="text" value="${esc(text)}"${A({ "aria-label": P("Color value"), "aria-invalid": error ? "true" : null, "aria-describedby": error ? errorId : null })}>`
+    + part("color-copy", "Copy color", icon("copy") + icon("check"), { "aria-disabled": error ? "true" : null, "data-copied": copied ? "" : null });
+  const formats = segmented(c, "colorFormat", [["hex", P("HEX")], ["rgb", P("RGB")], ["hsl", P("HSL")]], format).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Color format"))}"`);
+  const { hue, saturation } = tileFillChannels(value);
+  const preview = `<div class="color-preview" aria-hidden="true" style="--tile-hue:${hue};--tile-saturation:${saturation}"><span class="color-preview__theme" data-sample="light">${esc(P("Light"))}</span><span class="color-preview__theme" data-sample="dark">${esc(P("Dark"))}</span></div>`;
+  const group = c.id("grid-color");
+  const swatches = circles.map((hex) => `<label class="color-swatch"${A({ "data-mark": isLightColor(hex) ? "dark" : null })}${S(states[hex] === "focus" ? "" : states[hex] ?? "")} style="--swatch:${hex}"><input type="radio" name="${group}" value="${hex}" aria-label="${hex}"${A({ checked: hex === marked })}${S(states[hex] === "focus" ? "focus" : "")}>${icon("check", { size: 16 })}</label>`).join("");
+  return formRow(c, P("Manual color"), `<div class="favorite-form__control-column color-control"><div class="color-line">${field}</div><div class="color-line">${formats}${picker ? part("color-pick", "Pick a color from the screen", icon("pipette")) : ""}</div>`
+    + (error ? `<p class="color-error" id="${errorId}">${esc(P("Can't read this color. Use HEX, RGB or HSL."))}</p>` : preview)
+    + (circles.length > 0 ? `<div class="color-swatches" role="radiogroup" aria-label="${esc(P("Colors in your grid"))}">${swatches}</div>` : "") + "</div>", { extra: "favorite-form__row--manual-color" });
+}
+
 // The Icon row with Custom chosen and the row Picture under it, alone in a card as wide as the dialog.
 function pictureSample(c, kind, removeState = "") {
   const iconRow = formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), "custom", { labelId: id, field: "iconMode" }));
@@ -728,8 +750,8 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } 
     formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
     emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
     pictureRow(c, { errorId, url: customInvalid ? "icon" : "" }),
-    formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`),
-    formRow(c, P("Manual color"), `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}">`, { extra: "favorite-form__row--manual-color" }),
+    colorRow(c, hintId),
+    manualColorRow(c),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
     formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id })),
     formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
@@ -875,7 +897,20 @@ function iconButtons(c) {
 
 function colorInput(c) {
   const input = (state) => `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}"${S(state)}>`;
-  return row(c, "Colour field of the Manual color row", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]);
+  const circles = ["#ffffff", "#fbbc04", "#34a853", "#ea4335", "#3366cc", "#24292f"];
+  const whole = (options) => `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${colorRow(c)}${manualColorRow(c, { circles, ...options })}</form>`)}</div>`;
+  return [
+    row(c, "Colour field of the Manual color row", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]),
+    row(c, "The Manual color row", () => [
+      fig(c, "HEX, a colour of the grid is chosen", whole({ value: "#3366cc", marked: "#3366cc" })),
+      fig(c, "HSL, no other link has a manual colour", whole({ value: "#3366cc", text: "hsl(220, 60%, 50%)", format: "hsl", circles: [] })),
+      fig(c, "a value that does not read: Copy is unavailable", whole({ text: "blue-ish", error: true })),
+      fig(c, "hover: Copy and a circle", whole({ states: { "color-copy": "hover", "#34a853": "hover" } })),
+      fig(c, "just copied; focus on the picker", whole({ copied: true, states: { "color-pick": "focus" } })),
+      fig(c, "focus on a circle", whole({ value: "#fbbc04", marked: "#fbbc04", states: { "#fbbc04": "focus" } })),
+      fig(c, "no EyeDropper in this Chrome: the format has the whole line", whole({ picker: false }))
+    ])
+  ].join("");
 }
 
 function segments(c) {
@@ -1576,7 +1611,7 @@ function themeContainer(theme, registry, tokens) {
     ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>, <code>.button--accent</code> (the first-run wizard only: Continue and Finish). Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>, <code>.favorite-form__hint</code>.", () => fields(c)],
     ["icon-button", "Icon button", "<code>.icon-button</code>.", () => iconButtons(c)],
-    ["color-input", "Colour input", "<code>.favorite-color-input</code>.", () => colorInput(c)],
+    ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.choice-row</code>, <code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo, and the choice row the settings window; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],

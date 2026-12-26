@@ -483,6 +483,7 @@
 .segmented__glyph--size-1x2,
 .segmented__glyph--size-2x2 { --h: var(--glyph-long); }
 
+.color-swatch input,
 .segmented__option input,
 .chip input,
 .choice-row input {
@@ -545,12 +546,68 @@
 }
 
 .favorite-color-input {
+  flex: none;
   width: 48px;
   height: var(--control-height);
-  padding: 2px;
+  padding: 0;
   border: var(--control-border-width) solid var(--border-control);
   border-radius: var(--radius-control);
-  background: var(--panel);
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The colour fills the field to its edge (docs/manual-color.md decision 1). */
+.favorite-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.favorite-color-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+.color-control { gap: 8px; }
+.color-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.color-line .segmented { flex: 1; min-width: 0; }
+/* The longest value, `hsl(300, 100%, 100%)`, is whole beside the Copy button: less padding than the other fields, digits of their own width. */
+.favorite-input.color-value { flex: 1; min-width: 0; padding: 0 8px; font-variant-numeric: normal; }
+.favorite-input.color-value[aria-invalid="true"] { border-color: var(--danger); }
+.color-button { width: var(--control-height); height: var(--control-height); border-color: var(--border-control); }
+.color-button:hover:not([aria-disabled="true"]) { background: var(--soft-fill); }
+/* Only the icon and the edge fade: the button keeps its place in Tab, and an opacity of the whole button would fade its focus ring too. */
+.color-button[aria-disabled="true"] { border-color: var(--border); cursor: default; }
+.color-button[aria-disabled="true"] .icon { opacity: var(--control-disabled-opacity); }
+.color-copy .icon { pointer-events: none; }
+.color-copy:not([data-copied]) .icon + .icon, .color-copy[data-copied] .icon:has(+ .icon), .color-button[hidden], .color-preview[hidden] { display: none; }
+/* 8 px of the padding of the dialog are its reserve: the longest text fills the column almost to its edge, and a wider font must not wrap it. */
+.color-error { display: flex; align-items: center; min-height: 36px; margin: 0 -8px 0 0; color: var(--danger); font-size: var(--font-size-sm); line-height: var(--line-height-whole); overflow-wrap: anywhere; }
+.desktop-backdrop[data-picking] { background: transparent; }
+
+.color-preview { display: flex; border-radius: var(--radius-control); overflow: hidden; }
+.color-preview__theme {
+  display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 36px;
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--sample-saturation) * 100%) var(--sample-lightness)); color: var(--sample-text);
+  font-size: var(--font-size-sm); font-weight: 600; forced-color-adjust: none;
+}
+.color-preview__theme[data-sample="light"] { --sample-lightness: var(--sample-light-lightness); --sample-saturation: var(--sample-light-saturation); --sample-text: var(--sample-light-text); }
+.color-preview__theme[data-sample="dark"] { --sample-lightness: var(--sample-dark-lightness); --sample-saturation: var(--sample-dark-saturation); --sample-text: var(--sample-dark-text); }
+
+.color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.color-swatch {
+  position: relative; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--border-control); background: var(--swatch); cursor: pointer; forced-color-adjust: none;
+}
+.color-swatch .icon { color: var(--swatch-mark-paper); visibility: hidden; }
+.color-swatch[data-mark="dark"] .icon { color: var(--swatch-mark-ink); }
+.color-swatch:has(input:checked) .icon { visibility: visible; }
+.color-swatch:hover { box-shadow: 0 0 0 2px var(--soft-fill-strong); }
+.desktop-dialog .color-swatch:has(input:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring); }
+/* A circle and the colour field keep their colours in forced colors, so their edges and rings are named system colours. */
+@media (forced-colors: active) {
+  .color-swatch, .favorite-color-input { border-color: CanvasText; }
+  .color-swatch:hover { box-shadow: none; }
+  .desktop-dialog .color-swatch:has(input:focus-visible), .desktop-dialog .favorite-color-input:focus-visible { outline-color: CanvasText; box-shadow: none; }
 }
 
 .button {
