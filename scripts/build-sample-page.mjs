@@ -708,8 +708,8 @@ function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = ""
 const colorRow = (c, hintId = c.id("favorite-form-color-hint")) =>
   formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`);
 
-// The row Manual color (docs/manual-color.md). error: a value that does not read, its text in the place of the preview; states: the state class of a part.
-function manualColorRow(c, { value = "#24292f", text = value, format = "hex", error = false, copied = false, circles = [], marked = "", states = {} } = {}) {
+// The row Manual color (docs/manual-color.md). error: a value that does not read, its text in the place of the preview; picker: false where Chrome has no EyeDropper; states: the state class of a part.
+function manualColorRow(c, { value = "#24292f", text = value, format = "hex", error = false, copied = false, circles = [], marked = "", states = {}, picker = true } = {}) {
   const errorId = c.id("color-error");
   const part = (className, name, icons, extra = {}) => `<button type="button" class="icon-button color-button ${className}"${A({ "aria-label": P(name), title: P(name), ...extra })}${S(states[className] ?? "")}>${icons}</button>`;
   const field = `<input class="favorite-color-input" type="color" value="${value}" aria-label="${esc(P("Manual color"))}"${S(states.swatch ?? "")}>`
@@ -720,7 +720,7 @@ function manualColorRow(c, { value = "#24292f", text = value, format = "hex", er
   const preview = `<div class="color-preview" aria-hidden="true" style="--tile-hue:${hue};--tile-saturation:${saturation}"><span class="color-preview__theme" data-sample="light">${esc(P("Light"))}</span><span class="color-preview__theme" data-sample="dark">${esc(P("Dark"))}</span></div>`;
   const group = c.id("grid-color");
   const swatches = circles.map((hex) => `<label class="color-swatch"${A({ "data-mark": isLightColor(hex) ? "dark" : null })}${S(states[hex] === "focus" ? "" : states[hex] ?? "")} style="--swatch:${hex}"><input type="radio" name="${group}" value="${hex}" aria-label="${hex}"${A({ checked: hex === marked })}${S(states[hex] === "focus" ? "focus" : "")}>${icon("check", { size: 16 })}</label>`).join("");
-  return formRow(c, P("Manual color"), `<div class="favorite-form__control-column color-control"><div class="color-line">${field}</div><div class="color-line">${formats}${part("color-pick", "Pick a color from the screen", icon("pipette"))}</div>`
+  return formRow(c, P("Manual color"), `<div class="favorite-form__control-column color-control"><div class="color-line">${field}</div><div class="color-line">${formats}${picker ? part("color-pick", "Pick a color from the screen", icon("pipette")) : ""}</div>`
     + (error ? `<p class="color-error" id="${errorId}">${esc(P("Can't read this color. Use HEX, RGB or HSL."))}</p>` : preview)
     + (circles.length > 0 ? `<div class="color-swatches" role="radiogroup" aria-label="${esc(P("Colors in your grid"))}">${swatches}</div>` : "") + "</div>", { extra: "favorite-form__row--manual-color" });
 }
@@ -901,7 +901,8 @@ function colorInput(c) {
       fig(c, "a value that does not read: Copy is unavailable", whole({ text: "blue-ish", error: true })),
       fig(c, "hover: Copy and a circle", whole({ states: { "color-copy": "hover", "#34a853": "hover" } })),
       fig(c, "just copied; focus on the picker", whole({ copied: true, states: { "color-pick": "focus" } })),
-      fig(c, "focus on a circle", whole({ value: "#fbbc04", marked: "#fbbc04", states: { "#fbbc04": "focus" } }))
+      fig(c, "focus on a circle", whole({ value: "#fbbc04", marked: "#fbbc04", states: { "#fbbc04": "focus" } })),
+      fig(c, "no EyeDropper in this Chrome: the format has the whole line", whole({ picker: false }))
     ])
   ].join("");
 }

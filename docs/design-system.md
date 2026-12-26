@@ -23,7 +23,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    Every other stylesheet uses `var(--...)`. `test/tokenOnly.test.js` fails on a raw value (see [Adding new UI](#adding-new-ui)).
 2. **Fill before line.** A tile is told from the page by its fill (and, for every tile in the light theme, a soft shadow), and a control by
    its own (`docs/visual-style-fill.md`): a line at rest stays on a few controls, listed here. In the dark theme lightness shows elevation and a tile has
-   no shadow. A line is the exception: a text field, the colour field, a choice row and its mark, the check box of a starter row, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
+   no shadow. A line is the exception: a text field, the colour field and the two buttons and the circles of the `Manual color` row, a choice row and its mark, the check box of a starter row, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
 3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a control whose edge is its main sign (see Two border roles) and holds 3:1. With
    `prefers-contrast: more` it marks the filled controls too.
 4. **Radius follows the role,** and for a tile it follows the cell.
@@ -505,7 +505,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 ### Overlays (desktop dialog, city modal)
 
 - Resting controls: no visible outline (forced colors uses a transparent outline placeholder on the shared `:focus-visible` base).
-- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong`; a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10).
+- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the `Manual color` row: it keeps its fill and line and takes the ring alone); a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10).
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Chip (the `On tile` row): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
@@ -695,7 +695,7 @@ a window up to `23em` or 288px high (the larger) does not show it. The city wind
 |------|-------|
 | 1 | `.favorite-color-input`, the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`), **8px** apart |
 | 2 | a `.segmented` of `HEX`, `RGB`, `HSL` and the picker (`.color-button.color-pick`) under Copy; without `EyeDropper` the segmented control has the whole line |
-| 3 | `.color-preview`, **36px** high, radius `--radius-control`: two equal halves `Light` and `Dark` with the fill and the text of a tile in each theme (`--sample-light-*`, `--sample-dark-*`), the same on a light and a dark page, hidden from assistive technology |
+| 3 | `.color-preview`, **36px** high, radius `--radius-control`: two equal halves `Light` and `Dark` with the fill and the text of a tile in each theme (`--sample-light-*`, `--sample-dark-*`), the words at **13px**, weight **600**; the same on a light and a dark page, hidden from assistive technology |
 | 3, with an error | `.color-error` (`role="alert"`, `--color-danger`, `--font-size-sm`) in the place of the preview and of its height, so nothing below moves; it reaches **8px** into the side padding of the dialog. The field gets the `--color-danger` edge only when the error is about the value |
 | 4 | `.color-swatches`: up to 8 circles of **28px**, **6px** apart, the colours of the other links; no line when there are none |
 
@@ -873,7 +873,7 @@ Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`)
 
 | Screen | Controls (all **40px** outer, **14px** radius unless noted; buttons, segmented tracks and chips are capsules) |
 |--------|--------------------------------------------------------------|
-| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Picture` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row with the swatch appears only for Manual) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
+| Add link | Link, Name inputs; Icon (Site, Letter, Emoji, Custom; the `Emoji` or `Picture` row appears for those two) / Color (None, Auto, Manual; the `Manual color` row appears only for Manual: the swatch, the value, Copy, the format, the picker, the preview, the circles of the grid's colours) / Size segmented (1x1, 1x2, 2x1, 2x2, each with a solid shape and an accessible name that starts with the visible text); `On tile` chip group (Name, Link; included by default); `Alignment` segmented (Left, Center, Right; starts on Center), the last row; Cancel, Add |
 | Edit link | Above (Size: 1x1, 1x2, 2x1, 2x2; `On tile` and `Alignment` preselected from the tile); Cancel, Save; colour swatch **40px** tall |
 | Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
@@ -912,7 +912,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the settings
 ### How a new dialog is built from these components
 
 1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; a field or a list under it stands `--title-group-margin-bottom` (20px) lower, the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
-2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the colour field are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
+2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the parts of the `Manual color` row (the colour field, Copy, the picker, the circles) are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the settings window and in `Import grid` it is a group of `.choice-row`. Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer is exactly two capsule `.button`s, 50/50 (a window with nothing to save or confirm, today only the settings window, has no footer and a × in its head): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
