@@ -85,7 +85,7 @@ The answers were "Все по рекомендациям" and, to the frames, "�
    - **What is in a copy.** One rounded rectangle for every tile the grid draws, with the fill of that tile: the colour of a link, the tone of the weather, the card for a tile without one, the accent for the pressed `Edit grid`. No names, icons or values. `Now` has the places of the grid as it stands, `After` those that `Tidy up` would give in this window.
    - **Scale.** Both halves have one scale. A step is the largest that lets both copies fit: the width of a half less 10 px on each side for the columns from the middle of the grid out to its farthest tile, and 132 px for the rows of the taller copy; at most 20 px. The gap is a tenth of a step, the radius 24% of it.
    - **Place.** The middle of the columns of the grid stands in the middle of its half, so `After` is centered and `Now` shows how far the tiles stray. Rows are counted from the first tile and stand in the middle of the room under the name.
-   - **A long grid** (R3). A tile is never drawn smaller than 3 px. When both copies cannot fit with that, a copy begins at its first row and goes under a fade at the bottom, as the picture of `Size for all tiles` does.
+   - **A long grid** (R3). Rows never make a step smaller than 5 px, which is a tile of 4.5 px. A copy that is too high with that begins at its first row and goes under a fade of 32 px at the bottom, as the picture of `Size for all tiles` does; a copy that fits stands whole. The width always fits, and it wins: with tiles at both edges of a very wide page the step is smaller (4.6 px at 30 columns, 3.3 at 42).
    - Both halves are drawn at the opening and again when the size of the page changes, for the columns and the rows of the new window. They are drawn from the grid this tab shows. The write counts the places anew from what is stored, as today.
    - The third sentence stands there only when the window has fewer than 12 columns, as today.
 
@@ -160,7 +160,7 @@ The answers were "Все по рекомендациям" and, to the frames, "�
 **Ruling** (chosen by the author, not said by Kier):
 - R1. `Size for all tiles` opens on the marked size, not on the close button. K2 speaks of confirmations that a key could carry out; here the first step is a choice, arrows work at once, and Enter on a size does nothing. Cost if wrong: one line.
 - R2. "A low window" is one in which the window with its picture does not fit, not a fixed number of pixels. A number would be wrong for a long name and for large text. Cost if wrong: one condition.
-- R3. A long grid is cut at the bottom at a scale where a tile is still seen. The whole grid at any scale would be dust: 200 links in rows of four need a step of 1.3 px. Cost if wrong: one constant.
+- R3. A long grid is cut at the bottom at a scale where a tile is still seen. The least step was 3.3 px at first; on a drawn sheet the tiles were specks there, at 5 px the block `After` reads and 200 links still fit into it. The whole grid at any scale would be dust: 200 links in rows of four need a step of 1.3 px. Cost if wrong: one constant.
 - R4. `Now` and `After` count columns from the middle out to the farthest tile, not all columns of the window: on a screen of 2560 px the copies would otherwise be half as large with empty sides. Cost if wrong: one argument.
 - R5. The dash stays on the grid in edit mode: `Retry` there would name an action that the press does not do. A stage shows how the tile will look after edit mode, as it leaves out the jiggle and the remove button. Cost if wrong: one condition.
 - R6. The items of the menu have a fixed order, not that of the storage, so an item does not change its place from one opening to the next.
@@ -232,7 +232,7 @@ On a stand built on `src/windowShell.js` and the styles of `main` at `89d2462`, 
 | 1280×800, text 24 px | 441 | 531 | 409 | 571 | 683 | 221 |
 
 - `Tidy up` at 1280 px: with a window of 480 px of height the picture is there, with 479 it is not, and back at 480 it is there again; the window stands in the middle each time.
-- The step of the small grids: 9.9 px for 12 links at 1280 and at 2560 px, 4.1 for 60 links, 3.3 (the smallest) for 200.
+- The step of the small grids: 9.9 px for 12 links at 1280 and at 2560 px, 5 (the smallest) for 60 and for 200 links; without the smallest it would be 4.1 and 1.3.
 - The menu: 220 px wide, 144, 232 and 276 px high with one, three and four weather items; at 320 px with text of 24 px 158, 251 and 297.
 - The tile without data: nothing is cut in any of the four sizes at cells of 72, 64 and 56 px; the least distance to the edge is 7.5 px (1×1 at 56).
 - `Retry` on its tile: 18.6:1 light and 12.8:1 dark; dimmed 5.2:1 and 5.9:1.
@@ -279,7 +279,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 ### AS-CNF-08 Large data
 - Given: 200 links in rows of four, and one tile 60 rows below the rest
 - When: `Tidy up` is pressed
-- Then: no tile of a copy is smaller than 3 px; both copies begin with their first row and end under a fade; nothing goes over the edge of its half; the window opens within 300 ms on the machine of the tests
+- Then: the step is not smaller than 5 px, one for both copies; `Now` begins with its first row and ends under a fade, `After` stands whole; nothing goes over the edge of its half; the window opens within 300 ms on the machine of the tests
 
 ### AS-CNF-09 The first grid
 - Given: no links, only weather and system tiles, moved apart
