@@ -56,7 +56,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Decisions
 
-1. **The button.** `Size for all…` is the second button of the action panel, after `Tidy up`: the same secondary `.button` with an icon (`scaling` of the vendored Lucide set) and a visible label. Everything `docs/tidy-up.md` says about the panel (decisions 1 to 3 and 12) holds for it. In a window where both do not fit in one line, the panel wraps to two lines, and the room below the grid follows its height.
+1. **The button.** `Size for all…` is the second button of the action panel, after `Tidy up`: the same secondary `.button` with an icon (`scaling` of the vendored Lucide set) and a visible label. Everything `docs/tidy-up.md` says about the panel (decisions 1 to 3 and 12) holds for it. In a window where both do not fit in one line, the panel wraps to two lines, and the room below the grid follows its height. **Amended by `docs/grid-lines.md`** (run 83): after it the panel holds a third control, the switch `Grid lines`.
    - While a write is in flight a press does nothing, as a press on `Tidy up` does.
    - If there is no resizable tile on the grid, no dialog opens: the chip says, in its neutral look, `There are no links or weather tiles on the grid.` The focus stays on the button.
 

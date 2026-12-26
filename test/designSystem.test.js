@@ -588,10 +588,10 @@ describe("the page glow and grain tokens (run 61, decisions 3 and 4, AS-VLG-09 t
     assert.match(mask, /radial-gradient\(40vmax 30vmax at 76% 100%, rgb\(0 0 0 \/ 50%\), transparent 66%\)/);
   });
 
-  it("prefers-contrast: more switches the page texture off in the tokens file; the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11)", async () => {
+  it("prefers-contrast: more switches the page texture off in the tokens file; the grid line colour and the two control edges are the only other tokens that block sets (docs/visual-style-fill.md decision 11, docs/grid-lines.md decision 1)", async () => {
     const more = moreBlock(await read());
     assert.match(more, /--page-texture:\s*0;/);
-    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`), ["--page-texture: 0", "--grid-line: color-mix(in srgb, var(--color-text) 40%, transparent)", "--control-edge: var(--color-border-control)", "--control-edge-selected: var(--color-text)"], more);
   });
 
   it("no token of the page texture is set to a remote address", async () => {
@@ -643,7 +643,7 @@ describe("the wallpaper tokens (run 65, decision 1, AS-VLM-01, 07)", () => {
   it("prefers-contrast: more sets no wallpaper token: --page-texture 0 switches the wallpaper off too (it is multiplied into both layers)", async () => {
     const more = /@media \(prefers-contrast: more\) \{\s*:root \{([\s\S]*?)\}/.exec(await read())?.[1] ?? "";
     assert.match(more, /--page-texture:\s*0;/);
-    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture"], "nothing of the wallpaper: the control edges are the only other tokens of the block");
+    assert.deepEqual([...more.matchAll(/(--[\w-]+):/g)].map((m) => m[1]).filter((n) => !n.startsWith("--control-edge")), ["--page-texture", "--grid-line"], "nothing of the wallpaper: the grid line colour and the control edges are the only other tokens of the block");
   });
 });
 

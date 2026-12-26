@@ -62,7 +62,7 @@ After links are added, deleted, moved and resized the grid has gaps and stray ti
 
 ## Decisions
 
-1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now (**amended by `docs/size-for-all.md`:** two, `Size for all…` after it), `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. It is not built from `.icon-bar` (R9).
+1. **The action panel.** One element after the grid in the document, shown only while edit mode is on. It is a `role="group"` with the name "Grid actions", on `--panel` with `--shadow-popover`, radius `--radius-modal` (as the strip), a 1 px transparent edge (forced colors draw it), 5 px padding, 8 px between buttons. It holds one button now (**amended by `docs/size-for-all.md`:** two, `Size for all…` after it), `Tidy up`: the ordinary `.button` with an icon and a visible label, never stretched by the narrow-window rule. It is not built from `.icon-bar` (R9). **Amended by `docs/grid-lines.md`** (run 83): the panel holds a third control, the switch `Grid lines`, after the two buttons (its decision 4).
 
    The panel is a wrapping row, not wider than `min(560px, window width - 32px)`, so that a switch and a second action can be added later without a new design. Nothing is reserved or drawn for them now.
 
@@ -355,7 +355,7 @@ The full list is taken by a search on the head of the branch. No expectation is 
 
 ## Non-goals
 
-- The visible lattice of the grid and its switch (part B of idea 13).
+- The visible lattice of the grid and its switch (part B of idea 13). (**Amended by `docs/grid-lines.md`** (run 83): done there.)
 - One size for all tiles (idea 9). The panel, the snapshot and the strip leave room for it; nothing of it is built or shown. (**Amended by `docs/size-for-all.md`:** built there.)
 - A redo, a history of more than one step, Undo for other changes.
 - Moving tiles with an animation.

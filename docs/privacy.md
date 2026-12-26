@@ -76,9 +76,10 @@ when a removal failed. Choosing another kind of icon for a link keeps its pictur
 uses. **Reset grid**, offered only when the stored grid can't be read, removes all of them.
 The pictures also go with the extension or its data.
 
-It also keeps one value in the page's own `localStorage`, in this browser profile only: a copy of
+It also keeps two values in the page's own `localStorage`, in this browser profile only: a copy of
 the theme you chose in the settings (`quietTabTheme`, see below), so that a new tab is drawn in
-that theme from the start.
+that theme from the start, and whether **Grid lines** is on in edit mode (`quietTabGridLines`,
+saved when you press it). The second one is not synced.
 
 The extension stores the following in `chrome.storage.sync`:
 

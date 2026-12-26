@@ -651,21 +651,28 @@ function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavorit
 // unit are <b> and <i> (styled back to normal in controls.css), not <span>, so that the text span stays the option's first span and its only one.
 function createSegmentedOption(input, text, glyph, variant = "segment") {
   const chip = variant === "chip";
-  const kind = chip ? "check" : glyph; // a chip always carries the check glyph; the caller's glyph is for segments only
+  const kind = chip ? "eye" : glyph; // a chip always carries the two eyes; the caller's glyph is for segments only
   const option = createNode("label", chip ? "chip" : "segmented__option");
-  option.appendChild(input);
+  option.append(input, createOptionLabel(text, kind));
+  return option;
+}
+
+// The label of an option: the slot of its glyph and its text, one unit. `eye` is the mark of a chip (docs/grid-lines.md decisions 4 and 11), shared by the chips of `On tile` and the switch
+// `Grid lines`: both eyes are in the slot and the style shows one of them.
+function createOptionLabel(text, kind) {
+  const chip = kind === "eye";
   const content = createNode("i", "segmented__content");
   if (kind) {
     const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
     mark.setAttribute("aria-hidden", "true");
+    if (chip) mark.append(createIconNode("eye", { size: 16 }), createIconNode("eyeOff", { size: 16 }));
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
   const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
   label.dataset.text = text;
   label.appendChild(content);
-  option.appendChild(label);
-  return option;
+  return label;
 }
 
 function createSegmentedControl(name, options, selectedValue) {
@@ -687,7 +694,7 @@ function createSegmentedControl(name, options, selectedValue) {
 
 // A group of independent on/off options (docs/tile-text-options.md decision 4, docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in
 // each. Two checkboxes are a role=group, not a radiogroup, so it is its own function; the chip itself comes from createSegmentedOption. Items: [name, visible text,
-// accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state); its mark is CSS.
+// accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state) and holds both eyes; CSS shows one.
 function createToggleGroup(items) {
   const group = createNode("div", "chip-group");
   group.setAttribute("role", "group");
@@ -4123,7 +4130,39 @@ tidyButton.addEventListener("click", pressTidy);
 const sizeForAllButton = createIconButton("button", "Size for all…", "scaling");
 sizeForAllButton.type = "button";
 sizeForAllButton.addEventListener("click", pressSizeForAll);
-gridActions.append(tidyButton, sizeForAllButton);
+
+// The switch of the grid lines (docs/grid-lines.md decisions 4 to 6). The choice is read before edit mode can start, so nothing flashes; where localStorage refuses, it lives as long as the page.
+const GRID_LINES_KEY = "quietTabGridLines";
+let gridLines = true;
+const gridLinesButton = createNode("button", "chip");
+gridLinesButton.type = "button";
+gridLinesButton.append(createOptionLabel("Grid lines", "eye"));
+gridActions.append(tidyButton, sizeForAllButton, gridLinesButton);
+
+function showGridLines() {
+  gridLinesButton.setAttribute("aria-pressed", String(gridLines));
+  favoritesRoot?.toggleAttribute("data-grid-lines", gridLines);
+}
+
+function readGridLines() {
+  try {
+    gridLines = localStorage.getItem(GRID_LINES_KEY) !== "off";
+  } catch { /* it cannot be read: what this page holds */ }
+  showGridLines();
+}
+
+gridLinesButton.addEventListener("click", () => {
+  gridLines = !gridLines;
+  try {
+    localStorage.setItem(GRID_LINES_KEY, gridLines ? "on" : "off");
+  } catch { /* this page only, and nothing is said */ }
+  showGridLines();
+});
+// Only its own key (chosen in another tab) and null (the storage was cleared): the event of another key must not bring back a value this tab could not write over.
+window.addEventListener("storage", (event) => {
+  if (event.key === GRID_LINES_KEY || event.key === null) readGridLines();
+});
+readGridLines();
 const gridStrip = document.querySelector("#grid-strip");
 // The shown strip: { undo, resized, button, row, at, until, timer }: the service's snapshot and answer, the panel button of the action, the row offset held before
 // the write and the window it was held for, the end.
@@ -5194,6 +5233,7 @@ function renderDesktop() {
   grid.style.setProperty("--grid-columns", String(columns));
   grid.style.setProperty("--row-offset", String(pageRowOffset));
   grid.style.setProperty("--rows", String(ownRows));
+  grid.style.setProperty("--window-rows", String(windowRows())); // the grid lines fill the window when the grid is smaller
   grid.append(...entries.flatMap(({ nodes }) => nodes));
   // A render while a drag goes on keeps the drag grid's height (docs/backlog-closeout.md decision 1): the new grid is as high as the
   // allowed drop area BEFORE it replaces the old one, so the layout that restoreFocus forces has nothing to clamp scrollY to.

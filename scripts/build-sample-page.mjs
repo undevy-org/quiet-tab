@@ -434,10 +434,13 @@ function button(label, { variant = "", iconName = "", state = "", disabled = fal
   return `<button type="${type}" class="${cls}"${A(attrs)}${S(state)}${A({ disabled })}>${iconName ? icon(iconName) : ""}${esc(label)}</button>`;
 }
 
+// The two marks of a chip (createOptionLabel): the style shows one of them.
+const eyes = () => icon("eye", { size: 16 }) + icon("eyeOff", { size: 16 });
+
 function segmentedOption(name, { value, text, glyph = "", checked = false, aria = "", hover = false, focus = false, chip = false, type }) {
-  const kind = chip ? "check" : glyph;
+  const kind = chip ? "eye" : glyph;
   const input = `<input type="${type}" name="${esc(name)}"${A({ value: chip ? undefined : value, checked, "aria-label": aria || undefined })}${S(focus ? "focus" : "")}>`;
-  const mark = kind ? `<i class="${chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`}" aria-hidden="true"></i>` : "";
+  const mark = kind ? `<i class="${chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`}" aria-hidden="true">${chip ? eyes() : ""}</i>` : "";
   const content = `<i class="segmented__content">${mark}<span>${esc(text)}</span></i>`;
   const label = `<b class="${kind ? `segmented__label segmented__label--${kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
   return `<label class="${chip ? "chip" : "segmented__option"}"${S(hover ? "hover" : "")}>${input}${label}</label>`;
@@ -599,7 +602,10 @@ function hintTile(w, h, { state = "" } = {}) {
   return `<button type="button" class="city-hint-tile" data-favorite-action="set-city" data-widget-id="weather:hint" aria-label="${esc(text)}" style="${place({ w, h })}" data-w="${w}" data-h="${h}"${S(state)}>${inner}</button>`;
 }
 
-// The cell the highlight draws at while a link is dragged (drawDropHighlight): under the tiles, valid or not.
+// A piece of the grid in edit mode with its grid lines (docs/grid-lines.md): 4 columns and 2 rows.
+const gridPiece = (inner) =>
+  `<div class="sample-tilebox sample-gridlines"><div class="desktop" data-edit="true" data-grid-lines><div class="desktop-grid" style="--grid-columns:4;--rows:2;--window-rows:2">${inner}</div></div></div>`;
+// The cell the highlight draws at while a link is dragged (drawDropHighlight): a free place under the tiles, a taken one over them.
 const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="true" data-valid="${valid}" style="${place({ x, y: 0, w: 1, h: 1 })}"></div>`;
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -934,6 +940,7 @@ function chips(c) {
   return [
     row(c, "Chip group (On tile)", () => [
       fig(c, "both included", `<div style="width:300px">${group([true, ""], [true, ""])}</div>`),
+      fig(c, "both excluded", `<div style="width:300px">${group([false, ""], [false, ""])}</div>`),
       fig(c, "one excluded", `<div style="width:300px">${group([true, ""], [false, ""])}</div>`),
       fig(c, "hover on an included chip", `<div style="width:300px">${group([true, "hover"], [false, ""])}</div>`),
       fig(c, "hover on an excluded chip", `<div style="width:300px">${group([true, ""], [false, "hover"])}</div>`)
@@ -1090,8 +1097,10 @@ function statusChips(c) {
 
 // The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
 function actionPanel(c) {
-  const panel = (state) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}${button(P("Size for all…"), { iconName: "scaling", state })}</div></div>`;
-  return row(c, "Action panel", () => [fig(c, "rest", panel("")), fig(c, "hover", panel("hover")), fig(c, "focus", panel("focus"))]);
+  const text = P("Grid lines");
+  const gridLinesSwitch = (on, state) => `<button type="button" class="chip" aria-pressed="${on}"${S(state)}><b class="segmented__label segmented__label--eye" data-text="${esc(text)}"><i class="segmented__content"><i class="chip__glyph" aria-hidden="true">${eyes()}</i><span>${esc(text)}</span></i></b></button>`;
+  const panel = (state, on = true) => `<div class="grid-bar"><div class="grid-actions" role="group" aria-label="Grid actions">${button(P("Tidy up"), { iconName: "layoutDashboard", state })}${button(P("Size for all…"), { iconName: "scaling", state })}${gridLinesSwitch(on, state)}</div></div>`;
+  return row(c, "Action panel", () => ["", "hover", "pressed", "focus"].flatMap((state) => [true, false].map((on) => fig(c, `${state || "rest"}, Grid lines ${on ? "on" : "off"}`, panel(state, on)))));
 }
 
 // The screen for a grid that cannot be read (renderDesktop): one line and one button in the place of the grid.
@@ -1150,6 +1159,11 @@ function tiles(c) {
       fig(c, "highlight, valid cell", one(dropHighlight(1, true) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example"), { w: 2, h: 1, edit: true })),
       fig(c, "highlight, invalid cell", one(dropHighlight(1, false) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example"), { w: 2, h: 1, edit: true }))
     ], { note: "While a tile is dragged it is fixed under the pointer; the frame here keeps it in its cell. The tile that returns to its cell takes the same look." })
+  );
+  out.push(
+    row(c, "Edit mode: the grid lines, a free and a taken place", () => [
+      fig(c, "a taken place (left) and a free one (right)", gridPiece(dropHighlight(0, false) + dropHighlight(2, true) + link({ w: 1, h: 1, edit: true }) + removeBadge("Example")))
+    ], { note: "The dashed contour of every cell is drawn in edit mode only, under the tiles and the free place. The taken place lies over the tile that takes it." })
   );
 
   out.push(
