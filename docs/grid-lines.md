@@ -15,6 +15,7 @@ Amends:
 - `docs/visual-style-fill.md` decisions 5 and 12, `docs/visual-language-controls.md` decision 3 and `docs/tile-text-options.md` decision 4 with its Ruling 7: the mark of an `On tile` chip is an eye, open or crossed out, in a slot of 16 px, and not a check mark in one of 12 px.
 - `docs/widget-drag-limits.md` decision 3 and AS-DL-07, `docs/design-system-followup.md` (the drag scenario, point d), `docs/architecture.md` (the grid): a taken place is told by stripes and a solid red edge over the tiles, and not by a dashed edge under them. Which place is taken does not change.
 - `docs/app-theme.md`, `docs/privacy.md`, `store/privacy-disclosure.md`: the copy of the theme is no longer the only value in `localStorage`.
+- `docs/design-system.md`: the new tokens, the third control of the panel, the mark and the slot of a chip, the two looks of the highlight. `docs/design-system-sample.html`, built by `scripts/build-sample-page.mjs`: the panel with the switch on and off, the chips with the eyes, a piece of the grid with its contours, a free place and a taken one.
 
 Related: `docs/centered-grid.md`, `docs/drag-scroll-target.md`, `docs/tile-groups.md`, `docs/design-system.md`; code: `src/newtab.js`, `src/newtab.css`, `src/controls.css`, `src/surfaces.css`, `src/design-tokens.css`, `scripts/build-sample-page.mjs`.
 
@@ -59,24 +60,26 @@ The tiles stand on a grid that nobody sees. While they stand side by side it is 
 ## Decisions
 
 1. **The look.** A dashed contour in every cell, 1 px thick, of 24 dashes, the gap being five thirds of the dash. So a dash with its gap is about 9.8, 8.5 and 6.8 px long for cells of 72, 64 and 56 px. It is drawn 3 px inside the edge of the cell, 4 px with a cell of 56, with a corner of 14 px, so it is smaller than a tile and does not show from under one. No line, row or column stands out (K5).
-   - The colour is a new token `--grid-line`: the text colour of the theme at 16%. With `prefers-contrast: more` it is 40%. In forced colors it is `CanvasText` at 40%.
+   - The colour is a new token `--grid-line`: the text colour of the theme at 16%. With `prefers-contrast: more` it is 40%. In forced colors it is `CanvasText` at 40%, also when more contrast is asked for at the same time.
    - The shape is one more token, `--grid-line-shape`: one small SVG inside the style sheet, one for the three sizes of a cell. No file, no request.
    - The numbers of "Contrast" are the measure of "not very noticeable": a dash is 1.3:1 to 1.7:1 to the page beside it, everywhere, and the whole drawing has at most half the ink of the variant D that Kier chose from.
 
 2. **Where they are.** The lines fill the width of the C columns and the height of R rows or of the grid, whichever is more. So they cover the whole first screen when the grid is small, and the whole grid when it is taller than the window.
    - Every cell a tile can be dropped on in the window has its contour, at every width and height of the window, for all three sizes of a cell. The contours of one window are all alike; in all three sizes they have the same number of dashes.
    - The strip at the edges where no whole cell fits has no contour: it would promise a place that is not one.
+   - While a tile is dragged the grid is as high as the rows where it can be dropped (`docs/drag-scroll-target.md`), so a row below the last one has its contours too, from the start of the drag to its end.
    - They scroll with the grid and follow a resize as the tiles do.
    - They change nothing in the layout: no scroll appears or grows, no tile moves, C, R, the row offset, `--action-room`, `--status-reserve` and `--drag-hold` are what they are without the lines.
 
 3. **The layer.** The lines lie on the page, over its glow and grain, under everything else: the tiles, their shadows, the remove buttons, the highlight, the panel, the strip, the chip, menus and dialogs. Under an open dialog they are dimmed with the page.
    - They are only a picture. They are not in the accessibility tree and take no pointer events of their own: a press on a line is a press on the empty grid. In edit mode it ends edit mode, as today; outside edit mode it starts nothing.
    - They do not jiggle, and nothing about them moves with reduced motion or without it.
-   - They are one static layer drawn once, not an element for each cell. A drag draws nothing of them again.
+   - They are one static layer drawn once, not an element for each cell. Moving a dragged tile draws nothing of them again; only the start and the end of a drag change the height of the layer.
 
 4. **The switch.** The third control of the panel, after `Tidy up` and `Size for all…`: a button as high as the other two, with an eye and the visible label `Grid lines`. It is the chip of the row `On tile` (decision 11), as a button.
-   - **On**: the open eye (`eye`), the fill of an included chip (`--soft-fill-strong`, under the pointer `--chip-fill-included-hover`), the text in the text colour, bold. **Off**: the crossed-out eye (`eyeOff`), the fill of the other buttons, the text and the eye muted, the weight 400. The slot of the eye and the room for the bold text stay in both states, so the button and the panel keep their width.
+   - **On**: the open eye (`eye`), the fill of an included chip (`--soft-fill-strong`, under the pointer `--chip-fill-included-hover`), the text in the text colour, bold. **Off**: the crossed-out eye (`eyeOff`), the fill of the other buttons, the text and the eye muted, the weight 400. Under the pointer and while it is pressed the one that is off has, as a chip has today, the fill `--soft-fill-strong` with the text and the eye in the full text colour; so the muted colour never stands on a stronger fill. The slot of the eye and the room for the bold text stay in both states, so the button and the panel keep their width.
    - It is a toggle button: the name is `Grid lines` in both states, the state is `aria-pressed`. Enter and Space both switch it, as they press the two buttons beside it.
+   - The focus ring is that of the two buttons beside it, in both states and in every mode. In forced colors it is seen in both states too: on the button that is on it is `CanvasText`.
    - With `prefers-contrast: more` the button that is on has the edge of a chosen chip. In forced colors it is `Highlight` with `HighlightText`, and the one that is off looks like the other buttons.
    - Where three do not fit in one line the panel wraps, to two or three lines, and the room below the grid follows its height (`docs/tidy-up.md` decision 3).
 
@@ -210,11 +213,13 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Given: 188 links; and a low window (1280×300) where the rows are shifted by the row offset.
 - When: the page is scrolled to its end.
 - Then: every free cell of the grid has its contour, in the first row and in the last one too; the last row can be scrolled out from under the panel.
+- And: while a tile is dragged to the row below the last one, the free cells of that row have contours too; after the drag they are gone and the page is as high as before.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-05 The switch
 - When: the switch is pressed by the pointer, by Enter and by Space.
 - Then: each time the lines go or come at once, and the eye opens or is crossed out; edit mode, the scroll, the focus (for the keys), the width of the panel and the place of every eye and text (±0.7 px) stay; `aria-pressed` follows, the name stays `Grid lines`; no stored grid value changed, no live region got a text.
+- And: the button is as high as the two beside it (40 px at the default font). In both states, at rest, under the pointer and pressed, in both themes, its text and its eye are 4.5:1 or more to its fill.
 - And: a double click switches twice and does nothing else.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
@@ -227,6 +232,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Given: two tabs in edit mode.
 - When: the switch is pressed in one; again while the other has a dialog open; again while a tile is held in the other.
 - Then: the lines and the switch of the other follow at once each time; its dialog, focus and drag go on.
+- And: a tab outside edit mode shows nothing when the switch is pressed in the other, and has the new choice when its edit mode starts. When the other tab clears the whole `localStorage`, the lines are on again.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-08 The choice cannot be kept
@@ -237,7 +243,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-09 Dragging
 - Given: the lines on; then off.
 - When: a tile is dragged over a free place, over an occupied one, to the lower edge until the page scrolls by itself, and is dropped; once more, with Escape.
-- Then: on: the lines stay, the highlight lies over them, on the edges of its cells, and no contour is seen inside it; the cell under the pointer is the same as without the lines. Off: no line at any moment. After the end the page does not jump.
+- Then: on: the lines stay, the highlight lies over them, on the edges of its cells, and no contour is seen inside a free one (inside a taken one the veil dims the contour of an empty cell); the cell under the pointer is the same as without the lines. Off: no line at any moment. After the end the page does not jump.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-10 A press on a line
@@ -253,8 +259,8 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-12 Narrow windows and large text
-- Given: 320×600, 360×640 and 500×800; the text of the browser at 16 and 24 px.
-- Then: the three buttons are whole, none is cut, there is no sideways scroll; the panel has as many lines as it needs (two at 320 px, three at 320 px with 24 px); the last tile and `Edit grid` can be scrolled out from under it.
+- Given: 320×600, 360×640 and 500×800, and the low window 320×300; the text of the browser at 16 and 24 px.
+- Then: the three buttons are whole, none is cut, there is no sideways scroll; the panel has as many lines as it needs (two at 320 px, three at 320 px with 24 px); the last tile and `Edit grid` can be scrolled out from under it, at 320×300 with a text of 16 px also while the strip with `Undo` stands above the panel.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-13 Keyboard and assistive technology
@@ -269,7 +275,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-15 More contrast, forced colors, reduced motion
-- Then: with `prefers-contrast: more` and with forced colors (light and dark) a dash is 2:1 or more; the switch shows its state in both. With reduced motion the lines are the same, and the tiles have their dashed edges as today: every tile but the pressed `Edit grid` has it 2 px thick, in the full colour of the text and outside the tile, where no contour is; `Edit grid` has its own, inside. Without it the tiles jiggle and no line moves.
+- Then: with `prefers-contrast: more` and with forced colors (light and dark) a dash is 2:1 or more; the switch shows its state in both by its eye and by its fill or edge, and its focus ring is seen, read by pixels, both on and off, in both palettes of forced colors. With both requests at once the lines are those of forced colors. With reduced motion the lines are the same, and the tiles have their dashed edges as today: every tile but the pressed `Edit grid` has it 2 px thick, in the full colour of the text and outside the tile, where no contour is; `Edit grid` has its own, inside. Without it the tiles jiggle and no line moves.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-16 No grid, no lines
@@ -280,8 +286,8 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 
 ### AS-GRL-17 Dragging stays smooth
 - Given: 2560×1440, 150 links.
-- When: a tile is dragged by 90 steps, with the lines and without, four times each.
-- Then: the median of the time of tasks with the lines is at most 15% over the one without (less is fine), and no element is added for the lines.
+- When: a tile is dragged by 90 steps with the lines and without, in six pairs one after the other, the order inside a pair changing each time.
+- Then: the median of the six ratios of the time of tasks, with the lines to without, is at most 1.15 (less is fine), and no element is added for the lines.
 - Verified by: E2E `dg-118-grid-lines.mjs`
 
 ### AS-GRL-18 The package and the pictures
@@ -292,7 +298,7 @@ Common setup: the E2E harness, 1280×800 unless named, a fresh profile, weather 
 ### AS-GRL-19 The place under a dragged tile
 - Given: links on every kind of fill (none, a grey, a light and a dark colour), the system tiles, both themes, forced colors; the lines on, then off.
 - When: a 1×1 tile is held over a free cell, then over a cell that one tile takes completely; a 2×2 tile over a place that is taken in part.
-- Then: a free place has a solid edge and a plain fill and no stripes. A taken one has a solid edge in the error colour and stripes, both seen where the other tile stands; the stripes are at least 3:1 to what is between them, on every fill. The remove button and the dragged tile lie over it. Neither has a dashed edge.
+- Then: a free place has a solid edge and a plain fill and no stripes. A taken one has a solid edge in the error colour and stripes, both seen where the other tile stands; the stripes are at least 3:1 to what is between them and the edge at least 3:1 to what is on both sides of it, on every fill. The remove button and the dragged tile lie over it. Neither has a dashed edge.
 - And: which places are free or taken, the drop and the return of the tile are as in `main`; after the end no highlight is left.
 - Verified by: E2E `dg-118-grid-lines.mjs`, a unit test of the two rules
 
@@ -314,7 +320,7 @@ Found by a run of 54 scenarios on the prototype of this look (18 642 of 18 769 c
 | `dg-111` g1, g17, g18, g21, g22 | two buttons; at 320 px with a text of 24 px two lines, 288×100; Tab; the count of the elements with an edge | three buttons, 8 px apart; three lines, 288×148; `Grid lines` before `Undo`; one element more |
 | `dg-112b` g6 | the order of the Tab stops in edit mode equals the build before | equal, except for `Grid lines` after `Size for all…` |
 | `dg-55` g8 | at 320×600 the page can be scrolled by 36 px at rest | 84 px: the panel is one line, 48 px, higher |
-| `dg-55` g7, `dg-18` (two checks) | a taken place has a dashed outline | a solid edge in the error colour and stripes; the place and the refusal stay |
+| `dg-55` g7, `dg-18` (two checks) | a taken place has a dashed outline | a solid edge in the error colour and stripes; the place and the refusal stay. Their checks of a free place by "the outline is not dashed" stay green for any place, so they read "no stripes" instead |
 | `dg-95` AS-BC-12 | the press "beside the panel" is 145 px left of the middle, and the panel now takes 190 px on each side | the press is 205 px left of the middle |
 | `dg-98b` g22 | `prefers-contrast: more` changes exactly four custom properties | also the tokens of the lines |
 | `dg-100` g7 | the page under the backdrop of `Change city`, opened from edit mode, equals an older build | the lines are hidden for this picture, as the panel is; `dg-118` checks them |
@@ -352,7 +358,7 @@ Not checked: a real screen reader, Windows, a screen with a scale that is not a 
 
 ## Non-goals
 
-- Lines outside edit mode, while a size is chosen, or in a preview (idea 7).
+- Lines outside edit mode, in the picture of `Size for all…` or in a preview (idea 7). The page under that dialog keeps its lines, dimmed (decision 3).
 - A choice of the colour, the strength or the kind of the lines.
 - A drawing of the lines without contours, a line through the center, lines through the tiles, numbers of rows and columns, guides that appear beside a dragged tile.
 - The choice in the settings window or in the grid file; syncing it.
