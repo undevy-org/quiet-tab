@@ -542,6 +542,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   color: var(--text);
 }
 
+/* The twin of the reserve in controls.css, at every width: this panel has no nowrap block. */
 .grid-actions .chip .segmented__label::after {
   grid-area: 1 / 1;
   content: attr(data-text);

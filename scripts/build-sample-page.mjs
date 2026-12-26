@@ -605,7 +605,7 @@ function hintTile(w, h, { state = "" } = {}) {
 // A piece of the grid in edit mode with its grid lines (docs/grid-lines.md): 4 columns and 2 rows.
 const gridPiece = (inner) =>
   `<div class="sample-tilebox sample-gridlines"><div class="desktop" data-edit="true" data-grid-lines><div class="desktop-grid" style="--grid-columns:4;--rows:2;--window-rows:2">${inner}</div></div></div>`;
-// The cell the highlight draws at while a link is dragged (drawDropHighlight): under the tiles, valid or not.
+// The cell the highlight draws at while a link is dragged (drawDropHighlight): a free place under the tiles, a taken one over them.
 const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="true" data-valid="${valid}" style="${place({ x, y: 0, w: 1, h: 1 })}"></div>`;
 
 // ---------------------------------------------------------------------------------------------------------------------------

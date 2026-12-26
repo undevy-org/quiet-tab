@@ -694,7 +694,7 @@ function createSegmentedControl(name, options, selectedValue) {
 
 // A group of independent on/off options (docs/tile-text-options.md decision 4, docs/visual-language-controls.md decision 3): two separate capsule chips, one checkbox in
 // each. Two checkboxes are a role=group, not a radiogroup, so it is its own function; the chip itself comes from createSegmentedOption. Items: [name, visible text,
-// accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state); its mark is CSS.
+// accessible name (starts with the visible text, WCAG 2.5.3), checked]. The glyph box is always there (the width does not change with the state) and holds both eyes; CSS shows one.
 function createToggleGroup(items) {
   const group = createNode("div", "chip-group");
   group.setAttribute("role", "group");

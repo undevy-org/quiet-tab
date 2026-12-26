@@ -343,7 +343,7 @@ Measured again on the finished code (E2E `dg-118`, `main` at `22f417e` merged in
 - the strongest pixel of a contour in 24 conditions (two themes, widths of 1280, 560 and 340 px, a tall grid at the top, in the middle and at the end, an empty grid): 1.37 to 1.42:1 in the light theme, 1.48 to 1.64:1 in the dark one; with more contrast 2.53 to 2.55 and 3.55; in forced colors 2.85 and 3.66;
 - the panel: 379×52 px at 500 px of width, 328×100 px at 360 px, 288×100 px at 320 px, 288×148 px at 320 px with a text of 24 px;
 - the drag of AS-GRL-17: the median of the six ratios is 1.01 to 1.03 in three runs; the only elements the page has more than `main` are those of the switch;
-- the package: 309 697 bytes, 1 959 more than the 307 738 of `main`, no new file;
+- the package: 309 717 bytes, 1 979 more than the 307 738 of `main`, no new file;
 - the pictures: `3-edit-link.png` is the approved sheet byte for byte; the other five are the same in every pixel as the ones taken from `main` on the same day.
 
 Not checked: a real screen reader, Windows, a screen with a scale that is not a whole number.

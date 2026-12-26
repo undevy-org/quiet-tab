@@ -3310,6 +3310,10 @@ describe("typography and copy source pins (run 49)", () => {
     const reserve = controls.slice(controls.indexOf("@media not all and (max-width: 451px)"));
     assert.match(reserve, /^@media not all and \(max-width: 451px\) \{\s*\.segmented__label::after \{\s*grid-area: 1 \/ 1;\s*content: attr\(data-text\);\s*content: attr\(data-text\) \/ "";\s*padding-inline-start: var\(--glyph-room, 0\);\s*visibility: hidden;\s*font-weight: var\(--font-weight-control\);\s*\}\s*\}/);
     assert.equal(controls.split("segmented__label::after").length - 1, 1, "one reserve rule, inside the media query");
+    // its twin for the switch of the action panel, at every width (docs/grid-lines.md decision 4): the same declarations
+    const twin = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
+    const declarations = (text) => text.match(/segmented__label::after \{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+    assert.equal(declarations(twin.slice(twin.indexOf(".grid-actions .chip .segmented__label::after"))), declarations(reserve), "the panel's copy of the reserve is the one of controls.css");
     assert.doesNotMatch(surfaces, /segmented__label/, "the nowrap block (surfaces.css) has no rule of the reserve: it has no reserve");
     // 4 px above and below a label that wraps: the option and, beside its control, the row label; 0 where the label stands above its control
     assert.match(controls, /\.segmented__option \{[^}]*padding: 4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/s);
