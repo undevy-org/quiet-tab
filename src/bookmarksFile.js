@@ -8,6 +8,7 @@ import { dedupKey, normalizeFavoriteUrl } from "./widgetsService.js";
 export const BOOKMARKS_FILE_MAX_BYTES = 64 * 1024 * 1024;
 
 const MAX_DEPTH = 100; // lists open at once, the outer one too
+const FOLDER_NAME_MAX_LENGTH = 200; // every folder inside says the name again to a screen reader
 const NOT_BOOKMARKS = "This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.";
 
 // The tags and their attributes, by the rules of HTML: its white space is these five characters and not `\s`, `</dl-x>` is not `</dl>`, a `</dl>` inside a value is not a tag, `<?` and `</1` begin a comment.
@@ -85,7 +86,7 @@ function contentOf(steps, nodes) {
     if (step === "/dl") {
       if (inside.length > 1) inside.pop();
     } else if (step === "dl") {
-      inside.push(heading ? folders.push({ name: wordsOf(heading), parent: folder }) - 1 : folder);
+      inside.push(heading ? folders.push({ name: cutLabel(wordsOf(heading), FOLDER_NAME_MAX_LENGTH), parent: folder }) - 1 : folder);
       heading = null;
     } else {
       const node = nodes[at++];

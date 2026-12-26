@@ -18,11 +18,11 @@ export function firstGrapheme(text) {
 }
 
 // A title of a page as the name of a link (docs/bookmarks-import.md R3): cut, not refused, and never inside a sign that a person sees as one.
-export function cutLabel(text) {
-  const start = text.slice(0, 4 * LINK_LABEL_MAX_LENGTH); // more than enough, and short work for a name of 60 MB
-  if ([...start].length <= LINK_LABEL_MAX_LENGTH) return start;
+export function cutLabel(text, max = LINK_LABEL_MAX_LENGTH) {
+  const start = text.slice(0, 4 * max); // more than enough, and short work for a name of 60 MB
+  if ([...start].length <= max) return start;
   let cut = "";
-  let room = LINK_LABEL_MAX_LENGTH - 1;
+  let room = max - 1;
   for (const { segment } of graphemes.segment(start)) {
     room -= [...segment].length;
     if (room < 0) break;

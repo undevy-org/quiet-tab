@@ -109,6 +109,12 @@ describe("bookmarks file (docs/bookmarks-import.md)", () => {
     assert.equal([...cut(n(5000))].length, 100);
   });
 
+  it("the name of a folder is cut to 200 characters, also where a folder inside says it", () => {
+    const inside = (name) => folderRows(read(`<DT><H3>${name}</H3><DL><DT><H3>In</H3><DL>${link("a")}</DL></DL>`)).rows.at(-1).inside;
+    assert.equal(inside("n".repeat(200)), "n".repeat(200));
+    assert.equal(inside("n".repeat(1_000_000)), `${"n".repeat(199)}…`);
+  });
+
   it("the links of the marked folders: in the order of the file, an address once, 2×1 with the icon of the site", () => {
     const content = read(`${link("a")}<H3>F</H3><DL>${link("b")}${link("a")}</DL><H3>G</H3><DL>${link("b")}${link("c")}</DL>`);
     const of = (...marked) => { const { links, repeated } = chosenLinks(content, new Set(marked), "now"); return [links.map(({ label }) => label), repeated]; };

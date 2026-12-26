@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-27 (run №84)
 
 Run №84 (`bookmarks-import`), idea 5, part 2. The section `Backup and import` of the settings gets a row `Import bookmarks`, which opens a step. The step reads the HTML file that a browser exports, shows its folders, and adds the links of the marked ones to the grid.
 
@@ -83,6 +83,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - Spaces and line breaks in a name become one space. HTML entities and any alphabet read as they should; the file is UTF-8.
    - An address is taken only when it begins with `http:` or `https:` and Add link would accept it. The scheme is asked first, because the rule of Add link completes what a person typed: it would turn `javascript:1` into the site `https://javascript:1/`. All others (`javascript:`, `chrome:`, `file:`, `data:`, `about:`, `place:` of Firefox, `ftp:`, an address that is too long) are counted as bookmarks that can't be added.
    - A name longer than 100 characters is cut to at most 100 with "…" as the last one (R3). A character here is a code point, as in the limit of Add link; the cut falls between signs as a person sees them, so a flag, a family or a skin tone is kept whole or left out.
+   - The name of a folder is cut in the same way at 200: every folder inside it says the name again to a screen reader, so a name of 1 MB with 2,000 folders in it would be 2 GB of text.
    - More than 100 lists (`DL`) open at once, the outer one included, are refused as not a bookmarks file. So is any file on which the reading fails in a way that is not foreseen here: an error of the code is never shown.
    - So no file of 64 MB can hang the tab by its nesting: files made for that, of 0.1 to 4 MB, are refused within 0.1 s. `DOMParser` on the file as it is could: 16,000 lists in one another with links that are not closed (768 KB) hung the tab for 48 s. The time grows only with the number of bookmarks and folders: 20,000 bookmarks in 2,000 folders open in 0.3 s; the worst made, 64 MB of 3.9 million shortest links, is read in 10 s.
 
@@ -361,7 +362,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-22 Narrow and low windows, large font
 - Given: 320×640, 500×800, 1280×600, 1280×420, each with the usual font of 16 px and with one of 24 px; a folder name of 200 characters without a space, on the third row or later; a file whose name has 200 characters without a space
 - When: each of the two steps is open
-- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps (the one of the file too, and then the step opens at its top, or scrolled only as far as the row with the focus needs), every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view
+- Then: at every size and font nothing is cut or scrolls sideways, a long name wraps (the one of the file too, and then the step opens at its top, or scrolled only as far as the row with the focus needs), every row, the text about the choice and both buttons can be reached by scrolling and by Tab. When the folders open, the title, at least two rows and the text about the choice are in view, with the long text of AS-BMI-05 too, at every size and font but one: 1280×420 with the large font has less height than they need, and there the step opens at its top, with the title and the line about the file in view. In a file that also has bookmarks that can't be added, the line about the file is longer, and with the large font the end of the text can be below the edge: it is reached by scrolling
 - Verified by: E2E
 
 ### AS-BMI-23 Themes and contrast
