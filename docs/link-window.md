@@ -61,7 +61,7 @@ The dialog has up to eleven rows of equal weight. Two of them do nothing at 1×1
 
 2. **The stage** stands first on every screen, 176 px high, and does not move or blink when the screen changes (P5). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
    - The name is drawn as it is typed. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
-   - While the address is empty or cannot be read, the tile has a globe in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
+   - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
    - A site Chrome has no icon for shows the letter, by the rule of the grid.
    - Another size: 420 ms, as the contract says. Any other change is drawn at once.
    - A picture by address is requested from its host when the address field of the picture is left (or by Enter) and the address reads, not at each key. If it does not load, the letter is shown, as on the grid.
@@ -118,7 +118,7 @@ The dialog has up to eleven rows of equal weight. Two of them do nothing at 1×1
    - `Add` and `Save` check the draft from top to bottom, before a wait for a file and before the write: address, name, icon (emoji, address of the picture, a missing picture), colour. The first fault is shown and nothing is written. The messages are those of the service, which checks again.
    - The address and the name: under the field, with the focus in it.
    - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
-   - **`Picture` with no address and no file** (Q-66, variant A): the step `Icon` opens with `Add a picture address or choose a file.` under the field. Variant B: it is saved and the tile shows the letter, as today.
+   - **`Picture` with no address and no file** (Q-66, variant A): the step `Icon` opens with `Add a picture address or choose a file.` under the field. The same holds for a link that was stored so earlier. Variant B: it is saved and the tile shows the letter, as today.
    - A write that failed, and the limit of 200 links: above the button of the first screen, with the focus on the button.
    - **When an error goes:** the error of a field with the next change of that field; the error of a write with any change of the draft; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
@@ -134,7 +134,7 @@ The dialog has up to eleven rows of equal weight. Two of them do nothing at 1×1
     - Escape on a step goes one level back, on the first screen it closes (Q1 of the contract). An open screen picker or Chrome's colour window takes the first Escape, as today.
     - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on the button `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
-13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the head sticky at the top, the button at the bottom, the middle scrolls. Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (27 px at 320 px). An error that is shown is always in view.
+13. **Narrow and low windows.** The contract gives the card: up to 360 px wide, the head sticky at the top, the button at the bottom, the middle scrolls. Choice tiles stay four in a row at 320 px; squares stay 8 in a line and get smaller (25 px at 320 px). An error that is shown is always in view.
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The checks go from top to bottom; until now the colour was checked first. Cost if wrong: the order of the checks.
@@ -214,7 +214,7 @@ Tab goes through the window in the order of the contract: the head, the body fro
 |---|---|---|
 | Rows | the text and the value, for example `Color Auto` | the whole row, from 48 px high |
 | Choice tiles | `Site`, `Letter`, `Emoji`, `Picture` in the group `Icon` | a quarter of the row × 76 px; 56 px wide at 320 px |
-| Square | its HEX value in the group `Color` | 34×34 px in a card of 360 px, 27×27 px at 320 px, 6 px between |
+| Square | its HEX value in the group `Color` | 34×34 px in a card of 360 px, 25×25 px at 320 px, 6 px between |
 | Square of Chrome's window (Q-65) | `Open the color window` | 28×28 px in a field 40 px high |
 | Copy, picker | `Copy color`, `Pick a color from the screen` | 40×40 px |
 | Sizes, chips, alignment | as today | 40 px high |
