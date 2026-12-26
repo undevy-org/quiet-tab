@@ -141,7 +141,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
 
 10. **After the links are written the import has happened.** This holds for Add, for Replace and for a starter grid that is replaced at once. Whatever fails after that write (reading either storage, storing a picture, removing old keys, pictures or the stored weather):
    - the page draws the new grid, the window closes, and the focus goes to the Settings tile;
-   - the chip tells the result in its tone for information (not that of an error), for the usual time, and how many pictures could not be saved. If the storage was cleared meanwhile, "Your grid was reset in another tab." stands before the result; a chip with `Reload` stays, without the result;
+   - the chip tells the result in its tone for information (not that of an error), for the usual time, and how many pictures could not be saved. If the storage was cleared meanwhile, "Your grid was reset in another tab." stands before the result of Add (Replace writes the whole grid, there is nothing to tell); a chip with `Reload` stays, without the result;
    - no error is shown, and the import is never offered as something to repeat: `Add missing links` with the same file brings the pictures.
 
    When Add has no link to write, only pictures, the same holds as soon as the grid has been read. At no step is a message of Chrome or of the code shown: only the texts below and the existing messages about the grid and Chrome sync.
@@ -464,6 +464,7 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 14. While Replace is being written, the emptied keys still count: 200 of them take about 9.6 KB, so a grid of more than about 92 KB does not go over another full one. Nothing is changed then, and the usual message about Chrome sync is shown. A grid made by hand is far below that.
 15. On another device, or in a request that was already running, a city with the name of the old one and other coordinates may show the old weather until its stored copy ends (30 minutes), as after a change of the city today.
 16. In a file changed by hand, tiles that lie on one another at the very edge of the 1,000 cells are moved apart by the usual rule and may end a few cells beyond it. The grid works; a later import of that grid gives such a tile a free place.
+17. In a window so low that the import window scrolls, `Export current grid first` stands right on the footer until there is a result under it: the lower 2px of its focus ring are covered, the other three sides and the fill show the focus.
 
 ## Non-goals
 
