@@ -7,7 +7,7 @@ describe("design system wiring", () => {
   it("loads stylesheets in token → control → surface → app order", async () => {
     const html = await readFile(new URL("../src/newtab.html", import.meta.url), "utf8");
     const hrefs = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css"]);
+    assert.deepEqual(hrefs, ["design-tokens.css", "controls.css", "surfaces.css", "windows.css", "newtab.css"]); // windows.css: docs/window-shell.md
   });
 
   it("defines core control tokens", async () => {
@@ -135,13 +135,7 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(body(".onboarding-wizard__sync-note"), /margin: calc\(var\(--title-group-gap\) - var\(--title-group-margin-bottom\)\) 0 var\(--title-group-margin-bottom\);/);
   });
 
-  it("the first section of the settings window stands 20px under the title, and the head keeps its height (docs/title-group-spacing.md decision 5)", async () => {
-    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    assert.match(body(".settings-head + .settings-section"), /margin-top: calc\(var\(--title-group-margin-bottom\) - var\(--title-margin-bottom\)\);/);
-    assert.match(body(".settings-head"), /padding: var\(--surface-modal-padding\) var\(--surface-modal-padding\) var\(--title-margin-bottom\);/);
-    assert.match(body('.desktop-dialog[data-dialog="settings"]'), /scroll-padding-top: calc\([^;]*\+ var\(--title-margin-bottom\)\);/);
-  });
+  // Retired (docs/window-shell.md decision 6): the pin of the first section under the title of the old settings window; the shell's head has its own values in windows.css.
 });
 
 // Run 49 (docs/typography-copy.md decisions 1 and 2, AS-TYP-01, AS-TYP-02): overlay text is 14 px at the default font size and
@@ -789,7 +783,7 @@ describe("visual language tokens of run 62 (controls)", () => {
 });
 
 // Run 65, Task 4 (docs/visual-language-moments.md decision 5, Rulings 3 and 4, AS-VLM-14 in the part of the rules of the sheets): five components drawn ahead, in the product's sheets, on tokens.
-describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
+describe("run 65 Task 4: the components of decision 5 (AS-VLM-14)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
   const norm = (s) => s.replace(/\s+/g, " ").trim();
@@ -833,13 +827,13 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
   };
   const round2 = (x) => Number(x.toFixed(2));
 
-  it("controls.css holds .counter, .tag and .choice-row, surfaces.css holds .icon-bar and .action-strip, and newtab.css holds none of the five", async () => {
+  it("controls.css holds .counter and .tag, surfaces.css holds .icon-bar and .action-strip, and newtab.css holds none of the four", async () => {
     const controls = rulesOf(await read("controls.css")).map((r) => r.selector).join("\n");
     const surfaces = rulesOf(await read("surfaces.css")).map((r) => r.selector).join("\n");
     const newtab = rulesOf(await read("newtab.css")).map((r) => r.selector).join("\n");
-    for (const cls of ["counter", "tag", "choice-row"]) assert.match(controls, new RegExp(`(?:^|[\\s,])\\.${cls}(?![\\w-])`, "m"), `.${cls} in controls.css`);
+    for (const cls of ["counter", "tag"]) assert.match(controls, new RegExp(`(?:^|[\\s,])\\.${cls}(?![\\w-])`, "m"), `.${cls} in controls.css`);
     for (const cls of ["icon-bar", "action-strip"]) assert.match(surfaces, new RegExp(`(?:^|[\\s,])\\.${cls}(?![\\w-])`, "m"), `.${cls} in surfaces.css`);
-    assert.doesNotMatch(newtab, /\.(?:counter|tag|choice-row|icon-bar|action-strip)(?![\w-])/);
+    assert.doesNotMatch(newtab, /\.(?:counter|tag|icon-bar|action-strip)(?![\w-])/);
   });
 
   it(".counter: a capsule at least 24px high that grows with the font, 10px sides, the accent with --color-on-accent, small, 600, digits of one width", async () => {
@@ -888,71 +882,7 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
     }
   });
 
-  it(".choice-row: at least 48px, --radius-control, a 1px --border-control edge, a 20px round mark at the end; chosen: a 2px --color-text edge that moves nothing, 600, a filled mark with a check", async () => {
-    const rules = rulesOf(await read("controls.css"));
-    const row = one(rules, ".choice-row");
-    assert.equal(decl(row, "min-height"), "48px");
-    assert.equal(decl(row, "height"), undefined);
-    assert.equal(decl(row, "border-radius"), "var(--radius-control)");
-    assert.equal(decl(row, "border"), "1px solid var(--border-control)");
-    assert.equal(decl(row, "background"), "var(--panel)");
-    assert.equal(decl(row, "color"), "var(--text)");
-    const mark = one(rules, ".choice-row::before");
-    assert.equal(decl(mark, "width"), "20px");
-    assert.equal(decl(mark, "height"), "20px");
-    assert.equal(decl(mark, "border-radius"), "50%");
-    const chosen = one(rules, ".choice-row:has(input:checked)");
-    assert.equal(decl(chosen, "border-width"), "2px");
-    assert.equal(decl(chosen, "border-color"), "var(--text)");
-    assert.equal(decl(chosen, "font-weight"), "var(--font-weight-control)");
-    // the edge grows by 1px and the padding gives 1px back on every side: the content does not move
-    assert.equal(decl(row, "padding"), "12px 14px");
-    assert.equal(decl(chosen, "padding"), "11px 13px", "one px less than the row's on each side");
-    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::before"), "background"), "var(--text)");
-    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::before"), "border-color"), "var(--text)");
-    assert.equal(decl(one(rules, ".choice-row:has(input:checked)::after"), "background"), "var(--panel)", "the check is the panel's colour on the filled mark");
-    assert.match(decl(one(rules, ".choice-row::after"), "clip-path"), /^polygon\(/, "the check mark is a cut-out box, empty until the row is chosen");
-    assert.equal(decl(one(rules, ".choice-row::after"), "width"), "20px");
-    assert.equal(decl(one(rules, ".choice-row::after"), "margin-inline-start"), "-20px", "over the mark, taking no room");
-  });
-
-  it(".choice-row: hover fills --color-fill-soft (not a disabled row), focus is the ring of the dialogs, disabled is the shared opacity with no hover, the native radio is the target", async () => {
-    const css = await read("controls.css");
-    const rules = rulesOf(css);
-    const hover = rules.filter((r) => /\.choice-row/.test(r.selector) && /:hover/.test(r.selector) && !/:checked/.test(r.selector));
-    assert.equal(hover.length, 1, "one plain hover rule (the chosen one under the pointer is the forced-colors rule)");
-    assert.match(hover[0].selector, /:not\(:has\(input:disabled\)\)/, "no hover on a disabled row");
-    assert.equal(decl(hover[0], "background"), "var(--color-fill-soft)");
-    const focus = one(rules, ".choice-row:has(input:focus-visible)");
-    assert.equal(decl(focus, "outline"), "2px solid transparent");
-    assert.equal(decl(focus, "outline-offset"), "2px");
-    assert.equal(decl(focus, "box-shadow"), "0 0 0 2px var(--focus-overlay-ring)");
-    const disabled = one(rules, ".choice-row:has(input:disabled)");
-    assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
-    assert.equal(decl(disabled, "cursor"), "default");
-    assert.match(css, /\.segmented__option input,\s*\.chip input,\s*\.choice-row input \{[^}]*position: absolute;[^}]*clip: rect\(0, 0, 0, 0\);/s, "the radio is hidden by the shared rule of the chip's, and still the one Tab stop");
-    assert.equal((strip(css).match(/clip: rect\(0, 0, 0, 0\)/g) ?? []).length, 1, "no second copy of the hiding rule");
-  });
-
-  it(".choice-row: the text holds 14.18:1 or more on the panel and 12.59:1 or more on the hovered fill, in both themes (computed)", async () => {
-    const t = await themes();
-    for (const [name, fill, want] of [["panel", "--panel", 14.18], ["hover", "--color-fill-soft", 12.59]]) {
-      const worst = Math.min(...["light", "dark"].map((th) => ratio(hex(t[th]("--color-text")), hex(t[th](fill)))));
-      assert.equal(round2(worst), want, name);
-    }
-  });
-
-  it(".choice-row: the bold text has its reserve, so the chosen row wraps as the others do", async () => {
-    const rules = rulesOf(await read("controls.css"));
-    const text = one(rules, ".choice-row__text");
-    assert.equal(decl(text, "display"), "grid");
-    assert.equal(decl(one(rules, ".choice-row__label"), "grid-area"), "1 / 1", "the visible text and its reserve share one cell (an unplaced text would take the next row and double the height)");
-    assert.equal(decl(one(rules, ".choice-row__text::after"), "grid-area"), "1 / 1");
-    const reserve = one(rules, ".choice-row__text::after");
-    assert.equal(decl(reserve, "content"), "attr(data-text)");
-    assert.equal(decl(reserve, "visibility"), "hidden");
-    assert.equal(decl(reserve, "font-weight"), "var(--font-weight-control)");
-  });
+  // Retired (docs/window-shell.md decision 6): the five pins of .choice-row (size and marks, hover and focus, text contrast, the bold reserve). The class left the sheets with the theme and import rows; the rows of the shell are .choice in windows.css.
 
   it(".icon-bar: a bar of 40px square buttons, 6px inside, on --panel with --shadow-popover; pressed is the accent with an --color-on-accent icon and a 1px edge; hover of the rest is --color-fill-soft; focus is the ring", async () => {
     const rules = rulesOf(await read("surfaces.css"));
@@ -1016,19 +946,16 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
     }
   });
 
-  it("with prefers-contrast: more the strip is plain (no image); in forced colors every one of the five has a system edge, and the chosen row and the pressed icon use Highlight and HighlightText", async () => {
+  it("with prefers-contrast: more the strip is plain (no image); in forced colors every one of the four has a system edge, and the pressed icon uses Highlight and HighlightText", async () => {
     const controls = await read("controls.css");
     const surfaces = await read("surfaces.css");
     assert.match(mediaBlocks(surfaces, "(prefers-contrast: more)").join("\n"), /\.action-strip \{\s*background-image: none;/);
     const forced = [...mediaBlocks(controls, "(forced-colors: active)"), ...mediaBlocks(surfaces, "(forced-colors: active)")].join("\n");
-    assert.match(forced, /\.choice-row:has\(input:checked\) \{[^}]*forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText;/s);
     assert.match(forced, /\.icon-bar__button\[aria-pressed="true"\] \{[^}]*forced-color-adjust: none;[^}]*background: Highlight;[^}]*color: HighlightText;/s);
     for (const [file, css, sel] of [["controls.css", controls, ".counter"], ["controls.css", controls, ".tag"], ["surfaces.css", surfaces, ".icon-bar"], ["surfaces.css", surfaces, ".action-strip"]]) {
       assert.equal(decl(one(rulesOf(css), sel), "border"), "1px solid transparent", `${sel} in ${file}: forced colors paint a transparent edge`);
     }
     assert.doesNotMatch(forced, /\.button--accent/, "the accent button has no rule of its own there");
-    // the plain hover rule is (0,3,1) and beats the chosen rule (0,2,1): a chosen row under the pointer needs its own Highlight rule
-    assert.match(forced, /\.choice-row:has\(input:checked\):hover:not\(:has\(input:disabled\)\) \{\s*background: Highlight;/);
   });
 
   it("--action-strip-image is the one new token, and docs/design-system.md names it (the token pin reads the document)", async () => {
@@ -1040,7 +967,7 @@ describe("run 65 Task 4: the five components of decision 5 (AS-VLM-14)", () => {
 });
 
 // Run 65, Task 5 (docs/visual-language-moments.md AS-VLM-14): the document says where yellow is and is not, and carries the five components with their sizes and contract.
-describe("docs/design-system.md: yellow and the five components", () => {
+describe("docs/design-system.md: yellow and the four components", () => {
   const doc = () => readFile(new URL("../docs/design-system.md", import.meta.url), "utf8");
 
   it("has the principle of yellow, with the two places and what yellow is never", async () => {
@@ -1054,16 +981,16 @@ describe("docs/design-system.md: yellow and the five components", () => {
     assert.match(principle, /never a status/);
   });
 
-  it("marks three of the five components as having no consumer yet, names the consumers of the strip and of the choice row and gives their sizes, tokens and the markup contract", async () => {
+  it("marks three of the four components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
-    const from = text.indexOf("### Five components, drawn ahead (three with no consumer yet)");
+    const from = text.indexOf("### Four components, drawn ahead (three with no consumer yet)");
     const section = text.slice(from, text.indexOf("### Form chrome"));
     assert.ok(from > 0 && section.length > 0, "the section");
-    for (const name of ["`.choice-row`", "`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
+    for (const name of ["`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
     assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
-    assert.match(section, /The choice row has its own too: the three themes of the settings window/);
+    // Retired (docs/window-shell.md decision 6): the sentence about the choice row as a consumer, with its row of the table and its literals
     assert.match(section, /The other three wait in[^.]*\.css` and `surfaces\.css`\. No code in `src\/` creates them/);
-    for (const literal of ["**48px**", "**20px**", "**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`data-text`", "`.choice-row__label`", "`fieldset`", "`aria-pressed`"]) {
+    for (const literal of ["**40px**", "**4px**", "`--radius-popover`", "**36px**", "**22px**", "**24px**", "12.57:1", "12.08:1", "`aria-pressed`"]) {
       assert.ok(section.includes(literal), literal);
     }
     assert.match(section, /Neither the counter nor the tag wraps/);
@@ -1230,5 +1157,25 @@ describe("the card, the tones and the coloured shadow of a tile (run 77)", () =>
       light: { text: 18.55, muted: 6.53, tonesText: [11, 16.79], edgeFill: 4.5, edgePage: 4.94, cardPage: 1.13, tonesPage: [1.02, 1.5] },
       dark: { text: 12.81, muted: 5.66, tonesText: [9.21, 13.3], edgeFill: 4.82, edgePage: 7.89, cardPage: 1.3, tonesPage: [1.25, 1.8] }
     });
+  });
+});
+
+// docs/window-shell.md "Amendments" and AS-WSH-24: the document describes the window with steps and its parts, and no rule of the window it replaced.
+describe("docs/design-system.md: the window with steps (AS-WSH-24)", () => {
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+  it("names every part that src/windows.css draws, and nothing of the old settings and import windows", async () => {
+    const doc = await read("docs/design-system.md");
+    const css = (await read("src/windows.css")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const parts = new Set([...css.matchAll(/\.([a-z][a-z-]+(?:__[a-z-]+)?)(?![\w-])/g)].map((m) => m[1]));
+    for (const name of parts) assert.match(doc, new RegExp(`\\.${name}(?![\\w-])`), `.${name}`);
+    for (const gone of [/choice-row|choice row/i, /\.settings-/, /theme-rows/, /data-dialog="import-grid"/, /data-dialog="settings"/, /Import grid\u2026/]) assert.doesNotMatch(doc, gone);
+  });
+
+  it("states the two rules a new window would get wrong: where the whole card scrolls, and the ring of focus", async () => {
+    const doc = (await read("docs/design-system.md")).replace(/\s+/g, " ");
+    const section = doc.slice(doc.indexOf("### The window with steps"));
+    assert.match(section, /7\.5rem/);
+    assert.match(section, /--focus-overlay-ring/);
   });
 });

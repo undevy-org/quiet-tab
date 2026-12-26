@@ -16,7 +16,8 @@ saved to a file and read back (`docs/grid-backup.md`).
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all, the window `Import grid`), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM (`icons.js` only builds icon nodes). |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js`, which works inside the card it is given (`icons.js` only builds icon nodes). |
+| `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`; both take an optional `size` that every link and weather tile (`isResizable`) gets (`docs/size-for-all.md`). |
 | `src/sizeForAll.js` | Pure, for the dialog of `Size for all…` (`docs/size-for-all.md`): the size marked at first (`commonSize`), the tiles of the picture (`sampleTiles`, at most 12) and the caption of a size (`sizeForAllText`). No DOM, no storage. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
@@ -30,7 +31,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
 | `src/colorValue.js` | Pure, for the row `Manual color` (`docs/manual-color.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor`, `gridColors` (the manual colours of the other links, at most 8) and `isLightColor` (which check mark is seen on a colour). |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
-| `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid…` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
+| `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
 | `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `read` (from the storage, for export and import), `put` and `sweep` (removes every picture whose mark is not in the given set). |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
 | `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
@@ -128,7 +129,7 @@ that is on a stored link at that moment (`docs/grid-backup.md` decision 7).
 ### Grid file
 
 `Export grid` writes all tiles, the city and the pictures of the links into one
-JSON file with its own format number (not the meta version). `Import grid…`
+JSON file with its own format number (not the meta version). `Import grid`
 either adds the links whose address the grid lacks, or replaces the grid. Both
 write the links in one `set` under the mutation lock; Replace takes the whole
 stored order, links still on their way included, and empties old keys with
@@ -536,25 +537,33 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   each − badge right after its tile; after a delete or hide focus moves to the next
   tile, else the previous, else Edit grid.
 - **Escape order** (one document handler): drag, tooltip, city suggestions, onboarding
-  wizard, city modal, dialog, Add menu, edit mode, layout-failure chip.
+  wizard, city modal, dialog, Add menu, edit mode, layout-failure chip. In the
+  settings window the dialog layer goes one step back, and closes on the first
+  screen; a held key does one level only.
 
 ## Settings window and the second door
 
-The `Settings` tile (`chrome:settings`) opens a dialog of kind `settings` over the grid, in and outside edit mode: a head (the
-title `Settings` and a close button named `Close`), the section `Appearance` (see Theme below), the section `Backup` with the buttons `Export grid` and `Import grid…` (see "Grid file") and the section `About` with four rows: `Version` (read from
-`chrome.runtime.getManifest()`), and the links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new
-tab. Opening it writes nothing and makes no request. The focus starts on the close button; Tab goes round the button, the chosen theme, the two rows of `Backup` and the three links;
-the close button, Escape and the backdrop close it, the focus goes back to the Settings tile (on the unreadable-grid screen to
-`Reset grid`) and edit mode stays as it was. For 300 ms after it opens, and for any click of a series after the first, neither a
-row of the theme or of `Backup`, a link, the close button nor the backdrop answers a pointer, and after a pointer close the second click of a double click does
-nothing under it. A message of a failed start stays in place. The second door is `options_ui` in the manifest
-(`src/newtab.html?settings`, in a tab): a load by exactly this query opens the window after the first screen is drawn, also when
-there is no grid to draw, does not open the first-run wizard and writes no first-run flag; closing the window removes the query
-with `history.replaceState`. Spec: `docs/app-settings.md`.
+The `Settings` tile (`chrome:settings`) opens a dialog of kind `settings` over the grid, in and outside edit mode. It is a window
+with steps (`src/windowShell.js`): a head (the title of the shown step, an arrow `Back` on every step but the first and a close
+button named `Close`) over the body of that step. The first screen holds three section tiles: `Appearance` (see Theme below),
+`Backup and import` with the steps `Export grid` and `Import grid` (see "Grid file"; a file that was read opens the choice as a
+next step, not a dialog of its own) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
+links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new tab. The steps are objects in
+`newtab.js` that the shell builds when they are opened; a step under a deeper one is kept with its nodes, scroll and focus.
+
+Opening the window writes nothing and makes no request. The focus starts on the first control of the step; Tab goes round the
+arrow, the close button and the controls of the step. Escape goes one step back and closes on the first screen; the close button
+and the backdrop close from any step; the focus goes back to the Settings tile (on the unreadable-grid screen to `Reset grid`)
+and edit mode stays as it was. While a grid file is made or read the window can be left, and the result is dropped; while the
+grid is written, nothing closes it. For 300 ms after a step is shown a pointer does nothing on a control, and after a pointer
+close the second click of a double click does nothing under it. A message of a failed start stays in place. The second door is
+`options_ui` in the manifest (`src/newtab.html?settings`, in a tab): a load by exactly this query opens the window after the
+first screen is drawn, also when there is no grid to draw, does not open the first-run wizard and writes no first-run flag;
+closing the window removes the query with `history.replaceState`. Specs: `docs/window-shell.md`, `docs/app-settings.md`.
 
 ## Theme
 
-`System`, `Light` and `Dark` in the section `Appearance` of the settings window (`src/theme.js`, `docs/app-theme.md`). `System` is pure CSS: no attribute, the media
+`System`, `Light` and `Dark`, three pictures in the step `Appearance` of the settings window (`src/theme.js`, `docs/app-theme.md`). `System` is pure CSS: no attribute, the media
 query decides. A choice is `<html data-theme="light|dark">`. It is one string, `<choice> <time in ms>`, under the key `quietTabTheme` in `chrome.storage.sync`, with a copy
 under the same key in `localStorage`, because `chrome.storage` answers later than the first drawing; `themeBoot.js` reads the copy. The key is outside the data of the grid:
 it works with a grid that cannot be read, `Reset grid` leaves it, and it never waits for the lock.
@@ -562,7 +571,7 @@ it works with a grid that cannot be read, `Reset grid` leaves it, and it never w
 - **A choice** is shown and copied at once and saved half a second after the last one. The later choice wins everywhere; a saving reads the synced value first.
 - **Another tab** of this browser takes it at once by the `storage` event of `localStorage`, in every state of the page. **Another device** takes it when a tab opens or is
   returned to, and when the grid of another device arrives under the first-run wizard; there is no listener of `chrome.storage` for it.
-- **A failed saving** leaves the theme here and shows a line under the rows; the next opening of a tab or return to it tries again. A slow or silent storage is not a failure.
+- **A failed saving** leaves the theme here and shows a line in the step `Appearance`; the next opening of a tab or return to it tries again. A slow or silent storage is not a failure.
 - **A value that cannot be read** counts as none, and an unknown one in Chrome Sync is replaced only by a choice made here.
 
 ## Tooltips

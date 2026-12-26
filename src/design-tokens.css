@@ -215,6 +215,15 @@
   --title-group-margin-bottom: 20px;
   --surface-modal-padding: 20px;
   --surface-modal-max-width: 420px;
+  --window-max-width: 360px; /* the window with steps (docs/window-shell.md) */
+  --radius-section-icon: 10px;
+  --danger-hover: color-mix(in srgb, var(--color-danger) 88%, var(--color-text));
+  /* The pictures of the two themes: the same in both, so they repeat values of the two palettes. */
+  --theme-light-page: #f3f1ed;
+  --theme-light-tile: #ffffff;
+  --theme-dark-page: #151310;
+  --theme-dark-tile: #2d2a23;
+  --theme-both-tile: #8d867a;
   --viewport-margin: 16px;
   --surface-popover-padding: 6px;
   --surface-popover-gap: 6px;

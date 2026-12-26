@@ -1073,16 +1073,19 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
     const code = await source();
     assert.match(code, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
-    const about = fn(code, "createAboutRows");
-    assert.match(about, /link\.target = "_blank";\s*link\.rel = "noopener noreferrer";/);
-    assert.match(about, /" \(opens in a new tab\)"/);
-    assert.match(about, /const version = chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;\s*if \(version\)/);
-    assert.doesNotMatch(about + fn(code, "createSettingsSection"), /innerHTML/);
+    // docs/window-shell.md: About is a step made of rows of the shell; the link attributes live in the shell
+    assert.match(code, /const version = appVersion\(\);\s*body\.append\(createRowGroup\(\[\s*\.\.\.\(version \? \[\{ text: "Version", value: version \}\] : \[\]\),\s*\.\.\.ABOUT_LINKS\.map\(\(\[text, href\]\) => \(\{ text, href \}\)\)/);
+    assert.match(code, /const appVersion = \(\) => chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;/);
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /target: "_blank", rel: "noopener noreferrer"/);
+    assert.match(shell, /" \(opens in a new tab\)"/);
+    assert.doesNotMatch(shell, /innerHTML/);
     const open = fn(code, "openDesktopDialog");
-    assert.match(open, /if \(!\["settings", "import-grid"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings" \|\| dialog\.kind === "import-grid"\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    // the rows of the theme too (docs/app-theme.md decision 2), and the labels of the size options (docs/size-for-all.md decision 3)
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \.choice-row, \[role=radiogroup\] label"\)/);
+    assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(!desktopShell\) guardDialogPresses\(root\);/); // the shell guards its own steps
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    // the labels of the size options too (docs/size-for-all.md decision 3); the rows of the theme are guarded by the shell (docs/window-shell.md)
+    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -5472,24 +5475,21 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 });
 
-// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the choice row since run 73 (docs/app-theme.md decision 1), the other three have none.
-describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM-15)", () => {
-  const names = ["counter", "tag", "choice-row", "icon-bar", "action-strip"];
+// Run 65, Task 4 (docs/visual-language-moments.md decision 5, Ruling 3, AS-VLM-15): five components are drawn ahead in the sheets. The strip has its screen since run 69 (docs/tidy-up.md decision 10), the choice row of run 73 left with docs/window-shell.md decision 6, the other three have none.
+describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM-15)", () => {
+  const names = ["counter", "tag", "icon-bar", "action-strip"];
   const word = (name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`);
   // the bare words counter and tag are plain English (a variable, a tag name); only a class use counts: classList.*("x"), className, class="..." or a createElement-style class string
   const asClass = (name) => new RegExp(`(?:classList\\.\\w+\\([^)]*|className[^;\\n]*|class=["'][^"']*|["'\`][\\w -]*)(?<![\\w-])${name}(?![\\w-])`);
 
-  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip, only createChoiceRow the choice row", async () => {
+  it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip", async () => {
     const code = stripComments(await source());
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
     assert.equal((code.match(/action-strip/g) ?? []).length, 2);
     assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
-    // the choice row: built by one function (themes, the window of Import grid), found by the section's keyboard scroll and by the guard of the first 300 ms
-    const others = ["createChoiceRow", "createAppearanceSection", "guardDialogPresses"].reduce((text, name) => text.replace(topLevelFunction(code, name), ""), code);
-    assert.doesNotMatch(others, word("choice-row"), "newtab.js: choice-row outside its builder");
-    assert.match(topLevelFunction(code, "createChoiceRow"), /createNode\("label", "choice-row"\)/);
-    assert.doesNotMatch(html, word("choice-row"));
+    // docs/window-shell.md decision 6: the old choice row and its builder are gone
+    assert.doesNotMatch(code + html, word("choice-row"));
     assert.doesNotMatch(code, word("icon-bar"));
     assert.doesNotMatch(html, word("icon-bar"));
     for (const name of ["counter", "tag"]) {
@@ -5500,7 +5500,7 @@ describe("run 65 Task 4: no screen uses three of the five components yet (AS-VLM
     assert.match('x.className = "a counter"', asClass("counter"));
   });
 
-  it("the rules exist all the same: the sheets of the product hold the five (Ruling 3, so a consumer needs no rule of its own)", async () => {
+  it("the rules exist all the same: the sheets of the product hold the four (Ruling 3, so a consumer needs no rule of its own)", async () => {
     const styles = stripCssComments(await appStyles());
     for (const name of names) assert.match(styles, new RegExp(`\\.${name}(?![\\w-])`), name);
   });
@@ -5759,21 +5759,22 @@ describe("the theme on the page", () => {
     assert.match(await code(), /sync: \{ get: async \(key\) => syncStorageArea\.get\(key\), set: async \(items\) => syncStorageArea\.set\(items\) \}/);
   });
 
-  it("the section: a fieldset with a hidden legend, three native radio buttons, the line always there as a polite status and the description of the group", async () => {
-    const section = topLevelFunction(await code(), "createAppearanceSection");
-    assert.match(section, /createNode\("legend", "sr-only", "Theme"\)/);
-    assert.match(section, /createNode\("h3", "settings-section__title", "Appearance"\)/);
-    assert.match(section, /createChoiceRow\("theme", value, text\)/);
-    assert.match(topLevelFunction(await code(), "createChoiceRow"), /input\.type = "radio";/);
-    assert.match(section, /line\.setAttribute\("role", "status"\);\s*group\.setAttribute\("aria-describedby", line\.id\);/);
-    assert.match(section, /if \(event\.repeat && event\.key\.startsWith\("Arrow"\)\) event\.preventDefault\(\);/);
-    assert.doesNotMatch(section, /innerHTML|hidden/);
-    assert.match(await code(), /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
+  it("a write of the import leaves neither the button nor the card busy, however it ends", async () => {
+    const text = await code();
+    assert.match(text, /const end = screen\.busy\(button, text\);\s*try \{\s*await importGrid\(screen, content, replace, button\);\s*\} finally \{\s*end\(\);\s*\}/);
+    const write = text.slice(text.indexOf("async function importGrid("), text.indexOf("const importChoiceStep"));
+    assert.match(write, /\} finally \{\s*root\.removeAttribute\("aria-busy"\);\s*\}/);
   });
 
-  it("a press on a row keeps the scroll of the window: kept at the click on the row, put back at the browser's own click on the button, which has a `detail`; the click of a key or of a program has none", async () => {
-    const section = topLevelFunction(await code(), "createAppearanceSection").replace(/\s+/g, " ");
-    assert.ok(section.includes('if (!target.matches("input")) top = card.scrollTop; else if (detail) card.scrollTop = top;'));
+  // Retired (docs/window-shell.md decisions 4 and 6): the pins of createAppearanceSection (legend, radios, polite line, arrow repeat, scroll kept on a press). The group is createPictureChoice of the shell, its behaviour is dg-120 g10 (the held arrow too) and g11.
+  it("the step Appearance: the three themes as a picture choice, the choice saved by the theme, the error on the group", async () => {
+    const text = await code();
+    const step = text.slice(text.indexOf("const appearanceStep = {"), text.indexOf("const backupStep = {"));
+    assert.match(step, /createPictureChoice\(\{\s*legend: "Theme",\s*name: "theme",/);
+    assert.match(step, /change: \(value\) => theme\.choose\(value\)/);
+    assert.match(step, /screen\.fail\("Couldn't save the theme for your other devices\.", group\)/);
+    assert.match(text, /onChange: \(\) => desktopShell\?\.update\(\)/);
+    assert.match(text, /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
 
   it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
@@ -6167,7 +6168,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /root\.append\(head, createAppearanceSection\(\), createBackupSection\(\), createSettingsSection\("About", createAboutRows\(\)\)\);/);
+    assert.match(await code(), /name: "Appearance",[^\n]*\n\s*\{ name: "Backup and import",[^\n]*\n\s*\{ name: "About",/); // the tiles of the first screen
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
@@ -6200,11 +6201,8 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
     assert.match(run, /if \(!layoutFailureChipShown\) showDesktopStatus\(sentences\(healed, text\), \{ tone: "info" \}\);/);
   });
 
-  it("the theme is shown only in the settings window: the window of the import holds its choices with the same class", async () => {
-    assert.match(topLevelFunction(await code(), "syncThemeSection"), /if \(root\?\.dataset\.dialog !== "settings"\) return;/);
-  });
-
-  it("closing the window of the import guards the next click as closing the settings window does", async () => {
-    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasSettings = \["settings", "import-grid"\]\.includes\(desktopUi\.dialog\?\.kind\);/);
+  // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
+  it("closing the settings window, from any step, guards the next click", async () => {
+    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasSettings = desktopUi\.dialog\?\.kind === "settings";/);
   });
 });

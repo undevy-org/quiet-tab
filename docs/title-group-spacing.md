@@ -20,6 +20,8 @@ Amends:
 
 Related: `docs/layers-low-window.md`, `docs/small-defects.md` decision 1, `docs/visual-style-fill.md` decision 13; code: `src/design-tokens.css`, `src/surfaces.css`.
 
+> **Amended by `docs/window-shell.md`** (run 85): decision 5 and AS-TGS-06: the settings window has a head of its own and no section under its title.
+
 ## Problem
 
 In every window that has a subtitle, the distance between the title and the subtitle looks as large as the distance from the subtitle to what follows, or larger. The two do not read as one group: the title sticks to what is above it, the subtitle to what is below it.
@@ -63,7 +65,7 @@ The distance between the title and the subtitle is smaller than the distance fro
 
 4. **The line about sync on step 1** (`docs/new-device-onboarding.md` decision 3): 4px under the subtitle, 20px above the city field. Its margins are counted from the two tokens. Where the window is too low for it and it is not shown, the subtitle is 20px above the field. The heights at which it disappears (`23em` or 288px, the larger) do not change.
 
-5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px taller while it does not scroll.
+5. **The settings window.** The first section stands 20px under the title, the same as between two sections. The 8px are added above the first section, not to the head: the pinned head of a window that scrolls keeps its height, and `scroll-padding-top` stays as it is. The card is 8px taller while it does not scroll. *(Amended by `docs/window-shell.md`: the window has the head of the shell, and its first screen has no section under the title.)*
 
 6. **The rule is written down and checked.** `docs/design-system.md` gets the rule, both tokens and one line in "How a new dialog is built". The E2E scenario finds the windows itself: it takes the kinds of dialogs from the code (`DIALOG_KINDS` in `src/desktopUiState.js`) and has to know how to open each of them, so a new kind without an opener fails the scenario. It also fails when the number of places in `src/newtab.js` that make a window title (`h2`) or a `role="dialog"` changes. In every opened window that has a subtitle it checks the rule.
 
@@ -119,6 +121,8 @@ The settings window of `579915d` with a second section added by hand (`Appearanc
 - Verified by: E2E `dg-109-title-group-spacing.mjs`, unit `test/designSystem.test.js`
 
 ### AS-TGS-06 The settings window
+
+*Amended by `docs/window-shell.md`: replaced by AS-WSH-01 there.*
 - Given: the settings window with all its sections, 1280×800 and 1280×240.
 - When: it is opened; in the low window it is scrolled and walked with Tab and Shift+Tab.
 - Then: from the title to the first section 20px, the same as between two sections. The pinned head in the low window is exactly as high as before the change (58px at font 16), and no focused row is under it.

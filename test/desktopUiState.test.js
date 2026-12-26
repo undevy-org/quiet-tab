@@ -72,10 +72,7 @@ describe("menu and dialog", () => {
     assert.deepEqual(s.dialog, { kind: "confirm-reset-grid" });
     assert.equal(escapeLayer(s), "dialog");
   });
-  it("import-grid is a dialog kind, a layer for Escape (docs/grid-backup.md decision 4)", () => {
-    assert.ok(DIALOG_KINDS.has("import-grid"));
-    assert.equal(escapeLayer(openDialog(createDesktopUiState(), { kind: "import-grid" }), {}), "dialog");
-  });
+  // Retired (docs/window-shell.md decision 3): `import-grid` as a dialog kind; the choice of the import is a step of the settings window.
   it("opening a dialog closes the menu", () => {
     const s = openDialog(openMenu(edit(), "add"), { kind: "add-link" });
     assert.equal(s.menu, null);
