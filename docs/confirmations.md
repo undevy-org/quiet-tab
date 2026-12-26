@@ -8,7 +8,7 @@ Run №89 (`confirmations`), idea 21. Five confirmations, the Add menu and the w
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read on `main` at `89d2462` together with its code (`src/windowShell.js`, `src/windows.css`), and on `docs/link-window.md` (run №87): the look of a window while it writes (its decision 10) and the copy of a tile on a stage. This run does not change `src/windowShell.js`, and in `src/windows.css` it adds one rule, for the red button while it works (R8).
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read on `main` at `89d2462` together with its code (`src/windowShell.js`, `src/windows.css`), and on `docs/link-window.md` (run №87): the look of a window while it writes (its decision 10) and the copy of a tile on a stage. This run does not change `src/windowShell.js`, and in `src/windows.css` it adds two rules, for a red and for a dark button while it works (R8).
 
 Amends the look, the controls and the focus at the opening. The rules of storage, of the packing, of `Undo` and of the requests stay where they are.
 
@@ -24,7 +24,7 @@ Amends the look, the controls and the focus at the opening. The rules of storage
 | `docs/wizard-trap-add-dblclick.md` | decision 2: its guard after a tile is brought back stays; what it says of the second level goes |
 | `docs/title-group-spacing.md` | decision 3: goes for the confirmations |
 | `docs/stale-link-and-host-contrast.md`, `docs/small-defects.md`, `docs/visual-language-controls.md`, `docs/visual-style-fill.md` | the title of `Delete link?` with the name in it and the footers with two equal buttons |
-| `docs/window-shell.md` | "Other windows" and AS-WSH-23: the confirmations no longer keep their old look; decision 4 and the contract of the button and AS-WSH-17: a red button that works is dimmed to 0.8, and its words are held to 4.5:1 (R8) |
+| `docs/window-shell.md` | "Other windows" and AS-WSH-23: the confirmations no longer keep their old look; decision 4 and the contract of the button and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer, and the words of both are held to 4.5:1 (R8) |
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-confirmations-redesign/` (frames in `future/png/`, accepted; the hashes are in its `approved.sha256`) and `superpowers/mockups/2026-12-26-confirmations-spec/` (the stand of the section Measured). Where a picture and this text differ, this text is right.
 
@@ -101,7 +101,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 
 7. **`Reset grid?`** One sentence and the red button, no picture: there is no readable grid to show. The write, the reload and the message of a failure are as today.
 
-8. **While it writes.** The look is that of the link window (`docs/link-window.md` decision 10), by the same rule and not by a copy of it: 200 ms after the press the main button says what is going on, a turning ring of 16 px stands before the words, the body is dimmed like the button. The title and the close button are not dimmed. A red button is dimmed less, to 0.8 instead of 0.62, so that its words can be read; this is the rule of the shell for every red button, `Replace` in the settings too (R8). The wait cursor stands over the window from the press on. A write that ends within 200 ms changes nothing in the look. With reduced motion the ring stands still.
+8. **While it writes.** The look is that of the link window (`docs/link-window.md` decision 10), by the same rule and not by a copy of it: 200 ms after the press the main button says what is going on, a turning ring of 16 px stands before the words, the body is dimmed to 0.62 (`--control-disabled-opacity`), in all five windows, those with a red button too. The title and the close button are not dimmed. A dark button is dimmed to 0.62 as well and keeps its fill of rest under the pointer. A red button, and nothing else, is dimmed less, to 0.8, so that its words can be read. Both are rules of the shell for every dark and every red button, `Replace` in the settings too (R8). The wait cursor stands over the window from the press on. A write that ends within 200 ms changes nothing in the look. With reduced motion the ring stands still.
 
    | Window | Words |
    |---|---|
@@ -168,7 +168,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 - R5. The dash stays on the grid in edit mode: `Retry` there would name an action that the press does not do. A stage shows how the tile will look after edit mode, as it leaves out the jiggle and the remove button. Cost if wrong: one condition.
 - R6. The items of the menu have a fixed order, not that of the storage, so an item does not change its place from one opening to the next.
 - R7. The window is not updated by what other tabs do while it is open, as today: the tab reads the grid again when the window closes.
-- R8. The red button is dimmed to 0.8 while it writes. At 0.62, the value of the shell, its words have 3.2:1 on the light theme and 4.0:1 on the dark one. 0.8 is the least, in steps of 0.01, that gives 4.5:1 in both. It is one rule in `src/windows.css`, next to the rule of 0.62, not a second one in the windows: `Delete`, `Reset grid` and `Replace` of the settings look alike. The dark buttons have 5.2:1 and 7.0:1 at 0.62 and stay. It differs a little from the accepted frame of the busy window. Cost if wrong: one rule.
+- R8. The red button is dimmed to 0.8 while it writes. At 0.62, the value of the shell, its words have 3.2:1 on the light theme and 4.0:1 on the dark one. 0.8 is the least, in steps of 0.01, that gives 4.5:1 in both. The dark buttons have 5.2:1 and 7.0:1 at 0.62 and stay there, but under the pointer their fill gets lighter on the light theme and the words fall to 4.0:1; so a dark button that works does not answer the pointer. These are two rules in `src/windows.css`, next to the rule of 0.62, and no copy of them in the windows: `.window-button--danger[data-working] { opacity: 0.8; }` and `.window-button--primary[data-working]:hover:not(:disabled) { background: var(--primary); }`. The second does not touch a red button, which has another class and keeps `--danger-hover`: its words pass there too. `Delete`, `Reset grid` and `Replace` of the settings look alike. The 0.8 differs a little from the accepted frame of the busy window. Cost if wrong: two rules.
 - R9. In a low window `Size for all tiles` shows the lines of the shell over and under a body that scrolls, not the fade of the accepted frame: all windows of the shell scroll alike. Cost if wrong: one rule.
 
 ## Texts
@@ -244,6 +244,7 @@ On a stand built on `src/windowShell.js` and the styles of `main` at `89d2462`, 
 - The tile without data: nothing is cut in any of the four sizes at cells of 72, 64 and 56 px; the least distance to the edge is 7.5 px (1×1 at 56).
 - `Retry` on its tile: 18.6:1 light and 12.8:1 dark; dimmed 5.2:1 and 5.9:1.
 - The words of the red button while it writes, at 0.8: 4.57:1 light and 5.81:1 dark, under the pointer 5.05:1 and 6.25:1. At 0.79 the light one has 4.48:1.
+- The words of the dark button while it writes, at 0.62: 5.19:1 light and 6.98:1 dark, at rest and, with the second rule of R8, the same under the pointer. Without that rule they have 4.00:1 and 5.73:1 under the pointer.
 
 Not measured: forced colors, the picture with the fills of real tiles.
 
@@ -311,7 +312,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 ### AS-CNF-13 A slow write
 - Given: a storage that answers when the test tells it to, each of the five windows
 - When: the main button is pressed
-- Then: when the words of decision 8 come, at least 200 ms have gone since the press (both times are taken in the page) and the look has not changed before; with them the button has a ring, the body is dimmed, the title and the close button are not; a write that is answered at once never shows this look; `aria-busy` is on the window from the press to the answer; there is one write
+- Then: when the words of decision 8 come, at least 200 ms have gone since the press (both times are taken in the page) and the look has not changed before; with them the button has a ring, the body is dimmed to 0.62 in each of the five windows, the main button to 0.62 when it is dark and to 0.8 when it is red, the title and the close button are not dimmed; a dark button has the same fill with the pointer over it and without; a write that is answered at once never shows this look; `aria-busy` is on the window from the press to the answer; there is one write
 
 ### AS-CNF-14 A held window
 - Given: AS-CNF-13, before the answer
@@ -397,7 +398,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ### AS-CNF-33 The rest stays
 - When: `Add link`, `Edit link`, `Edit weather`, the settings, the window of the city and the first run are compared with `main`
-- Then: not one pixel differs, but for one thing: `Replace` in the settings while it says `Replacing…` is dimmed to 0.8 and not to 0.62, its words have at least 4.5:1 in both themes, at rest and under the pointer; at rest and when quick it is as on `main`. The other working buttons of the settings stay at 0.62. During the first run none of the five windows can be opened, as today
+- Then: not one pixel differs, but for two things, both only from 200 ms of work on. `Replace` in the settings while it says `Replacing…` is dimmed to 0.8 and not to 0.62, its words have at least 4.5:1 in both themes, at rest and under the pointer. A dark button of any of these windows keeps its fill of rest under the pointer while it works; its dimming stays 0.62. At rest and when quick all buttons are as on `main`, under the pointer too. During the first run none of the five windows can be opened, as today
 
 ### AS-CNF-34 The package
 - When: `npm run build:zip` is run
@@ -448,8 +449,8 @@ About 65 of the 121 files of the private E2E set touch these parts (found by rea
 - `Undo` for `Delete` and `Hide`, a setting that turns confirmations off.
 - A search or letters in the menu, new kinds of tiles.
 - New rules of repeats of the weather, a new look of a stale tile.
-- Changes of `src/windowShell.js`, and of `src/windows.css` beyond the one rule of R8.
+- Changes of `src/windowShell.js`, and of `src/windows.css` beyond the two rules of R8.
 
 ## Documents that change with the code
 
-`docs/design-system.md` and the sample page (the confirmations, the menu, the tile; the title in two tones and the footer of two buttons go), `docs/architecture.md`, `CHANGELOG.md` (with the red `Replace` of the settings), `docs/window-shell.md` in the text itself: what is said of the dimmed look of a working button in its decision 4 and AS-WSH-17, in the section on contrast ("not held to 4.5" stays for disabled and other working buttons, not for a red one) and in the row of `busy`; the paragraph "Work" of `docs/design-system.md`; a line `Amended by` in every spec of the table in Status, the private reference files `grid-dom.md`, `weather.md` and `modules.md`. The pictures of the store do not show these parts.
+`docs/design-system.md` and the sample page (the confirmations, the menu, the tile; the title in two tones and the footer of two buttons go), `docs/architecture.md`, `CHANGELOG.md` (with the red `Replace` of the settings and the working dark buttons), `docs/window-shell.md` in the text itself: what is said of the dimmed look of a working button in its decision 4 and AS-WSH-17, in the section on contrast ("not held to 4.5" stays for disabled buttons and working ones of the other kinds, not for a red or a dark one that works) and in the row of `busy`: a red button is dimmed to 0.8, a dark one that works does not answer the pointer; the same two facts in the paragraph "Work" of `docs/design-system.md`; a line `Amended by` in every spec of the table in Status, the private reference files `grid-dom.md`, `weather.md` and `modules.md`. The pictures of the store do not show these parts.
