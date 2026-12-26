@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented`
 
 Run №81 (`manual-color`), idea 12. The row `Manual color` of Add link and Edit link gets a swatch filled to its edge, a field with the value, a Copy button, a switch HEX / RGB / HSL, a screen picker, a preview of the tile colour in both themes and the manual colours already used in the grid.
 
@@ -303,14 +303,14 @@ The others stay green, with the sample page built again (`dg-100` g14). The scen
 
 ## Measured
 
-On a prototype over `main` `038fcc9` (private notes, `prototype.patch`), Chromium 153 of the E2E stand on a Mac:
+On a prototype over `main` `038fcc9` (private notes, `prototype.patch`), Chromium 153 of the E2E stand on a Mac. The heights, the widths and the size of the error were measured again on the finished dialog, with the same result; the package is of the finished code:
 - `EyeDropper` works on the new tab page with no new permission. Without a press it is refused (`NotAllowedError`), a second one at a time too (`InvalidStateError`). A real Escape gives `AbortError`, and the page gets no key;
 - the clipboard: writing works with no permission, reading is refused; a copied value was pasted back from the real clipboard;
 - Chrome's colour window on a Mac has its own picker and its own fields RGB, HSL and HEX, one format at a time behind a switch; its first Escape does not reach the page;
 - the height of Edit link at 1280×800 (the window allows 768 px): 767 px with one line of circles, 731 px without, 799 px with two lines (it would scroll). Variant B of Q-46: 835 px;
 - the width of the values, in px at the usual text size: HEX up to 65, RGB up to 124, HSL up to 138 (`hsl(300, 100%, 100%)`), over 250 thousand colours. The room in the field is 144 at 1280 px, 124 at 320 px and 84 at 280 px: at 1280 px every value is whole with 6 px to spare, at 320 px the longest HSL is cut by 14 px, at 280 px HEX is whole, RGB is cut by up to 40 px and HSL by up to 54 px. With a text of 24 px HEX is whole at 1280 and 320 px; the longest HSL is cut by 63, 83 and 123 px at 1280, 320 and 280 px. With the padding of the other fields and digits of one width the longest HSL would be cut by 13 px at 1280 px;
-- the error takes 36 px as the preview does. `Can't read this color. Use HEX, RGB or HSL.` is 264 px wide and has 274 px at 1280 px: one line. At 320 px it takes two lines and 2 px more; with a text of 24 px also two lines, 20 px more, where the dialog scrolls and its footer stands still;
-- the package: 306,307 bytes, 5,041 more than the 301,266 of `main`, one new file (52); the limit is 340,000. The finished code will be a little larger (tokens, comments);
+- the error takes 36 px as the preview does. `Can't read this color. Use HEX, RGB or HSL.` is 264 px wide and has 274 px at 1280 px: one line. At 320 px it takes two lines and 2 px more; with a text of 24 px also two lines, 20 px more: at 1280×800 the dialog scrolls and its footer stands still, at 1280×1000 it does not scroll and grows from 815 to 835 px;
+- the package: 307,738 bytes, 6,472 more than the 301,266 of `main`, one new file (52); the limit is 340,000;
 - the six pictures of the store and the README, taken by the stand from `main` and from the prototype with the same icons: equal byte for byte. That prototype had no Copy button yet; the row is on none of the pictures. The promo tiles were not taken again: no dialog is on them.
 
 Not checked: the picker on Windows and Linux, a real screen reader, a page on a second display.
