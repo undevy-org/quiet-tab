@@ -380,16 +380,17 @@
   }
 }
 
-/* The `On tile` row (docs/visual-style-fill.md decisions 2 and 5): two separate capsule chips, one checkbox in each, side by side with the footer's gap. --glyph-check is the side of
-   the slot of the check mark: the one place of the number, read by .chip__glyph and by the reserve (--glyph-room). The slot stays in both states, so a chip keeps its width. An excluded
-   chip is soft with muted text, an included one is a step stronger with the mark, --text and weight 600; the edge is drawn with more contrast only (--control-edge). There is no transition. */
+/* The `On tile` row (docs/visual-style-fill.md decisions 2 and 5, docs/grid-lines.md decision 11): two separate capsule chips, one checkbox in each, side by side with the footer's gap.
+   The switch `Grid lines` of the action panel is the same chip as a button with aria-pressed. --glyph-eye is the side of the slot of the eye: the one place of the number, read by
+   .chip__glyph and by the reserve (--glyph-room). The slot stays in both states, so a chip keeps its width. An excluded chip is soft with muted text and a crossed-out eye, an included
+   one is a step stronger with the open eye, --text and weight 600; the edge is drawn with more contrast only (--control-edge). There is no transition. */
 .chip-group {
   display: flex;
   gap: var(--form-footer-gap);
 }
 
 .chip {
-  --glyph-check: 12px;
+  --glyph-eye: 16px;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -414,37 +415,29 @@
   color: var(--text);
 }
 
-.chip:has(input:checked) {
+.chip:is(:has(input:checked), [aria-pressed="true"]) {
   border-color: var(--control-edge-selected);
   background: var(--soft-fill-strong);
   color: var(--text);
   font-weight: var(--font-weight-control);
 }
 
-.chip:has(input:checked):hover {
+.chip:is(:has(input:checked), [aria-pressed="true"]):hover {
   background: var(--chip-fill-included-hover);
 }
 
-/* The slot of a chip's check mark: always there, never a box. The mark is its ::after, drawn only while the chip is included, in currentColor (no image, mask or background),
-   so an included chip in forced colors, which paints HighlightText, keeps it visible. */
+/* The slot of a chip's mark: always there, never a box. It holds two icons, `eye` and `eyeOff`: the first is seen while the chip is included, the second while it is not. They are drawn in
+   currentColor, so an included chip in forced colors, which paints HighlightText, keeps its eye visible. */
 .chip__glyph {
-  position: relative;
+  display: grid;
   flex: none;
-  width: var(--glyph-check);
-  height: var(--glyph-check);
+  width: var(--glyph-eye);
+  height: var(--glyph-eye);
 }
 
-.chip:has(input:checked) .chip__glyph::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  box-sizing: border-box;
-  width: 5px;
-  height: 10px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translate(-50%, -62%) rotate(45deg);
+.chip:not(:has(input:checked), [aria-pressed="true"]) .chip__glyph > :first-child,
+.chip:is(:has(input:checked), [aria-pressed="true"]) .chip__glyph > :last-child {
+  display: none;
 }
 
 /* The room of the shape glyph in the reserve: the slot of .segmented__glyph below plus the gap of .segmented__content. */
@@ -452,9 +445,9 @@
   --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
 }
 
-/* The glyph of a chip is --glyph-check wide (.chip__glyph below) whatever the window is. */
-.segmented__label--check {
-  --glyph-room: calc(var(--glyph-check) + var(--control-gap-icon));
+/* The glyph of a chip is --glyph-eye wide (.chip__glyph above) whatever the window is. */
+.segmented__label--eye {
+  --glyph-room: calc(var(--glyph-eye) + var(--control-gap-icon));
 }
 
 /* Not in the nowrap block (451 px and narrower, surfaces.css): there a label cannot wrap, and the bold width as the minimum width of each option would let

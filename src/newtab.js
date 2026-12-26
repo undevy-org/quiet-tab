@@ -650,21 +650,28 @@ function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavorit
 // unit are <b> and <i> (styled back to normal in controls.css), not <span>, so that the text span stays the option's first span and its only one.
 function createSegmentedOption(input, text, glyph, variant = "segment") {
   const chip = variant === "chip";
-  const kind = chip ? "check" : glyph; // a chip always carries the check glyph; the caller's glyph is for segments only
+  const kind = chip ? "eye" : glyph; // a chip always carries the two eyes; the caller's glyph is for segments only
   const option = createNode("label", chip ? "chip" : "segmented__option");
-  option.appendChild(input);
+  option.append(input, createOptionLabel(text, kind));
+  return option;
+}
+
+// The label of an option: the slot of its glyph and its text, one unit. `eye` is the mark of a chip (docs/grid-lines.md decisions 4 and 11), shared by the chips of `On tile` and the switch
+// `Grid lines`: both eyes are in the slot and the style shows one of them.
+function createOptionLabel(text, kind) {
+  const chip = kind === "eye";
   const content = createNode("i", "segmented__content");
   if (kind) {
     const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
     mark.setAttribute("aria-hidden", "true");
+    if (chip) mark.append(createIconNode("eye", { size: 16 }), createIconNode("eyeOff", { size: 16 }));
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
   const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
   label.dataset.text = text;
   label.appendChild(content);
-  option.appendChild(label);
-  return option;
+  return label;
 }
 
 function createSegmentedControl(name, options, selectedValue) {
@@ -3876,10 +3883,39 @@ tidyButton.addEventListener("click", pressTidy);
 const sizeForAllButton = createIconButton("button", "Size for all…", "scaling");
 sizeForAllButton.type = "button";
 sizeForAllButton.addEventListener("click", pressSizeForAll);
-gridActions.append(tidyButton, sizeForAllButton);
 
-// The grid lines of edit mode are drawn while this attribute is set (docs/grid-lines.md); for now they always are.
-favoritesRoot?.setAttribute("data-grid-lines", "");
+// The switch of the grid lines (docs/grid-lines.md decisions 4 to 6). The choice is read before edit mode can start, so nothing flashes; where localStorage refuses, it lives as long as the page.
+const GRID_LINES_KEY = "quietTabGridLines";
+let gridLines = true;
+const gridLinesButton = createNode("button", "chip");
+gridLinesButton.type = "button";
+gridLinesButton.append(createOptionLabel("Grid lines", "eye"));
+gridActions.append(tidyButton, sizeForAllButton, gridLinesButton);
+
+function showGridLines() {
+  gridLinesButton.setAttribute("aria-pressed", String(gridLines));
+  favoritesRoot?.toggleAttribute("data-grid-lines", gridLines);
+}
+
+function readGridLines() {
+  try {
+    gridLines = localStorage.getItem(GRID_LINES_KEY) !== "off";
+  } catch { /* it cannot be read: what this page holds */ }
+  showGridLines();
+}
+
+gridLinesButton.addEventListener("click", () => {
+  gridLines = !gridLines;
+  try {
+    localStorage.setItem(GRID_LINES_KEY, gridLines ? "on" : "off");
+  } catch { /* this page only, and nothing is said */ }
+  showGridLines();
+});
+// Only its own key (chosen in another tab) and null (the storage was cleared): the event of another key must not bring back a value this tab could not write over.
+window.addEventListener("storage", (event) => {
+  if (event.key === GRID_LINES_KEY || event.key === null) readGridLines();
+});
+readGridLines();
 const gridStrip = document.querySelector("#grid-strip");
 // The shown strip: { undo, resized, button, row, at, until, timer }: the service's snapshot and answer, the panel button of the action, the row offset held before
 // the write and the window it was held for, the end.

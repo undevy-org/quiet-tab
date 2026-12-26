@@ -320,8 +320,11 @@ The page status chip `.desktop-status` has two looks: the danger look (text and 
 
 The action panel of edit mode (`#grid-actions`, `docs/tidy-up.md` decision 1) stands in the middle, 16px above the bottom edge of the window: `--panel` with
 `--shadow-popover`, `--radius-modal`, a 1px transparent edge that forced colors draw, 5px padding and 8px between buttons. Its buttons are the ordinary
-`.button` with an icon and a visible label, never stretched. There are two, `Tidy up` (`layoutDashboard`) and `Size for all…` (`scaling`); where they do not fit
-in one line the panel wraps to two. The strip with Undo (`.action-strip`: "Grid tidied." or "Sizes changed.", one strip for both actions) stands 16px above it, at least 20rem wide or
+`.button` with an icon and a visible label, never stretched. There are three controls: `Tidy up` (`layoutDashboard`), `Size for all…` (`scaling`) and the switch
+`Grid lines` (`docs/grid-lines.md` decision 4); where they do not fit in one line the panel wraps to two or three. The switch is the chip of the `On tile` row as a
+`button` with `aria-pressed` (`button.chip`), as high as the other two, with their font: on it has the open eye (`eye`) and the look of an included chip, off the
+crossed-out eye (`eyeOff`) on `--color-fill-soft` with muted text of weight 400; under the pointer and while pressed the one that is off takes `--color-fill-soft-strong`
+with `--color-text`. Its focus ring is that of the two buttons (`CanvasText` on the pressed one in forced colors, where it is `Highlight` with `HighlightText`). The strip with Undo (`.action-strip`: "Grid tidied." or "Sizes changed.", one strip for both actions) stands 16px above it, at least 20rem wide or
 as wide as the window allows, and 16px above the bottom edge outside edit mode; the status chip takes the same place, never together with the strip. The page
 has room for whichever of them is shown below the grid (`--action-room`, next to `--status-reserve`), so no tile stays covered. Under an open dialog both are dimmed
 with the page: the panel stays under the backdrop, the strip is not painted.
@@ -514,6 +517,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong`; a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10).
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
+- Switch `Grid lines` of the action panel: the ring of the buttons beside it (`.grid-bar`), in both states.
 - Chip (the `On tile` row): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
 - A starter row of the first-run wizard (`.onboarding-wizard__starter`): an inner 2px `--focus-ring` shadow on the row surface, inside it because the list scrolls and would clip an outer ring; in forced colors a 2px `Highlight` outline at -2px offset.
 - The locked list of starter rows (`[data-starters-locked="true"]`, a keyboard stop): a solid 2px `--focus-ring` outline, offset 0, radius `--radius-control`.
@@ -657,11 +661,11 @@ while Finish writes. Add link and Edit link are `aria-busy` only while a press o
 Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decision 3). `div.chip-group[role=group]` named by the row label holds two `label.chip`, one checkbox each (`Name`, `Link`; accessible names `Name on tile` and `Link on tile`, which start with the visible text). `createToggleGroup` builds it, using `createSegmentedOption` with the variant `"chip"` (`docs/tile-text-options.md` decision 4 for the behaviour; the look is this section).
 
 - A chip is a capsule: height `--control-height` (40px, so the row is 60px high), `--radius-pill`, 1px border, side padding `--control-padding-x-button` (14px), 8px in windows of 451px and narrower and 4px in windows of `14.4rem` and narrower (the thresholds of the segments). The two chips are equal in width (`flex: 1`, `min-width: 0`) with a gap of `--form-footer-gap` (8px). A label never wraps below 451px
-- **Included** (checked): fill `--color-fill-soft-strong`, text `--color-text` (13.57:1 light, 10.75:1 dark), weight 600, the check mark; hover and pressed `--chip-fill-included-hover`. **Excluded**: fill `--color-fill-soft`, text `--color-text-muted` (5.39:1 light, 5.56:1 dark), weight 400, no mark; hover and pressed `--color-fill-soft-strong` with `--color-text`. The edge is transparent (`--control-edge`, `--control-edge-selected`). The main button of the dialog is the only capsule filled with `--color-primary`
-- Glyph: `.chip__glyph`, an empty slot of `--glyph-check` (12px) that stays in both states, so a chip and its text do not move when it is toggled; the check mark is its `::after` (5x10px, two 2px `currentColor` borders, rotated 45 degrees), drawn only while the chip is included. There is no box. The bold-face reserve of the label is kept
-- State is cued by the check mark first, then the weight 600, the text colour and the fill, never by the fill alone (included against excluded is 1.13:1 light and 1.17:1 dark)
+- **Included** (checked): fill `--color-fill-soft-strong`, text `--color-text` (13.57:1 light, 10.75:1 dark), weight 600, the open eye; hover and pressed `--chip-fill-included-hover`. **Excluded**: fill `--color-fill-soft`, text `--color-text-muted` (5.39:1 light, 5.56:1 dark), weight 400, the crossed-out eye; hover and pressed `--color-fill-soft-strong` with `--color-text`. The edge is transparent (`--control-edge`, `--control-edge-selected`). The main button of the dialog is the only capsule filled with `--color-primary`
+- Glyph: `.chip__glyph`, a slot of `--glyph-eye` (16px) that stays in both states, so a chip and its text do not move when it is toggled; it holds both icons, `eye` (seen while the chip is included) and `eyeOff` (while it is not), drawn in `currentColor` and hidden from assistive technology (`docs/grid-lines.md` decision 11). There is no box. The bold-face reserve of the label is kept
+- State is cued by the eye first, then the weight 600, the text colour and the fill, never by the fill alone (included against excluded is 1.13:1 light and 1.17:1 dark)
 - Focus: each chip draws its own ring (`0 0 0 2px var(--focus-overlay-ring)` plus a transparent outline) around its capsule; an included chip keeps its fill. Each checkbox is a Tab stop; Space toggles it; arrow keys do nothing
-- Forced colors: an included chip takes `Highlight` and `HighlightText` (`forced-color-adjust: none`), an excluded one the system button colours; the mark follows `currentColor`
+- Forced colors: an included chip takes `Highlight` and `HighlightText` (`forced-color-adjust: none`), an excluded one the system button colours; the eye follows `currentColor`
 - No transition or animation. With `prefers-contrast: more` an excluded chip has a `--color-border-control` edge and an included one a `--color-text` edge
 
 ### The two-tone title
@@ -883,7 +887,7 @@ Opened from the row `Import grid…` once a file is read (`docs/grid-backup.md`)
 | Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
 | Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
 | Size for all tiles | Title in one tone; the picture; size segmented (1x1, 1x2, 2x1, 2x2) across the card; one caption; Cancel, Change sizes (primary, `scaling`; disabled when nothing would change) |
-| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`), Size for all… (secondary, `scaling`) |
+| Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`), Size for all… (secondary, `scaling`), the switch Grid lines (`button.chip` with `eye` or `eyeOff`) |
 | Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
 | Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
 | Add menu | Each menu item **40px** |

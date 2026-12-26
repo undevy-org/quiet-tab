@@ -524,8 +524,40 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   width: auto; /* never stretched by the narrow-window rule of .button */
 }
 
+/* The switch Grid lines is a chip (controls.css) as high and as spaced as the buttons beside it, with their font and their focus ring. Off, it takes the stronger fill and the full text colour
+   while it is pressed too, so the muted colour never stands on a stronger fill. The room of its bold text is held at every width: the panel has no nowrap block of its own. */
+.grid-actions .chip {
+  flex: none;
+  font-family: var(--font-family);
+  font-size: inherit;
+}
+
+/* The room is that of the bold text; the eye and the text stand at its start, so neither moves when the weight changes. */
+.grid-actions .chip .segmented__content {
+  justify-self: start;
+}
+
+.grid-actions .chip:not([aria-pressed="true"]):active {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+.grid-actions .chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.grid-actions .chip .segmented__label::after {
+  grid-area: 1 / 1;
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  padding-inline-start: var(--glyph-room, 0);
+  visibility: hidden;
+  font-weight: var(--font-weight-control);
+}
+
 /* The soft ring of the overlays, as on .desktop-status__reload. */
-.grid-bar .button:focus-visible {
+.grid-bar :is(.button, .chip):focus-visible {
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
   outline-color: transparent;
 }
@@ -1467,6 +1499,18 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 
   .desktop-grid > .drop-highlight[data-valid="false"] {
     forced-color-adjust: none; /* forced colors set a gradient to none: the stripes are drawn by system colours only, so they are kept */
+    outline-color: CanvasText;
+  }
+
+  /* The pressed switch Grid lines, as the pressed icon of the icon bar; its transparent focus outline would stay transparent under `none`. */
+  .grid-actions .chip[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: CanvasText;
+    color: HighlightText;
+  }
+
+  .grid-actions .chip[aria-pressed="true"]:focus-visible {
     outline-color: CanvasText;
   }
 }
