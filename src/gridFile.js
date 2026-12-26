@@ -1,4 +1,4 @@
-// The file of `Export grid` and `Import grid…` (docs/grid-backup.md). Pure. A file is untrusted input: only known fields are taken and each one is checked.
+// The file of `Export grid` and `Import grid` (docs/grid-backup.md). Pure. A file is untrusted input: only known fields are taken and each one is checked.
 import { fallbackColorForDomain } from "./favoriteColor.js";
 import { LINK_LABEL_MAX_LENGTH } from "./favoritesShared.js";
 import { isValidGrid } from "./desktopLayout.js";

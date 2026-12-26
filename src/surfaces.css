@@ -557,6 +557,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 }
 
 /* Check glyph uses --primary-contrast (data-URL fill cannot reference theme tokens). */
+.folder-row__input:checked + .folder-row__box::after,
 .onboarding-wizard__starter input[type="checkbox"]:checked + .onboarding-wizard__starter-surface .onboarding-wizard__starter-check::after {
   content: "";
   position: absolute;
@@ -1150,4 +1151,57 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .icon-bar__button[aria-pressed="true"]:focus-visible {
     outline-color: CanvasText;
   }
+}
+
+/* ---- the steps of Import bookmarks (docs/bookmarks-import.md); their rows are those of windows.css, which is linked later */
+.numbered-lines {
+  padding: 10px 12px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  list-style: inside decimal;
+}
+
+.numbered-lines > li { padding: 3px 0; }
+
+/* Six rows and a half, so that a cut one says there is more; less in a low window or a large font, where the text under the list stays in view. */
+.folder-list { max-height: clamp(118px, 100vh - 24rem, 278px); overflow-y: auto; }
+
+.row.folder-row {
+  position: relative;
+  min-height: 42px;
+  padding-block: 6px;
+  padding-inline-start: calc(12px + var(--level) * 18px);
+  cursor: pointer;
+}
+
+.folder-row + .folder-row { border-top: 1px solid var(--border); }
+.folder-row:first-child { border-start-start-radius: calc(var(--radius-control) - 1px); border-start-end-radius: calc(var(--radius-control) - 1px); }
+.folder-row:last-child { border-end-start-radius: calc(var(--radius-control) - 1px); border-end-end-radius: calc(var(--radius-control) - 1px); }
+.folder-row:hover { background: var(--soft-fill-strong); }
+.folder-row:has(:focus-visible) { outline: 2px solid transparent; } /* seen in forced colors; the ring and its place are those of a row */
+
+/* The native checkbox covers the row and takes the press, the focus and the scrolling; the box is drawn. */
+.folder-row__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+
+.folder-row__box {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.folder-row__input:is(:checked, :indeterminate) + .folder-row__box { border-color: var(--primary); background: var(--primary); }
+.folder-row__input:indeterminate + .folder-row__box::after { content: ""; position: absolute; inset: 8px 4px; background: var(--primary-contrast); }
+
+@media (forced-colors: active) {
+  .folder-row__box { border-color: CanvasText; }
+  .folder-row__input:is(:checked, :indeterminate) + .folder-row__box { forced-color-adjust: none; border-color: Highlight; background: Highlight; }
+  .folder-row__input:is(:checked, :indeterminate) + .folder-row__box::after { background: HighlightText; }
 }

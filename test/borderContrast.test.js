@@ -97,7 +97,9 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       ".onboarding-wizard__starter-check",
       // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
       ".color-button",
-      ".color-swatch"
+      ".color-swatch",
+      // the drawn box of a folder that is not marked (docs/bookmarks-import.md), as the one of the starter links above
+      ".folder-row__box"
     ];
     assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
   });

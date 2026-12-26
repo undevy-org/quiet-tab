@@ -5,6 +5,7 @@ import { themeBlocks } from "./themeBlocks.js";
 
 const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
 const controlsCss = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+const windowsCss = await readFile(new URL("../src/windows.css", import.meta.url), "utf8");
 const overlayCss = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8") + controlsCss + css;
 const tokenCss = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
 
@@ -95,6 +96,10 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
     assert.ok(transparent.length >= 3);
     for (const r of transparent) {
       if (/box-shadow:/.test(r.body)) continue;
+      if (r.selector === ".folder-row:has(:focus-visible)") { // a folder of a bookmarks file is a .row: its ring is the one of every row of a window
+        assert.match(block(windowsCss, ".window :is(.row, .row-choice > .choice):is(:focus-visible, :has(:focus-visible)) {"), /box-shadow: [^;]*var\(--focus-overlay-ring\)/);
+        continue;
+      }
       assert.ok(Object.hasOwn(replacements, r.selector), `transparent outline without a ring: ${r.selector}`);
     }
   });

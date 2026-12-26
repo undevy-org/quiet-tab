@@ -6172,22 +6172,27 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
-    const choose = topLevelFunction(await code(), "chooseGridFile");
+    const choose = topLevelFunction(await code(), "chooseFile");
     assert.match(choose, /input\.type = "file";/);
-    assert.match(choose, /input\.accept = "\.json,application\/json";/);
+    assert.match(choose, /input\.accept = "\.json,\.html,\.htm,\.zip";/);
     assert.doesNotMatch(choose, /append|insert|replaceWith|prepend/);
   });
 
-  it("the size is checked before the file is read", async () => {
-    const open = topLevelFunction(await code(), "openGridFile");
-    const size = open.indexOf("file.size > GRID_FILE_MAX_BYTES");
-    assert.ok(size > -1 && size < open.indexOf("file.text()"), "size, then read");
+  it("a file is told by its first 4,096 bytes, and its size is checked before the whole of it is read (docs/bookmarks-import.md decision 3)", async () => {
+    const read = topLevelFunction(await code(), "readFile");
+    const at = (text) => {
+      assert.equal(read.split(text).length, 2, `once: ${text}`);
+      return read.indexOf(text);
+    };
+    const order = ["textOf(file.slice(0, 4096))", 'startsWith("PK\\x03\\x04")', "file.size > BOOKMARKS_FILE_MAX_BYTES", "readBookmarks(await textOf(file))", "file.size > GRID_FILE_MAX_BYTES", "readGridFile(await textOf(file))"].map(at);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    assert.equal(read.match(/textOf\(file/g).length, 3, "no other read");
   });
 
   it("no message of Chrome reaches the page: a text of ours, else the one for the step (decision 3)", async () => {
     const text = await code();
     assert.match(text, /const OWN_MESSAGES = \[NEWER_WIDGETS_MESSAGE, INVALID_WIDGETS_MESSAGE, SYNC_WRITE_ERROR\];/);
-    for (const name of ["exportGrid", "openGridFile", "importGrid"]) {
+    for (const name of ["exportGrid", "openFile", "importGrid"]) {
       const body = topLevelFunction(text, name);
       assert.match(body, /ownMessage\(error, GRID_READ_ERROR\)/, name);
       assert.doesNotMatch(body, /error\.message/, name);

@@ -336,7 +336,16 @@ const ALLOWED = {
   "browser's own": [
     "This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.",
     "There are no bookmarks in this file that can be added.",
-    "All bookmarks"
+    "All bookmarks",
+    "Import bookmarks",
+    "Bookmarks come as an HTML file that a browser exports.",
+    "Open Bookmark manager in Chrome",
+    "Choose Export bookmarks",
+    "This is a ZIP archive. Open it and choose the file Bookmarks.html from it.",
+    "This file is too big to be a bookmarks file.",
+    "bookmark",
+    "bookmarks", // the name of the step
+    "bookmarks-choice" // the name of the step
   ]
 };
 const ALLOWED_REASON = new Map();

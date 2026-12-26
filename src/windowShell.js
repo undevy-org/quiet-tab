@@ -50,6 +50,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   const title = createNode("h2", "window__title");
   title.id = root.getAttribute("aria-labelledby");
   const head = createNode("header", "window__head");
+  head.setAttribute("role", "presentation"); // else a landmark `banner` inside the dialog
   const backButton = createHeadButton("window__back", "Back", "arrowLeft", () => back());
   head.append(title);
   if (close) head.append(createHeadButton("window__close", "Close", "x", () => !isBusy() && onClose()));
