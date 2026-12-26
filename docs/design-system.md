@@ -32,7 +32,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    The [settings window](#the-settings-window-desktop-dialogdata-dialogsettings) is the exception: rows of at least 44px and a 36px close button; so is every `.choice-row` (at least 48px, there and in `Import grid`).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
-   `Tidy up` and `Size for all…` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar .button:focus-visible`), not the 3px outline.
+   `Tidy up`, `Size for all…` and the switch `Grid lines` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar :is(.button, .chip):focus-visible`), not the 3px outline.
 7. **Text stays readable on the glow.** The glow and the grain are weak by rule (a ceiling on the grain), and every text and edge ratio
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
@@ -584,7 +584,7 @@ Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with 
 
 **The rule goes by the size the icon is created with** (`LARGE_ICON_MIN = 20`), not by the size CSS draws it at: an icon created at 20 px or
 more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
-tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph), 12 and 14px (retry glyph,
+tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph, and the eyes of the `On tile` chips and of the switch `Grid lines`), 12 and 14px (retry glyph,
 remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
 `scaling` is used twice, at 18px: on `Size for all…` in the panel and on `Change sizes` in its dialog.
 
@@ -615,7 +615,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
   hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
   pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
-- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons of the edit-mode panel and `Undo` in the strip (`.grid-bar .button:focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
+- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
@@ -1011,7 +1011,7 @@ rhythm and `--line-height-body` (1.4) applies to `.status` and `.desktop-status`
 | AS-DS-17 | No banned grid chrome literals in `newtab.css` | `test/designSystem.test.js` | Replaced in strength by the token-only test |
 | AS-DS-18 | Tile focus rules unchanged | `test/focusTokens.test.js`, `dg-40` | Unchanged |
 | AS-DS-19 | Weather cell-scaled type (cell 64: 16px / 10px) | `test/newtabSource.test.js` | Cell 64 secondary is 9px since run 61 |
-| AS-DS-20 | Grid interaction and narrow viewport | `dg-03`, `dg-05`, `dg-10` | Unchanged; drop highlight amended by `docs/design-system-followup.md` and `docs/widget-drag-limits.md` |
+| AS-DS-20 | Grid interaction and narrow viewport | `dg-03`, `dg-05`, `dg-10` | Unchanged; drop highlight amended by `docs/design-system-followup.md`, `docs/widget-drag-limits.md` and `docs/grid-lines.md` |
 | AS-DS-21 | Tooltip modes | `dg-38-tooltip-modes.mjs` | Unchanged |
 | AS-DS-22 | Phase 1 overlay metrics unchanged | `dg-41`, `dg-39` | Unchanged |
 

@@ -253,6 +253,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Grid lines (`docs/grid-lines.md`): in edit mode a faint dashed contour shows every cell that a tile can stand on, so you can see which tiles share a row or a column.
+  - The switch `Grid lines`, next to `Tidy up` and `Size for all…`, turns them off and on. They are on by default; the choice stays on this computer and is not synced.
+  - While you drag, a free place has a solid edge and a plain fill, and a taken one has red stripes and a red edge over the tiles that take it, so it is seen also
+    where a tile covers it.
+  - `Name` and `Link` in the `On tile` row of Add link and Edit link show an open eye while the text is on the tile and a crossed-out eye while it is not, in place of the check mark.
 - Manual color (`docs/manual-color.md`): the row `Manual color` of Add link and Edit link takes a value and shows what it gives.
   - Paste or type a color as HEX, RGB or HSL; `HEX`, `RGB` and `HSL` switch how it is written, and a button copies it.
   - A button picks a color from anywhere on the screen. No new permission.
