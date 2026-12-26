@@ -133,7 +133,8 @@ const step = {
     screen.body.append(...);
     screen.foot.append(...);   // optional: buttons that stay at the bottom edge while the body scrolls
     return {             // every hook is optional
-      focus: () => node, // default: the marked radio button or the first enabled control of the body, else of the foot
+      focus: () => node, // any control of the window, also screen.arrow; default: the marked radio button or the first
+                         // enabled control of the body, else of the foot
       update() {},       // the screen is shown again after a deeper one, or shell.update() was called
       leave() {}         // the step is taken away (back or close), not when a deeper one opens
     };
@@ -355,7 +356,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 
 ### AS-WSH-14 A file that is not taken
 - Given: `Import grid`
-- When: a file is chosen that is not ours, too big, of a newer format, without links, unreadable; or the system dialog is closed without a file
+- When: a file is chosen that is not ours (a text, or JSON without our mark; not HTML, which `docs/bookmarks-import.md` gives a meaning), too big, of a newer format, without links, unreadable; or the system dialog is closed without a file
 - Then: the step stays, the message for that case stands in red under the button and describes it; a good file chosen next opens the choice and leaves no error behind. A closed dialog changes nothing
 - Verified by: E2E `dg-120-window-shell.mjs`, `dg-115-grid-backup.mjs`
 
