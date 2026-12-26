@@ -10,7 +10,7 @@ No question to Kier is open: Q-63 and Q-64 of this run and Q-58, Q-59, Q-60 of `
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added or changed.
 
-Its base is `main` `8d5f59c`. The code starts after runs №84 (`bookmarks-import`) and №85 (`window-shell`) are merged: it stands on the shell of `docs/window-shell.md`, read here in its full text of 2026-12-26 (`3ffde65`, status `draft`). The spec is compared with `main` again before the first line of code.
+Its base is `main` `89d2462`, with run №85 (`window-shell`) in it: the spec stands on the shell of `docs/window-shell.md` and is compared here with that text and with the code, `src/windowShell.js` and `src/windows.css`. The code of this run starts after run №84 (`bookmarks-import`) is merged too, and the spec is compared with `main` again before the first line of it.
 
 Amends:
 - `docs/city-suggestion-list.md`: the list no longer pops up over the window and has no docked form (its decision 3); the choice of a suggestion saves in two of the three places. The combobox and the listbox, the arrows and the Tab order (its decisions 1 and 2) stay.
@@ -104,8 +104,8 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
 
    The orders and the wait of 15 s are today's; what the first run does when the forecast fails or does not come is in decision 8. The marked city of the first run is written nowhere before `Continue`.
 
-6. **While a picked city is being saved** in the city window and in the settings, the picked suggestion shows a ring, the others are dimmed, the field waits. A second press does nothing. No control loses the focus: nothing in the block is natively `disabled`, the field becomes read-only and the rows `aria-disabled`. The wait cursor follows the shell (its decision 4): here the saving does not hold the window, so it stands over the row that works, and the other controls keep theirs. The same holds for `Use my location` during a lookup.
-   - **Leaving is allowed (K6).** The cross, the arrow back, Escape and the backdrop work at once, and the saving goes on. Its result is a message on the grid: `City set to Berlin, Germany`, or that it failed: `Couldn't change the city to Berlin.` and what to do. `Check your connection and try again.` stands only after a service that was not reached or did not answer in time; after a storage that refuses and any other failure it is `Try again in a moment.` After a failure the old city is untouched. The grid shows no message under an open window (`docs/layers-low-window.md` decision 1), so a result that comes while another window or another step is open is shown once it is closed; a success that the open step or the section `City` shows already is not repeated.
+6. **While a picked city is being saved** in the city window and in the settings, the picked suggestion shows a ring, the others are dimmed, the field waits. A second press does nothing. No control loses the focus: nothing in the block is natively `disabled`, the field becomes read-only and the rows `aria-disabled`. The wait cursor follows the shell (its rule 5): here the saving does not hold the window, so it stands over the row that works, and the other controls keep theirs. The same holds for `Use my location` during a lookup.
+   - **Leaving is allowed (K6).** The cross, the arrow back, Escape and the backdrop work at once, and the saving goes on. Its result is a message on the grid: `City set to Berlin, Germany`, or that it failed: `Couldn't change the city to Berlin.` and what to do. `Check your connection and try again.` stands only after a service that was not reached or did not answer in time; after a storage that refuses and any other failure it is `Try again in a moment.` After a failure the old city is untouched. The grid shows no message under an open window (`docs/layers-low-window.md` decision 1), so a result that comes while another window or another step is open is shown once it is closed; a success that the open step or the section `City` shows already is not repeated. A success that is shown late is only seen: it has been told at the moment of the saving (decision 11).
    - The block opened again meanwhile shows the stored city, and is ready for a pick. A new pick replaces the one that runs: that one saves nothing and says nothing. If the block is open when the saving ends, its row changes too.
    - `Replace my grid` from a grid file that has a city, done while a saving runs, is the later act: the city of the file stays, and the saving writes nothing and says nothing, whatever ends first. A file without a city and `Add missing links` change no city, as today, and the saving goes on.
    - Closing the tab drops the saving, as today.
@@ -114,14 +114,14 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
 
 7. **The three places.**
    - **The city window** (K3) opens from the tile `Set a city`, has the title `City` and the cross, and no buttons. The focus is in the field. After a save the focus is on the weather tile that took the place of `Set a city`; after closing without one, on `Set a city`.
-   - **Settings.** The first screen has four sections: `Appearance` and `City` side by side, `Backup and import` and `About` as wide as the window. The value of `City` is the name of the city, or `Not chosen`; a long name wraps and the tile grows. Its step has the block and a line under it, which tells what the choice does (see "Texts"). The line is hidden while there is text in the field, while something runs, and next to an error. After a save the focus is in the empty field.
+   - **Settings.** The first screen has four sections: `Appearance` and `City` side by side, `Backup and import` and `About` as wide as the window. The value of `City` is the name of the city, or `Not chosen`; a long name wraps and the tile grows. Where the shell has no room for two tiles side by side (a narrow page, a large font), all four stand one under another. Its step has the block and a line under it, which tells what the choice does (see "Texts"). The line is hidden while there is text in the field, while something runs, and next to an error. After a save the focus is in the empty field.
    - **`Edit weather`** loses the row `City` and the way to the city window; that window no longer stands over another one. In place of the row a muted line says `Weather for Berlin. Change the city in Settings.` It names the city this tab knows, as the row does now, and changes when this tab learns of another one. No new reading of the storage is added for it. A city chosen in another tab comes with a reload, or with a refresh of the forecast that is due (an error, an old forecast, 30 minutes) when the tab is returned to; such a refresh changes the line of an open window too. The rest of `Edit weather` is idea 20.
    - Wherever the city cannot be read or stored, the block behaves as the form does today: it shows no chosen city, and a pick that cannot be written says `Couldn't save your city. Try again in a moment.`
 
-8. **The first run.** A shell without a cross, with a stepper of two marks over the title. The focus is not taken when it opens: the address bar keeps it. Step 2 is a deeper step of the shell: it opens with the focus on the first tile, and `Back` returns it to the control that had it on step 1.
+8. **The first run.** A shell without a cross, with a stepper of two marks over the title. The focus is not taken when it opens: the address bar keeps it. Step 2 is a deeper step of the shell: it opens with the focus on the first tile, and `Back` returns it to the control that had it on step 1, or to the field when none had it (step 1 was left by Escape or by the backdrop): the default control of the shell.
    - **Step 1**, `Where should we show weather?`: the block, the line about Chrome Sync (at every height of the window, K8), `Skip` and `Continue`. `Continue` is disabled until a city is marked. A stored city is marked from the start, and `Continue` with it goes on without a request.
    - A pick empties the field, shows the city in the row and puts the focus on `Continue` (R4), unless the person has moved it meanwhile.
-   - `Continue` says `Saving…` while it works, from 200 ms on, as every working button of the shell, and at the same moment the check in the row of the chosen city becomes a ring (the frame `S1Saving`); from the first moment nothing can be pressed, and the only thing that closes the window is a grid from Chrome Sync, as today. This saving holds the window, so the wait cursor stands over the whole of it, as over `Replacing…` in the settings. After a failure the mark with its check, `Skip` and `Continue` are back, and the error stands under the block.
+   - `Continue` says `Saving…` while it works, from 200 ms on, as every working button of the shell, and at the same moment the check in the row of the chosen city becomes a ring (the frame `S1Saving`); from the first moment nothing can be pressed, and the only thing that closes the window is a grid from Chrome Sync, as today. This saving holds the window, so the wait cursor stands over the whole of it, as over `Replacing…` in the settings. A press beside the window meanwhile does not take the focus either. After a failure the mark with its check, `Skip` and `Continue` are back, and the error stands under the block.
    - The city is written before its forecast is asked for, so there are three ends that are not a success, all as today. **The storage refuses:** the step stays, nothing is stored, `Couldn't save your city. Try again in a moment.` **The forecast fails:** the city is stored, step 2 opens, and the weather tiles show the failure later. **Nothing has come after 15 s:** the step stays with `The request took too long. Check your connection and try again.` The city may be stored by then, so the text says nothing about it. `Continue` tries again, or just goes on when the city turns out to be stored (decision 6); `Skip` goes on, and a city that was stored stays.
    - `Skip` goes on and saves nothing. After `Back` the mark and the typed text are still there (rule 1 of the shell); a search or a lookup that was running is dropped, and its line with it.
    - **Escape and the backdrop** (step 1) press `Continue` when a city is marked and `Skip` when none is (K7).
@@ -136,35 +136,35 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
    - In a window up to 360 px wide the names are 10 px; four still stand in a row (K2). With an enlarged font three or two do (R7).
    - **Locked** (the links are written, the mark of the finished first run is not): the tiles are dimmed and natively disabled, so none of them is a stop of Tab. The group `Starter links` is one instead, and the arrows scroll the window from it (`docs/wizard-trap-add-dblclick.md` decision 1). `Back` is disabled, as on the frame `S2Locked`; today it works. The error says `Couldn't save setup. Try again.`, the focus is on `Finish`.
 
-10. **Low windows and the place of the window** are the shell's (its rules 6 and 7). The head and the buttons stay and the middle scrolls; where less than 120 px would be left for the middle, the whole window scrolls. The top edge stays while the list grows and shrinks (K9), as long as the bottom has 16 px left; else the window moves up by exactly what is missing. Within a step it never comes down again: after a shorter list, an emptied field or a mark it stays where it is, and only a list that needs more room moves it further up. The place is worked out anew when the step changes, in or back, and when the page is resized. Two things are the block's: when suggestions appear and the first of them is not whole in view, the field is scrolled to the top of what scrolls; an error of an act is scrolled into view. A line of a search never scrolls anything.
+10. **Low windows and the place of the window** are the shell's (its rules 6 and 7). The head and the buttons stay and the middle scrolls; where less than 7.5rem (120 px at the usual font size) would be left for the middle, the whole window scrolls. The top edge stays while the list grows and shrinks (K9), as long as the bottom has 16 px left; else the window moves up by exactly what is missing. Within a step it never comes down again: after a shorter list, an emptied field or a mark it stays where it is, and only a list that needs more room moves it further up. The place is worked out anew when the step changes, in or back, and when the page is resized; a control with the focus that was in view before the resize is in view after it. Two things are the block's: when suggestions appear and the first of them is not whole in view, the field is scrolled to the top of what scrolls; an error of an act is scrolled into view, whole. The shell brings its line into view only as far as the control with the focus stays whole; under a long list in a low window that is not enough, and there the block scrolls on, to the error. A line of a search never scrolls anything.
 
-11. **What a screen reader hears.** The outcome of a search is polite, because it comes while the person types: `Searching…`, the number of suggestions, nothing found, no connection. An error of an act is an alert. A saved city is told politely and exactly once, as `City set to Berlin, Germany`: by the message on the grid when no window is open, else by a hidden line, at the moment it is saved. The visible line under the block (`Weather tiles now show Berlin.`) and the section `City` are not live regions. A mark in the first run is told as `Berlin, Germany, chosen`. The step is told by the stepper, `Step 1 of 2`.
+11. **What a screen reader hears.** The outcome of a search is polite, because it comes while the person types: `Searching…`, the number of suggestions, nothing found, no connection. An error of an act is an alert. A city saved in the city window or in the settings is told politely and exactly once, as `City set to Berlin, Germany`, by a hidden line at the moment it is saved, whichever window is open or closed by then. The message on the grid with the same text is for the eyes only. The place of these messages is an alert today; with this text it is neither an alert nor a live region, also when the message comes later, after another window is closed. The message of a failure stays an alert, at the moment it is shown. The visible line under the block (`Weather tiles now show Berlin.`) and the section `City` are not live regions. A mark in the first run is told as `Berlin, Germany, chosen`. The step is told by the stepper, `Step 1 of 2`.
 
 12. **What goes away in the code**: the popover of the list and its placement, the description with the link, the stacking of the city window over `Edit weather`, the own scrolling of the wizard, the yellow of its buttons, the rows with checkboxes. `setCity` and `geocodeCity` have no caller left (every city comes from a suggestion or a position) and go with them.
 
 ## What this needs from the shell
 
-The mechanics are those of `docs/window-shell.md`; this spec invents none. If its finished text decides one of these in another way, that spec is right, and this one follows before the code begins.
+The mechanics are those of `docs/window-shell.md`; this spec invents none. Each row is compared with the code of `main` `89d2462`.
 
-| # | Needed | For | In `docs/window-shell.md`, `3ffde65` |
+| # | Needed | For | In the shell on `main` |
 |---|---|---|---|
 | S1 | A shell without a cross, with a node over the title | decision 8 | yes: `close: false`, `above` |
 | S2 | An inner step without the arrow; `shell.back()` still works | step 2 | yes: `back: false` |
-| S3 | A row that is dimmed and cannot be pressed but keeps the focus | decisions 4, 6 | yes: `row.set({ disabled })`, `aria-disabled` |
-| S4 | The classes of the row group and the row, to build a listbox of the same look | decisions 1, 3 | yes: `row-group`, `row`, `row__*`, and `data-active` for the row under the pointer or the arrows |
+| S3 | A row that is dimmed and cannot be pressed but keeps the focus | decisions 4, 6 | yes: `aria-disabled` on a `row` gives the look and keeps the focus. `row.set` does not change the text of a row, so the block builds `Use my location` itself (S4) |
+| S4 | The classes of the row group and the row, to build a listbox of the same look | decisions 1, 3 | yes: `row-group`, `row`, `row__*`, and `data-active` for the row under the pointer or the arrows. A suggestion is a `button` with the role `option`: the shell guards the controls of a window by their tags |
 | S5 | Quick presses on different tiles count | decision 9 | yes: rule 4. It holds for rows too, see decision 3 |
 | S6 | Escape and the backdrop of the first run do not go through the shell | decision 8 | yes: a caller may handle Escape itself |
-| S7 | A write that does not hold the window | decision 6 | yes: rule 5, `isBusy` is up to the caller |
-| S8 | A line that appears while the person types does not scroll the window, an error of an act does | decisions 10, 11 | yes: the error of an act is `fail`, with `lines` placed under the block. The line of a search stands in the place of the list and is the block's own |
-| S9 | The top edge stays when the height changes | the field does not move while the list grows | yes: rule 7 (K9); a window that has moved up stays there until the step changes |
+| S7 | A write that does not hold the window | decision 6 | yes: rule 5, `isBusy` and `aria-busy` of the card are up to the caller |
+| S8 | A line that appears while the person types does not scroll the window, an error of an act does | decisions 10, 11 | yes: the error of an act is `fail`, with `lines` placed under the block. `fail` does not push out the control with the focus; the rest of the way to the error is the block's (decision 10). The line of a search stands in the place of the list and is the block's own |
+| S9 | The top edge stays when the height changes | the field does not move while the list grows | yes: rule 7 (K9); a window that has moved up stays there until the step changes or the page is resized |
 | S10 | A focused control and an error are never under the head or the buttons that stay | decision 10 | yes: AS-WSH-19 |
 | S11 | A field with an icon and a clear button and no visible label: the accepted frames have none, and the title says `City` already | decision 1 | yes: `labelHidden`, `clear` |
 | S12 | One more section, and `Backup and import` over the whole width | decision 7 | yes: `createSectionTiles`, `wide`, `setValue` |
-| S13 | The first screen can open without taking the focus | decision 8 | yes: the hook `focus` returns `null` |
+| S13 | The first screen can open without taking the focus | decision 8 | yes: the hook `focus` returns `null`. It is asked on the way back too, and has to name the default then |
 | S14 | The ring in a row that the block builds itself | decision 6 | yes: the class `ring` |
 | S15 | The field is described by the block's own line, and an error does not take that away | decision 11 | yes: `describeBy`; the error of `fail` comes first, and after it the description is as before |
 
-Everything needed is there. No row of this run is a choice that opens a step, so `(Enter opens it)` of the shell is said nowhere here.
+Everything needed is there. No window of this run has a `textarea` or a `select`, which the trap of Tab does not count today. No row of this run is a choice that opens a step, so `(Enter opens it)` of the shell is said nowhere here.
 
 The run does not touch `src/windowShell.js` or `src/windows.css`. It brings its own: the stepper, the block with its list, the starter tiles and their ground.
 
@@ -186,7 +186,7 @@ Chosen by the author (K5). `Berlin` and `Qwz` are examples.
 | the message after a failure with the window closed: no connection, no answer in time | `Couldn't change the city to Berlin. Check your connection and try again.` |
 | the same: the storage, any other failure | `Couldn't change the city to Berlin. Try again in a moment.` |
 | both, when it is the first city | `Couldn't set the city to Berlin.` and the same end |
-| a city saved in the settings (hidden) | `City set to Berlin, Germany` |
+| a saved city, for a screen reader (hidden) | `City set to Berlin, Germany` |
 | the first run, step 1 | `Where should we show weather?`, `Already use Quiet Tab? Your grid will appear when Chrome syncs it.`, `Skip`, `Continue`, `Saving…` |
 | step 2 | `Add starter links`, `Keep the ones you want on your grid.`, `Back`, `Finish`, `Adding…` |
 | `Edit weather` | `Weather for Berlin. Change the city in Settings.`; without a city `No city yet. Choose one in Settings.` |
@@ -315,7 +315,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-13 Closing while saving (K6)
 - Given: a slow forecast; the city window, the step `City`, the first screen of the settings after the arrow back
 - When: the window is closed by the cross or the backdrop, or left by Escape (in the settings one level back, K9); then the forecast comes, or fails, or does not come for 15 s, or the storage refuses
-- Then: the window closes at once and the focus is where closing puts it; later the message is `City set to Berlin, Germany` and the tiles show it, or the message of the failure with the name of the city and the end that belongs to it (a refusal of the storage does not speak of the connection), and the old city stays; the focus is not moved, except from a `Set a city` that is gone. With the first screen of the settings still open: the section changes to `Berlin`, a failure is told when the settings are closed
+- Then: the window closes at once and the focus is where closing puts it; later the message on the grid is `City set to Berlin, Germany` and the tiles show it, or the message of the failure with the name of the city and the end that belongs to it (a refusal of the storage does not speak of the connection), and the old city stays; the focus is not moved, except from a `Set a city` that is gone. With the first screen of the settings still open: the section changes to `Berlin`, a failure is told when the settings are closed
 - Verified by: E2E
 
 ### AS-FRC-14 A new pick while an old one is being saved (K6)
@@ -345,13 +345,13 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-18 `Continue` fails or takes long
 - Given: a marked city; separately a storage that refuses, a forecast that fails, a forecast that does not come
 - When: `Continue` is pressed; Escape, the backdrop, `Skip` and a tile of the list are pressed meanwhile
-- Then: `Saving…` and the ring in the row of the city from 200 ms on, with quick answers never; nothing else works from the start, and the cursor is `wait` over the whole window. The storage refuses: the step, the mark with its check and the focus stay, nothing is stored, `Couldn't save your city. Try again in a moment.` The forecast fails: the city is stored and step 2 opens. The forecast does not come: after 15 s step 1 is still there with the mark and `The request took too long. Check your connection and try again.`, the city is stored, and a late answer changes nothing; then `Continue` opens step 2 without a second write, and separately `Skip` opens it and the city is still stored after `Finish`
+- Then: `Saving…` and the ring in the row of the city from 200 ms on, with quick answers never; nothing else works from the start, the focus stays on its control, and the cursor is `wait` over the whole window. The storage refuses: the step, the mark with its check and the focus stay, nothing is stored, `Couldn't save your city. Try again in a moment.` The forecast fails: the city is stored and step 2 opens. The forecast does not come: after 15 s step 1 is still there with the mark and `The request took too long. Check your connection and try again.`, the city is stored, and a late answer changes nothing; then `Continue` opens step 2 without a second write, and separately `Skip` opens it and the city is still stored after `Finish`
 - Verified by: E2E
 
 ### AS-FRC-19 Leaving step 1 (K7)
 - Given: step 1 with and without a marked city; with text in the field
 - When: Escape, held Escape, the backdrop at once after opening and later, `Skip`
-- Then: with a mark Escape and the backdrop save the city and go on, without one they go on; text in the field takes the first Escape; a held key makes one step; the backdrop does nothing for the first 300 ms; `Skip` saves nothing, and after `Back` the mark and the text are still there, with the focus on `Skip`
+- Then: with a mark Escape and the backdrop save the city and go on, without one they go on; text in the field takes the first Escape; a held key makes one step; the backdrop does nothing for the first 300 ms; `Skip` saves nothing, and after `Back` the mark and the text are still there, with the focus on `Skip`; after Escape or the backdrop with the focus outside the window, `Back` puts it into the field
 - Verified by: E2E
 
 ### AS-FRC-20 The starter tiles (K2)
@@ -393,19 +393,19 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-26 Narrow windows
 - Given: 500×800, 360×640, 320×640
 - When: each state of AS-FRC-25 is open
-- Then: nothing is cut and nothing scrolls sideways; the starter tiles are four in a row and every name is on one line; in the settings the sections follow the shell
+- Then: nothing is cut and nothing scrolls sideways; the starter tiles are four in a row and every name is on one line; in the settings the four sections stand as at 1280 px at 500, and one under another at 360 and 320
 - Verified by: E2E
 
 ### AS-FRC-27 Low windows
 - Given: 1280×600, 1280×420, 1280×320, 320×480, 320×256, 360×280, 360×368; 360×552 with a font of 24 px
-- When: a list of six appears; the arrows go to the last one; an error of an act appears; step 2 is open
-- Then: the head and the buttons stay, or the whole window scrolls where less than 120 px is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus and the error are whole in view; a line of a search moves nothing; the line about Chrome Sync is there at every size (K8), and it and every tile can be reached by scrolling
+- When: a list of six appears; the arrows go to the last one; an error of an act appears; step 2 is open; the page gets lower while the field has the focus
+- Then: the head and the buttons stay, or the whole window scrolls where less than 7.5rem is left for the middle; the field and at least the first suggestion are in view when the list appears; the option with the focus is whole in view while the arrows move; the error is whole in view when it appears, also where the control with the focus has no room beside it; the field that was in view stays in view on the lower page; a line of a search moves nothing; the line about Chrome Sync is there at every size (K8), and it and every tile can be reached by scrolling
 - Verified by: E2E
 
 ### AS-FRC-28 A large font
 - Given: the font of the browser at 20 and 24 px, at 1280 and at 320 px
 - When: the three places and step 2 are open
-- Then: nothing is cut; the starter tiles are three in a row at 1280 and two at 320 with 24 px, and no name leaves its tile (R7)
+- Then: nothing is cut; the starter tiles are three in a row at 1280 and two at 320 with 24 px, and no name leaves its tile (R7); the four sections of the settings stand one under another
 - Verified by: E2E
 
 ### AS-FRC-29 Themes, contrast, forced colors, reduced motion
@@ -423,13 +423,13 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-31 The package
 - Given: the package
 - When: it is built
-- Then: no new permission, no new host, at most 340,000 bytes; `geocodeCity`, `setCity` and the classes of the old form are not in it
+- Then: no new permission, no new host, one file more than `main` before this run, at most 400,000 bytes; `geocodeCity`, `setCity` and the classes of the old form are not in it
 - Verified by: unit tests
 
 ### AS-FRC-32 A saved city is told once
 - Given: a grid with weather tiles, and one without; every text that comes into a live region is recorded
-- When: a city is picked in the settings; a found position is saved there; the arrow back is pressed during a slow saving, which then ends on the first screen; the settings are closed during a slow saving; a city is picked in the city window
-- Then: each time `City set to Berlin, Germany` is told exactly once and politely, also when the settings are closed after it; the line under the block and the section `City` change without being told
+- When: a city is picked in the settings; a found position is saved there; the arrow back is pressed during a slow saving, which then ends on the first screen; the settings are closed during a slow saving; a city is picked in the city window; the city window is closed during a slow saving, `Add link` is open when it ends and is closed after it; the same with a saving that fails
+- Then: each time `City set to Berlin, Germany` is told exactly once and politely, also when the settings or `Add link` are closed after it; the message on the grid with this text is no alert and no live region; a failure is told once, as an alert, when its message is shown; the line under the block and the section `City` change without being told
 - Verified by: E2E
 
 ### AS-FRC-33 A grid that cannot be read or is newer
@@ -446,7 +446,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 
 ## Affected earlier scenarios
 
-Found by a search for the selectors on `main` `8d5f59c` (72 files, all of them are here, and `dg-111`, which the search does not find); none was run for this list. Runs №84, №85 and №87 change some of these too, so the search is made again before the first task.
+Found by a search for the selectors on `main` `89d2462` (73 files, all of them are here); none was run for this list. Runs №84 and №87 change some of these too, so the search is made again before the first task.
 
 | Scenario | What happens |
 |---|---|
@@ -454,15 +454,14 @@ Found by a search for the selectors on `main` `8d5f59c` (72 files, all of them a
 | `dg-73`, `dg-75`, `dg-76` | the rows with checkboxes. Retired in the same way: AS-FRC-20, 21, 26 to 29 |
 | `dg-60`, `dg-62`, `dg-82` | the behavior of the first run and of a position holds, the look and the selectors change. Rewritten |
 | `dg-29` | the row `City` goes: AS-FRC-17. The rest stays |
-| `dg-120` (run №85) | AS-WSH-01, 03, 04 and 19: four sections, `Backup and import` over the whole width. AS-WSH-23: the city window, the first run and `Edit weather` leave the comparison with the old look |
+| `dg-120` (run №85) | AS-WSH-01, 03, 04 and 19: four sections, `Backup and import` over the whole width; AS-WSH-02, 08 and 18 walk through the sections, `City` too. AS-WSH-23: the city window, also over `Edit weather`, both steps of the first run and `Edit weather` leave the comparison with the old look |
 | `dg-105`, `dg-111` | the stops of the settings are the cross and four sections; `dg-105` also opens the city window by its old field |
-| `dg-118` | the count of the nodes of the page, if №85 leaves it as a number |
 | `dg-106` | new steps, the same expectations, but for the line about Chrome Sync: the group that expects it hidden at 360×280, 360×368 and 360×552 with a 24 px font expects it shown and reachable (K8) |
-| `dg-109` | AS-TGS-02 and AS-TGS-07: the line about Chrome Sync is under the block and never hidden; the distances of the city window and of the first run are those of the shell |
+| `dg-109` | AS-TGS-02 and AS-TGS-07: the line about Chrome Sync is under the block and never hidden; the distances of the city window and of the first run are those of the shell. The first screen of the settings has five stops |
 | `12-tooltip-placement`, `dg-02`, `dg-14`, `dg-81` | they only check that no window is open, by the old names: they would stay green and check nothing. The new names |
 | `dg-03` | only a comment names the old window: nothing |
 | `dg-39`, `dg-104` | the row `City` of `Edit weather` goes, and with it the way to the city window: the check of that row goes, the rest stays |
-| `dg-59`, `dg-63`, `dg-64`, `dg-83`, `dg-91`, `dg-102`, `dg-108`, `dg-110`, `dg-56`, `dg-65`, `dg-71`, `dg-88`, `dg-90`, `dg-92`, `dg-93`, `dg-99`, `dg-100`, `dg-103`, `dg-115` | they pass through the first run or the city window: new steps, the same expectations |
+| `dg-59`, `dg-63`, `dg-64`, `dg-83`, `dg-91`, `dg-102`, `dg-108`, `dg-110`, `dg-56`, `dg-65`, `dg-71`, `dg-88`, `dg-90`, `dg-92`, `dg-93`, `dg-99`, `dg-100`, `dg-103`, `dg-115`, `dg-118` | they pass through the first run or the city window: new steps, the same expectations |
 | `10-weather-grid-states`, `dg-15`, `dg-21`, `dg-41`, `dg-46`, `dg-50`, `dg-51`, `dg-54`, `dg-74`, `dg-78`, `dg-79`, `dg-86`, `dg-89`, `dg-94`, `dg-95`, `dg-95b`, `dg-96`, `dg-97`, `dg-97b`, `dg-98`, `dg-98b`, `dg-101`, `dg-113` | single checks of the look, the texts or the metrics of the old form: new values or the check goes, one by one |
 
 ## Documents
@@ -477,8 +476,8 @@ Found by a search for the selectors on `main` `8d5f59c` (72 files, all of them a
 
 | What | Number |
 |---|---|
-| the package, `main` `8d5f59c` | 309,717 bytes, 52 files; the limit is 340,000 |
-| what the runs before this one may add, by their specs | №85 7,000 bytes and two files, №84 6,000 bytes and one file |
+| the package, `main` `89d2462` | 318,275 bytes, 54 files; the limit is 400,000 (Kier, 2026-12-26) |
+| what run №84, before this one, may add | up to 6,000 bytes and one file |
 | the code and the styles that are rewritten here, compressed | about 22,600 bytes |
 | the growth allowed for this run | up to 8,000 bytes: an estimate, not measured |
 | the inside of a starter tile at 1280, 500, 361, 360, 320 px | 62, 62, 54, 58, 48 px |
