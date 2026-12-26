@@ -119,14 +119,15 @@ describe("bookmarks file (docs/bookmarks-import.md)", () => {
     assert.deepEqual(where(read(`<H1>Bookmarks</H1><DL>${link("a")}</DL>`)), [["", "a"]]);
     assert.deepEqual(folderRows(read(`<H1>Bookmarks</H1><DL>${link("a")}</DL>`)).rows.length, 1);
     assert.deepEqual(where(read(`<DL><H3>One</H3><DL>${link("a")}</DL><DL>${link("b")}</DL></DL>`)), [["One", "a"], ["", "b"]]);
+    assert.deepEqual(where(read(`<DL><H3>One</H3><DL></DL><DL>${link("a")}</DL></DL>`)), [["", "a"]]);
     assert.deepEqual(where(read(`<DL><H3>One</H3>${link("a")}<DL>${link("b")}</DL></DL>`)), [["", "a"], ["", "b"]]);
     assert.deepEqual(where(read(`</DL></DL><H3>One</H3><DL>${link("a")}</DL>${link("b")}`)), [["One", "a"], ["", "b"]]);
   });
 
   it("a comment ends at `--!>` too; an address is trimmed and begins with its scheme", () => {
     assert.deepEqual(where(read(`<!-- x --!>${link("a")}<!-- y -->`)), [["", "a"]]);
-    const { links, skipped } = read('<A HREF=" https://a.example/ ">a</A><A HREF="view-source:https://b.example/">b</A><A>c</A>');
-    assert.deepEqual([links.map(({ url }) => url), skipped], [["https://a.example/"], 2]);
+    const { links, skipped } = read('<A HREF=" https://a.example/ ">a</A><A HREF="view-source:https://b.example/">b</A><A HREF="b.example/https://c.example/">d</A><A>c</A>');
+    assert.deepEqual([links.map(({ url }) => url), skipped], [["https://a.example/"], 3]);
   });
 
   it("rows: links outside every folder have their own row next to one folder; a folder of the first level is in none", () => {
