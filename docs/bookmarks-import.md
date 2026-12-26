@@ -6,7 +6,7 @@
 
 Run №84 (`bookmarks-import`), idea 5, part 2. The settings window gets a row `Import bookmarks…`. It reads the HTML file that a browser exports, shows its folders, and adds the links of the marked ones to the grid.
 
-**Waiting for Kier:** Q-55 (the way in), Q-56 (what to take, what is marked at first), Q-57 (the size of the new tiles), and the new texts. The spec is written by the recommendations; every place that depends on an answer is marked (Q-NN).
+Kier's answers of 2026-12-26 to Q-55, Q-56 and Q-57 are K6 to K9. No open question is left.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or meta version is added or changed.
 
@@ -36,6 +36,10 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 | K3 | 2026-12-06 | How to choose what to take (for example one folder) and the warning about the limit are for the spec. | decisions 4, 5 |
 | K4 | 2026-12-06 | The consequences are told before the action. | decision 5 |
 | K5 | 2026-12-26 | "Yes, start it", to the question whether to write the spec of the rest of idea 5 now, as the pair of the first run of idea 7 (translated). | the order of the runs |
+| K6 | 2026-12-26 | Q-55 (the way in): "55 and 57 by the recommendations" (translated): a row of its own `Import bookmarks…`, a note about where to get the file under the list, the section `Backup and import`. | decision 1 |
+| K7 | 2026-12-26 | Q-56 (what to take): "56 - A2" (translated): a list of folders with check marks, and at first everything is marked. The recommendation was to mark nothing. | decision 4 |
+| K8 | 2026-12-26 | Q-57 (the size of the new tiles): by the recommendation, 2×1 with the name (the same answer as K6). | decision 6 |
+| K9 | 2026-12-26 | "If something concerns the texts, do not write to me about it. Decide questions about texts yourself, without involving me." (translated) So the author of the spec decides the texts here. | "Texts" |
 
 **Ruling** (chosen by the author, not said by Kier), with the cost of a mistake:
 - R1. New links take the free places nearest to the center, by the rule of Add link, as with `Add missing links`. So the links of a folder stand near each other, but not as a row of their own. Cost: a person who wants groups arranges the tiles by hand.
@@ -43,9 +47,10 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 - R3. A name over 100 characters is cut and ends with "…", and a bookmark without a name gets the name of its site. In a grid file such a link is refused, but there the person wrote the names; here they are titles of pages. Cost: the end of a long title is lost.
 - R4. One address in the file twice gives one link, the first one. A grid file may hold a pair on purpose, a bookmarks file holds it by accident. Cost: the second name is lost.
 - R5. The import counts the room in Chrome Sync beforehand and takes only what fits, leaving 3,000 bytes free. A usual bookmark takes 400 to 600 bytes, so 200 of them do not fit in 100 KB: the room ends at about 170 to 185 links. Without the count the write would fail as a whole, and the person would have to guess how many to unmark. Cost: with very long addresses a few links fewer than possible.
-- R6. When not everything fits, `Add` still works and takes the first ones in the order of the file. The text says before the press how many have no room. Cost: a person who does not read it adds links they did not want most.
+- R6. When not everything fits, `Add` still works and takes the first ones in the order of the file. With everything marked at first (K7) this is what a large file shows when the window opens, so the text says before the press how many are added, how many have no room, and that the first ones are taken. Cost: a person who does not read it fills the grid with links they did not want most, and deletes them by hand or goes back through an exported file.
 - R7. `Export current grid first` stands in the window whenever the grid has links: the exported file with `Replace my grid` is the only way back from an import. Cost: one more button.
 - R8. A folder in which no bookmark can be added has no row. Cost: a person may look for an empty folder.
+- R9. The window opens with the focus on `All bookmarks`, not on `Add`. Everything is marked and there is no undo, so no key that is still held or pressed twice may import. Cost: a person with a keyboard makes one more press (Shift+Tab leads to `Add`).
 
 ## Terms
 
@@ -56,7 +61,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 ## Decisions
 
-1. **The way in (Q-55).** The section `Backup` of the settings window is called `Backup and import`. Its card has a third row, `Import bookmarks…`, under `Import grid…`, with the same look and the icon `upload`. Under the note about the grid file stands a second note: what the file is and where to get it in Chrome.
+1. **The way in (K6).** The section `Backup` of the settings window is called `Backup and import`. Its card has a third row, `Import bookmarks…`, under `Import grid…`, with the same look and the icon `upload`. Under the note about the grid file stands a second note: what the file is and where to get it in Chrome.
    - The row opens the system dialog for one file, `.html`, `.htm` or `.zip` (a ZIP is offered so that it can be explained, decision 3). Closing the dialog changes nothing.
    - While a file is read, the window is busy as with `Import grid…`.
 
@@ -73,22 +78,25 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
    - The size is checked before the whole file is read: 64 MB for bookmarks (5,000 bookmarks with icons take 8 to 58 MB), 12 MB for a grid file, as today.
    - A grid that is unreadable or newer is not touched: the message of `Import grid…`, no window.
 
-4. **The window `Import bookmarks` (Q-56).** It opens in place of the settings window. From top to bottom: the title; the name of the file with what it holds; the list of folders; the text about the choice; `Export current grid first`; the line of the export; the place of an error; `Cancel` and `Add`.
+4. **The window `Import bookmarks` (K7).** It opens in place of the settings window. From top to bottom: the title; the name of the file with what it holds; the list of folders; the text about the choice; `Export current grid first`; the line of the export; the place of an error; `Cancel` and `Add`.
    - **The list** has one row per folder in the order of the file: a check mark, the name, the number of bookmarks that can be added, with those of the folders inside. The first row is `All bookmarks`. If the file has bookmarks outside every folder as well as folders, `Not in a folder` is the second. Each level is moved 18 px to the right, up to the fifth; deeper ones stand under the fifth.
    - Marking a row marks everything inside it; unmarking unmarks it. A row with a part of its bookmarks marked has a dash in place of the check mark, and its number says `12 of 42`. A press on it marks all.
    - A folder with an empty name is `Unnamed folder`. Folders with the same name are separate rows; a screen reader hears which folder each one is in.
-   - **At first nothing is marked** (Q-56), and the text says `Choose what to add.` If the file has only one row, it is marked. `Add` is disabled while nothing would be added.
-   - The first row has the focus.
-   - The list scrolls by itself: six rows and a half, and fewer in a window lower than 660 px, so that the text about the choice stays in view.
+   - **At first everything is marked** (K7), whatever the size of the file. So the text about the choice says at once how many links will be added and how many have no room.
+   - One press on `All bookmarks` unmarks everything; then the folders that are wanted are marked. `Add` is disabled while nothing would be added.
+   - The first row, `All bookmarks`, has the focus (R9). Enter does nothing on a row, held or pressed again. Space unmarks, which imports nothing.
+   - The list scrolls by itself: six rows and a half, and fewer in a window lower than about 660 px or with a larger font, so that the text about the choice stays in view.
    - A click in the first 300 ms does nothing on a row and on a button, as in the other windows opened from a click. A quick second click on the same row is a second press.
    - Cancel, Escape and the backdrop close the window without a change. The focus goes to the Settings tile.
 
-5. **The text about the choice** (`role="status"`) is counted anew at every change, on the grid as it was when the window opened:
-   - how many links will be added; how many addresses are on the grid already; how many repeat in the file; how many have no room, and which of the two limits it is; `There's no undo.` when the grid has links;
-   - with nothing marked, how much room there is, if not everything in the file fits; if there is no room at all, only that.
+5. **The text about the choice** (`role="status"`) is counted anew at every change, on the grid as it was when the window opened. It has one of four forms:
+   - **something will be added**: how many links; how many addresses are on the grid already; how many repeat in the file; how many have no room, which of the two limits it is, and that the first ones in the file are taken; `There's no undo.` when the grid has links;
+   - **nothing new**: `Nothing new to add.` with the same numbers;
+   - **there is something new and no room for any of it**: only that there is no room, and which limit it is, whatever is marked;
+   - **nothing is marked**: `Choose what to add.`, and how much room there is, if not everything in the file fits. This is the moment to choose folders, and the number is what to choose by. While something is marked, this sentence is not needed: the count says it.
 
 6. **Adding.** `Add` does what `Add missing links` does (`docs/grid-backup.md` decision 5): one write, under the lock of the grid, everything counted again on the stored grid and the free bytes. It changes no link that is there, no weather tile, no system tile and no city, and it never replaces a grid, also an empty or a starter one.
-   - A new link: the address, the name, the icon `Site`, no color, the usual texts on the tile, **2×1** (Q-57), so that the name is seen. Bookmarks are often several pages of one site, and at 1×1 they would look the same.
+   - A new link: the address, the name, the icon `Site`, no color, the usual texts on the tile, **2×1** (K8), so that the name is seen. Bookmarks are often several pages of one site, and at 1×1 they would look the same.
    - The window closes and the message says what was done, in the same words as before the press. The focus goes to the Settings tile, as after `Import grid`.
    - While it runs, the window is busy: the rows, `Export current grid first`, Cancel, Escape and the backdrop do nothing. A second press adds nothing twice.
    - A failed write changes nothing. The window stays with the marks and the usual message; `Add` tries again.
@@ -98,7 +106,7 @@ A person who installs Quiet Tab has their links in the browser already, as bookm
 
 ## Texts
 
-New (Q-55, Q-56). The names of files and the numbers are examples; numbers from 1,000 have a comma.
+New; chosen by the author of the spec (K9). The names of files and the numbers are examples; numbers from 1,000 have a comma.
 
 | Where | Text |
 |---|---|
@@ -111,12 +119,13 @@ New (Q-55, Q-56). The names of files and the numbers are examples; numbers from 
 | the name of the list, hidden | `Folders to add` |
 | rows | `All bookmarks`, `Not in a folder`, `Unnamed folder` |
 | hidden, after the name of a nested folder | `, in Work` |
-| nothing marked | `Choose what to add.` |
+| everything unmarked | `Choose what to add.` |
 | after it, not everything fits | `There's room for 194 more links, not for everything.` |
 | no room at all | `There's no room for new links: a grid holds up to 200 links.` or `There's no room for new links: Chrome Sync, where your grid is kept, is full.` |
-| the choice | `56 links will be added. Already on your grid: 1 link. Repeated in the file: 1 link. No room for 13: a grid holds up to 200 links. There's no undo.` Parts that are zero are left out. |
+| the choice | `56 links will be added. Already on your grid: 1 link. Repeated in the file: 1 link. There's no undo.` Parts that are zero are left out. |
+| the choice, not everything fits | `194 links will be added. Already on your grid: 1 link. No room for 1,334: a grid holds up to 200 links. The first ones in the file are taken. There's no undo.` |
 | the second limit | `No room for 80: Chrome Sync, where your grid is kept, is full.` |
-| the message | `56 links added.` and the same parts without the last sentence |
+| the message | `56 links added.` and the same parts without `The first ones in the file are taken.` and `There's no undo.` |
 
 Errors under the section, new:
 
@@ -171,7 +180,7 @@ The window has a background of its own, so the glow of the page does not change 
 
 All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links and a city, 1280×800, unless said otherwise. All bookmarks in the test files are invented.
 
-### AS-BMI-01 The way in (Q-55)
+### AS-BMI-01 The way in (K6)
 - Given: a grid, the settings window open
 - When: the person looks at it and presses `Import bookmarks…`
 - Then: the sections are `Appearance`, `Backup and import`, `About`; the card has three rows; both notes stand under it; the system dialog for one file opens; closing it changes nothing. At 1280×800 the window scrolls by about 10 px, and every row can be reached
@@ -179,31 +188,31 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 
 ### AS-BMI-02 The main way
 - Given: a grid that has `https://github.com/`; a file as Chrome writes it: a bookmarks bar with links, `Work` with `Clients` in it, `Recipes` with one address twice; `Travel`; three bookmarks outside
-- When: the person chooses the file, marks `All bookmarks` and presses `Add`
+- When: the person chooses the file and presses `Add`
 - Then: before the press the text tells the numbers that the message tells after it; the grid has the new links at once and after a reload; no tile that was there has moved; the grid has no link twice
 - Verified by: E2E
 
 ### AS-BMI-03 Folders inside folders
 - Given: the window of AS-BMI-02
-- When: the person marks `Clients`, then `Work`, then unmarks `Clients`
+- When: the person unmarks `All bookmarks`, marks `Clients`, then `Work`, then unmarks `Clients`
 - Then: `Work`, `Bookmarks bar` and `All bookmarks` are mixed, then `Work` is marked, then mixed again; the numbers say `12 of 21` and the like; the text follows each step; only the links of the marked folders are added
 - Verified by: E2E
 
-### AS-BMI-04 What is marked at first (Q-56)
+### AS-BMI-04 Everything is marked at first (K7)
 - Given: a file with folders, and one without
-- When: each is opened
-- Then: with folders nothing is marked, the text is `Choose what to add.`, `Add` is disabled; without folders the only row is marked and `Add` is enabled. The first row has the focus
+- When: each is opened; Enter is pressed twice and held; then Space
+- Then: every row is marked, the text says how many links will be added, `Add` is enabled; the focus is on `All bookmarks`, not on `Add`; Enter adds nothing and the window stays; Space unmarks every row at once, the text is `Choose what to add.`, `Add` is disabled
 - Verified by: E2E
 
 ### AS-BMI-05 More than 200 links
 - Given: a grid with six links; a file with 1,500 bookmarks in 25 folders
-- When: the window opens; the person marks folders with more bookmarks than there is room; presses `Add`
-- Then: first the text says how much room there is; then how many will be added and how many have no room; the first ones in the order of the file are added, 200 links in all; the message says the same numbers. On a full grid the text says that there is no room, and `Add` stays disabled whatever is marked
+- When: the window opens; the person unmarks `All bookmarks`; marks folders with more bookmarks than there is room; presses `Add`
+- Then: at once the text says how many will be added, how many have no room, and that the first ones in the file are taken; with nothing marked it says how much room there is; then the numbers of the marked folders; the first ones in the order of the file are added, 200 links in all; the message says the same numbers. On a full grid the text says that there is no room, and `Add` stays disabled whatever is marked
 - Verified by: E2E
 
 ### AS-BMI-06 The room of Chrome Sync
 - Given: a storage filled so that about 20 links fit; bookmarks with long names and addresses
-- When: the person marks 98 bookmarks and presses `Add`
+- When: the person leaves 98 bookmarks marked and presses `Add`
 - Then: the text names Chrome Sync, not the 200 links; the write succeeds; at least 2,000 bytes stay free. If less room is left at the press than when the window opened, fewer are added and the message says how many
 - Verified by: E2E
 
@@ -257,7 +266,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 
 ### AS-BMI-15 A big file
 - Given: 26 MB, 20,000 bookmarks in 2,000 folders
-- When: it is opened, `All bookmarks` is marked, `Add` is pressed
+- When: it is opened, `All bookmarks` is unmarked and marked again, `Add` is pressed
 - Then: the window opens within 3 s, a mark answers within 0.3 s, the links are there within 3 s
 - Verified by: E2E
 
@@ -281,8 +290,8 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 
 ### AS-BMI-19 Quick and repeated actions
 - Given: the window; a slow storage
-- When: `Add` is pressed three times; rows, Escape and the backdrop are pressed while it runs; a slow double click on `Import bookmarks…`; two quick clicks on one row
-- Then: one write; nothing changes and the window stays until the end; no row is marked by the second click of the double click; the two quick clicks mark and unmark
+- When: `Add` is pressed three times; the file is chosen by a double click whose second click falls on the page; rows, Escape and the backdrop are pressed while it runs; a slow double click on `Import bookmarks…`; two quick clicks on one row
+- Then: one write; nothing changes and the window stays until the end; a click in the first 300 ms presses neither `Add` nor a row; the two quick clicks unmark and mark
 - Verified by: E2E
 
 ### AS-BMI-20 Keyboard, the full circle
@@ -293,14 +302,14 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 
 ### AS-BMI-21 Screen reader
 - Given: the window of AS-BMI-02
-- When: the tree of accessibility is read, at first and after `Clients` is marked
+- When: the tree of accessibility is read, at first and after `Clients` is unmarked
 - Then: a dialog named `Import bookmarks`, described by the line about the file; a group `Folders to add`, described by the text about the choice; checkboxes with the names of "Controls" and the states true, false, mixed; the text about the choice is a status
 - Verified by: E2E
 
 ### AS-BMI-22 Narrow and low windows, large font
 - Given: 320×640, 500×800, 1280×600, 1280×420, a font of 24 px, a folder name of 200 characters without a space
 - When: the window is open
-- Then: nothing is cut or scrolls sideways, a long name wraps, the footer is seen; at 1280×420 the title, two rows and a half and the text about the choice fit with at most 10 px of scroll
+- Then: nothing is cut or scrolls sideways, a long name wraps, the footer is seen; at 1280×420 the title, two rows and a half and the text about the choice fit, and the rest is reached by a scroll of at most 30 px. The text about the choice is in view at every one of these sizes when the window opens, with the long text of AS-BMI-05 too
 - Verified by: E2E
 
 ### AS-BMI-23 Themes and contrast
@@ -309,7 +318,7 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 - Then: the numbers of "Contrast" hold at every combination; in forced colors the three states differ and the focus is seen
 - Verified by: E2E
 
-### AS-BMI-24 The new tiles (Q-57)
+### AS-BMI-24 The new tiles (K8)
 - Given: a grid at 1280 and at 500 px
 - When: 19 links are added
 - Then: each is 2×1 with its name, on free places nearest to the center; no tile covers another; at 500 px every tile is on the grid
@@ -340,7 +349,7 @@ Every scenario that names the section `Backup`, walks the Tab stops of the setti
 - `docs/privacy.md`: the paragraph on `Import grid…` gets a second one: `Import bookmarks…` reads the file on this computer and sends it nowhere; only the addresses and names of the folders you mark become links, stored and synced as the others; the pictures inside the file are not read; the extension has no access to the bookmarks of Chrome.
 - `store/privacy-disclosure.md`: the same in one sentence at `storage`. No new permission, no new kind of data.
 - `store/listing.md`: the line about export gets a neighbour: `• Bring links from your browser: export your bookmarks to a file, pick the folders, add them.` The text of the store itself changes only when Kier publishes it.
-- `README.md`: the list of features; "new links start at 1×1" gets "links from bookmarks at 2×1" (Q-57); the table of files gets `src/bookmarksFile.js`. "Links are not Chrome bookmarks" stays true.
+- `README.md`: the list of features; "new links start at 1×1" gets "links from bookmarks at 2×1" (K8); the table of files gets `src/bookmarksFile.js`. "Links are not Chrome bookmarks" stays true.
 - `CHANGELOG.md`, `docs/architecture.md`, `docs/design-system.md` with its sample page.
 
 ## Measured
@@ -349,27 +358,28 @@ On a prototype on `main` `038fcc9` (Chromium of Playwright, Mac mini; the number
 
 | What | Number |
 |---|---|
-| the package | 306,042 bytes, 52 files; `main` has 301,266 and 51: **+4,776** |
+| the package | 306,068 bytes, 52 files; `main` has 301,266 and 51: **+4,802** |
 | parse and read 5,000 bookmarks, 8.2 MB | 28 ms + 15 ms |
 | 20,000 bookmarks, 32.6 MB | 108 ms + 60 ms |
 | 5,000 bookmarks with large icons, 58.2 MB | 159 ms + 13 ms |
 | 20,000 bookmarks in 2,000 folders, 26 MB: open; one mark; all; add 197 | 0.3 to 0.9 s; 45 ms; 83 ms; 0.6 to 0.8 s |
 | a link in Chrome Sync: name 20 and address 27 characters; 40 and 52; 60 and 82; 80 and 142 | 408; 453; 503; 583 bytes |
 | the settings window at 1280 px wide | 776 px high; before 687 |
-| the window `Import bookmarks`, eight rows | 542 px high |
+| the window `Import bookmarks`: a usual file; a file that does not fit | 542; 582 px high |
+| the same with the long text at 320×640; 1280×600; 1280×420 | 600; 520; 388 px (scrolls by 26) |
 
 ## Review focus
 
-- Scenarios and states: the numbers before the press and after it (AS-BMI-05, 06, 07); what is said when nothing or not everything fits; an import into a grid that changed in another tab.
+- Scenarios and states: a large file with everything marked at first: is it clear before `Add` what will happen, and is an accidental import excluded; the numbers before the press and after it (AS-BMI-05, 06, 07); what is said when nothing or not everything fits; an import into a grid that changed in another tab.
 - Look and layout: the list in a low window, two scrolls in one another; the settings window that now scrolls by a little at 800 px; the levels of folders at 320 px.
 - Accessibility and texts: the mixed state; how the name of a row is read; whether the text about the choice is told once per change; many Tab stops.
 
 ## Accepted exceptions
 
 - Every row is a Tab stop, so a file with 200 folders has 200 of them. Shift+Tab from the first row leads to the buttons at once.
-- The settings window scrolls by about 10 px at a window height of 800 px (Q-55).
+- The settings window scrolls by about 10 px at a window height of 800 px (K6).
 - The file is read as UTF-8. A file in another encoding, as very old browsers wrote it, shows wrong letters in names; the addresses are right.
-- `Add` with more bookmarks than room takes the first ones (R6).
+- `Add` with more bookmarks than room takes the first ones (R6). A large file opens in this state, because everything is marked at first (K7).
 - The names in the note are those of Chrome in English; other browsers and languages call them differently.
 - A site that was never opened in this Chrome shows a letter (R2).
 
