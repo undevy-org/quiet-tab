@@ -8,7 +8,7 @@ Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the 
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `6fda0f4` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P7).
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read at `3ffde65` with its prototype; its names no longer change. What this window asked of it, and what it builds itself, is listed in "What the shell must give" (P1 to P7).
 
 **Nothing waits for Kier.** His answers of 2026-12-26 are K5 to K7.
 
@@ -63,7 +63,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    | `Color` | `None`; `Auto` or `Custom` after a circle of 16 px with the fill of the tile in the theme of the page. `Auto` that has no colour yet (decision 5) stands without a circle |
    | `Size and text` | the size: `1×1`, `1×2`, `2×1` or `2×2` |
 
-2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, K7). It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
+2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, K7); within a step it does not come down again, so a shorter choice of `Icon` moves nothing from under the pointer, and the place is worked out anew when the step changes. It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus.
    - The name is drawn as it is typed. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
    - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
    - A site Chrome has no icon for shows the letter, by the rule of the grid.
@@ -93,7 +93,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 5. **The step `Color`.** One group of rows, `None`, `Auto`, `Custom color`, and under it, when other links have own colours, the label `In your grid` and up to 8 squares in one line. The squares are a group of their own, whose name is that visible label, so a reader says `In your grid` before the value of a square.
    - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour that gives a tile the same fill as a square marks that square; any other own colour marks the row `Custom color`.
-   - The rows and the squares are one choice (radio buttons with one `name`) in two named groups, `Color` and `In your grid`: one Tab stop, arrows move and choose through both. `Custom color` is an option that opens a step (P1): a press or Enter marks it and opens the step, an arrow or Space only marks it. So arrows never open a step.
+   - The rows and the squares are one choice (radio buttons with one `name`) in two named groups, `Color` and `In your grid`: one Tab stop, arrows move and choose through both. `Custom color` is an option that opens a step (P1): a press or Enter marks it and opens the step, an arrow or Space only marks it. So arrows never open a step. For a screen reader its name ends with `(Enter opens it)`, which the shell adds.
    - The mark is worked out when the step is shown (opened, or after Back), not while a person moves in it: `Custom color` reached by an arrow keeps its mark there even when its colour equals a square.
    - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, and a picture by address, which is never sampled).
    - The colour of `Auto` is worked out for the draft by the function that does it after a save today, so the stage shows it before the save. A link that opens on `Auto` shows its stored colour, and the colour is worked out again only when the address, the icon, the emoji or the picture changes; a link that opens on `None` or on an own colour has it worked out when `Auto` is chosen. While its picture is not on this computer, `Auto` is the stored colour whatever else changes, as it stays stored after the save today (`docs/icon-upload.md` decision 9). Until the answer the tile has the colour of the domain; only the answer for the latest draft counts. After the save the colour is read again and stored as today.
@@ -121,7 +121,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    | 2×1 with `Name` off | nothing: the link stands in the place of the name (`docs/tile-text-options.md` decision 2) | nothing |
    | 1×2, 2×2 | nothing | nothing |
 
-   A dimmed control is `disabled`: no press, no Tab stop. It shows and keeps the stored choice, which returns with a larger size; `Alignment` at 1×1 shows the stored choice too. The reason is part of the description of its group.
+   A dimmed control is `disabled`: no press, no Tab stop. It shows and keeps the stored choice, which returns with a larger size; `Alignment` at 1×1 shows the stored choice too. The reason describes its group (`describeBy` of the contract), so a reader says it when the focus comes into the group.
 
 9. **Errors.** There is one error in the window at a time: a new one takes the earlier one away.
    - `Add` and `Save` check the draft from top to bottom before the write: address, name, icon (emoji, address of the picture, no picture), colour. While a file is read the check is made twice: at once without the icon, so that nobody waits only to learn of a wrong address, and whole after the read. With a file chosen the address of the picture is not checked, as today. The first fault is shown and nothing is written. The messages are those of the service, which checks again.
@@ -134,8 +134,8 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
 
 10. **Writing.** From the press until the answer the button says `Adding…` or `Saving…` (marked as the contract marks a working button, from 200 ms on), and the whole window is held (`isBusy`): fields, rows, the close button, Escape and a press outside do nothing. What a person sees is what is written.
-    **The look while it writes** is that of the accepted frames `Busy` and `EditBusy`: together with the button, from 200 ms on, the stage, both fields and the rows are dimmed (`--control-disabled-opacity`, the value of the button), and a turning ring of 16 px stands before the text of the button. The title and the close button are not dimmed. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look.
-    **Waiting for a file** is not writing: the button says `Reading the file…` (P6), the text is announced, fields and rows work and are not dimmed, only the button is, with the same ring (the frame `EditWait`); the draft as it is at the end of the read is checked and saved. If a step is open at that moment, the window goes back to the first screen first, where the button and an error of the write are. A read that fails cancels the waiting `Add` or `Save` and shows its error; nothing is written. Closing the window cancels both. More presses of the button do nothing.
+    **The look while it writes** is that of the accepted frames `Busy` and `EditBusy`: together with the button, from 200 ms on, the stage, both fields and the rows are dimmed (`--control-disabled-opacity`, the value of the button), and a turning ring of 16 px stands before the text of the button. The title and the close button are not dimmed. The wait cursor stands over the whole window. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look.
+    **Waiting for a file** is not writing: the button says `Reading the file…` (P6), the text is announced, fields and rows work and are not dimmed, only the button is, with the same ring (the frame `EditWait`) and the wait cursor over it alone; the draft as it is at the end of the read is checked and saved. If a step is open at that moment, the window goes back to the first screen first, where the button and an error of the write are. A read that fails cancels the waiting `Add` or `Save` and shows its error; nothing is written. Closing the window cancels both. More presses of the button do nothing.
 
 11. **After the write** nothing changes: `Link added` or `Link saved` is announced, the new tile comes into view, the focus goes where it goes today. A link deleted in another tab closes the window with `This link was deleted in another tab.` on the grid.
 
@@ -157,7 +157,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 ## What the shell must give
 
-Taken as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.lines`, `screen.fail`, `screen.busy`, `isBusy`. What this window asked for (P7 is asked and not yet answered):
+Taken as published: `createWindowShell` with two levels, `createTileStage`, `createWindowField`, `createRowGroup`, `createRowChoice`, `createPictureChoice` (`look: "icon"`), `createWindowButton`, `screen.lines`, `screen.fail`, `screen.busy`, `isBusy`. What this window asked for:
 
 | # | Needed | How it is done |
 |---|---|---|
@@ -167,7 +167,7 @@ Taken as published: `createWindowShell` with two levels, `createTileStage`, `cre
 | P4 | While the link is written, nothing in the window can be changed | given: rule 5, typing included |
 | P5 | The stage does not fade with the rest of a step | given: `data-still` on the stage; the pair of `Custom color` has it too |
 | P6 | A button that tells of work while the other controls go on working: the wait for a file | given: `busy(button, text, { hold: false })` |
-| P7 | Choice tiles with icons whose names fit with a large text | asked: `.picture-choice--icon` gets `repeat(auto-fit, minmax(2.9rem, 1fr))` in place of four fixed columns. Measured on the prototype with a text of 24 px: `Picture` is 66 px wide, a tile has 61.5 px inside its edges in a window of 360 px and 51.5 px in one of 320 px. With the change there are three and one below; with the usual text four in a row, as before |
+| P7 | Choice tiles with icons whose names fit with a large text | given: `look: "icon"` puts up to four in a row, fewer when a large font does not let the names fit. Measured on the prototype: with the usual text four in a row down to a window of 320 px; with a text of 24 px four in a card of 360 px, three and one below in windows of 360 and 320 px |
 
 Its own parts of this run: the draft, the squares, the pair, the dimmed controls with a reason, the card of a picture, the look of the window while it writes and the ring in the button (own styles over the contract; tried on its prototype). `src/windowShell.js` and `src/windows.css` are not changed.
 
@@ -192,6 +192,7 @@ Quotes and apostrophes are straight, as in the product. "New" is a text the prod
 | Squares: visible label, which names their group; name of each | `In your grid`; its HEX value | the label (was `Colors in your grid`, only announced) |
 | Hint of the colour | `Softened so the tile reads well in light and dark.` | no |
 | Reasons | `Not on 1×1`, `Link only on tiles 2 high` | yes |
+| End of the name of `Custom color` in the step `Color` (announced, from the shell) | `(Enter opens it)` | yes |
 | Button | `Add`, `Save`, `Adding…`, `Saving…`, `Reading the file…` | the two with "ing" for writing |
 | `Picture` without a picture, an error under the field | `Choose a file or enter a picture address` | yes |
 | Name of the square in `Custom color` | `Open the color window` | yes |
@@ -227,6 +228,7 @@ Tab goes through the window in the order of the contract: the head, the body fro
 | Control | Name | Target |
 |---|---|---|
 | Rows | the text and the value, for example `Color Auto` | the whole row, from 48 px high |
+| Row `Custom color` of the step `Color` | `Custom color (Enter opens it)`, a radio button of the group `Color` | the whole row, from 48 px high |
 | Choice tiles | `Site`, `Letter`, `Emoji`, `Picture` in the group `Icon` | a quarter of the row × 76 px; 56 px wide at 320 px |
 | Square | its HEX value in the group `In your grid` | 34×34 px in a card of 360 px, 25×25 px at 320 px, 6 px between |
 | Square of Chrome's window | `Open the color window` | 40×40 px, at the left of the field |
@@ -306,7 +308,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-12 Color: one mark
 - Given: a grid with own colours on three other links, two of them giving the same fill.
 - When: `None`, `Auto`, a square and `Custom color` with another value are chosen in turn; the value of a square is typed in `Custom color`.
-- Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto`, `Custom color` and the squares and open nothing, and `Custom color` keeps the mark while it has the focus; Enter and a press on it open the step; without own colours in the grid there is no label; the group of the rows is named `Color`, that of the squares `In your grid`, and one Tab stop leads into both.
+- Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto`, `Custom color` and the squares and open nothing, and `Custom color` keeps the mark while it has the focus; Enter and a press on it open the step; its name ends with `(Enter opens it)`, those of `None` and `Auto` do not; without own colours in the grid there is no label; the group of the rows is named `Color`, that of the squares `In your grid`, and one Tab stop leads into both.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-13 Color: Auto before the save
@@ -337,7 +339,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 
 ### AS-LNW-18 Size and text
 - When: each size is chosen, `Name` and `Link` are switched, the alignment is changed.
-- Then: dimmed controls and reasons are those of the table in decision 8, also 2×1 with `Name` off; dimmed ones are not Tab stops and do not answer; the height of the card is the same for every choice (±0.5 px); the tile moves for 420 ms, with reduced motion at once; a choice kept at 1×1 is back at 2×2 and is stored.
+- Then: dimmed controls and reasons are those of the table in decision 8, also 2×1 with `Name` off; the group `On tile` is described by its reason, at 1×1 `Alignment` too, and by nothing when nothing is dimmed; dimmed ones are not Tab stops and do not answer; the height of the card is the same for every choice (±0.5 px); the tile moves for 420 ms, with reduced motion at once; a choice kept at 1×1 is back at 2×2 and is stored.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-19 Faults in order
@@ -354,7 +356,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-21 The window is held while it writes
 - Given: a write held by the test.
 - When: typing, a press on a row, Close, Escape, a press outside, a second `Add`, a double click on `Add`.
-- Then: nothing changes; `Adding…` from 200 ms on, `aria-busy`; from the same moment the stage, the fields and the rows are dimmed as much as the button, which has a ring, and the close button is not dimmed; before it, and with a write of less than 200 ms, nothing is dimmed; after a failed write everything is as before; one link is written, with the values of the press.
+- Then: nothing changes; `Adding…` from 200 ms on, `aria-busy`; from the same moment the stage, the fields and the rows are dimmed as much as the button, which has a ring, and the close button is not dimmed; the cursor is `wait` over every control of the window; before it, and with a write of less than 200 ms, nothing is dimmed; after a failed write everything is as before; one link is written, with the values of the press.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-22 The link is gone
@@ -370,7 +372,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 
 ### AS-LNW-24 Narrow, low, large text
 - Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
-- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view; a shown error is in view; the error of `Custom color` is not under the foot; the names of the choice tiles are whole inside their edges (P7); in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
+- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view; a shown error is in view; the error of `Custom color` is not under the foot; the names of the choice tiles are whole inside their edges (P7); at 1280×600, when `Picture` with a file has moved the card up, `Letter` leaves its top edge and the choice tiles at their pixels, and Back works the place out anew; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-25 Contrast and forced colors
