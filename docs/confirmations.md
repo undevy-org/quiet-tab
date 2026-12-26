@@ -324,7 +324,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 - Then: the window closes, the message of today is on the grid, the grid is as before, the focus is by decision 10; a second try with a storage that works does it
 
 ### AS-CNF-16 A press outside while a window writes (defect 331)
-- Given: `Add link` and `Delete link?` with a slow storage that then refuses
+- Given: `Add link`, `Edit weather` (in the frame it has at that time) and `Delete link?` with a slow storage that then refuses
 - When: the backdrop is pressed during the write
 - Then: `document.activeElement` is inside the window; after the failure in `Add link` Tab goes on from `Add`
 
