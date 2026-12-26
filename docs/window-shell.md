@@ -434,7 +434,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 
 ### Affected earlier scenarios
 
-Found in two ways: a search of `e2e/scenarios/` and `e2e/lib/` for the names of the old window (its classes, `data-dialog`, `Export grid`, `Import grid…`), and a run of all scenarios on the prototype. "Red" is what that run showed. The expected value is a literal of this document; a check of the old look that has no successor is retired with its reason, never widened.
+Found in two ways: a search of `e2e/scenarios/` and `e2e/lib/` for the names of the old window (its classes, `data-dialog`, `Export grid`, `Import grid…`), and a run of all scenarios on the prototype. "Red" is the number of failed checks in that run (120 scenarios, 22 313 of 22 408 checks passed, 2026-12-26); every red check is in this table. The parts of AS-WSH-26 were added to the prototype after that run began; the ways through Settings were checked again after them. The expected value is a literal of this document; a check of the old look that has no successor is retired with its reason, never widened.
 
 | Scenario | Red | What changes |
 |---|---|---|
@@ -444,10 +444,10 @@ Found in two ways: a search of `e2e/scenarios/` and `e2e/lib/` for the names of 
 | `dg-111-size-for-all` | 2 | g4b: the stops of `Settings` are the × and three tiles |
 | `dg-112b-tile-groups-behaviour` | 1 | g10 changes the theme: through `Appearance` |
 | `dg-115-grid-backup` | 26 | Every group reaches the export and the import by the steps; `Cancel` and the window `Import grid` go. AS-WSH-22 names what must hold |
-| `dg-118-grid-lines` | 3 and an error | g14 and g16 reach the theme, the export and the import by the steps. g17 is not about this window: it takes the switch `Grid lines` off its count, but `main` has that switch since run 83 (969 nodes here, 968 on `main`, 15 of them the switch), so it is red on `main` too; its expected number becomes "as `main`, and one more for the link to `windows.css`" |
-| `dg-100-visual-language-moments` | run going on | `.choice-row` leaves the sample page ("Five components" become four): the figure, its checks and the ones in `lib/moments.mjs` |
-| `dg-97-visual-language-font-glow` | run going on | g1: 54 files in the archive |
-| Scenarios that read the sheets, the tokens or the sample page: `dg-86`, `dg-92`, `dg-94`, `dg-95b`, `dg-98b`, `dg-99`, `dg-102`, `dg-113`, `dg-114` | run going on | The list of linked sheets has one more; checks of `.settings-*` go |
+| `dg-118-grid-lines` | 3 and an error | g14 and g16 reach the theme, the export and the import by the steps. g17 is not about this window: it takes the switch `Grid lines` off its count, but `main` has that switch since run 83 (969 nodes here, 968 on `main`, 15 of them the switch), so it is red on `main` `8d5f59c` too (run on 2026-12-26: the only red check of 785); its expected number becomes "as `main`, and one more for the link to `windows.css`" |
+| `dg-100-visual-language-moments` | 1 | g14 is red only because the prototype did not rebuild the sample page. `.choice-row` leaves that page ("Five components" become four): the figure, its checks and the ones in `lib/moments.mjs` |
+| `dg-97-visual-language-font-glow` | 1 | g1: 54 files in the archive |
+| Scenarios that read the sheets or the sample page: `dg-86`, `dg-92`, `dg-94`, `dg-95b`, `dg-98b`, `dg-99`, `dg-102`, `dg-113`, `dg-114` | 0 | No change expected. The prototype still had the old styles and the old sample page, so the run repeats them after decisions 6 and 7 |
 | `dg-106-new-device-onboarding` | 0 | It names `Settings` but not its inside: no change |
 
 Unit tests that were red on the prototype: `buildZip`, `desktopUiState`, `designSystem`, `designSampleSource`, `layersLowWindowSource`, `newtabSource`, `tokenOnly`. Tests that name the old classes without being red, or that need the new texts: `borderContrast`, `focusTokens`, `theme`, `vocabulary`.
