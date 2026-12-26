@@ -332,15 +332,15 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 
 ## Affected earlier scenarios
 
-Every scenario that names the section `Backup`, walks the Tab stops of the settings window or measures its height. No other scenario opens these windows. Found by a search of the scenarios; the run of these seven on the prototype is not finished yet.
+Every scenario that names the section `Backup`, walks the Tab stops of the settings window or measures it. The first five were run on the prototype: 2,013 of 2,082 checks passed. All 69 failures follow from the new name, the third row, the second note or the new height; none showed a defect. The last two rows were found by a search and by the unit tests.
 
 | Scenario | Why | New expectation |
 |---|---|---|
-| `dg-105` g5, g7, g18 | the name of the section; two rows, seven Tab stops, six icons | `Backup and import`; three rows, eight stops, seven icons, among them `Import bookmarks…` |
-| `dg-108`: sections, Tab circle, walk from the × to the theme | the same | the same |
-| `dg-109` g6 | the section is found by its name; the card is 687 px high; seven stops | the new name; the new height; eight stops. The window `Import bookmarks` joins the list of windows whose title is measured |
-| `dg-111`: Tab stops of the settings window | seven stops | eight |
-| `dg-115` g1, g7, g9, g20, g22, g29 | the name of the section, two rows, one note; the text of a file that is not ours, when that file is HTML; the Tab circle; "both rows" are busy | three rows, two notes; HTML goes by decision 3 here; three rows are busy |
+| `dg-105` g5, g7, g17, g18 | the name of the section; two rows, seven Tab stops, six icons, the number of texts; at 1280×800 the window does not scroll | `Backup and import`; three rows, eight stops, seven icons, one text more; at 1280×800 it scrolls by about 10 px |
+| `dg-108` g6 | the name of the section; the Tab circle | the new name; `Import bookmarks…` after `Import grid…` |
+| `dg-109` g1, g6 | the list of the kinds of windows; the section is found by its name; the card is 687 px high; seven stops | `import-bookmarks` is in the list, and the gaps of its title are measured too; the new name; 768 px, the height of the window less its margins; eight stops |
+| `dg-111` g4b | the Tab circle of the settings window | one stop more |
+| `dg-115` g1, g9, g22 | the name, two rows; an error stands 12 px under the first note; the Tab circle | the new name, three rows; 12 px under the second note, which is now the last; one stop more |
 | `dg-97` g1 | the number of files in the package | one more |
 | `dg-100` g14 | the sample page | the new samples |
 
