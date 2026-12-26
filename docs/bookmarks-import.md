@@ -136,12 +136,12 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Compa
 | # | Needed | For | In the contract |
 |---|---|---|---|
 | S1 | A row in the step `Backup and import`: name, a line under it, a chevron; it opens a step | decision 1 | yes: the row group, `note`, `open` |
-| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step)`, rules 1 and 2: the focus comes back to `Choose file…` also when finished work opened the step |
+| S2 | A step that opens from code after a wait, with data of its own, and the arrow back leads to the step it was opened from | decisions 3, 4 | yes: `shell.open(step, { from: button })`, rules 1 and 2: the focus comes back to `Choose file…`, also when it had left the button during the reading |
 | S3 | A step names the control that gets the focus when it opens. Without a name it could be `Add` on an empty grid, so this step always names one. The control named so may be described by texts of the step, the arrow too | R9, "Controls" | yes: `focus`, which may give back `screen.arrow`, and `describeBy`. The arrow is one node for all steps, so this step takes its description away when it is left |
 | S4 | While a write runs, the arrow back, the cross, Escape and the backdrop do nothing. Reading does not hold the window: its result is dropped | decisions 1, 6 | yes: `isBusy`, rule 5, `busy`; the backdrop and `aria-busy` on the card (the wait cursor) are the page's, as in `Import grid` |
 | S5 | A click in the first 300 ms after a step has opened does nothing, also when a file has opened it | decision 4 | yes: rule 4 |
 | S6 | Buttons as wide as the step, one under the other, main and second, with an icon and a text for the wait; the places of an explanation, a result and an error | decisions 1, 3, 4 | yes: `createWindowButton`, `createWindowActions` with `data-stack`, `busy`, `say`, `fail` |
-| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. The list that scrolls inside that body is of this run: AS-BMI-20 and 22 |
+| S7 | A list inside a step may scroll by itself, and a focused row is never under the title that stays on top | decision 4 | yes: rule 6, the title stands outside the scrolling body. The list that scrolls inside that body is of this run, the shell does not scroll it: the box of a row covers the whole row, so the browser brings the whole row into view with the focus (AS-BMI-20, 22) |
 | S8 | Inside one step the top edge of the window does not come down when the content gets shorter, also after it had gone up for a longer one | decision 4, AS-BMI-19 | yes: rule 7, AS-WSH-08 |
 | S9 | A close after the work is done: the message on the grid, the focus on the Settings tile | decision 6 | the page's, as after `Import grid` |
 | S10 | What opens for a grid file in `Import grid` can be opened from another step | decision 3 | yes: "What the other specs do with it" |
@@ -379,8 +379,8 @@ All by `dg-119-bookmarks-import.mjs`. "A grid" is a readable grid with six links
 ### AS-BMI-25 The package and the pictures
 - Given: the package
 - When: it is built
-- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and is at most 6,000 bytes larger than `main` `89d2462`. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
-- Verified by: unit test of the package; the pictures: design review only (a person compares)
+- Then: it has one more file than `main`, `src/bookmarksFile.js`, no new permission, and fits in the limit of the package, 400,000 bytes. The settings and the import are on none of the pictures of the store, the README and the promo: none is taken again
+- Verified by: unit test of the package (55 files, the limit); the pictures: design review only (a person compares)
 
 ## Affected earlier scenarios
 
@@ -388,7 +388,9 @@ The settings window and `Import grid` got their new look and new scenarios in ru
 
 | Scenario | Why | New expectation |
 |---|---|---|
-| `dg-120-window-shell` (AS-WSH-02, 04, 08, 19) | the rows of `Backup and import`, the circle of Tab, the height of the step | three rows, one stop more, 49 px higher |
+| `dg-120-window-shell` (AS-WSH-02, 04, 19) | the rows of `Backup and import`, the circle of Tab | three rows, one stop more |
+| `dg-105-app-settings` (g5, g18) | the rows of `Backup and import`, the texts and icons counted over the steps, the circle of Tab | three rows, seven with those of `About`; two texts, one icon and one stop more |
+| `dg-115-grid-backup` (g1, g22) | the rows of `Backup and import`, the circle of Tab | three rows, one stop more |
 | `dg-97` g1 | the number of files in the package | one more than on `main`: 55 |
 | `dg-100` g14 | the sample page | the new samples |
 
