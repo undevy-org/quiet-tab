@@ -1515,6 +1515,13 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
     border-color: CanvasText;
     outline-color: CanvasText;
   }
+
+  /* The ring in the main button: else its transparent quarter takes the system colour too, and a closed circle shows no turn. */
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button--primary.window-button[data-working]::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    border-top-color: transparent;
+  }
 }
 
 /* ---- the window of Add link and Edit link (docs/link-window.md) ------------------------------------------------------------ */

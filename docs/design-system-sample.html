@@ -3933,6 +3933,12 @@ button.weather-tile {
     border-color: CanvasText;
     outline-color: CanvasText;
   }
+  :is([data-dialog="add-link"],
+  [data-dialog="edit-link"]) .window__foot .window-button--primary.window-button[data-working]::before {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    border-top-color: transparent;
+  }
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
