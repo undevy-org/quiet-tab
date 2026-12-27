@@ -75,7 +75,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - Distances: 16 px between a picture and what stands under it, 2 px between the name and the sentence, 8 px between two paragraphs, 16 px from the sizes up to the picture and 12 px down to the caption. The shell alone would put 12 px between any two parts, so the windows set 16, 2 and 8 themselves.
 
 2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (K7).
-   - With the usual text the picture goes below 414 px of height in `Delete link?` (454 with a name of two lines), 412 in `Hide`, 480 in `Tidy up the grid?` (528 in a window of 500 px, 568 in one of 320 px). With larger text it goes earlier by itself.
+   - With the usual text the picture goes below 414 px of height in `Delete link?` (434 with a name of two lines, 454 with three), 412 in `Hide`, 480 in `Tidy up the grid?` (528 in a window of 500 px, 568 in one of 320 px). With larger text it goes earlier by itself.
    - The text and the button do not change when the picture goes. If the rest does not fit either, the body scrolls by the rules of the contract.
    - The change comes before the shell chooses the place of the window, so the window without the picture stands in the middle of the page.
    - `Size for all tiles` does not drop its picture, it makes it lower (decision 6). `Reset grid?` has none.
