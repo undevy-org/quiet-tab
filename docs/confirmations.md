@@ -22,7 +22,7 @@ Amends the look, the controls and the focus at the opening. The rules of storage
 | `docs/visual-language-moments.md` | decision 3: the ring takes the place of `Retry`, not of the dash |
 | `docs/backlog-closeout.md` | decision 11: the confirmations are guarded by the shell; decision 12: retired, there is no second level |
 | `docs/wizard-trap-add-dblclick.md` | decision 2: its guard after a tile is brought back stays; what it says of the second level goes |
-| `docs/title-group-spacing.md` | decision 3: goes for the confirmations |
+| `docs/title-group-spacing.md` | decisions 1 and 3: go, no title has a line under it but step 2 of the first run |
 | `docs/stale-link-and-host-contrast.md`, `docs/small-defects.md`, `docs/visual-language-controls.md`, `docs/visual-style-fill.md` | the title of `Delete link?` with the name in it and the footers with two equal buttons |
 | `docs/window-shell.md` | "Other windows" and AS-WSH-23: the confirmations no longer keep their old look; decision 4 and the contract of the button and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer, and the words of both are held to 4.5:1 (R8) |
 | `docs/link-window.md` | AS-LNW-27: the confirmations and `Size for all tiles` no longer keep their old look; its look of a window while it writes serves these windows too |
@@ -97,7 +97,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - The weather tiles of the picture look as outside edit mode, by the rule of decision 4: `Retry` without data, the sign of an old value.
    - The switch has the words `1×1`, `1×2`, `2×1`, `2×2` without the small shapes, as the step `Size and text` of the link window. The group is named `Size`, the names of the sizes are those of today (`1×2, 1 wide, 2 high`).
    - The picture is 248 px high at cells of 72 px (224 at 64, 192 at 56: 4 px less than today, as on the accepted frame). It gives way first: its height is that of the page less 21rem, but not less than one row of cells and 12 px (84, 76, 68).
-   - With the usual text the four sizes are in view above the button from 320 px of height, as before (at 320 px the body opens scrolled by 10 px, the room the shell keeps under a control). Below that the window opens scrolled as far as the marked size needs. Where the body scrolls, the shell draws its two lines instead of a fade (R9).
+   - With the usual text the four sizes are in view above the button from 320 px of height, as before (at 320 px the body opens scrolled by 10 px, the room the shell keeps under a control, R10). Below that the window opens scrolled as far as the marked size needs. Where the body scrolls, the shell draws its two lines instead of a fade (R9).
    - When nothing would change, `Change sizes` is disabled and the caption says why, as today. The height of the window does not change with the choice, as today.
 
 7. **`Reset grid?`** One sentence and the red button, no picture: there is no readable grid to show. The write, the reload and the message of a failure are as today.
@@ -171,6 +171,8 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 - R7. The window is not updated by what other tabs do while it is open, as today: the tab reads the grid again when the window closes.
 - R8. The red button is dimmed to 0.8 while it writes. At 0.62, the value of the shell, its words have 3.2:1 on the light theme and 4.0:1 on the dark one. 0.8 is the least, in steps of 0.01, that gives 4.5:1 in both. The dark buttons have 5.2:1 and 7.0:1 at 0.62 and stay there, but under the pointer their fill gets lighter on the light theme and the words fall to 4.0:1; so a dark button that works does not answer the pointer. These are two rules in `src/windows.css`, next to the rule of 0.62, and no copy of them in the windows: `.window-button--danger[data-working] { opacity: 0.8; }` and `.window-button--primary[data-working]:hover:not(:disabled) { background: var(--primary); }`. The second does not touch a red button, which has another class and keeps `--danger-hover`: its words pass there too. `Delete`, `Reset grid` and `Replace` of the settings look alike. The 0.8 differs a little from the accepted frame of the busy window. Cost if wrong: two rules.
 - R9. In a low window `Size for all tiles` shows the lines of the shell over and under a body that scrolls, not the fade of the accepted frame: all windows of the shell scroll alike. Cost if wrong: one rule.
+- R10. (stage 4) At 1280×320 with the usual text `Size for all tiles` opens with its body scrolled by 10 px: the shell keeps 8 px free under the control in focus, and there the body does not fit. The four sizes are whole in view above the button, and that is what the rule is for; so decision 6 no longer says "without scrolling". Cost if wrong: 10 px off the picture at this height.
+- R11. (stage 4) A body that scrolls and holds no control is a stop of Tab, by the browser's own rule, so that its text can be read by keys. Decision 9 names it. Cost if wrong: one attribute.
 
 ## Texts
 

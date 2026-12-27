@@ -4,7 +4,7 @@
 
 `implemented`
 
-> **Amended by `docs/confirmations.md`** (run 89): decision 3 ends for the confirmations: their title stands in the head of the window.
+> **Amended by `docs/confirmations.md`** (run 89): decisions 1 and 3 end: the title of a confirmation stands in the head of its window, so the rule `h2:has(+ p)` and its token are gone. The one title with a line under it is step 2 of the first run.
 
 > **Amended by `docs/first-run-city.md`** (run 86; owner decision, 2026-12-26): decision 4, R1, AS-TGS-02 and AS-TGS-07: step 1 has no subtitle, and the line about sync is no longer a part of the group of the title: it stands under the block of the city and is shown at every height of the window.
 

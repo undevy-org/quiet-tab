@@ -2,11 +2,6 @@
   line-height: var(--line-height-whole);
 }
 
-/* The title and the paragraph right under it (the subtitle) are one group (docs/title-group-spacing.md decision 1): closer to each other than to what follows. */
-.desktop-dialog h2:has(+ p) {
-  margin-bottom: var(--title-group-gap);
-}
-
 /* A desktop dialog while it works (it sets aria-busy while it writes). */
 .desktop-dialog[aria-busy="true"] {
   cursor: wait;

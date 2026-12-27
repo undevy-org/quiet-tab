@@ -92,7 +92,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--drop-veil` | The veil of a taken place, under its stripes: `--color-bg` at 70 % (`Canvas` in forced colors), so the stripes read the same on every fill of a tile |
 | `--drop-stripe` | The colour of those stripes: `--color-danger` at 80 % (`CanvasText` at 60 % in forced colors) |
 | `--drop-stripes` | The stripes: 45 degrees, 3 px wide with 6 px gaps (`repeating-linear-gradient` of `--drop-stripe`) |
-| `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`) of the stage of the window (`.tile-stage`) and of the ground of the starter tiles (`.starter-tiles`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
+| `--stage-image` | The ground of every picture in a window: the stage with a tile (`.tile-stage`), `Size for all…` (`.size-stage`), the two small grids of `Tidy up` (`.grid-pair`) and the starter tiles (`.starter-tiles`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
 | `--stage-fade` | The fade of the bottom edge of that picture: a gradient from transparent to `--color-bg` |
 | `--picture-sample-image` | Only the sign of `Picture` among the four choices of the step `Icon` (`docs/link-window.md`), nothing else takes it: a gradient from blue to violet, the same in both themes. It stays in forced colors (`forced-color-adjust: none`); the name under it carries the meaning |
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
@@ -244,7 +244,6 @@ The text of a tile and of a starter tile (the Typography section below says only
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
 | `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: the `padding-top` of the row in a dialog (see Modal actions) |
 | `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
-| `--title-group-gap` | `4px` | Between a modal title and the paragraph right under it, its subtitle (see Modal titles) |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
@@ -729,12 +728,12 @@ Five windows with one step (`docs/confirmations.md`, `src/confirmWindows.js`): `
 
 ### Modal actions
 
-- Edit weather, the one dialog that is not a window with steps (those have their own, see [The window with steps](#the-window-with-steps-window)) ends with the row `.favorite-form__footer`: exactly **two** buttons,
+- Edit weather, the one dialog that is not a window with steps (those have their own, see [The window with steps](#the-window-with-steps-window)), ends with the row `.favorite-form__footer`: exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8). `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel) on the left, commit on the right
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons: `.desktop-dialog .favorite-form__footer` has `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
-- The icon of Save is `check`; a button of a window with steps has no icon of its own
+- The icon of Save is `check`. The main button of a confirmation has no icon
 - No window offers Delete: it lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`): `margin: 8px 0 0` (**8px** from the control or last row,
   **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px
@@ -797,7 +796,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 
 **The link window** adds parts of its own, in `src/newtab.css` (`docs/link-window.md`): the captions `.link-label`, with the reason for a dimmed control at their end; the squares of colours `.link-squares` (eight in a line, **6px** apart, each as wide as its column: about **34px** in a card of 360px, **25px** in a window of 320px; radius 12px, the fill 11px; a 1px `--color-border-control` edge; the chosen one has a `--color-text` edge, an inner ring and a check); the card of a picture file `.link-card` (**56px** high, 8px padding, `--color-fill-soft`, `--radius-control`; a thumbnail of **40px** with radius 10px on `--color-surface`, the picture in it 28px); the globe `.link-globe` in the place of the icon of a tile without an address ([Icons](#icons)); the tile in both themes `.link-pair` (**176px** high, in the place of the stage); the circle of the colour in the row `Color`, `.link-dot` (**16px**). While it writes or waits for a file, a ring of **16px** (one turn in 900ms, still with reduced motion) stands before the words of the button.
 
-**Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept: to `--control-disabled-opacity`, a red one to 0.8, so that its words can be read; a dark one keeps its fill of rest under the pointer. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
+**Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept: to `--control-disabled-opacity`, a red one to 0.8, so that its words can be read; the main button (`.window-button--primary`) keeps its fill of rest under the pointer. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
 
 **Focus** is the ring of the dialogs: **2px** `--focus-overlay-ring` with a 2px gap of `--color-surface` around a button, a tile, a picture, the arrow and the close button, and **inside** a row (a gap would be cut by the group). A transparent outline is what forced colors draw.
 
@@ -816,11 +815,10 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
 an `h2` or a `p` and not inside a control of a fixed height (a button), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
-Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head.
+Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). The title of the window with steps stands in its own head.
 
-**A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The subtitle is the `p` that directly
-follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. The windows with steps have
-the title in their head; the one with a subtitle is step 2 of the first run (4px and 20px, see [The first run](#the-first-run-onboarding-wizard)).
+**A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The one window with a
+subtitle is step 2 of the first run: the line stands 4px under the title, which is in the head of the window, and 20px over the tiles (see [The first run](#the-first-run-onboarding-wizard)).
 
 ## Examples by screen
 
@@ -868,10 +866,10 @@ except the window with steps and the first run (their own sizes).
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`). A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves.
+1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`).
 2. Rows of a dialog with a footer (Edit weather) are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 

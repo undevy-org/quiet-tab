@@ -15,7 +15,6 @@ describe("design system wiring", () => {
     assert.match(css, /--control-height:\s*40px;/);
     assert.match(css, /--radius-control:\s*14px;/);
     assert.match(css, /--title-margin-bottom:\s*12px;/);
-    assert.match(css, /--title-group-gap:\s*4px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
 });
@@ -117,10 +116,8 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(css, /\.desktop-dialog__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
   });
 
-  it("a title and the paragraph right under it are one group in every window (docs/title-group-spacing.md)", async () => {
+  it("the title of step 2 of the first run and the line under it are one group (docs/title-group-spacing.md)", async () => {
     const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    assert.match(body(".desktop-dialog h2:has(+ p)"), /^\s*margin-bottom: var\(--title-group-gap\);\s*$/, "by structure, for windows to come too");
     // docs/first-run-city.md, Distances: the line of step 2 stands 4 px under its title (the body of a window pads by 20 px) and 20 px over the tiles.
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(tokens, /--surface-modal-padding:\s*20px;/);

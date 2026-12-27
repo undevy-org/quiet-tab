@@ -51,14 +51,14 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
   - The window shows what it is about: the tile that goes, or for `Tidy up` your grid now and after. In a low window
     there is no picture.
   - One button and no `Cancel`: close the window, press Escape or click outside. The window opens on its close button, so
-    Enter alone deletes, hides or resets nothing. `Delete` and `Reset grid` are red.
+    Enter alone deletes, hides or resets nothing (`Size for all tiles` opens on the marked size). `Delete` and `Reset grid` are red.
   - While it writes, the button says so (`Deleting…`, `Tidying up…`) and the window stays open until the answer.
   - For 300 ms after `Delete link?` or `Hide …?` has closed a click on the page does nothing, as after the other windows.
 - The menu of `Add` is one list: `Add link`, and under `Weather tiles` every hidden weather tile with its icon. A tile comes
   back in one press; `Add weather tile…` is gone.
 - A weather tile without data shows `Retry` where its value would stand, instead of a dash and a small sign in the corner.
-- A red button that works, `Replace` of the settings too, is dimmed less, so its words can be read, and a dark one that
-  works no longer answers the pointer.
+- A red button that works, `Replace` of the settings too, is dimmed less, so its words can be read, and a main
+  button that works no longer changes its color under the pointer.
 - `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
   `Manual color` row or their buttons, this is how it looks now.
   - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and

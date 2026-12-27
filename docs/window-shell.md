@@ -82,7 +82,7 @@ Source: the README of the mockups and the audit of 2026-12-26, whose numbers K1 
    - The two rows of the choice are a group described by the line about the file and then by the text about the marked row. So a screen reader says what the file holds when the focus comes into the step, before `Replace` can be reached. In `docs/grid-backup.md` that line described the window; here the window is already open when the step comes, and its description would not be read again.
    - `Add missing links` shows one button `Add`; `Replace my grid` shows `Export current grid first` and under it `Replace`. There is no `Cancel`. With nothing to add, `Add` is disabled.
    - After a successful import the window closes, the message is on the grid, the focus on the tile `Settings`.
-   - Work that takes longer than 200 ms is told by the button itself: `Exporting…`, `Reading…`, `Adding…`, `Replacing…`. The button is dimmed (a red one less, to 0.8, so that its words can be read) and keeps its icon and its width; a dark one does not answer the pointer. Quick work changes nothing, so nothing flashes.
+   - Work that takes longer than 200 ms is told by the button itself: `Exporting…`, `Reading…`, `Adding…`, `Replacing…`. The button is dimmed (a red one less, to 0.8, so that its words can be read) and keeps its icon and its width; the main button (`primary`) does not answer the pointer while it works. Quick work changes nothing, so nothing flashes.
    - The wait cursor stands over the working button; while the grid is written, over the whole window, its rows too. The other controls that do nothing during an export or a reading keep their cursor: the work is told by the text of the button.
    - While a file is made or read, the controls of the step do nothing; the arrow, the ×, Escape and the backdrop work and drop the result: no download, no next step, no message. While the grid is written, they do nothing either.
 
@@ -157,7 +157,7 @@ const step = {
 | `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` is described by the error while it is shown; a description of its own follows the error and is there again after it). It comes into view, but only as far as the focused control stays whole in view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
 | `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
-| `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look, 0.62, 0.8 on a red button; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
+| `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look, 0.62, 0.8 on a red button (a `primary` one does not answer the pointer); the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
 
 **Markup.** `div.window[role=dialog][data-step]` > `header.window__head[role=presentation]` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
@@ -230,7 +230,7 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 | The link windows | Shell with two levels, `from`, stage, field with `start` and `end`, row group with values, both choices, an option that opens a step, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
 | The confirmations (`docs/confirmations.md`) | Shell with one step, stage, buttons, `describeBy` | The two small grids, the picture that goes in a low window, the look while writing |
 
-Windows that are not in this list keep their look: `Edit weather`, the Add menu.
+A window that is not in this list keeps its look: `Edit weather`. The Add menu is not a window of the shell; its look is in `docs/confirmations.md` decision 11.
 
 ## Texts
 
