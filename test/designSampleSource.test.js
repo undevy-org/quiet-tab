@@ -445,7 +445,9 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
       const shown = figures(windowSection(html, theme));
       const screens = [
         ["first screen", "settings"], ["Appearance", "appearance"], ["Backup and import", "backup"], ["Export grid with a result", "export"],
-        ["Import grid with an error", "import"], ["the choice: Add missing links", "import-choice"], ["the choice: Replace my grid", "import-choice"], ["a working button", "export"]
+        ["Import grid with an error", "import"], ["the choice: Add missing links", "import-choice"], ["the choice: Replace my grid", "import-choice"], ["Import bookmarks", "bookmarks"],
+        ["the folders: everything marked", "bookmarks-choice"], ["the folders: one marked, hover and focus on a row", "bookmarks-choice"], ["the folders: none marked", "bookmarks-choice"],
+        ["a working button", "export"]
       ];
       for (const [caption, step] of screens) {
         assert.match(shown.get(caption) ?? "", new RegExp(`<div class="window" role="dialog"[^>]*data-step="${step}"`), `${theme}: ${caption}`);
@@ -456,6 +458,11 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
       assert.match(shown.get("Import grid with an error"), /role="alert"[^>]*>This file is too big to be a Quiet Tab grid file\.</, theme);
       assert.match(shown.get("the choice: Add missing links"), /window-button--primary/);
       assert.match(shown.get("the choice: Replace my grid"), /window-button--danger/);
+      assert.match(shown.get("Import bookmarks"), /<ol class="numbered-lines"[^>]*>(?:<li[^>]*>[^<]+<\/li>){3}<\/ol>/, theme);
+      const boxes = (caption) => [...shown.get(caption).matchAll(/<input class="folder-row__input"([^>]*)>/g)].map(([, attrs]) => (/ checked/.test(attrs) ? "checked" : /data-sample-state="mixed/.test(attrs) ? "mixed" : ""));
+      assert.deepEqual(boxes("the folders: everything marked"), Array(6).fill("checked"), theme);
+      assert.deepEqual(boxes("the folders: one marked, hover and focus on a row"), ["mixed", "mixed", "mixed", "checked", "", ""], theme);
+      assert.deepEqual(boxes("the folders: none marked"), Array(6).fill(""), theme);
       assert.match(shown.get("a working button"), /<button class="window-button window-button--primary"[^>]* aria-busy="true"[^>]* data-working=""/, theme);
       assert.ok(shown.get("a working button").includes("Exporting\u2026"), theme);
     }

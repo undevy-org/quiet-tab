@@ -268,9 +268,9 @@ function scan(file, css) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// The allowlist: one reviewed row per exception (Ruling 12). A seventh row is a change of the pinned count below, in the same diff.
+// The allowlist: one reviewed row per exception (Ruling 12). An eighth row is a change of the pinned count below, in the same diff.
 
-const PINNED_ROWS = 6;
+const PINNED_ROWS = 7;
 const ALLOWLIST = [
   {
     file: "newtab.css", selector: ".favorite-tile", property: "--letter-circle", valueContains: "hsl(var(--chip-hue",
@@ -295,6 +295,10 @@ const ALLOWLIST = [
   {
     file: "surfaces.css", selector: ".onboarding-wizard__starter-check", property: "border-radius", valueContains: "6px",
     reason: "The corner of the fixed 20 px check box of a starter row of the first-run wizard, tied to that size and not to a role."
+  },
+  {
+    file: "surfaces.css", selector: ".folder-row__box", property: "border-radius", valueContains: "6px",
+    reason: "The corner of the fixed 20 px check box of a folder of a bookmarks file (docs/bookmarks-import.md): the box of the row above."
   }
 ];
 

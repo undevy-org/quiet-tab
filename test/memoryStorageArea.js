@@ -57,6 +57,10 @@ export function createMemoryStorageArea(
       Object.assign(values, cloneValue(nextValues));
     },
 
+    async getBytesInUse() {
+      return Object.entries(values).reduce((sum, [itemKey, value]) => sum + itemKey.length + byteLength(value), 0);
+    },
+
     async remove(key) {
       if (Array.isArray(key)) {
         for (const itemKey of key) {
