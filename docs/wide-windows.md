@@ -62,7 +62,7 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 
 The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title.
 
-The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
+The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
 A step that changes fades its right body and foot, 120 ms, as today; the left column does not blink.
 
@@ -244,9 +244,11 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 - Then: the work ends with the same result, message and focus as without the resize; the window is held as long as before.
 
 ### AS-WDW-21 A slow forecast in the preview
-- Given: step 2 of the first run, the forecast of the chosen city held back longer than any timer of an action.
-- When: starters are marked while it waits; then the forecast arrives.
-- Then: before it the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays.
+- Given: the first run, the city already stored (it came by Chrome Sync), no stored forecast, the answer with the forecast held back.
+- When: `Continue`; starters are marked while it waits; then the forecast arrives.
+- Then: step 2 opens at once; before the answer the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays.
+
+A city picked on step 1 is another path: `Continue` waits for its forecast under `Saving…`, as today, and the preview shows icons and names meanwhile; a forecast that came in that time is on step 2 at once. The plan confirms by a run that the request leaves while the first run is open with a stored city.
 
 ### AS-WDW-22 The package
 - Verified by: `test/buildZip.test.js` and the size written in the report.
