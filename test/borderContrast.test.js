@@ -104,10 +104,9 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
     // .choice-row and its mark left with docs/window-shell.md decision 6.
     const modalOverlay = [
       ".grid-unreadable .button",
-      // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
+      // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field.
       ".color-button",
-      ".color-swatch",
-      // the squares of the step Color of the link window (docs/link-window.md decision 5): the circles of the old row, whose fill may be near the card
+      // the squares of the step Color of the link window (docs/link-window.md decision 5): their fill may be near the card
       ':is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square',
       // the drawn box of a folder that is not marked (docs/bookmarks-import.md)
       ".folder-row__box"

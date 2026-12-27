@@ -15,7 +15,7 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, buildDialogContent,
+// createSegmentedOption, createToggleGroup, createFormRow, createTwoToneTitle, buildDialogContent,
 // buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
@@ -28,7 +28,6 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
-import { isLightColor } from "../src/colorValue.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
@@ -455,15 +454,14 @@ function segmentedOption(name, { value, text, glyph = "", checked = false, aria 
 }
 
 // options: [value, text, glyph, aria]; selected: value; hover: value | null; focus: whether the selected option's radio has the focus (the ring of the whole group).
-// `field` is the real name of the field (iconMode, backgroundColorSource, size, cityLabel): the stylesheets key on it (`:has(input[name="iconMode"]:checked)`). It is
+// `field` is the real name of the field (size, cityLabel, textAlign): the stylesheets key on it (`:has(input[name="iconMode"]:checked)`). It is
 // used inside a <form>, where a radio group is the form's own; elsewhere the group gets a name of its own, so that two samples never share one.
 function segmented(c, group, options, selected, { hover = null, focus = false, labelId = "", field = "" } = {}) {
   const name = field || c.id(`seg-${group}`);
   const items = options.map(([value, text, glyph, aria]) =>
     segmentedOption(name, { value, text, glyph, aria, type: "radio", checked: value === selected, hover: value === hover, focus: focus && value === selected })
   );
-  const cls = group === "iconMode" || group === "icon" ? "segmented segmented--icon" : "segmented"; // createFavoriteForm adds the class to the Icon row
-  return `<div class="${cls}" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
+  return `<div class="segmented" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
 }
 
 // items: [name, text, aria, checked, state]; state: "" | "hover" | "focus"
@@ -474,15 +472,13 @@ function chipGroup(c, items, { labelId = "" } = {}) {
   return `<div class="chip-group" role="group"${A({ "aria-labelledby": labelId || undefined })}>${chips.join("")}</div>`;
 }
 
-// The option lists of the product (SIZE_OPTIONS and the three createSegmentedControl calls of createFavoriteForm and the weather dialog).
+// The option lists of the product (SIZE_OPTIONS and the createSegmentedControl calls of createTextAlignRow and the weather dialog).
 const sizeOptions = () => [
   ["1x1", P("1\u00d71"), "size-1x1", P("1\u00d71, 1 wide, 1 high")],
   ["1x2", P("1\u00d72"), "size-1x2", P("1\u00d72, 1 wide, 2 high")],
   ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
   ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
 ];
-const iconOptions = () => [["favicon", P("Site")], ["letter", P("Letter")], ["emoji", P("Emoji")], ["custom", P("Custom")]];
-const colorOptions = () => [["none", P("None")], ["auto", P("Auto")], ["manual", P("Manual")]];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
 const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
 
@@ -495,8 +491,6 @@ function formRow(c, labelText, control, { extra = "" } = {}) {
 function textInput({ value = "", placeholder = "", state = "", labelId = "", aria = "", describedBy = "", invalid = false }) {
   return `<input class="favorite-input" type="text"${A({ value: value || undefined, placeholder: placeholder || undefined, "aria-labelledby": labelId || undefined, "aria-label": aria || undefined, "aria-describedby": describedBy || undefined, "aria-invalid": invalid ? "true" : undefined })}${S(state)}>`;
 }
-
-const colorHint = () => P("Softened so the tile reads well in light and dark.");
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Containers that give a control the ancestor its focus rule needs, without floating
@@ -646,87 +640,6 @@ function confirmDialog(c, { title, body, action, scrolls = false }) {
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
-// The Emoji row of createFavoriteForm: the field and the hint of macOS under it; invalid: the error is described before the hint (showDialogError).
-function emojiRow(c, { value = "", errorId = "" } = {}) {
-  const hintId = c.id("favorite-form-emoji-hint");
-  const field = (id) => textInput({ value, labelId: id, invalid: Boolean(errorId), describedBy: [errorId, hintId].filter(Boolean).join(" ") });
-  return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
-}
-
-// The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
-// "missing" a stored mark without its picture on this computer, "refused" a chosen file that cannot be used, "reading" a file that is being read. `removeState`: the drawn state of Remove picture. `url`: a refused address in the field.
-function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = "" } = {}) {
-  const [rulesId, missingId, staysId, fileErrorId] = ["picture-rules", "picture-missing", "picture-stays", "picture-error"].map((name) => c.id(name));
-  const has = kind === "picture" || kind === "missing";
-  const elsewhere = has ? ` ${P("Another file, or removing the picture, takes it off your other devices too.")}` : "";
-  const stays = `${P("The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.")}${elsewhere}`;
-  const missing = P("This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.");
-  const thumb = kind === "picture" ? `<img alt="" src="${faviconUri}">` : kind === "missing" ? `<span class="favorite-letter" data-icon-source="letter" aria-hidden="true">E</span>` : "";
-  const name = kind === "picture" ? "example.png" : kind === "missing" ? P("Not on this computer") : "";
-  const hint = (className, id, text, hidden) => `<p class="favorite-form__emoji-hint ${className}" id="${id}"${A({ hidden })}>${esc(text)}</p>`;
-  const control = (labelId) => {
-    const input = textInput({ value: url, placeholder: P("https://example.com/icon"), labelId, invalid: Boolean(url), describedBy: url ? errorId : "" });
-    const field = has ? input.replace("<input ", "<input hidden ") : input;
-    const card = `<div class="picture-card"${A({ hidden: !has })}><span class="picture-card__thumb">${thumb}</span><span class="picture-card__name" title="${esc(name)}">${esc(name)}</span><button type="button" class="icon-button"${S(removeState)} aria-label="${esc(P("Remove picture"))}" aria-describedby="${kind === "missing" ? missingId : staysId}">${icon("x")}</button></div>`;
-    const choose = `<button type="button" class="button picture-choose" aria-describedby="${kind === "refused" ? `${fileErrorId} ` : ""}${kind === "missing" ? missingId : `${rulesId} ${staysId}`}"${A({ hidden: kind === "picture", "aria-busy": kind === "reading" ? "true" : undefined })}>${icon("upload")}${esc(P(kind === "reading" ? "Reading the file\u2026" : "Choose file\u2026"))}</button>`;
-    const error = kind === "refused" ? `<p class="picture-error" id="${fileErrorId}" role="alert">${esc(P("Chrome can't open this picture. Choose a PNG, JPEG, WebP, GIF or SVG file."))}</p>` : "";
-    const rules = hint("picture-rules", rulesId, P("PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame."), has);
-    const texts = rules + hint("picture-missing", missingId, missing, kind !== "missing") + hint("picture-stays", staysId, stays, kind === "missing");
-    return `<div class="favorite-form__control-column">${field}${card}<input type="file" accept="image/*" hidden>${choose}${error}${texts}</div>`;
-  };
-  return formRow(c, P("Picture"), control, { extra: "favorite-form__row--custom-icon" });
-}
-
-// The row Color with Manual chosen: the stylesheet shows the row under it only then.
-const colorRow = (c, hintId = c.id("favorite-form-color-hint")) =>
-  formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`);
-
-// The row Manual color (docs/manual-color.md). error: a value that does not read, its text in the place of the preview; picker: false where Chrome has no EyeDropper; states: the state class of a part.
-function manualColorRow(c, { value = "#24292f", text = value, format = "hex", error = false, copied = false, circles = [], marked = "", states = {}, picker = true } = {}) {
-  const errorId = c.id("color-error");
-  const part = (className, name, icons, extra = {}) => `<button type="button" class="icon-button color-button ${className}"${A({ "aria-label": P(name), title: P(name), ...extra })}${S(states[className] ?? "")}>${icons}</button>`;
-  const field = `<input class="favorite-color-input" type="color" value="${value}" aria-label="${esc(P("Manual color"))}"${S(states.swatch ?? "")}>`
-    + `<input class="favorite-input color-value" type="text" value="${esc(text)}"${A({ "aria-label": P("Color value"), "aria-invalid": error ? "true" : null, "aria-describedby": error ? errorId : null })}>`
-    + part("color-copy", "Copy color", icon("copy") + icon("check"), { "aria-disabled": error ? "true" : null, "data-copied": copied ? "" : null });
-  const formats = segmented(c, "colorFormat", [["hex", P("HEX")], ["rgb", P("RGB")], ["hsl", P("HSL")]], format).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Color format"))}"`);
-  const { hue, saturation } = tileFillChannels(value);
-  const preview = `<div class="color-preview" aria-hidden="true" style="--tile-hue:${hue};--tile-saturation:${saturation}"><span class="color-preview__theme" data-sample="light">${esc(P("Light"))}</span><span class="color-preview__theme" data-sample="dark">${esc(P("Dark"))}</span></div>`;
-  const group = c.id("grid-color");
-  const swatches = circles.map((hex) => `<label class="color-swatch"${A({ "data-mark": isLightColor(hex) ? "dark" : null })}${S(states[hex] === "focus" ? "" : states[hex] ?? "")} style="--swatch:${hex}"><input type="radio" name="${group}" value="${hex}" aria-label="${hex}"${A({ checked: hex === marked })}${S(states[hex] === "focus" ? "focus" : "")}>${icon("check", { size: 16 })}</label>`).join("");
-  return formRow(c, P("Manual color"), `<div class="favorite-form__control-column color-control"><div class="color-line">${field}</div><div class="color-line">${formats}${picker ? part("color-pick", "Pick a color from the screen", icon("pipette")) : ""}</div>`
-    + (error ? `<p class="color-error" id="${errorId}">${esc(P("Can't read this color. Use HEX, RGB or HSL."))}</p>` : preview)
-    + (circles.length > 0 ? `<div class="color-swatches" role="radiogroup" aria-label="${esc(P("Colors in your grid"))}">${swatches}</div>` : "") + "</div>", { extra: "favorite-form__row--manual-color" });
-}
-
-// The Icon row with Custom chosen and the row Picture under it, alone in a card as wide as the dialog.
-function pictureSample(c, kind, removeState = "") {
-  const iconRow = formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), "custom", { labelId: id, field: "iconMode" }));
-  return `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${iconRow}${pictureRow(c, { kind, removeState })}</form>`)}</div>`;
-}
-
-// iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
-function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
-  const titleId = c.id("desktop-dialog-title");
-  const hintId = c.id("favorite-form-color-hint");
-  const errorId = c.id("desktop-dialog-error");
-  const emojiInvalid = invalid && iconMode === "emoji";
-  const customInvalid = invalid && !emojiInvalid;
-  const rows = [
-    formRow(c, P("Link"), (id) => textInput({ value: P("https://example.com"), labelId: id })),
-    formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
-    formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
-    emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
-    pictureRow(c, { errorId, url: customInvalid ? "icon" : "" }),
-    colorRow(c, hintId),
-    manualColorRow(c),
-    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
-    formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id })),
-    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
-  ];
-  const error = invalid ? errorSlot(errorId, emojiInvalid ? P("Enter an emoji") : P("Enter a valid image URL")) : errorSlot(errorId);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="add-link"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Add link"))}</h2><form class="favorite-form" data-favorite-form="add" novalidate>${rows.join("")}${error}${footer(cancelButton(), button(P("Add"), { variant: "button--primary", iconName: "check", type: "submit" }))}</form></div>`;
-}
-
 function editWeatherDialog(c) {
   const titleId = c.id("desktop-dialog-title");
   const cityLine = `<p class="city-line" data-weather-dialog-city>${esc(P("Weather for ${name}. Change the city in Settings.", { name: "Tbilisi" }))}</p>`;
@@ -839,10 +752,9 @@ function fields(c) {
     row(c, "Text field (in a dialog and in the city window)", () => [
       fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" })))
     ]),
-    row(c, "Error under a field and the hint line", () => [
+    row(c, "Error under a field", () => [
       fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
-      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`),
-      fig(c, "hint", `<p class="favorite-form__hint" style="display:block">${esc(colorHint())}</p>`)
+      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
     ]),
     row(c, "Form row", () => [
       fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label">${esc(P("Link"))}</span>${textInput({ value: P("https://example.com"), aria: P("Link") })}</div></div>`))
@@ -851,28 +763,14 @@ function fields(c) {
 }
 
 function colorInput(c) {
-  const input = (state) => `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}"${S(state)}>`;
-  const circles = ["#ffffff", "#fbbc04", "#34a853", "#ea4335", "#3366cc", "#24292f"];
-  const whole = (options) => `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${colorRow(c)}${manualColorRow(c, { circles, ...options })}</form>`)}</div>`;
-  return [
-    row(c, "Colour field of the Manual color row", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]),
-    row(c, "The Manual color row", () => [
-      fig(c, "HEX, a colour of the grid is chosen", whole({ value: "#3366cc", marked: "#3366cc" })),
-      fig(c, "HSL, no other link has a manual colour", whole({ value: "#3366cc", text: "hsl(220, 60%, 50%)", format: "hsl", circles: [] })),
-      fig(c, "a value that does not read: Copy is unavailable", whole({ text: "blue-ish", error: true })),
-      fig(c, "hover: Copy and a circle", whole({ states: { "color-copy": "hover", "#34a853": "hover" } })),
-      fig(c, "just copied; focus on the picker", whole({ copied: true, states: { "color-pick": "focus" } })),
-      fig(c, "focus on a circle", whole({ value: "#fbbc04", marked: "#fbbc04", states: { "#fbbc04": "focus" } })),
-      fig(c, "no EyeDropper in this Chrome: the format has the whole line", whole({ picker: false }))
-    ])
-  ].join("");
+  const input = (state) => `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Open the color window"))}"${S(state)}>`;
+  return row(c, "Colour field of the step Custom color", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]);
 }
 
 function segments(c) {
   const demos = [
     ["Two options (City label)", "cityLabel", labelOptions(), "shown", "hidden"],
-    ["Three options (Color)", "color", colorOptions(), "none", "auto"],
-    ["Four options (Icon)", "icon", iconOptions(), "favicon", "letter"],
+    ["Three options (Alignment)", "textAlign", alignOptions(), "center", "left"],
     ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
   const out = demos.map(([title, group, options, selected, other]) =>
@@ -880,11 +778,6 @@ function segments(c) {
       fig(c, "selected, rest", `<div style="width:300px">${segmented(c, group, options, selected)}</div>`),
       fig(c, "hover on an unselected option", `<div style="width:300px">${segmented(c, group, options, selected, { hover: other })}</div>`),
       fig(c, "focus in a dialog (ring of the group)", inDialog(`<div style="width:266px">${segmented(c, group, options, selected, { focus: true })}</div>`))
-    ])
-  );
-  out.push(
-    row(c, "The Color row with its hint (Auto or Manual chosen)", () => [
-      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
     ])
   );
   return out.join("");
@@ -1200,25 +1093,6 @@ function dialogs(c) {
   });
   const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   return [
-    row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
-    row(c, "The Picture row (Icon: Custom)", () => [
-      fig(c, "before a choice", pictureSample(c, "none")),
-      fig(c, "a stored picture", pictureSample(c, "picture")),
-      fig(c, "the picture is not on this computer", pictureSample(c, "missing")),
-      fig(c, "a file is refused", pictureSample(c, "refused")),
-      fig(c, "a file is being read (after 300 ms)", pictureSample(c, "reading")),
-      fig(c, "hover on Remove picture", pictureSample(c, "picture", "hover")),
-      fig(c, "focus on Remove picture", pictureSample(c, "picture", "focus"))
-    ]),
-    row(c, "Dialog card: Add link with the Picture row", () => [
-      fig(c, "Custom chosen: the row is in the form", dialogStage(addLinkDialog(c, { iconMode: "custom" }))),
-      fig(c, "Custom chosen, the image link is refused", dialogStage(addLinkDialog(c, { iconMode: "custom", invalid: true })))
-    ]),
-    row(c, "Dialog card: Add link with the Emoji row", () => [
-      fig(c, "Emoji chosen, the field is empty", dialogStage(addLinkDialog(c, { iconMode: "emoji" }))),
-      fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
-      fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
-    ]),
     row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
@@ -1991,7 +1865,7 @@ function windows(c) {
       })])]),
       card("a choice with an option that opens a step", [partStep(() => [createRowChoice({
         legend: P("Color"), name: "color", value: "manual",
-        options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }, { value: "manual", text: P("Manual"), open: () => {} }]
+        options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }, { value: "manual", text: P("Custom color"), open: () => {} }]
       })])]),
       card("rows: a ring, a value, a disabled one", [partStep(() => {
         const group = createRowGroup([
@@ -2127,8 +2001,8 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
     ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
-    ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>, <code>.favorite-form__hint</code>.", () => fields(c)],
-    ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
+    ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>.", () => fields(c)],
+    ["color-input", "Colour input", "<code>.favorite-color-input</code>; its row with <code>.color-value</code> and <code>.color-button</code> is drawn in the step Custom color below.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],

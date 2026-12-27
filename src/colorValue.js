@@ -70,12 +70,3 @@ export function gridColors(items, exceptId, max = GRID_COLORS_MAX) {
   }
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, max).map(([hex]) => hex);
 }
-
-// Whether a mark on this colour is dark: the text colour with the better contrast (WCAG luminance; the two meet at 0.179).
-export function isLightColor(hex) {
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179;
-}

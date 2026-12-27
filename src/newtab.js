@@ -10,11 +10,11 @@ import {
 } from "./defaultFavicon.js";
 import { BOOKMARKS_FILE_MAX_BYTES, chosenLinks, folderRows, readBookmarks } from "./bookmarksFile.js";
 import { GRID_FILE_MAX_BYTES, GridFileError, gridFileName, isStarterGrid, readGridFile, writeGridFile } from "./gridFile.js";
-import { gridColors, isLightColor, readColor, writeColor } from "./colorValue.js";
+import { readColor } from "./colorValue.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
-import { createLatestRead, readPicture, redrawPicture } from "./iconPicture.js";
+import { readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, keepOneEmoji, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
@@ -36,7 +36,6 @@ import {
   deskRefreshBlocker,
   deskRefreshDecision,
   healNotice,
-  dialogRowScrollDelta,
   isSwapSecondPress,
   openDialog,
   openMenu,
@@ -689,23 +688,8 @@ function createFormRow(labelText, control) {
   const row = createNode("div", "favorite-form__row");
   const labelSpan = createNode("span", "favorite-form__row-label", labelText);
   labelSpan.id = `favorite-form-row-label-${formRowIdSeq++}`;
+  control.setAttribute("aria-labelledby", labelSpan.id); // the row label is the name of its radio group
   row.append(labelSpan, control);
-
-  if (control.tagName === "BUTTON") {
-    // A button's visible text belongs to its name (WCAG 2.5.3): the row label plus every part of the control that carries an id.
-    control.dataset.rowLabelId = labelSpan.id;
-    const parts = [labelSpan.id, ...[...control.querySelectorAll("[id]")].map((part) => part.id)];
-    control.setAttribute("aria-labelledby", parts.join(" "));
-    return row;
-  }
-
-  // A control that is itself a labelled container (an input, a radiogroup, a role=group of checkboxes) takes the row label as its own name.
-  const labelTarget =
-    control.tagName === "INPUT" || control.getAttribute("role") === "radiogroup" || control.getAttribute("role") === "group"
-      ? control
-      : control.querySelector('input, [role="radiogroup"]');
-  labelTarget?.setAttribute("aria-labelledby", labelSpan.id);
-
   return row;
 }
 
@@ -723,176 +707,7 @@ function emojiPickerHint() {
   return "Type or paste one emoji.";
 }
 
-// The row `Picture` (docs/icon-upload.md, decisions 1, 2 and 7): the address of a picture, or a file of the user's own. Nothing is stored
-// before Add or Save. `change()`: what this dialog did to the picture (undefined nothing, null taken off, else the picture read);
-// `covers()`: a picture is set, so the address waits; `press()` and `drop()`: see createLatestRead.
-function createPictureControl(item, urlField) {
-  const stored = item?.iconUpload ?? null;
-  let chosen; // undefined: as stored
-  let error = null;
-  let slowRead = 0;
-  const read = createLatestRead();
-  const node = createNode("div", "favorite-form__control-column");
-
-  const file = document.createElement("input");
-  file.type = "file";
-  file.accept = "image/*";
-  file.hidden = true;
-  const chooseText = document.createTextNode(PICTURE_COPY.choose);
-  const choose = createNode("button", "button picture-choose");
-  choose.type = "button";
-  choose.append(createIconNode("upload"), chooseText);
-  const thumb = createNode("span", "picture-card__thumb");
-  const name = createNode("span", "picture-card__name");
-  const remove = createNode("button", "icon-button");
-  remove.type = "button";
-  remove.setAttribute("aria-label", "Remove picture");
-  remove.append(createIconNode("x"));
-  const card = createNode("div", "picture-card");
-  card.append(thumb, name, remove);
-  const hint = (className, text) => {
-    const line = createNode("p", "favorite-form__emoji-hint", text); // the look of the Emoji hint
-    line.classList.add(className);
-    line.id = `${className}-${formRowIdSeq++}`;
-    return line;
-  };
-  const rules = hint("picture-rules", PICTURE_COPY.rules);
-  const missingText = hint("picture-missing", PICTURE_COPY.missing);
-  // A stored mark: what happens here reaches the other computers, before and after Remove picture.
-  const stays = hint("picture-stays", stored ? `${PICTURE_COPY.stays} ${PICTURE_COPY.elsewhere}` : PICTURE_COPY.stays);
-
-  const mark = () => (chosen === undefined ? stored : chosen?.fingerprint ?? null);
-  // The one place the button is described: a shown error of the file comes first (docs/icon-upload.md decision 3).
-  const describeChoose = () => {
-    const texts = missingText.hidden ? [rules.id, stays.id] : [missingText.id];
-    choose.setAttribute("aria-describedby", [error?.id, ...texts].filter(Boolean).join(" "));
-  };
-  const draw = () => {
-    const picture = chosen ?? (mark() ? iconPictures?.get(mark()) : null) ?? null;
-    const missing = Boolean(mark()) && !picture;
-    urlField.hidden = Boolean(mark());
-    card.hidden = !mark();
-    choose.hidden = Boolean(picture);
-    rules.hidden = Boolean(mark());
-    missingText.hidden = !missing;
-    stays.hidden = missing;
-    describeChoose();
-    remove.setAttribute("aria-describedby", missing ? missingText.id : stays.id);
-    if (picture) {
-      const image = createNode("img");
-      image.alt = "";
-      image.src = picture.data;
-      thumb.replaceChildren(image);
-    } else if (missing) thumb.replaceChildren(createFavoriteLetterNode(item, "letter"));
-    name.textContent = picture ? picture.name : PICTURE_COPY.missingName; // a file name is only ever text
-    name.title = name.textContent; // the line is cut with an ellipsis
-    if (desktopDialogRoot?.contains(node)) syncDialogScrolls(desktopDialogRoot);
-  };
-  // The error of a file (decision 3): in the page only while there is one, and then it is the dialog's only error.
-  const fail = (text) => {
-    error?.remove();
-    error = null;
-    describeChoose();
-    if (!text) return;
-    const root = desktopDialogRoot;
-    clearDialogError(root);
-    error = createNode("p", "picture-error", text);
-    error.setAttribute("role", "alert");
-    choose.after(error);
-    error.id = `picture-error-${formRowIdSeq++}`;
-    describeChoose();
-    scrollDialogErrorIntoView(root, error, null);
-  };
-  const endReading = () => {
-    clearTimeout(slowRead);
-    slowRead = 0;
-    choose.removeAttribute("aria-busy");
-    chooseText.data = PICTURE_COPY.choose;
-  };
-  // The one way the row is left (another Icon option, Remove picture): the read, a waiting press and a shown error all go.
-  const drop = () => {
-    read.drop();
-    endReading();
-    fail("");
-  };
-
-  choose.addEventListener("click", () => file.click());
-  file.addEventListener("change", () => {
-    const [picked] = file.files;
-    file.value = ""; // the same file can be chosen again
-    if (!picked) return;
-    fail("");
-    choose.setAttribute("aria-busy", "true");
-    slowRead ||= setTimeout(() => {
-      chooseText.data = PICTURE_COPY.reading;
-    }, PICTURE_SLOW_READ_MS);
-    // A dialog closed during the read: nothing is drawn, said or focused.
-    read.start(readPicture(picked, { loadImage: decodePicture, createCanvas: createBrowserCanvas }), {
-      done: (picture) => {
-        if (!node.isConnected) return;
-        endReading();
-        // The focus moves only if the person has not gone elsewhere; the address field goes away with the choice.
-        const atRest = [choose, urlField, document.body, null].includes(document.activeElement);
-        chosen = picture;
-        draw();
-        // An error of the address has no field to point at any more (as when another Icon option hides it).
-        if (urlField.getAttribute("aria-invalid") === "true") clearDialogError(desktopDialogRoot);
-        if (atRest) remove.focus();
-        announce(`Picture chosen: ${picture.name}`);
-      },
-      fail: (reason) => {
-        if (!node.isConnected) return;
-        endReading();
-        fail(reason.message);
-      }
-    });
-  });
-  remove.addEventListener("click", () => {
-    drop();
-    chosen = stored ? null : undefined;
-    draw();
-    choose.focus();
-  });
-
-  draw();
-  node.append(urlField, card, file, choose, rules, missingText, stays);
-  return {
-    node,
-    change: () => chosen,
-    covers: () => Boolean(mark()),
-    press: () => {
-      fail("");
-      return read.press();
-    },
-    quiet: () => fail(""),
-    drop
-  };
-}
-
-// Add and Save wait for a file that is being read (docs/icon-upload.md decision 2). Without one the save starts in the same task.
-function submitAfterRead(root, form, save) {
-  const colorReads = () => form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual" || form.manualColor.check();
-  if (!colorReads()) return;
-  const ready = form.picture.press();
-  if (ready === true) return save();
-  if (ready === false) return; // one press is already waiting
-  root.setAttribute("aria-busy", "true");
-  announce(PICTURE_COPY.reading);
-  void ready.then((go) => {
-    root.removeAttribute("aria-busy");
-    if (go && form.isConnected && colorReads()) save(); // a closed dialog saves nothing; the colour may have been spoiled during the wait
-  });
-}
-
-// The control of the row `Manual color` (docs/manual-color.md). The colour input keeps the value that is saved; the text field, the preview and the
-// marked colour of the grid follow it.
-let colorPick = null; // the open screen picker: its AbortController
-const COLOR_COPIED_MS = 1500; // decision 2: the check mark on the Copy button
-const COLOR_COPY = {
-  unreadable: "Can't read this color. Use HEX, RGB or HSL.",
-  pickFailed: "Couldn't pick a color. Try again.",
-  copyFailed: "Couldn't copy the color. Try again."
-};
+let colorPick = null; // the open screen picker of the link window: its AbortController
 
 function createColorButton(className, name, icon) {
   const button = createNode("button", "icon-button");
@@ -902,388 +717,6 @@ function createColorButton(className, name, icon) {
   button.title = name; // the tooltip layer of the page serves the grid only
   button.append(createIconNode(icon));
   return button;
-}
-
-// The colours of the other links (decision 7): one radio group, or nothing.
-function createGridColors(item) {
-  const group = createNode("div", "color-swatches");
-  group.setAttribute("role", "radiogroup");
-  group.setAttribute("aria-label", "Colors in your grid");
-  for (const hex of gridColors(widgetsState?.items ?? [], item?.id)) {
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = "gridColor";
-    input.value = hex;
-    input.setAttribute("aria-label", hex);
-    const swatch = createNode("label", "color-swatch");
-    swatch.style.setProperty("--swatch", hex);
-    if (isLightColor(hex)) swatch.dataset.mark = "dark";
-    swatch.append(input, createIconNode("check", { size: 16 }));
-    group.append(swatch);
-  }
-  return group;
-}
-
-// `check()`: the value can be saved (else the error is shown and the focus is in the field); `leave()`: `Manual` is not chosen any more;
-// `quiet()`: another error of the dialog, or a save, takes the place of the one shown here.
-function createColorControl(item) {
-  const color = createNode("input", "favorite-color-input");
-  color.name = "backgroundColor";
-  color.type = "color";
-  color.setAttribute("aria-label", "Manual color");
-  color.value = item ? item.manualColor ?? item.backgroundColor : "#24292f";
-
-  const text = createNode("input", "favorite-input");
-  text.classList.add("color-value");
-  text.name = "colorValue";
-  text.type = "text";
-  text.autocomplete = "off";
-  text.spellcheck = false;
-  text.setAttribute("aria-label", "Color value");
-  const error = createNode("p", "color-error"); // in the page only while there is one
-  error.id = `color-error-${formRowIdSeq++}`;
-  error.setAttribute("role", "alert");
-  const formats = createSegmentedControl("colorFormat", [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]], "hex");
-  formats.setAttribute("aria-label", "Color format");
-  const written = () => writeColor(color.value, formats.querySelector("input:checked").value);
-
-  const node = createNode("div", "favorite-form__control-column");
-  node.classList.add("color-control");
-  const preview = createNode("div", "color-preview");
-  preview.setAttribute("aria-hidden", "true");
-  for (const [theme, name] of [["light", "Light"], ["dark", "Dark"]]) {
-    const half = createNode("span", "color-preview__theme", name);
-    half.dataset.sample = theme;
-    preview.append(half);
-  }
-  const swatches = createGridColors(item);
-  const copy = createColorButton("color-copy", "Copy color", "copy");
-  copy.append(createIconNode("check"));
-  const pick = createColorButton("color-pick", "Pick a color from the screen", "pipette");
-  pick.hidden = typeof window.EyeDropper !== "function";
-
-  let copyRun = 0; // the last press wins; a change of the value or of the format ends the mark and drops a late answer
-  let copiedTimer = 0;
-  const markCopied = (on) => {
-    clearTimeout(copiedTimer);
-    copy.toggleAttribute("data-copied", on); // both icons stay in the button: replacing the one under a press would lose the click
-    if (on) copiedTimer = setTimeout(() => markCopied(false), COLOR_COPIED_MS);
-  };
-  const endCopy = () => {
-    copyRun += 1;
-    markCopied(false);
-  };
-
-  // An error stands in the place of the preview and has its height: nothing below moves under a press. One that stands already is not put in again (it would be
-  // said twice). `scroll: false`: the field is being left, perhaps by a press on what would scroll away.
-  const openDialog = () => (desktopDialogRoot?.contains(node) ? desktopDialogRoot : null);
-  const clearError = () => {
-    error.remove();
-    preview.hidden = false;
-    text.removeAttribute("aria-invalid");
-    text.removeAttribute("aria-describedby");
-  };
-  const clearOtherErrors = () => {
-    const root = openDialog();
-    if (!root) return;
-    clearDialogError(root); // it clears aria-invalid of every field, so it goes before the marks of this one
-    node.closest("form").picture.quiet();
-  };
-  const fail = (message, { source = text, scroll = true } = {}) => {
-    if (!error.isConnected || error.textContent !== message) {
-      clearError();
-      clearOtherErrors();
-      error.textContent = message;
-      preview.hidden = true;
-      preview.after(error);
-      if (source === text) {
-        text.setAttribute("aria-invalid", "true");
-        text.setAttribute("aria-describedby", error.id);
-      }
-    }
-    if (scroll && openDialog()) scrollDialogErrorIntoView(openDialog(), error, source);
-  };
-  // The colour a person settled on: what an unreadable text gives way to. A part of a value that happens to read while it is typed (`#336` of `#3366cc`) is not one.
-  let settled = color.value;
-  const show = (hex) => {
-    color.value = hex;
-    const { hue, saturation } = tileFillChannels(hex);
-    preview.style.setProperty("--tile-hue", hue);
-    preview.style.setProperty("--tile-saturation", saturation);
-    for (const input of swatches.querySelectorAll("input")) input.checked = input.value === hex;
-    endCopy();
-  };
-  const accept = (hex) => {
-    show(hex);
-    copy.removeAttribute("aria-disabled");
-    clearError();
-  };
-  const set = (hex) => {
-    settled = hex;
-    accept(hex);
-    text.value = written();
-  };
-  const restore = () => set(settled);
-  // Typing: a value that reads changes the colour at once and is left as typed; the field is tidied, or the error shown, on leaving it.
-  text.addEventListener("input", (event) => {
-    const hex = readColor(text.value);
-    const pasted = ["insertFromPaste", "insertFromDrop"].includes(event.inputType);
-    if (hex) {
-      if (pasted) settled = hex;
-      return accept(hex);
-    }
-    show(settled);
-    copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
-    if (pasted) fail(COLOR_COPY.unreadable);
-    // Every other error goes now, one of a copy or of the picker too (Copy is unavailable), not on leaving the field: some have height of their own, and leaving may be a press.
-    else if (!text.hasAttribute("aria-invalid")) clearOtherErrors();
-  });
-  // Untouched text is not read back: HSL has whole numbers only, and the colour would drift.
-  const settle = () => {
-    if (text.value === written()) {
-      settled = color.value;
-      return true;
-    }
-    const hex = readColor(text.value);
-    if (hex) set(hex);
-    else fail(COLOR_COPY.unreadable, { scroll: false });
-    return hex !== null;
-  };
-  text.addEventListener("change", settle);
-  text.addEventListener("focusin", () => text.select()); // a press that brings the focus selects too: Chrome keeps the selection
-  for (const type of ["input", "change"]) color.addEventListener(type, () => set(color.value));
-  formats.addEventListener("change", restore);
-  // The marked circle sends no `change`, and by Space no `click` either; it is a way out of an error all the same.
-  const choose = (event) => { if (event.target.name === "gridColor" && (event.type !== "keydown" || event.key === " ")) set(event.target.value); };
-  for (const type of ["change", "click", "keydown"]) swatches.addEventListener(type, choose);
-
-  copy.addEventListener("click", async () => {
-    if (copy.getAttribute("aria-disabled") === "true") return;
-    clearError(); // an earlier error goes first, so the same one is said again
-    endCopy();
-    const run = copyRun;
-    let copied = true;
-    try {
-      await navigator.clipboard.writeText(written());
-    } catch {
-      copied = false;
-    }
-    if (run !== copyRun || !node.isConnected) return;
-    if (!copied) return fail(COLOR_COPY.copyFailed, { source: copy });
-    markCopied(true);
-    announce("Color copied");
-  });
-
-  pick.addEventListener("click", async () => {
-    if (colorPick) return;
-    const run = new AbortController();
-    const backdrop = document.querySelector(".desktop-backdrop");
-    // At once on an abort, not with the answer: a picker that never answers must not hold Escape and the next picker.
-    const end = () => {
-      if (colorPick !== run) return;
-      colorPick = null;
-      delete backdrop.dataset.picking;
-    };
-    run.signal.addEventListener("abort", end);
-    colorPick = run;
-    if (!text.hasAttribute("aria-invalid")) clearError(); // an error of the last try or of a copy
-    backdrop.dataset.picking = "true"; // no dimming: a colour of the page is picked as it is
-    try {
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const { sRGBHex } = await new EyeDropper().open({ signal: run.signal });
-      const hex = readColor(sRGBHex);
-      if (run.signal.aborted || !hex) return;
-      set(hex);
-      announce(`Color set to ${hex}`);
-    } catch (reason) {
-      if (run.signal.aborted || reason?.name === "AbortError") return;
-      if (text.hasAttribute("aria-invalid")) restore();
-      fail(COLOR_COPY.pickFailed, { source: pick });
-    } finally {
-      end();
-    }
-  });
-
-  const value = createNode("div", "color-line");
-  value.append(color, text, copy);
-  const format = createNode("div", "color-line");
-  format.append(formats, pick);
-  node.append(value, format, preview);
-  if (swatches.childElementCount > 0) node.append(swatches);
-  restore();
-  return {
-    node,
-    check: () => {
-      if (settle()) return true;
-      text.focus({ preventScroll: true });
-      fail(COLOR_COPY.unreadable); // it stands already: only the scroll
-      return false;
-    },
-    leave: restore,
-    quiet: () => {
-      if (text.hasAttribute("aria-invalid")) restore();
-      else clearError();
-    }
-  };
-}
-
-function createFavoriteForm(item) {
-  const isEdit = item !== null;
-  const form = createNode("form", "favorite-form");
-  form.dataset.favoriteForm = isEdit ? "edit" : "add";
-  form.noValidate = true; // the service validates and its message lands in the dialog's alert slot
-  if (isEdit) {
-    form.dataset.favoriteId = item.id;
-  }
-
-  const url = createNode("input", "favorite-input");
-  url.name = "url";
-  url.type = "text";
-  url.inputMode = "url";
-  url.value = isEdit ? item.url : "";
-  url.placeholder = "https://example.com";
-  url.required = true;
-  url.autocomplete = "url";
-
-  const label = createNode("input", "favorite-input");
-  label.name = "label";
-  label.type = "text";
-  label.value = isEdit ? item.label : "";
-  label.placeholder = isEdit ? item.domain : "Optional";
-
-  const iconMode = createSegmentedControl(
-    "iconMode",
-    [
-      ["favicon", "Site"],
-      ["letter", "Letter"],
-      ["emoji", "Emoji"],
-      ["custom", "Custom"]
-    ],
-    isEdit ? item.iconMode : "favicon"
-  );
-  iconMode.classList.add("segmented--icon"); // four options: its own side padding (surfaces.css, docs/emoji-icon.md decision 1)
-
-  // The `Emoji` row, in the layout only while Emoji is chosen: the field and the hint under it (docs/emoji-icon.md decision 2).
-  const emoji = createNode("input", "favorite-input");
-  emoji.name = "emoji";
-  emoji.type = "text";
-  emoji.autocomplete = "off";
-  emoji.spellcheck = false;
-  emoji.value = isEdit ? item.emoji ?? "" : "";
-  const emojiHint = createNode("p", "favorite-form__emoji-hint", emojiPickerHint());
-  emojiHint.id = `favorite-form-emoji-hint-${formRowIdSeq++}`;
-  emoji.dataset.hintId = emojiHint.id; // the description an error of the field comes on top of
-  emoji.setAttribute("aria-describedby", emojiHint.id);
-  emoji.dataset.iconMode = "emoji"; // the Icon option whose row holds the field
-  // One emoji stays in the field after every edit, once a composition is over (docs/emoji-icon.md decision 3); the caret is the end of the
-  // selection, because Chrome leaves a dropped text selected.
-  const keepOne = () => {
-    const kept = keepOneEmoji(emoji.value, emoji.selectionEnd);
-    if (!kept || kept.value === emoji.value) return;
-    emoji.value = kept.value;
-    emoji.setSelectionRange(kept.caret, kept.caret);
-  };
-  emoji.addEventListener("input", (event) => {
-    if (!event.isComposing) keepOne();
-  });
-  emoji.addEventListener("compositionend", keepOne);
-  const emojiColumn = createNode("div", "favorite-form__control-column");
-  emojiColumn.append(emoji, emojiHint);
-  const emojiRow = createFormRow("Emoji", emojiColumn);
-  emojiRow.classList.add("favorite-form__row--emoji");
-
-  const customIconUrl = createNode("input", "favorite-input");
-  customIconUrl.name = "customIconUrl";
-  customIconUrl.type = "text";
-  customIconUrl.inputMode = "url";
-  customIconUrl.value = isEdit ? item.customIconUrl ?? "" : "";
-  customIconUrl.placeholder = "https://example.com/icon"; // no format named (docs/tile-text-options.md decision 6); the Link field's hint is the model
-  customIconUrl.dataset.iconMode = "custom";
-  const picture = createPictureControl(item, customIconUrl);
-  form.picture = picture;
-  const customIconRow = createFormRow("Picture", picture.node);
-  customIconRow.classList.add("favorite-form__row--custom-icon");
-  // Another Icon option clears an error of a field it hides (docs/small-defects.md decision 5, docs/emoji-icon.md decision 4); the typed
-  // text stays. Choosing Emoji shows its row, which a scrolling dialog scrolls to, as to the Manual color row.
-  iconMode.addEventListener("change", () => {
-    const chosen = form.querySelector('input[name="iconMode"]:checked')?.value;
-    const root = desktopDialogRoot; // the open dialog; the form is inside it
-    if (!root?.contains(form)) return;
-    if ([customIconUrl, emoji].some((field) => field.dataset.iconMode !== chosen && field.getAttribute("aria-invalid") === "true")) clearDialogError(root);
-    if (chosen === "emoji") scrollDialogRowIntoView(root, emojiRow);
-    if (chosen === "custom") scrollDialogRowIntoView(root, customIconRow);
-    if (chosen !== "custom") picture.drop(); // docs/icon-upload.md decision 2: the read and a waiting press are dropped
-  });
-
-  // The `Color` row (docs/visual-language-foundation.md decision 6): None, Auto, Manual; Add link starts on None, Edit link on the stored source.
-  const backgroundColorSource = createSegmentedControl(
-    "backgroundColorSource",
-    [
-      ["none", "None"],
-      ["auto", "Auto"],
-      ["manual", "Manual"]
-    ],
-    isEdit ? item.backgroundColorSource : "none"
-  );
-
-  // The hint under the control, shown (CSS) while Auto or Manual is checked; the radiogroup names it with aria-describedby only while it is shown.
-  const colorHint = createNode("p", "favorite-form__hint", "Softened so the tile reads well in light and dark.");
-  colorHint.id = `favorite-form-color-hint-${formRowIdSeq++}`;
-  const syncColorHint = () => {
-    if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value === "none") backgroundColorSource.removeAttribute("aria-describedby");
-    else backgroundColorSource.setAttribute("aria-describedby", colorHint.id);
-  };
-  backgroundColorSource.addEventListener("change", syncColorHint);
-
-  const colorControls = createNode("div", "favorite-form__control-column favorite-form__color-controls");
-  colorControls.append(backgroundColorSource, colorHint);
-  const colorRow = createFormRow("Color", colorControls);
-
-  // The `Manual color` row, in the layout only while Manual is checked (the pattern of the Custom icon row). The colour it opens with: the last manual colour, else the stored one.
-  const manualColor = createColorControl(item);
-  form.manualColor = manualColor;
-  const manualColorRow = createFormRow("Manual color", manualColor.node);
-  manualColorRow.classList.add("favorite-form__row--manual-color");
-  // Leaving Manual puts back the last good colour: a text that does not read would come back with the row and without its error.
-  backgroundColorSource.addEventListener("change", (event) => { if (event.target.value !== "manual") manualColor.leave(); });
-  // Choosing Manual shows the row; where the dialog scrolls it may end under the sticky footer, so the dialog scrolls to it (docs/visual-language-font-glow.md decision 8).
-  backgroundColorSource.addEventListener("change", () => {
-    if (form.querySelector('input[name="backgroundColorSource"]:checked')?.value !== "manual") return;
-    const root = desktopDialogRoot; // the open dialog; the form is inside it (a form that is not, has nothing to scroll)
-    if (root?.contains(form)) scrollDialogRowIntoView(root, manualColorRow);
-  });
-
-  const footer = createNode("div", "favorite-form__footer");
-  const rows = [createFormRow("Link", url), createFormRow("Name", label), createFormRow("Icon", iconMode), emojiRow, customIconRow, colorRow, manualColorRow];
-  rows.push(
-    createFormRow("Size", createSizeControl(isEdit ? displayedSize(item) : { w: 1, h: 1 }))
-  );
-  // What the tile shows (docs/tile-text-options.md decisions 2 and 4); the row stays at 1×1, where it changes nothing and is remembered for a later size.
-  rows.push(createFormRow("On tile", createToggleGroup([
-    ["showName", "Name", "Name on tile", isEdit ? item.showName !== false : true],
-    ["showLink", "Link", "Link on tile", isEdit ? item.showLink !== false : true]
-  ])));
-  rows.push(createTextAlignRow(item));
-
-  const cancel = createIconButton("button", "Cancel", "x");
-  cancel.type = "button";
-  cancel.dataset.favoriteAction = "cancel";
-  cancel.disabled = favoritesBusy;
-
-  const save = createIconButton(
-    "button button--primary",
-    isEdit ? "Save" : "Add",
-    "check"
-  );
-  save.type = "submit";
-  save.disabled = favoritesBusy;
-
-  footer.append(cancel, save);
-
-  form.append(...rows, createDialogErrorSlot(), footer); // both branches carry the dialog's role=alert slot above the buttons
-  syncColorHint();
-
-  return form;
 }
 
 // The dialog's write/validation message slot (spec § Write failures: inside the open modal, above its buttons).
@@ -1305,12 +738,12 @@ const SIZE_OPTIONS = [
   ["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"]
 ];
 
-// Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) shared by the link and weather edit dialogs.
+// Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) shared by Edit weather and Size for all.
 function createSizeControl({ w, h }) {
   return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
 }
 
-// The `Alignment` row (docs/tile-text-align.md decision 3), the last one of the link forms and of Edit weather.
+// The `Alignment` row (docs/tile-text-align.md decision 3), the last one of Edit weather.
 function createTextAlignRow(item) {
   return createFormRow("Alignment", createSegmentedControl("textAlign", [["left", "Left"], ["center", "Center"], ["right", "Right"]], item?.textAlign ?? "center"));
 }
@@ -1325,39 +758,6 @@ function displayedSize(item) {
 function readSize(value) {
   const match = /^([12])x([12])$/.exec(String(value ?? ""));
   return match ? { w: Number(match[1]), h: Number(match[2]) } : null;
-}
-
-function readFavoriteFormPayload(data, item, picture) {
-  const picked = data.get("backgroundColorSource");
-  const backgroundColorSource = picked === "manual" || picked === "auto" ? picked : "none";
-  const payload = {
-    url: data.get("url"),
-    label: data.get("label"),
-    iconMode: data.get("iconMode"),
-    backgroundColorSource,
-    // A checkbox is in the form data only while it is checked: always a boolean, never undefined (the service stores false and drops true).
-    showName: data.has("showName"),
-    showLink: data.has("showLink")
-  };
-  if (data.get("textAlign") !== (item?.textAlign ?? "center")) payload.textAlign = data.get("textAlign"); // only a change is sent: another tab may have written it
-
-  if (backgroundColorSource === "manual") {
-    payload.backgroundColor = data.get("backgroundColor");
-  }
-
-  // The hidden Custom icon field takes no part in saving (docs/small-defects.md decision 5): without the key an added link has no custom icon address, an edited one keeps its own.
-  // The picture likewise, and only a change of it (docs/icon-upload.md decision 4); under a picture the address is neither sent nor checked.
-  if (payload.iconMode === "custom") {
-    const change = picture.change();
-    if (change !== undefined) payload.picture = change;
-    if (!picture.covers()) payload.customIconUrl = data.get("customIconUrl");
-  }
-  // The hidden Emoji field likewise (docs/emoji-icon.md decision 4).
-  if (payload.iconMode === "emoji") {
-    payload.emoji = data.get("emoji");
-  }
-
-  return payload;
 }
 
 function loadBrowserImage(src) {
@@ -2272,8 +1672,6 @@ const ABOUT_LINKS = [
 ];
 // This load came through "Options" (options_ui in the manifest): it opens the window and never the first-run wizard, also after the window is closed.
 const openedAsOptions = location.search === "?settings";
-// The new link window (docs/link-window.md) is opened only under this key while it is being built.
-const newLinkWindow = new URLSearchParams(location.search).get("link-window") === "new";
 
 function openSettings() {
   openDesktopDialog({ kind: "settings" }, { opener: { id: GEAR_TILE_ID, badge: false } });
@@ -2753,7 +2151,7 @@ const foldersStep = ({ name, content, stored, room }) => ({
   }
 });
 
-// The new window of Add link (`item` null) and Edit link: what it cannot know is handed to it.
+// The window of Add link (`item` null) and Edit link: what it cannot know is handed to it.
 function openLinkWindow(root, item) {
   linkWindow = createLinkWindow({
     item,
@@ -2858,67 +2256,13 @@ function buildDialogContent(root, dialog) {
   title.id = "desktop-dialog-title";
 
   switch (dialog.kind) {
-    case "add-link": {
-      if (newLinkWindow) {
-        openLinkWindow(root, null);
-        break;
-      }
-      title.textContent = "Add link";
-      const form = createFavoriteForm(null);
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        submitAfterRead(root, form, () => {
-          const data = new FormData(form);
-          const payload = { ...readFavoriteFormPayload(data, null, form.picture), ...readSize(data.get("size")) };
-          const previousIds = new Set((widgetsState?.items ?? []).map((entry) => entry.id));
-          void runDesktopMutation(
-            (columns) => widgetsService.addFavorite(payload, { columns }),
-            { dialogRoot: root }
-          ).then((ok) => {
-            if (ok) {
-              if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) announce("Link added"); // not after a failed heal: the alert speaks
-              closeDesktopDialog();
-              // The new link is the LAST favorite the stored result has and the state before did not (set difference; a new item is
-              // always appended, so a link another tab added in between is an earlier one).
-              const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));
-              if (added) {
-                void refreshAutoAccent(added.id);
-                if (widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID)) revealAddedTile(added.id); // not after a failed heal
-              }
-            }
-          });
-        });
-      });
-      root.append(title, form);
+    case "add-link":
+      openLinkWindow(root, null);
       break;
-    }
     case "edit-link": {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
-      if (newLinkWindow) {
-        openLinkWindow(root, item);
-        break;
-      }
-      title.textContent = "Edit link";
-      const form = createFavoriteForm(item);
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        submitAfterRead(root, form, () => {
-          const data = new FormData(form);
-          const payload = { ...readFavoriteFormPayload(data, item, form.picture), ...readSize(data.get("size")) };
-          void runDesktopMutation(
-            (columns) => widgetsService.updateFavorite(item.id, payload, { columns }),
-            { dialogRoot: root }
-          ).then((ok) => {
-            if (ok) {
-              announce("Link saved");
-              closeDesktopDialog({ reveal: true });
-              if (payload.backgroundColorSource === "auto") void refreshAutoAccent(item.id);
-            }
-          });
-        });
-      });
-      root.append(title, form);
+      openLinkWindow(root, item);
       break;
     }
     case "confirm-delete": {
@@ -3078,7 +2422,7 @@ function syncCityShown() {
 }
 
 // Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
-// covers every change of height: open, resize and zoom, the error slot, the Icon mode switch, a font load. The attribute changes no size (the divider replaces 1px of
+// covers every change of height: open, resize and zoom, the error slot, a font load. The attribute changes no size (the divider replaces 1px of
 // padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
 function syncDialogScrolls(root) {
   if (root.classList.contains("window")) return; // the shell keeps its own
@@ -3727,35 +3071,16 @@ document.addEventListener(
   true
 );
 
-// The first field a service message is about; anything else leaves focus on the submit button.
-function invalidFieldFor(message) {
-  if (/image url/i.test(message)) return 'input[name="customIconUrl"]';
-  if (/url/i.test(message)) return 'input[name="url"]';
-  if (/color/i.test(message)) return 'input[name="backgroundColor"]';
-  return 'button[type="submit"]';
-}
-
 // The target `showDialogError` used for the error a dialog shows now (docs/layers-weather-polish.md decision 1): the resize scrolls to it again.
 const dialogErrorTargets = new WeakMap();
 
-// `field` is the service error's `field` (docs/link-dialog-validation.md decision 3): that input gets aria-invalid and
-// aria-describedby = the alert slot. An error without a field (a Sync failure, the links limit) only focuses the submit button.
-function showDialogError(root, message, field) {
+// The error of a write in Edit weather or a confirm: in the alert slot, the focus on the submit button where there is one.
+function showDialogError(root, message) {
   const slot = root.querySelector("[data-dialog-error]");
   if (!slot) return;
   slot.textContent = message;
   slot.hidden = false;
-  const named = typeof field === "string" && field !== "" ? (root.querySelector(`input[name="${CSS.escape(field)}"]:checked`) ?? root.querySelector(`input[name="${CSS.escape(field)}"]`)) : null;
-  if (named instanceof HTMLInputElement && named.dataset.iconMode) {
-    // the row of this field is hidden unless its Icon option is chosen: choose it so the field is visible and focusable
-    const option = root.querySelector(`input[name="iconMode"][value="${named.dataset.iconMode}"]`);
-    if (option instanceof HTMLInputElement) option.checked = true;
-  }
-  if (named) {
-    named.setAttribute("aria-invalid", "true");
-    named.setAttribute("aria-describedby", [slot.id, named.dataset.hintId].filter(Boolean).join(" ")); // the error, then the field's hint
-  }
-  const target = named ?? root.querySelector(invalidFieldFor(message)) ?? root.querySelector('button[type="submit"]');
+  const target = root.querySelector('button[type="submit"]');
   if (target instanceof HTMLElement && !target.matches(":disabled")) target.focus({ preventScroll: true });
   dialogErrorTargets.set(root, target);
   scrollDialogErrorIntoView(root, slot, target);
@@ -3813,20 +3138,6 @@ function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySele
     delta = Math.min(0, slotRect.top - margin - portTop);
   }
   if (delta !== 0) root.scrollTop = root.scrollTop + delta;
-}
-
-// docs/emoji-icon.md decision 2: the same for the `Emoji` row after `Emoji` is chosen.
-// Decision 8 of docs/visual-language-font-glow.md: after `Manual` is chosen the dialog scrolls, instantly and by the least amount, so that the whole `Manual color` row
-// and DIALOG_SCROLL_MARGIN_PX are above the top of the sticky footer. The arithmetic of `scrollDialogErrorIntoView` with the row in place of the alert slot; never up, nothing
-// when the row is already whole or the dialog fits, no focus move (the focus stays on the Manual option) and no layout change (the row appears by CSS, no space is reserved).
-// `scrollIntoView` is not used: it ignores the sticky footer, which would cover the bottom of the row.
-function scrollDialogRowIntoView(root, row) {
-  syncDialogScrolls(root); // the row may have made the dialog scroll: the footer is sticky only through the next frame's observer, so read it in the layout now
-  if (root.dataset.scrolls !== "true") return;
-  const rowRect = row.getBoundingClientRect();
-  const { portTop, footerTop } = dialogEdges(root);
-  const delta = dialogRowScrollDelta({ rowTop: rowRect.top, rowBottom: rowRect.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX });
-  if (delta > 0) root.scrollTop += delta;
 }
 
 const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab.";
@@ -3992,18 +3303,12 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
-// Clears the alert slot of an open dialog and aria-invalid off the fields it marked, whose description goes back to their own hint, if any: the next submit does it, so does the Icon control (docs/small-defects.md decision 5).
+// Clears the alert slot of an open dialog: the next write does it.
 function clearDialogError(dialogRoot) {
   const slot = dialogRoot?.querySelector("[data-dialog-error]");
   if (!slot) return;
   slot.textContent = "";
   slot.hidden = true;
-  dialogRoot.querySelector("form")?.manualColor?.quiet(); // one error text at a time (docs/manual-color.md decision 8)
-  for (const input of dialogRoot.querySelectorAll('[aria-invalid="true"]')) {
-    input.removeAttribute("aria-invalid");
-    if (input.dataset.hintId) input.setAttribute("aria-describedby", input.dataset.hintId);
-    else input.removeAttribute("aria-describedby");
-  }
 }
 
 // Every explicit mutation goes through here. On failure nothing is persisted and the UI returns to the stored state.
@@ -4042,7 +3347,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
       return false;
     }
     finishFavoritesAction(generation, () => {});
-    if (dialogRoot?.isConnected) showDialogError(dialogRoot, message, error?.field);
+    if (dialogRoot?.isConnected) showDialogError(dialogRoot, message);
     else showDesktopStatus(message);
     return false;
   }

@@ -177,9 +177,6 @@ Soft fill of a link tile and of the letter circle. The stored colour supplies on
 | Token | Light | Dark |
 |-------|-------|------|
 | `--tile-fill-lightness` / `--tile-fill-saturation` | `88%` / `0.85` | `24%` / `0.45` |
-| `--sample-light-lightness` / `--sample-light-saturation` / `--sample-light-text` | `88%` / `0.85` / `#15130f` | the same |
-| `--sample-dark-lightness` / `--sample-dark-saturation` / `--sample-dark-text` | `24%` / `0.45` / `#f5f2ec` | the same |
-| `--swatch-mark-ink` / `--swatch-mark-paper` | `#15130f` / `#ffffff` | the same |
 | `--chip-fill-lightness` / `--chip-fill-saturation` | `86%` / `0.85` | `30%` / `0.4` |
 
 **Two border roles.** `--color-border` is the quiet decorative line: card and popover edges, row dividers. WCAG 1.4.11 does not require it to
@@ -409,7 +406,7 @@ beside the Copy button (`docs/manual-color.md`, Accepted exceptions 8).
 | `body` | `font-family: var(--font-family)`; `font-variant-numeric: var(--font-numeric)`; `font-size: var(--font-size-md)` (**14px** at the default browser font; Chrome's own default for an extension page is 75 % of the default, which inputs and buttons inherited before); `line-height: var(--line-height-page)` |
 | `.status`, `.desktop-status` | `font-size: var(--font-size-md)`; `line-height: var(--line-height-body)`, in a dialog card `var(--line-height-whole)` |
 | `.tooltip` | `font-size: var(--font-size-sm)`; `line-height: 1.35` (accepted exception) |
-| `.favorite-form__hint` (the `Color` hint) | `--font-size-xs`, `--color-text-muted`, `text-wrap: pretty` so the last line is never one lone word |
+| `.link-hint` (the lines under the fields of the link window) | `text-wrap: pretty` so the last line is never one lone word |
 | messages and the tooltip | `text-wrap: pretty` |
 
 ### Browser font size
@@ -624,7 +621,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 
 ### `.icon-button`
 
-- Two users with a muted icon and no line at rest: the clear control of a field and **Remove picture** on the card of the `Picture` row
+- Two users with a muted icon and no line at rest: the clear control of a field and **Remove picture** on the card of a picture file (`.link-card`, the step `Icon`)
 - Clear control in a field (`.window-field__clear`): **36x36px**, `border-radius: var(--radius-control)` (**14px**)
 - Position inside the 40px field: **2px** inset from top and right (centred vertically)
 - The slot rule (`docs/visual-style-fill.md` decision 7): an action inside a field is one 36px slot at its right end with a muted icon. A button of its own (this one) has its own hover fill (`--color-fill-soft-strong`) and ring, and its icon turns `--color-text` on hover and focus
@@ -635,10 +632,6 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Track: `.segmented` is `border-radius: var(--radius-pill)`, a 1px `var(--control-edge)` edge (transparent at rest, `--color-border-control` with more contrast), fill `--segment-track` (`--color-fill-soft`), outer height **40px** minimum (`min-height`); `overflow: hidden` stays (it clips the forced-colors fill to the capsule). There are no dividers between options: the thumb says where the choice is
 - Option: `min-height: calc(var(--control-height) - 2 * var(--control-border-width))` giving **38px** at the default font size; a label that wraps at a larger browser font makes all options of the group (and the group) taller, nothing is cut by the group's `overflow: hidden`. The whole option is the hit target
 - Option padding `4px clamp(4px, calc(16px - 0.5rem), 8px)`: the 4px above and below matter only for a wrapped label; the side padding is 8px at the default browser font, 6px at 20px and 4px at 24px and above. In a dialog up to 451px wide it is `0 5px` with `white-space: nowrap`; in a window at most `14.4rem` wide (the browser's default font size times 14.4: 230.4px at 16px, never matching, 288px at 20px, 345.6px at 24px, bound included) `padding-inline: 1px`, for every dialog segment and chip (`docs/visual-language-font-glow.md` decision 2)
-- The `Icon` group (`.segmented--icon`: `Site`, `Letter`, `Emoji`, `Custom`, four equal options) has **3px** at the sides instead (the inset
-  of the thumb), 1px in windows of `14.4rem` and narrower like every group, and **0** in windows of `12.5rem` and narrower (250px at 20px,
-  300px at 24px). Where its labels do not fit beside the row label it goes under it (`flex-wrap` on the row), also in a wide window at a
-  browser font of 32px. A label that does not fit a quarter of the group makes its own option wider (`docs/emoji-icon.md` decision 1)
 - Font `--font-size-sm` (**13px** at the default font size). Unselected: `--color-text-muted`, hover `--color-text`. Selected: `--color-text` and weight **600** (`--font-weight-control`)
 - **Thumb:** the selected option's `::before`, inset `--segment-thumb-inset` (3px, a length written once in `controls.css`), `--radius-pill`, fill `--segment-thumb` (white in the light theme, `#4b463d` in the dark one), `--shadow-thumb` (light only) and a 1px `--control-edge-selected` edge, transparent at rest. When a label wraps the option grows and the thumb with it. The label is above the thumb (`z-index`), so no text is painted under it. `pointer-events: none`: the option stays the hit target
 - **State is never colour alone.** The thumb against the track is 1.21:1 in the light theme and 1.50:1 in the dark one (accepted exception, decision K1 of `docs/visual-style-fill.md`). The cues beside it are the weight 600, the text colour and, in the light theme, the shadow; with `prefers-contrast: more` the thumb has a `--color-text` ring. No transition: the thumb appears on the chosen option at once (it does not slide), so reduced motion has nothing to switch off
@@ -690,59 +683,15 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 ### `.favorite-color-input`
 
 - **48px** wide, **40px** tall, radius `--radius-control` (**14px**), border `var(--color-border-control)`, no padding: the colour reaches the edge on all sides and follows the corners
-- The first control of the row `Manual color` (`aria-label` `Manual color`), shown only while the `Color` segmented control has `Manual` checked; there is no dimmed state
+- The first control of the row of the step `Custom color` (`aria-label` `Open the color window`); there is no dimmed state
 
-### The `Manual color` row (`.color-control`)
+### The color row of the step `Custom color` (`.link-color-row`)
 
-`docs/manual-color.md`. A column of lines, **8px** apart; the row label stands level with the first line.
-
-| Line | Parts |
-|------|-------|
-| 1 | `.favorite-color-input`, the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`), **8px** apart |
-| 2 | a `.segmented` of `HEX`, `RGB`, `HSL` and the picker (`.color-button.color-pick`) under Copy; without `EyeDropper` the segmented control has the whole line |
-| 3 | `.color-preview`, **36px** high, radius `--radius-control`: two equal halves `Light` and `Dark` with the fill and the text of a tile in each theme (`--sample-light-*`, `--sample-dark-*`), the words at **13px**, weight **600**; the same on a light and a dark page, hidden from assistive technology |
-| 3, with an error | `.color-error` (`role="alert"`, `--color-danger`, `--font-size-sm`) in the place of the preview and of its height, so nothing below moves; it reaches **8px** into the side padding of the dialog. The field gets the `--color-danger` edge only when the error is about the value |
-| 4 | `.color-swatches`: up to 8 circles of **28px**, **6px** apart, the colours of the other links; no line when there are none |
+`docs/link-window.md`. The colour field (`.favorite-color-input`), the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`) and the screen picker (`.color-button.color-pick`, hidden without `EyeDropper`).
 
 - **`.color-button`**: `.icon-button` of **40x40px** with a standing `--color-border-control` line; hover `--color-fill-soft`; focus the 2px `--focus-overlay-ring`. Unavailable (`aria-disabled="true"`, still a stop of Tab): the edge is `--color-border` and the icon has `--control-disabled-opacity`, the ring stays whole. A copy shows the icon `check` for 1.5 s.
-- **`.color-swatch`**: a radio drawn as a circle with a `--color-border-control` line. The chosen one has a **16px** `check` in `--swatch-mark-ink` or `--swatch-mark-paper`, by the contrast with its colour. Hover: a 2px ring of `--color-fill-soft-strong`; focus: the 2px `--focus-overlay-ring` behind a 2px gap.
-- **Forced colors**: the preview and the circles keep their colours; the edges and the rings are `CanvasText`.
-
-### The `Color` row (`.favorite-form__color-controls`)
-
-- `Color`: a `.segmented` radiogroup of three options, `None`, `Auto`, `Manual` (Add link starts on `None`), in a column with the hint line under it
-  (`p.favorite-form__hint`, `--font-size-xs`, `--color-text-muted`, `Softened so the tile reads well in light and dark.`, `text-wrap: pretty`), shown while `Auto` or `Manual` is checked; the radiogroup
-  carries `aria-describedby` with the hint's id only while the hint is shown. The row aligns its label with the segmented control, not with the column.
-- The dialog grows by the hint and by the `Manual color` row when they appear.
-- When `Manual` is chosen in a dialog that scrolls, the dialog scrolls, instantly and by the least amount, so that the whole `Manual color`
-  row and `DIALOG_SCROLL_MARGIN_PX` (5px) are above the top of the sticky footer. It never scrolls up, never moves focus and reserves no
-  space (`scrollDialogRowIntoView` in `newtab.js`; spec `docs/visual-language-font-glow.md` decision 8).
-
-### The `Emoji` row (`.favorite-form__row--emoji`)
-
-- Right under `Icon`, in the layout only while `Emoji` is chosen (the pattern of the `Picture` row): a `.favorite-input` named `emoji`
-  (no placeholder, autocomplete and spelling check off) and, 6px below it, `p.favorite-form__emoji-hint` in the style of the `Color` hint. Both
-  stand in `.favorite-form__control-column`, and the row aligns its label with the field, as the `Color` row does.
-- The hint: `Press Control + Command + Space to pick one.` on macOS, `Press Windows + period to pick one.` on Windows, `Type or paste one emoji.`
-  elsewhere. It is the field's description; an error of the field comes before it.
-- One emoji stays in the field after every edit. When `Emoji` is chosen in a dialog that scrolls, the dialog scrolls by the least amount to
-  show the whole row (`scrollDialogRowIntoView`, the rule of the `Manual color` row). Spec `docs/emoji-icon.md` decisions 2 to 4.
-
-### The `Picture` row (`.favorite-form__row--custom-icon`)
-
-In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favorite-form__control-column`, 6px apart. The label stands level with the first control. Spec `docs/icon-upload.md` decisions 1, 2, 3 and 7.
-
-| Part | No picture | A picture | The picture is not on this computer |
-|---|---|---|---|
-| `.favorite-input` named `customIconUrl` | shown | hidden | hidden |
-| `.picture-card`, 40px high, 10px between its parts (`.picture-card__thumb`, a 40x40 thumbnail of `--radius-control` on `--color-fill-soft` with the picture at 28x28; `.picture-card__name`, one line with an ellipsis, line `--line-height-whole`, whole in `title` for the file name and for `Not on this computer`; a 36x36 `.icon-button` **Remove picture**, no line at rest) | hidden | the picture and the file name | the letter and `Not on this computer` |
-| `.button.picture-choose` (full width, 40px, icon `upload`; `Reading the file…` after 300 ms of a read) | shown | hidden | shown |
-| `.picture-error` (`--font-size-sm`, 13px; `--danger`; `role="alert"`; in the page only while there is an error, and then first in the description of the button) | under the button | - | between the button and the explanation |
-| `p.picture-rules` | shown | hidden | hidden |
-| `p.picture-stays` (with a stored picture it ends with the warning about the other devices) | shown | shown | hidden |
-| `p.picture-missing` | hidden | hidden | shown |
-
-The three texts take the look of the `Emoji` hint. Choosing `Custom` in a dialog that scrolls shows the whole row (`scrollDialogRowIntoView`).
+- **Forced colors**: the colour field keeps its colour; its edge and ring are `CanvasText`.
+- An error stands in the place of the hint under the row (`.link-color-error`, `role="alert"`).
 
 ### The city picker (`.city-picker`)
 
@@ -934,7 +883,6 @@ except the window with steps and the first run (their own sizes).
 |---------|-------|--------|
 | `.icon-button` clear in a field | **36x36px** inside the **40px** input | Keeps a square hit target without stretching the glyph button to full row height |
 | `.favorite-color-input` | **48px** wide, **40px** tall | The native colour input needs a wider swatch than text fields |
-| `.color-swatch` | **28px**, not 40px | Eight circles fit in one line; 24px is the needed minimum |
 | Disabled buttons | `opacity: 0.62` | Existing affordance; primary does not get a separate muted fill |
 | `.favorite-tile[data-w="2"][data-h="2"]` `gap` | **6px** | Tighter stack inside 2x2; not one of the three grid spacing tokens |
 | `.tooltip` `line-height` | **1.35** | Tighter single-line tooltip; no dedicated token |
