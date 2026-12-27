@@ -20,6 +20,7 @@ import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
   createWindowText, describeBy
 } from "./windowShell.js";
+import { createLinkWindow } from "./linkWindow.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
@@ -3230,6 +3231,7 @@ const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
 const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
 let desktopDialogRoot = null;
 let desktopShell = null; // of the open window, if its kind has one
+let linkWindow = null; // the open Add link or Edit link window (docs/link-window.md)
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
 let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog equal to "it scrolls" (docs/layers-low-window.md decision 13)
@@ -3259,6 +3261,8 @@ const ABOUT_LINKS = [
 ];
 // This load came through "Options" (options_ui in the manifest): it opens the window and never the first-run wizard, also after the window is closed.
 const openedAsOptions = location.search === "?settings";
+// The new link window (docs/link-window.md) is opened only under this key while it is being built.
+const newLinkWindow = new URLSearchParams(location.search).get("link-window") === "new";
 
 function openSettings() {
   openDesktopDialog({ kind: "settings" }, { opener: { id: GEAR_TILE_ID, badge: false } });
@@ -3668,6 +3672,60 @@ const foldersStep = ({ name, content, stored, room }) => ({
   }
 });
 
+// The new window of Add link (`item` null) and Edit link: what it cannot know is handed to it.
+function openLinkWindow(root, item) {
+  linkWindow = createLinkWindow({
+    item,
+    root,
+    deps: {
+      drawTile: createStageTile,
+      segmented: createSegmentedControl,
+      toggles: createToggleGroup,
+      displayedSize,
+      close: closeDesktopDialog,
+      save: (payload) => saveLink(root, item, payload),
+      onSaved: (id) => finishLinkSave(item, id),
+      onGone: () => {} // the gone-link recovery of the write has closed the window already
+    }
+  });
+  desktopShell = linkWindow.shell;
+}
+
+// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out.
+function createStageTile(link, size, icon) {
+  const tile = createFavoriteTile(link, size, icon);
+  delete tile.dataset.widgetId;
+  delete tile.dataset.favoriteId;
+  delete tile.dataset.favoriteAction;
+  for (const name of ["title", "aria-label", "aria-disabled"]) tile.removeAttribute(name);
+  tile.disabled = false;
+  tile.dataset.w = String(size.w);
+  tile.dataset.h = String(size.h);
+  return tile;
+}
+
+// { ok: true, id } | { ok: false, message, field } | { ok: false, gone: true }
+async function saveLink(root, item, payload) {
+  const previousIds = new Set((widgetsState?.items ?? []).map((entry) => entry.id));
+  let failure = null;
+  const ok = await runDesktopMutation(
+    (columns) => (item ? widgetsService.updateFavorite(item.id, payload, { columns }) : widgetsService.addFavorite(payload, { columns })),
+    { dialogRoot: root, renderPending: false, onFailure: (message, field) => { failure = { ok: false, message, field }; } }
+  );
+  if (!ok) return failure ?? { ok: false, gone: !root.isConnected };
+  // A new link is the LAST favorite the stored result has and the state before did not.
+  const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));
+  return { ok: true, id: item?.id ?? added?.id };
+}
+
+function finishLinkSave(item, id) {
+  const healed = widgetsState?.items.some((entry) => entry.id === EDIT_TILE_ID); // not after a failed heal: the alert speaks
+  if (item || healed) announce(item ? "Link saved" : "Link added");
+  closeDesktopDialog({ reveal: Boolean(item) });
+  void refreshAutoAccent(id); // reads the icon only for a link whose colour is Auto
+  if (!item && id && healed) revealAddedTile(id);
+}
+
 // One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
 function buildDialogContent(root, dialog) {
   const title = createNode("h2", "desktop-dialog__title");
@@ -3675,6 +3733,10 @@ function buildDialogContent(root, dialog) {
 
   switch (dialog.kind) {
     case "add-link": {
+      if (newLinkWindow) {
+        openLinkWindow(root, null);
+        break;
+      }
       title.textContent = "Add link";
       const form = createFavoriteForm(null);
       form.addEventListener("submit", (event) => {
@@ -3707,6 +3769,10 @@ function buildDialogContent(root, dialog) {
     case "edit-link": {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
+      if (newLinkWindow) {
+        openLinkWindow(root, item);
+        break;
+      }
       title.textContent = "Edit link";
       const form = createFavoriteForm(item);
       form.addEventListener("submit", (event) => {
@@ -4003,6 +4069,12 @@ function followWizardOnResize() {
   showWizardError();
 }
 
+// The second click of a double click on a backdrop does not close; its press does not take the focus either.
+function ignoreSecondClick(backdrop) {
+  backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
+  backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); });
+}
+
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
@@ -4035,9 +4107,9 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings") {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
-    backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
-    backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // its press does not take the focus either
+    ignoreSecondClick(backdrop);
   }
+  if (linkWindow) ignoreSecondClick(backdrop); // the same for the tile or Add that opened the link window
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
   // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
@@ -4058,7 +4130,8 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   gridBar.inert = true;
   document.body.append(backdrop, root);
   if (desktopShell) {
-    desktopShell.open(settingsStep); // it puts the focus itself
+    if (linkWindow) linkWindow.focus();
+    else desktopShell.open(settingsStep); // it puts the focus itself
     return true;
   }
   watchDialogScrolls(root);
@@ -4081,7 +4154,9 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasSettings = desktopUi.dialog?.kind === "settings";
-  desktopShell?.dispose();
+  if (linkWindow) linkWindow.dispose();
+  else desktopShell?.dispose();
+  linkWindow = null;
   desktopShell = null;
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
@@ -4930,7 +5005,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
     const message = error instanceof Error ? error.message : String(error);
     if (onFailure) {
       setFavoritesBusy(false);
-      if (generation === favoritesGeneration) onFailure(message);
+      if (generation === favoritesGeneration) onFailure(message, error?.field);
       return false;
     }
     finishFavoritesAction(generation, () => {});

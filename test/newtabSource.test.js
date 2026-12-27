@@ -153,7 +153,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(pendingDrop\) \{\s*const tile = grid\.querySelector/);
     // Failure (PlacementError or storage): message in #desktop-status, the tile animates back from where it is.
     assert.match(code, /onFailure: \(message\) => \{\s*releaseDeferredRowOffset\(\);[^\n]*\n\s*pendingDrop = null;\s*showDesktopStatus\(message\);[^\n]*\n\s*returnDraggedTile\(s\);/);
-    assert.match(code, /if \(onFailure\) \{\s*setFavoritesBusy\(false\);\s*if \(generation === favoritesGeneration\) onFailure\(message\);\s*return false;/);
+    assert.match(code, /if \(onFailure\) \{\s*setFavoritesBusy\(false\);\s*if \(generation === favoritesGeneration\) onFailure\(message, error\?\.field\);\s*return false;/);
     // Minor 3: a drop while another write is busy sends nothing and returns the tile (never left fixed/dragging).
     assert.match(code, /async function commitDrop\(s, target\) \{\s*if \(favoritesBusy\) \{\s*returnDraggedTile\(s\);/);
     // Click suppression cannot strand: reset on every new press (capture), on cancel and blur; keyboard clicks pass.

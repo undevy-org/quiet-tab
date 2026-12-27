@@ -1578,9 +1578,10 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}) {
+function windowCard(c, steps, after = () => {}, { dialog } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
+    if (dialog) root.dataset.dialog = dialog; // the sheet keys the parts of a window on its kind
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
     const shell = createWindowShell(root, { onClose() {} });
@@ -1768,8 +1769,73 @@ function statedParts(c, state) {
   };
 }
 
+// The parts of Add link and Edit link (src/linkWindow.js): the stage with a tile that has no address yet, the rows with their values and the groups of Size and text.
+function linkStage() {
+  const tile = createNode("button", "favorite-tile");
+  tile.dataset.w = "1";
+  tile.dataset.h = "1";
+  tile.innerHTML = `<span class="link-globe">${icon("globe", { size: 28 })}</span>`;
+  const stage = createTileStage();
+  stage.show(tile, { w: 1, h: 1 });
+  return stage;
+}
+function linkRows() {
+  const value = createNode("span", "row__value link-value");
+  const dot = createNode("span", "link-dot");
+  const { hue, saturation } = tileFillChannels("#3366cc");
+  dot.style.setProperty("--tile-hue", String(hue));
+  dot.style.setProperty("--tile-saturation", String(saturation));
+  value.append(dot, P("Custom"));
+  return createRowGroup([
+    { text: P("Icon"), value: P("Site"), open: () => {} },
+    { text: P("Color"), value, open: () => {} },
+    { text: P("Size and text"), value: P("1\u00d71"), open: () => {} }
+  ], { label: P("Tile") });
+}
+const linkFirstSample = (c) => ({
+  name: "link",
+  title: P("Add link"),
+  build({ body, foot }) {
+    const field = (text, placeholder) => {
+      const input = createNode("input");
+      Object.assign(input, { id: c.id("link-field"), type: "text" });
+      input.setAttribute("placeholder", placeholder);
+      return createWindowField({ label: text, input });
+    };
+    body.append(linkStage(), field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
+    foot.append(createWindowButton(P("Add")));
+  }
+});
+const linkSizeSample = (c) => ({
+  name: "size",
+  title: P("Size and text"),
+  build({ body }) {
+    const html = (markup) => {
+      const node = createNode("div");
+      node.innerHTML = markup;
+      return node;
+    };
+    const dimmed = (markup) => markup.replaceAll("<input ", "<input disabled ");
+    const label = (text) => {
+      const row = createNode("div", "link-label");
+      row.append(createNode("span", null, text), createNode("span", "link-label__why", P("Not on 1\u00d71")));
+      return row;
+    };
+    const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    body.append(
+      linkStage(),
+      html(segmented(c, "size", sizes, "1x1")),
+      label(P("On tile")),
+      html(dimmed(chipGroup(c, [["showName", P("Name"), P("Name on tile"), true], ["showLink", P("Link"), P("Link on tile"), true]]))),
+      label(P("Alignment")),
+      html(dimmed(segmented(c, "textAlign", [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]], "center")))
+    );
+  }
+});
+
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
+  const linkCard = (label, steps) => fig(c, label, windowCard(c, steps, undefined, { dialog: "add-link" }));
   const work = (shown, root, flush) => {
     const button = shown.body.querySelector(".window-button");
     shown.busy(button, P("Exporting\u2026"));
@@ -1827,6 +1893,10 @@ function windows(c) {
       })]),
       card("stage with a tile", [partStep(() => [stageSample()])])
     ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
+    row(c, "Add link and Edit link", () => [
+      linkCard("Add link", [linkFirstSample(c)]),
+      linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
+    ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
         for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;

@@ -1511,3 +1511,93 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
     outline-color: CanvasText;
   }
 }
+
+/* ---- the window of Add link and Edit link (docs/link-window.md) ------------------------------------------------------------ */
+
+/* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label {
+  margin-top: 16px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label + :not(:empty) {
+  margin-top: 6px;
+}
+
+/* A failed write above the button of a window: 12px over it and 16px under it. */
+.window__foot .window__error:not(:empty) {
+  margin: -4px 0 16px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label {
+  display: flex;
+  align-items: center; /* a reason in a smaller size must not make the line, and so the card, taller */
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why {
+  font-weight: normal;
+  font-size: var(--font-size-xs);
+  text-align: end;
+}
+
+/* What the size cannot show keeps its place and its choice. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented):has(input:disabled) {
+  opacity: var(--control-disabled-opacity);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented__option):has(input:disabled) {
+  cursor: default;
+}
+
+/* The tile on the stage fills the box the stage sizes for it. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .tile-stage__tile > .favorite-tile {
+  width: 100%;
+  height: 100%;
+}
+
+/* The globe of a tile without an address, in the box of an icon of the same size. */
+.link-globe {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+
+.link-globe > .icon,
+.link-globe svg {
+  width: 100%;
+  height: 100%;
+}
+
+.favorite-tile[data-w="1"][data-h="2"] .link-globe {
+  width: 32px;
+  height: 32px;
+}
+
+.favorite-tile[data-w="2"][data-h="2"] .link-globe {
+  width: 40px;
+  height: 40px;
+}
+
+/* The value of the Color row: a circle with the fill of the tile, and the name of the choice. */
+.link-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-dot {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+}
