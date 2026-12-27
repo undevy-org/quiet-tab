@@ -3929,6 +3929,7 @@ button.weather-tile {
   :is([data-dialog="add-link"],
   [data-dialog="edit-link"]) :is(.link-square,
   .link-pair,
+  .link-value .link-dot,
   .link-color-row > .color-button) {
     border-color: CanvasText;
     outline-color: CanvasText;
@@ -4018,6 +4019,7 @@ button.weather-tile {
   border: 1px solid var(--border);
   border-radius: 50%;
   background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  forced-color-adjust: none;
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > [hidden] {
@@ -4200,7 +4202,6 @@ button.weather-tile {
   overflow: hidden;
   border-radius: var(--radius-tile);
   outline: 1px solid var(--border);
-  outline-offset: -1px;
   forced-color-adjust: none;
 }
 :is([data-dialog="add-link"],

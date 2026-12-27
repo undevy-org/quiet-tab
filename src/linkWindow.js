@@ -7,7 +7,7 @@ import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
 import {
-  autoSource, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, sizeLimits,
+  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, sizeLimits,
   takeOwnColor
 } from "./linkDraft.js";
 import {
@@ -27,7 +27,6 @@ const SIZES = [
 const ALIGNMENTS = [["left", "Left"], ["center", "Center"], ["right", "Right"]];
 const FORMATS = [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]];
 const COPIED_MS = 1500;
-const UNREADABLE = "Can't read this color. Use HEX, RGB or HSL.";
 const PICK_FAILED = "Couldn't pick a color. Try again.";
 const COPY_FAILED = "Couldn't copy the color. Try again.";
 
@@ -558,7 +557,7 @@ export function createLinkWindow({ item, root, deps }) {
       }
       const hex = readColor(text.value);
       if (hex) take(hex);
-      else fail(UNREADABLE, { value: true, scroll });
+      else fail(COLOR_UNREADABLE, { value: true, scroll });
       return hex !== null;
     }
 
@@ -574,7 +573,7 @@ export function createLinkWindow({ item, root, deps }) {
       draft.colorText = text.value;
       copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
       paint();
-      if (pasted) fail(UNREADABLE, { value: true });
+      if (pasted) fail(COLOR_UNREADABLE, { value: true });
       else if (!text.hasAttribute("aria-invalid")) {
         clearError();
         clearFileError();
@@ -630,7 +629,7 @@ export function createLinkWindow({ item, root, deps }) {
     text.value = draft.colorText ?? written();
     if (draft.colorText !== null) {
       copy.setAttribute("aria-disabled", "true");
-      fail(UNREADABLE, { value: true, scroll: false });
+      fail(COLOR_UNREADABLE, { value: true, scroll: false });
     }
     colorView = {
       quiet() {

@@ -1511,7 +1511,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
     outline-color: CanvasText;
   }
 
-  :is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.link-square, .link-pair, .link-color-row > .color-button) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.link-square, .link-pair, .link-value .link-dot, .link-color-row > .color-button) {
     border-color: CanvasText;
     outline-color: CanvasText;
   }
@@ -1609,6 +1609,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   border: 1px solid var(--border);
   border-radius: 50%;
   background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  forced-color-adjust: none; /* the colour is the content */
 }
 
 /* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
@@ -1790,8 +1791,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   margin-inline: -1px; /* over the edge of the card: a half of a 320px window keeps 3px at the sides of a tile two cells wide */
   overflow: hidden;
   border-radius: var(--radius-tile);
-  outline: 1px solid var(--border);
-  outline-offset: -1px;
+  outline: 1px solid var(--border); /* outside: the halves paint over an outline drawn inward */
   forced-color-adjust: none; /* the colours are the content */
 }
 
