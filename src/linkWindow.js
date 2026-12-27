@@ -361,6 +361,7 @@ export function createLinkWindow({ item, root, deps }) {
       slowTimer ||= setTimeout(() => {
         reading = "slow";
         iconView?.paint();
+        deps.announce(copy.reading); // the button has no aria-busy: the shell takes no press on such a button, and another file can be chosen
       }, deps.slowReadMs);
       paint();
       latest.start(deps.readPicture(picked), {
