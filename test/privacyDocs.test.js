@@ -129,3 +129,13 @@ describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
     assert.ok(ofl.startsWith("Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)"), "the README copies the line of OFL.txt");
   });
 });
+
+describe("the documents name what the manifest asks for (the trust documents of README.md)", () => {
+  it("README.md names every permission, and docs/privacy.md every host", async () => {
+    const manifest = JSON.parse(await readRepoFile("manifest.json"));
+    const readme = await readRepoFile("README.md");
+    const privacy = await readRepoFile("docs/privacy.md");
+    for (const permission of manifest.permissions) assert.ok(readme.includes(`- \`${permission}\``), permission);
+    for (const host of manifest.host_permissions) assert.ok(privacy.includes(new URL(host.replace("*", "")).origin), host);
+  });
+});

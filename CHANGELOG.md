@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### License
+
+- Quiet Tab is now source-available under PolyForm Strict 1.0.0 instead of MIT, with a permission for anyone to use
+  the Chrome Web Store version. The name and the icon are not licensed. Versions published before this change keep
+  the MIT license they came with.
+- The package holds `LICENSE` and `THIRD_PARTY_LICENSES.md`.
+- `README.md` says what the extension sends, how fast it is and how to check the installed copy against the code.
+
 Everything in this section ships as version 0.2.0 (2026-12-05): the new tab page is now a full-window grid, links and
 weather are tiles in four sizes that you place yourself.
 
