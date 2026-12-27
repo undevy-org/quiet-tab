@@ -60,9 +60,9 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 | Between the columns | 20 |
 | Right column | the rest (324): a head row, the body, the foot |
 
-The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end.
+The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title.
 
-The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
+The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
 A step that changes fades its right body and foot, 120 ms, as today; the left column does not blink.
 
@@ -74,9 +74,9 @@ The right column shows the chosen section. Its head is the name of the section, 
 
 A step deeper than a section (`Export grid`, `Import grid`, `Import bookmarks`, the folders and so on) opens in the right column with the arrow back. Escape goes one level back there; on a section it closes the window.
 
-The section tiles are held exactly when the arrow back is held: while the grid or the theme is being written. A work that lets the person leave today (reading a file, an export, saving a city) lets them press another tile too, with the same result as the arrow back. A press on a tile is a change of step, so the 300 ms guard of the shell (rule 4) holds after it.
+The section tiles are held exactly when the arrow back is held: while the grid is being written. A change of theme holds nothing. A work that lets the person leave today (reading a file, an export, saving a city) lets them press another tile too, with the same result as the arrow back. A press on a tile is a change of step, so the 300 ms guard of the shell (rule 4) holds after it.
 
-Narrow look and wide look are the same stack: the narrow first screen (the tiles) is the left column, a narrow section step is the right column. Crossing to the narrow look while a section is shown leaves that section open, with the arrow back to the tiles; from the narrow first screen to the wide look shows `Appearance`.
+Narrow look and wide look are the same stack: the narrow first screen (the tiles) is the left column, a narrow section step is the right column. Crossing to the narrow look while a section is shown leaves that section open, with the arrow back to the tiles; from the narrow first screen to the wide look shows `Appearance`, and the focus stays on the tile it was on. An `Appearance` shown by crossing the line is not a choice of the person: crossing back returns the four tiles, unless a tile was pressed or the focus is in the right column.
 
 ### 5. `Add link` and `Edit link`
 
@@ -101,14 +101,14 @@ In the narrow look there is no preview, and the first run is as today.
 
 **The preview** takes the whole height of the left column under the title. It is a picture: `inert`, `aria-hidden`, no request to any service. Its tiles are drawn with the 72 px cell and 8 px gap on every page and then scaled.
 
-- It draws the island of `docs/post-onboarding-grid.md` (the table `ISLANDS` of `src/onboardingLayout.js`) for `k` links: the same cells, sizes and places of the weather tiles, the links and `Edit grid`, `Add`, `Settings`. On step 1 `k` is 0; on step 2 it is the number of marked starters, and the links stand in the order of the list, as `Finish` writes them.
-- A weather tile on step 1 shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open.
+- It draws the island of the grid (the table `ISLANDS` of `src/onboardingLayout.js`; `docs/app-settings.md` decision 4) for `k` links: the same cells, sizes and places of the weather tiles, the links and `Edit grid`, `Add`, `Settings`. On step 1 `k` is 0; on step 2 it is the number of marked starters, and the links stand in the order of the list, as `Finish` writes them.
+- A weather tile on step 1 shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open. Only a forecast of the chosen city counts, never one of an earlier city.
 - **Fit.** The figure is scaled down, never up, so that at rest it keeps 12 px to the edge of the preview. The largest island is 5 × 5 cells.
 - **Motion.** When `k` changes, every tile that stays moves, and grows or shrinks, from its old cell to its new one in 550 ms with a slight overshoot; a new link appears from the middle of the figure, a removed one goes back there; the scale changes in the same time. The words and icons inside a tile are not stretched while it changes its size. With reduced motion every change is at once. A press while something moves takes it from where it is.
 
 ### 8. The grid after `Finish`
 
-It does not change: the island table, the order of the links and the rules of `docs/post-onboarding-grid.md` hold. The preview reads the same table and has no table of its own.
+It does not change: the island table (`docs/app-settings.md` decision 4), the order of the links and the rules of `docs/post-onboarding-grid.md` hold. The preview reads the same table and has no table of its own.
 
 ### 9. What moving builds on
 
@@ -143,8 +143,9 @@ Every visible string exists already. New for a screen reader: nothing.
 
 | Document | What changes |
 |---|---|
-| `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the section tiles as a column, a step change fades the right column only |
-| `docs/link-window.md`, `docs/weather-window.md` | the stage of 176 px grows in the wide look |
+| `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the section tiles as a column, a step change fades the right column only; the order of Tab (rule 2); Escape on a section closes although the stack has a level under it (rule 3) |
+| `docs/bookmarks-import.md` | decision 4: in the wide look the buttons stand in the foot and the list is not limited by the page |
+| `docs/link-window.md`, `docs/weather-window.md` | the stage of 176 px grows and the card is wider than 360 px in the wide look (decision 13 of the first, 10 of the second) |
 | `docs/first-run-city.md` | in the wide look the stepper stands in the right head row and there is a preview |
 
 **Affected earlier scenarios.** Every E2E scenario that opens one of the wide windows on a page of 768×392 px or more, and every one of the island and the first run. The plan lists them by search and says for each: run it narrow, change it, or retire it.
@@ -158,7 +159,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 ### AS-WDW-01 The line between narrow and wide
 - Given: pages 767×800, 768×800, 1280×391, 1280×392 px, usual font.
 - When: the settings are opened on each.
-- Then: the window is 360 px wide on the first and third, 720 px on the second and fourth; on 1280×392 it is 360 px high and the right body scrolls; nothing scrolls sideways anywhere.
+- Then: the window is 360 px wide on the first and third, 720 px on the second and fourth; on 1280×392 it is 360 px high, the right body of `Appearance` does not scroll, the left column scrolls and the keyboard reaches all four tiles; nothing scrolls sideways anywhere.
 
 ### AS-WDW-02 A large browser font
 - Given: 1280×800 with a browser font of 32 px; 1920×1080 with 24 px.
@@ -182,7 +183,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 ### AS-WDW-06 Settings: crossing from the narrow look
 - Given: 600×800, the settings on their first screen; then 1280×800.
-- Then: `Appearance` is shown on the right. From `About` in the wide look to 600 px: `About` stays, its arrow leads to the four tiles.
+- Then: `Appearance` is shown on the right. From `About` in the wide look to 600 px: `About` stays, its arrow leads to the four tiles. From the four tiles with the focus on `City` to the wide look and back, with nothing pressed: the four tiles again, the focus on `City`.
 
 ### AS-WDW-07 Tiles during a work
 - Given: the section `Backup and import` with a slow export; `City` with a slow save of a picked city; an import being written.
@@ -242,6 +243,16 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 - When: the page becomes 600 px wide while it works.
 - Then: the work ends with the same result, message and focus as without the resize; the window is held as long as before.
 
+### AS-WDW-21 A slow forecast in the preview
+- Given: step 2 of the first run, the forecast of the chosen city held back longer than any timer of an action.
+- When: starters are marked while it waits; then the forecast arrives.
+- Then: before it the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays.
+
+### AS-WDW-22 The package
+- Verified by: `test/buildZip.test.js` and the size written in the report.
+- When: `npm run zip` is run.
+- Then: at most 8000 bytes more than the `main` last merged into the branch, under 400 000 bytes in all.
+
 ### AS-WDW-19 Both themes
 - Verified by: design review only (the look of the two columns, the edge of the current tile and the lines of the scroll in both themes).
 
@@ -255,9 +266,8 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 1. A wide window is 440 px high also when its content is short: the columns stay calm between steps.
 2. A section tile does not announce the new section by itself (decision 10).
-3. The preview does not show the size or colours a link will have after `Auto` works on it.
-4. A press on another section drops what the left one had not written, without a question, as the arrow back (K10).
-5. Without a city the grid has one tile `Set a city` where the preview shows the weather tiles.
+3. A press on another section drops what the left one had not written, without a question, as the arrow back (K10).
+4. Without a city the grid has one tile `Set a city` where the preview shows the weather tiles.
 
 ## Non-goals
 
