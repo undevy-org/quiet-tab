@@ -5028,15 +5028,9 @@ describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", 
 });
 
 // docs/icon-upload.md (run 78): the row Picture and the tile. The pure part of the payload is run; the rest pins the wiring.
-describe("icon upload: the row Picture and the tile", () => {
+describe("icon upload: the chosen file and the tile", () => {
   const code = async () => stripComments(await source());
   const fn = async (name) => topLevelFunction(await code(), name);
-  const payloadOf = async ({ change, covers, item = null }) => {
-    const read = new Function(`return (${await fn("readFavoriteFormPayload")})`)();
-    const data = new Map([["url", "https://a.example"], ["label", "A"], ["iconMode", "custom"], ["textAlign", "center"], ["customIconUrl", "typed"]]);
-    return read(data, item, { change: () => change, covers: () => covers });
-  };
-
   it("decodes a chosen file without a CORS mode", async () => {
     const decode = await fn("decodePicture");
     assert.match(decode, /image\.onerror = \(\) => reject\(/);

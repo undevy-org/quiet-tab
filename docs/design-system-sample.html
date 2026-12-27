@@ -3346,7 +3346,8 @@ button.weather-tile {
 [data-dialog="edit-link"]) .window__body > .link-label + :not(:empty) {
   margin-top: 6px;
 }
-.window__foot .window__error:not(:empty) {
+:is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .window__foot .window__error:not(:empty) {
   margin: -4px 0 16px;
 }
 :is([data-dialog="add-link"],

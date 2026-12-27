@@ -225,7 +225,8 @@ export function createLinkWindow({ item, root, deps }) {
 
   function readAddress() {
     clearTimeout(addressTimer);
-    if (read.url === draft.url) return;
+    // Chrome sends change and blur to a field in focus that is being removed: the close of the window reads nothing.
+    if (listeners.signal.aborted || read.url === draft.url) return;
     read.url = draft.url;
     draw();
   }
@@ -397,6 +398,7 @@ export function createLinkWindow({ item, root, deps }) {
       addressField.setError("");
     });
     address.addEventListener("change", () => {
+      if (!iconView) return; // the step is left: Chrome is removing the field (leave() has read it)
       read.iconUrl = draft.iconUrl;
       draw();
       const left = address.value;
@@ -669,7 +671,8 @@ export function createLinkWindow({ item, root, deps }) {
       if (pasted) fail(COLOR_UNREADABLE, { value: true });
       else if (!text.hasAttribute("aria-invalid")) clearError(); // that of Copy; the error of a file stays until another takes its place
     });
-    text.addEventListener("change", () => settle(false));
+    // Not for a field that goes with its step: the error of its text would take away that of a file.
+    text.addEventListener("change", () => colorView && settle(false));
     text.addEventListener("focusin", () => text.select()); // a press that brings the focus selects too: Chrome keeps the selection
     text.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.isComposing) return;

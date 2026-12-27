@@ -69,9 +69,12 @@ describe("the link window source", () => {
 
   it("dims and spaces its own parts only under its two dialogs", async () => {
     const css = await read("src/newtab.css");
-    const own = css.slice(css.indexOf("the window of Add link and Edit link"));
-    for (const rule of own.match(/^[^\n/@}{ ][^{}]*(?=\{)/gm) ?? []) {
-      assert.match(rule, /data-dialog="add-link"|\.link-(globe|value|dot)|\.window__foot \.window__error|\.favorite-tile\[data-/, rule.trim());
+    const start = css.indexOf("the window of Add link and Edit link");
+    assert.notEqual(start, -1, "the heading of the section");
+    const rules = css.slice(start).match(/^[^\n/@}{ ][^{}]*(?=\{)/gm) ?? [];
+    assert.ok(rules.length > 0, "the section has rules");
+    for (const rule of rules) {
+      assert.match(rule, /data-dialog="add-link"|\.link-(globe|value|dot)|\.favorite-tile\[data-/, rule.trim());
     }
   });
 

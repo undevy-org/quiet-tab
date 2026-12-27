@@ -2236,6 +2236,7 @@ async function saveLink(root, item, payload) {
     (columns) => (item ? widgetsService.updateFavorite(item.id, payload, { columns }) : widgetsService.addFavorite(payload, { columns })),
     { dialogRoot: root, renderPending: false, onFailure: (message, field) => { failure = { ok: false, message, field }; } }
   );
+  if (failure) renderFavorites(); // a render during the write (a resize, a weather answer) has left the tiles disabled
   if (!ok) return failure ?? { ok: false, gone: !root.isConnected };
   // A new link is the LAST favorite the stored result has and the state before did not.
   const added = widgetsState?.items.findLast((entry) => entry.type === "favorite" && !previousIds.has(entry.id));

@@ -1544,7 +1544,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* A failed write above the button of a window: 12px over it and 16px under it. */
-.window__foot .window__error:not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window__error:not(:empty) {
   margin: -4px 0 16px;
 }
 

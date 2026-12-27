@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-27 (run №87)
 
 Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, two fields, three rows that open steps, one button. `Edit weather` is not part of this run.
 
