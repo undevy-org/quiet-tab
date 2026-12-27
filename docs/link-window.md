@@ -16,7 +16,7 @@ Amends, in the look, the place and the order of the controls; the rules of value
 
 | Spec | What changes |
 |---|---|
-| `docs/manual-color.md` | decisions 1, 6, 7 and 8 (place of the error, the band `Light` / `Dark`, the circles and the name of their group); decision 5 only where Chrome has no `EyeDropper`: the field takes the room of the button, not the switch; Tab order, rulings R1 and R4 |
+| `docs/manual-color.md` | decisions 1, 6, 7 and 8 (place of the error, the band `Light` / `Dark`, the circles and the name of their group); decision 5 only where Chrome has no `EyeDropper`: the field takes the room of the button, not the switch; decision 9: the next Escape goes one level back; Tab order, rulings R1 and R4 |
 | `docs/visual-language-foundation.md` | decision 6: the row `Color` with three options and its hint under `Auto`, and the row `Manual color`, are the steps `Color` and `Custom color` |
 | `docs/icon-upload.md` | decisions 1 and 2 (the row is a step; a read lives longer than the step), the names `Custom` and `Picture`; decision 3: the error of a file also goes with another error of the window |
 | `docs/emoji-icon.md` | decisions 1, 2 and 4 (the rows are a step) |
@@ -67,7 +67,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 2. **The stage** stands first on every screen, 176 px high, at the same distance from the top of the card, and does not blink when the screen changes (P5). The card itself moves up only when a higher step has no room under it, as the contract says (rule 7, K7); within a step it does not come down again, so a shorter choice of `Icon` moves nothing from under the pointer, and the place is worked out anew when the step changes. It shows the tile of the draft exactly as the grid would draw it: the same function draws it, with the real cell of the window (72, 64 or 56 px). The largest tile is 152 px, so 12 px stay above and below. It is hidden from assistive technology and takes no focus (the contract makes it `inert` and passes over it when it looks for the first control).
    - The name is drawn as it is typed; an empty one is drawn as the host, as it will be stored, and without an address that reads there is no line for it. The address is read 300 ms after the last key and at once on leaving the field: only then do the icon, the host and the `Auto` colour change.
-   - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe.
+   - While the address is empty or cannot be read, the tile has a globe (a new line icon of the set, Lucide `globe`) in the place of the site icon and no host. With `Letter` the first letter of a typed name is shown; without a name, the globe. `Emoji` with an empty field and `Picture` with nothing chosen are drawn by the same rule.
    - A site Chrome has no icon for shows the letter, by the rule of the grid.
    - Another size: 420 ms, as the contract says. Any other change is drawn at once.
    - A picture by address is requested from its host when the address field of the picture is left (or by Enter) and the address reads, not at each key. If it does not load, the letter is shown, as on the grid. Leaving the step, by Back or Escape too, is leaving the field.
@@ -98,13 +98,13 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour that gives a tile the same fill as a square marks that square; any other own colour marks the row `Custom color`.
    - The rows and the squares are one choice (radio buttons with one `name`) in two named groups, `Color` and `In your grid`: one Tab stop, arrows move and choose through both. `Custom color` is an option that opens a step (P1): a press or Enter marks it and opens the step, an arrow or Space only marks it. So arrows never open a step. For a screen reader its name ends with `(Enter opens it)`, which the shell adds.
    - The mark is worked out when the step is shown (opened, or after Back), not while a person moves in it: `Custom color` reached by an arrow keeps its mark there even when its colour equals a square.
-   - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, and a picture by address, which is never sampled).
+   - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, a picture by address, which is never sampled, and `Picture` with nothing chosen).
    - The colour of `Auto` is worked out for the draft by the function that does it after a save today, so the stage shows it before the save. A link that opens on `Auto` shows its stored colour, and the colour is worked out again only when the address, the icon, the emoji or the picture changes; a link that opens on `None` or on an own colour has it worked out when `Auto` is chosen. While the draft draws the missing picture (`Picture`, the stored one, no new file, not removed), `Auto` is the stored colour whatever else changes, as it stays stored after the save today (`docs/icon-upload.md` decision 9). With another icon, after `Remove picture` or with a new file it is worked out as for any link. Until the answer the tile has the colour of the domain; only the answer for the latest draft counts. After the save the colour is read again and stored as today.
    - **`Auto` without an address.** With `Site`, `Letter` and a picture by address the colour comes from the site, so while the address is empty or does not read there is none: the tile looks as with `None`, the row on the first screen says `Auto` without a circle, `Auto` stays marked. The colour comes with the address. An emoji and a file give their colour without an address; where they give none, the same holds.
    - A square shows the colour **as a tile gets it** in the theme of the page, not the bright one. The list and its order are those of `docs/manual-color.md` decision 7. Two colours that give the same fill in both themes are one square, the more used one; the same fill means the same hue and saturation, or no saturation in both (greys). Such colours are joined first and the first 8 squares are taken after that. A press on a square, by Space too, takes that colour, also when it is marked already.
    - Nothing here says that a colour is softened: the squares and the tile show it.
 
-6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on and there is one (the one on the tile now, also while an answer is awaited), else `#24292f`. Back keeps it.
+6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on and there is one (the one on the tile now, also while an answer is awaited), else `#24292f`. Back keeps it. An own colour is the stored one and any that was typed, picked or taken from a square here; the colour the window put in by this rule is not one, so passing `Custom color` by arrows leaves nothing behind: marked again, it is worked out again.
 
 7. **The step `Custom color`.** From top to bottom: a pair of stages, the label `Color value`, the switch `HEX` / `RGB` / `HSL`, the row of the value, the line of a hint or an error (K5, `Q-65-tabs-top.png`).
    - **The pair** has the height of the stage and takes its place: the left half is the light theme, the right half the dark one, each with the tile of the draft at its own size, on the page colour of that theme. It is the same in both themes of the page. The two halves replace the band `Light` / `Dark`; they need no words.
@@ -114,24 +114,25 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - **The format** is `HEX` when the window opens and is kept while it is open, also over Back and another own colour. Each time the step opens, the field shows the colour in the chosen format, so the switch and the text never disagree. The only text not rewritten is one that does not read (below).
    - Under the row stands `Softened so the tile reads well in light and dark.` One of three errors takes its place: the value does not read, the pick failed, the copy failed. The rules of decision 8 of `docs/manual-color.md` stay, except where decision 9 speaks of the whole window.
    - **Back with a value that does not read** is allowed. The draft keeps the text; the tile and the row keep the last good colour. The step opened again shows the text with its error. `Add` and `Save` open the step (decision 9). `None`, `Auto` or a square drops the text.
+   - **Leaving the step**, by Back, Escape or the way to the first screen of decision 10, ends what is under way there as the closing of the dialog did: an open picker closes, a late answer of the picker or of Copy shows and says nothing, and an error of either does not come back with the step.
 
 8. **The step `Size and text`.** The switch of four sizes, in words only as on the accepted frames (the group is named `Size`, the names of the sizes are those of today); `On tile` with the chips `Name` and `Link`; `Alignment` with `Left`, `Center`, `Right`. All of them always stand there, so no choice changes the height of the window.
 
    | Size | Dimmed | At the end of the label |
    |---|---|---|
    | 1×1 | `Name`, `Link`, the whole `Alignment` | `Not on 1×1` at both labels |
-   | 2×1 with `Name` on | `Link` | `Link only on tiles 2 high` |
+   | 2×1 with `Name` on | `Link` | `No room for both on 2×1` |
    | 2×1 with `Name` off | nothing: the link stands in the place of the name (`docs/tile-text-options.md` decision 2) | nothing |
    | 1×2, 2×2 | nothing | nothing |
 
-   A dimmed control is `disabled`: no press, no Tab stop. It shows and keeps the stored choice, which returns with a larger size; `Alignment` at 1×1 shows the stored choice too. The reason describes its group (`describeBy` of the contract), so a reader says it when the focus comes into the group.
+   A dimmed control is `disabled`: no press, no Tab stop. It shows and keeps the stored choice, which returns with a larger size; `Alignment` at 1×1 shows the stored choice too. The reason describes its group (`describeBy` of the contract), so a reader says it when the focus comes into the group; at 1×1 neither group has a stop, and the reason is met when the text of the window is read through.
 
-9. **Errors.** There is one error in the window at a time: a new one takes the earlier one away. If that was the shown error of a value of a colour, the last good colour comes back into the field (`docs/manual-color.md` decision 8).
+9. **Errors.** There is one error in the window at a time: a new one takes the earlier one away. If the earlier one was the error of a colour value and it stands on the open screen, the last good colour comes back into the field (`docs/manual-color.md` decision 8). A value that does not read and was left with Back stays in the draft, and no other error touches it (decision 7).
    - `Add` and `Save` check the draft from top to bottom before the write: address, name, icon (emoji, address of the picture, no picture), colour. While a file is read the check is made twice: at once without the icon, so that nobody waits only to learn of a wrong address, and whole after the read. With a file chosen the address of the picture is not checked, as today. The first fault is shown and nothing is written. The messages are those of the service, which checks again.
    - The address of a picture is also checked when its field is left (decision 4). That error does not move the focus.
    - The address and the name: under the field, with the focus in it.
    - The icon and the colour: the window opens the step, for the colour both levels, with the error under the field and the focus in it. Back from there leads the usual way, and the focus goes to the row that leads to the step (P3).
-   - **`Picture` with no address, no chosen file and no stored picture** (K6; a stored one that is not on this computer counts as a picture): the step `Icon` opens with `Choose a file or enter a picture address` under the field. The same holds for a link that was stored so earlier.
+   - **`Picture` with no address, no chosen file and no stored picture** (K6; a stored one that is not on this computer counts as a picture; one removed in this window does not): the step `Icon` opens with `Choose a file or enter a picture address` under the field. The same holds for a link that was stored so earlier.
    - A write that failed, and the limit of 200 links: above the button of the first screen (`screen.lines` stands in the foot), with the focus on the button. It stands 12 px under the rows and 16 px over the button (frames `ErrSave`, `ErrFull`); while the middle scrolls, 8 px under its edge (`LowError`). The window's own styles give both: the shell alone leaves 28 px above and none below.
    - **When an error goes:** the error of a field with the next change of that field, the value of a colour only when it reads again (`docs/manual-color.md` AS-MCL-04); the error of a field that another icon or colour takes away goes with it; the error of a write with any change of the draft; the error of a file with another choice of a file, `Remove picture` or another icon (`docs/icon-upload.md` decision 3), so that a name typed after it does not hide why there is no picture; any of them with the next `Add` or `Save`. So a text never speaks of something that is already changed.
    - An error the service gives for a field after all (another tab, a race) goes the same way as the check before the write.
@@ -144,7 +145,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 12. **Keyboard.**
     - The focus at the opening is in `Link`, in Edit link too, as today.
-    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays. On a radio button it does nothing, except on `Custom color`, which it opens.
+    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays; an empty field is no error there, as for a picture address (decision 4): the error waits for `Add`. On a radio button it does nothing, except on `Custom color`, which it opens.
     - Escape on a step goes one level back, on the first screen it closes (K7). An open screen picker or Chrome's colour window takes the first Escape, as today.
     - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
@@ -152,7 +153,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 **Ruling** (chosen by the author, not said by Kier):
 - R1. The checks go from top to bottom; until now the colour was checked first. Cost if wrong: the order of the checks.
-- R2. On 2×1 the accepted frame dims `Link` always. That would be untrue with `Name` off, where the link is drawn. Cost if wrong: one condition.
+- R2. On 2×1 the accepted frame dims `Link` always. That would be untrue with `Name` off, where the link is drawn. For the same reason its text, `Link only on tiles 2 high`, is replaced: with `Name` off the link is there on 2×1. Cost if wrong: one condition and one text.
 - R3. `Custom color` is a radio button that opens its step only by a press or Enter: with arrows a person must be able to pass it without falling into a step. Passing it changes the colour of the draft, as passing `None` does. Cost if wrong: one option.
 - R4. The pair shows the tile at its own size, as the stage does, not always 1×1 as on the frame. At 2×2 it leaves 4 px at the sides of a half (3 px at 320 px). Cost if wrong: one argument.
 - R5. A read outlives its step. The contract leaves this to the caller (rule 5); a cloud file can take many seconds, and waiting for it on the step would make the step a dead end.
@@ -194,7 +195,7 @@ Quotes and apostrophes are straight, as in the product. "New" is a text the prod
 | Under `Auto` | `From the site's icon`, `From the emoji`, `From the picture`, `From the site's address` | yes |
 | Squares: visible label, which names their group; name of each | `In your grid`; its HEX value | the label (was `Colors in your grid`, only announced) |
 | Hint of the colour | `Softened so the tile reads well in light and dark.` | no |
-| Reasons | `Not on 1×1`, `Link only on tiles 2 high` | yes |
+| Reasons | `Not on 1×1`, `No room for both on 2×1` | yes |
 | End of the name of `Custom color` in the step `Color` (announced, from the shell) | `(Enter opens it)` | yes |
 | Button | `Add`, `Save`, `Adding…`, `Saving…`, `Reading the file…` | the two with "ing" for writing |
 | `Picture` without a picture, an error under the field | `Choose a file or enter a picture address` | yes |
@@ -211,8 +212,8 @@ Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light
 | The site has no icon, or is unknown to Chrome | the letter on the stage; with `Auto` the colour of the domain |
 | `Auto` and no address that reads | as with `None`: no colour on the tile, `Auto` without a circle in the row |
 | Name too long | the message under `Name` |
-| `Emoji` chosen, the field empty | the letter on the stage; `Add` opens `Icon` with `Enter an emoji` |
-| `Picture` chosen, nothing given | the letter on the stage; `Add` opens `Icon` with `Choose a file or enter a picture address` |
+| `Emoji` chosen, the field empty | the letter on the stage, the globe while there is neither a name nor an address; `Add` opens `Icon` with `Enter an emoji` |
+| `Picture` chosen, nothing given | the letter on the stage, the globe while there is neither a name nor an address; `Add` opens `Icon` with `Choose a file or enter a picture address` |
 | The address of a picture is wrong or its host does not answer | wrong: the message under the field on leaving it (after the end of the press that left it) and on `Add`; no answer: the letter, no message, as on the grid |
 | A file does not fit | the message under `Choose file…`; after Back, on the open screen |
 | A file is read for long | `Reading the file…` on `Choose file…`, and on `Add` once it is pressed |
@@ -259,13 +260,13 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-03 The tile follows typing
 - Given: Add link, the icon service answers for `a.example` and gives the default globe for `b.example`.
 - When: `a.exam` and then `ple` is typed with 100 ms between keys; a name is typed; the address becomes `b.example`; then `my site`; then empty.
-- Then: no request for a part of the address typed without a pause; the icon of `a.example` after the pause; the name at once; the letter for `b.example`; the globe for the last two. With `Site` or a file the icon on the stage is the same element after a name, a size and a colour. With an empty name the host stands in its place. No request leaves the extension.
+- Then: no request for a part of the address typed without a pause; the icon of `a.example` after the pause; the name at once; the letter for `b.example`; the globe for the last two. With the icon of `a.example`, and with a file, the icon on the stage is the same element after a name, a size and a colour. At 2×1 with `a.example` the name is erased: the host stands in its place. No request leaves the extension.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-04 Steps change only the draft
 - Given: Edit link of a stored link; writes are counted.
 - When: icon, colour, size, chips and alignment are changed in their steps, with Back after each; then the window is closed by the close button; the same again with Escape and with a press outside, once from a step.
-- Then: rows and stage show each choice after Back; nothing is written; opened again, the window shows the stored link.
+- Then: rows and stage show each choice after Back; nothing is written; opened again, the window shows the stored link. After every way of closing the focus is where it is today: on the tile that opened the window, or on `Add`.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-05 One write for everything
@@ -280,8 +281,8 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-07 Icon: emoji
-- When: `Emoji` is chosen, 🚀 is typed, then 🎧; Back; `Letter`; `Emoji` again; `Add` with an empty field; with "A".
-- Then: one emoji in the field; the stage shows it; 🎧 is there after the return; both presses open the step with `Enter an emoji` under the field, the focus in it, described by the error and the hint; nothing is written.
+- When: `Emoji` is chosen, 🚀 is typed, then 🎧; Back; `Letter`; `Emoji` again; Enter in an empty field, then with "A"; `Add` with an empty field; with "A".
+- Then: one emoji in the field; the stage shows it; 🎧 is there after the return; Enter goes back from the empty field and shows the error for "A"; both presses of `Add` open the step with `Enter an emoji` under the field, the focus in it, described by the error and the hint; nothing is written.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-08 Icon: a picture by address
@@ -300,7 +301,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-10 A read outlives its step
 - Given: a read held by the test.
 - When: Back, then the read ends well; again with a bad end, on the first screen and on `Color`; again with `Add` pressed during the read, then with `Letter` chosen during it, then with the window closed.
-- Then: the tile changes and `Picture chosen: <name>` is announced, the focus does not move; the error is on the open screen; `Add` says `Reading the file…`, fields work and nothing but the button is dimmed, and the draft at the end of the read is saved once, from a step after a return to the first screen; with a bad end nothing is saved and the button is `Add` again; `Letter` and closing write nothing and say nothing. The step opened again during the read has the button waiting; the error of a read that ended on `Color` stays while a name is typed on the screen that shows it, and is under `Choose file…` when `Icon` opens. `Add` during a read with a wrong address shows the error of the address at once, the read goes on, and nothing is saved when it ends.
+- Then: the tile changes and `Picture chosen: <name>` is announced, the focus does not move; the error is on the open screen; `Add` says `Reading the file…`, fields work and nothing but the button is dimmed, and the draft at the end of the read is saved once, from a step after a return to the first screen; with a bad end nothing is saved and the button is `Add` again; `Letter` and closing write nothing and say nothing. The step opened again during the read has the button waiting; the error of a read that ended on the first screen stays while a name is typed there, and is under `Choose file…` when `Icon` opens. `Add` during a read with a wrong address shows the error of the address at once, the read goes on, and nothing is saved when it ends.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-11 `Picture` without a picture
@@ -310,7 +311,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-12 Color: one mark
-- Given: a grid with own colours on three other links, two of them giving the same fill; a second grid with ten own colours, among them the greys `#808080` and `#808285`.
+- Given: a grid with own colours on three other links, two of them giving the same fill; a second grid with ten own colours, among them, within the first eight by the order of `docs/manual-color.md` decision 7, the greys `#808080` and `#808285`.
 - When: `None`, `Auto`, a square and `Custom color` with another value are chosen in turn; the value of a square is typed in `Custom color`.
 - Then: one mark each time, on the thing chosen; the typed value of a square marks the square; two squares are shown, in the second grid 8, one for both greys; a square has the fill of a tile (exact colour, light and dark); arrows go over `None`, `Auto`, `Custom color` and the squares and open nothing, and `Custom color` keeps the mark while it has the focus; Enter and a press on it open the step; its name ends with `(Enter opens it)`, those of `None` and `Auto` do not; without own colours in the grid there is no label; the group of the rows is named `Color`, that of the squares `In your grid`, and one Tab stop leads into both.
 - Verified by: E2E `dg-122-link-window.mjs`
@@ -322,8 +323,8 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-14 Into Custom color and back
-- When: the step is opened from `None`, from `Auto`, from `Auto` without an address, from a square and with an earlier own colour; Back at once.
-- Then: the colour is the one of decision 6, already on the tiles; after Back the row `Custom color` (or the equal square) is marked and the first screen shows `Custom`.
+- When: the step is opened from `None`, from `Auto`, from `Auto` without an address, from a square and with an earlier own colour; Back at once. In another window arrows go from `None` through `Auto` to `Custom color`, back to `Auto`, and to `Custom color` again.
+- Then: the colour is the one of decision 6, already on the tiles; after Back the row `Custom color` (or the equal square) is marked and the first screen shows `Custom`. After the arrows the colour is the one of `Auto`, not `#24292f`.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-15 The pair
@@ -332,8 +333,8 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`, unit test (the tokens of the halves equal those of the themes)
 
 ### AS-LNW-16 The value of a colour
-- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL-03, 04, 07 to 10, 13, 17 and 19, and in the parts of AS-MCL-05 that still have their control; the square at the left of the field is pressed; the words `Color value` are pressed; the format is changed to `HSL`; Back, a square, and the step again; the window is closed and opened again.
-- Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px (a window of 392 px and wider); Chrome's window opens from the square; the switch stands between the label and the field; the press on the words puts the focus in the field, whose name is `Color value`, and the group of the switch is `Color format`; the step opened again has `HSL` marked and the colour of the square in HSL in the field; the window opened again starts with `HEX`.
+- When: values are typed, pasted, copied and picked as in `docs/manual-color.md` AS-MCL-03, 04, 07 to 10, 13, 17 and 19, and of AS-MCL-05: a good value is typed, a square is chosen, the marked one is pressed, the format is changed. Where those differ from this spec, this spec holds: without `EyeDropper` the field is wider, not the switch; Escape goes one level back; the close button stands for `Cancel`; names and groups are those of "Controls" here; the pair stands for the preview, the squares of the step `Color` for the circles, their mark is read after Back; `Save` is pressed on the first screen. Then the square at the left of the field is pressed; the words `Color value` are pressed; the format is changed to `HSL`; Back, a square, and the step again; the window is closed and opened again.
+- Then: as there; the error stands in the place of the hint and nothing above it moves; the longest value `hsl(220, 100%, 100%)` is whole in a card of 360 px (a window of 392 px and wider); Chrome's window opens from the square; the switch stands between the label and the field; the press on the words puts the focus in the field, whose name is `Color value`, and the group of the switch is `Color format`; the step opened again has `HSL` marked and the colour of the square in HSL in the field; the window opened again starts with `HEX`. Back before the answer of Copy or of the picker: nothing changes, nothing is said, and the step opened again has no error.
 - Verified by: E2E `dg-122-link-window.mjs`; Chrome's own window by design review only (it is not a part of the page)
 
 ### AS-LNW-17 A colour that does not read
@@ -350,7 +351,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-19 Faults in order
 - Given: Add link with an empty address, a name of 101 characters, an empty emoji and a colour that does not read.
 - When: `Add` is pressed, the shown fault is mended, `Add` again, until it saves.
-- Then: address, name, emoji, colour in this order, one error in the window each time; each goes with the first change of its field; nothing is written before the last press.
+- Then: address, name, emoji, colour in this order, one error in the window each time; each goes as decision 9 says, the one of the colour when the value reads again; nothing is written before the last press.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-20 A write that fails
@@ -361,7 +362,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-21 The window is held while it writes
 - Given: a write held by the test.
 - When: typing, a press on a row, Close, Escape, a press outside, a second `Add`, a double click on `Add`.
-- Then: nothing changes; `Adding…` from 200 ms on, `aria-busy`; from the same moment the stage, the fields and the rows are dimmed as much as the button, which has a ring, and the close button is not dimmed; the cursor is `wait` over every control of the window; before it, and with a write of less than 200 ms, nothing is dimmed; after a failed write everything is as before; one link is written, with the values of the press.
+- Then: nothing changes; `Adding…` from 200 ms on, `aria-busy`; from the same moment the stage, the fields and the rows are dimmed as much as the button, which has a ring, and the close button is not dimmed; the cursor is `wait` over every control of the window; before it, and with a write of less than 200 ms, nothing is dimmed; after a failed write everything is as before; with reduced motion the ring stands still; one link is written, with the values of the press.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-22 The link is gone
@@ -371,13 +372,14 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-23 Keyboard only
-- When: a link is added with all steps by keyboard; the full circle of Tab and of Shift+Tab is walked on every screen, from the first and from the last stop, for every marked choice of `Icon` and `Color` and for 1×1 and 2×2.
-- Then: the stops are those of "Controls" and dimmed ones are left out; every stop has a ring of 3:1; Enter and Escape do what decision 12 says; the picker takes the first Escape; a held Escape closes one level.
+- When: a link is added with all steps by keyboard; the full circle of Tab and of Shift+Tab is walked on every screen, from the first and from the last stop, for every marked choice of `Icon` and `Color`, for the four sizes with `Name` on and off, for the three alignments and for `HEX`, `RGB` and `HSL`.
+- Then: the stops are those of "Controls" and dimmed ones are left out; every stop has the name and the size of "Controls" (±0.5 px) and a ring of 3:1; Enter and Escape do what decision 12 says; the picker takes the first Escape; a held Escape closes one level.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-24 Narrow, low, large text
+- And: the window open at 1280 px is narrowed to 360 px and widened again, on the first screen and on `Custom color`: the tiles have the size of the grid's cell each time, and the draft is as it was.
 - Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
-- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; between the error of a write and the button there are 16 px (±0.5), above it 12 px (±0.5) to the rows when the middle does not scroll and 8 px (±0.5) to the edge of the middle when it does; the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600 the top edge of the card is 16 px from the page on every screen that is that high, and a change between `Picture` with a file and `Letter` on the step `Icon` leaves the top edge and the choice tiles at their pixels; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
+- Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; between the error of a write and the button there are 16 px (±0.5), above it 12 px (±0.5) to the rows when the middle does not scroll and 8 px (±0.5) to the edge of the middle when it does; the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600 the top edge of the card is 16 px from the page on every screen, and a change between `Picture` with a file and `Letter` on the step `Icon` leaves the top edge and the choice tiles at their pixels; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-25 Contrast and forced colors
@@ -430,4 +432,4 @@ At least 52 of 121 files of the private E2E set (listed by reading them, not by 
 
 ## Changes after the review of 2026-12-27
 
-Reconciliation with run №84 and the review of stage 1. By finding: I1 (AS-LNW-24), I2 (decision 2, AS-LNW-03 and 08), I3 (decision 5, AS-LNW-13), m1 to m8 (decisions 2, 4, 5, 6 and 9, AS-LNW-10, 12, 16 and 17, "Amends", accepted exception 1); from the reconciliation: AS-LNW-27, the order of joining and cutting the squares, `docs/window-shell.md` in "Amends".
+Reconciliation with run №84 and the review of stage 1. By finding: I1 (AS-LNW-24), I2 (decision 2, AS-LNW-03 and 08), I3 (decision 5, AS-LNW-13), m1 to m8 (decisions 2, 4, 5, 6 and 9, AS-LNW-10, 12, 16 and 17, "Amends", accepted exception 1); from the reconciliation: AS-LNW-27, the order of joining and cutting the squares, `docs/window-shell.md` in "Amends". From the second review: N1 and N7 (decision 9), N2 to N6 (AS-LNW-03, 10, 12, 16 and 24). From the lens of the spec gate: L0-01 (decision 8, R2), L0-02 (AS-LNW-16, "Amends"), L0-03 to L0-07, L0-09, L0-10 (decisions 2, 5, 6, 7, 8 and 12, "States", AS-LNW-04, 07, 14, 16, 19, 21, 23 and 24).
