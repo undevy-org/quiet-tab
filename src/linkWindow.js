@@ -43,6 +43,20 @@ export function createReasonLabel(id, text) {
   return { row, name, why, room };
 }
 
+// The look of a window from the press of its main button until the answer: the end of it is the function that comes back.
+// Own timer for the body: after a wait for a file the button is marked already, and a quick write must not dim the window.
+export function startWriting(root, screen, button, text) {
+  const done = screen.busy(button, text);
+  root.setAttribute("aria-busy", "true");
+  const dim = setTimeout(() => { screen.body.dataset.writing = ""; }, WRITING_LOOK_MS);
+  return () => {
+    clearTimeout(dim);
+    delete screen.body.dataset.writing;
+    done();
+    root.removeAttribute("aria-busy");
+  };
+}
+
 export function createLinkWindow({ item, root, deps }) {
   const draft = createLinkDraft(item, item ? deps.displayedSize(item) : { w: 1, h: 1 });
   const read = { url: draft.url, iconUrl: draft.iconUrl }; // the addresses as last read, behind the typing
@@ -927,19 +941,13 @@ export function createLinkWindow({ item, root, deps }) {
           return;
         }
         writing = true;
-        const done = screen.busy(button, item ? "Saving…" : "Adding…");
-        root.setAttribute("aria-busy", "true");
-        // Own timer: after a wait for a file the button is marked already, and a quick write must not dim the window.
-        const dim = setTimeout(() => { screen.body.dataset.writing = ""; }, WRITING_LOOK_MS);
+        const end = startWriting(root, screen, button, item ? "Saving…" : "Adding…");
         let result;
         try {
           result = await deps.save({ ...draftPayload(draft), w: draft.w, h: draft.h });
         } finally {
-          clearTimeout(dim);
-          delete screen.body.dataset.writing;
           writing = false;
-          done();
-          root.removeAttribute("aria-busy");
+          end();
         }
         if (result.ok) deps.onSaved(result.id);
         else if (result.gone) deps.onGone();

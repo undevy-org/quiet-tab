@@ -1445,9 +1445,9 @@ function showOnboardingWizard() {
 
 // R6: a 2-wide tile uses the `wide` model, a 1×2 tile the `tall` model (docs/tile-size-1x2.md decision 6); a 2-high
 // tile gets the city name unless its showCity is false (decision 5 of docs/tile-text-options.md). Type sizes come from CSS keyed on data-w/data-h.
-function createWeatherMetricTile(item, cell, view) {
+// `editing`: false from a caller whose copy must look as outside edit mode.
+function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode) {
   const size = cell.w === 2 ? "wide" : cell.h === 2 ? "tall" : "square";
-  const editing = desktopUi.editMode;
   // The age sentence of a stale description is for normal mode (tooltip and description); edit mode stays as it was, so no `now` there
   // (docs/weather-reliability.md AS-WRL-04).
   const model = describeWeatherMetric({ metricKey: weatherMetricKey(item.id), result: view, size, retry: weatherRetryPhase(weatherUi, Date.now()), now: editing ? undefined : Date.now() });
@@ -1532,10 +1532,10 @@ function createWaitRing(place = "") {
 
 // Spec § Weather / city: the hint takes the first enabled metric's cell and size; the map-pin glyph at 1×1 (the plus
 // belongs to Add), text when 2-wide, pin above text at 1×2 (docs/tile-size-1x2.md decision 4).
-function createCityHintTile(cell, item) {
+function createCityHintTile(cell, item, editing = desktopUi.editMode) {
   const button = createNode("button", "city-hint-tile");
   button.type = "button";
-  if (!desktopUi.editMode) button.dataset.favoriteAction = "set-city"; // edit mode: it behaves as its metric (weather dialog)
+  if (!editing) button.dataset.favoriteAction = "set-city"; // edit mode: it behaves as its metric (weather dialog)
   button.dataset.widgetId = "weather:hint";
   button.dataset.metricId = item.id;
   button.setAttribute("aria-label", "Set a city");
@@ -2214,18 +2214,21 @@ function pickScreenColor() {
   return { answer: open(), abort: () => run.abort() };
 }
 
-// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out. `chosen`: the file of sourcesWith.
-function createStageTile(link, size, icon, chosen) {
-  const sources = sourcesWith(chosen);
-  const tile = createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link));
-  delete tile.dataset.widgetId;
-  delete tile.dataset.favoriteId;
-  delete tile.dataset.favoriteAction;
-  for (const name of ["title", "aria-label", "aria-disabled"]) tile.removeAttribute(name);
+// A tile made for a stage: only its look stays, nothing that names it, opens it, describes it or greys it out.
+function cleanTileCopy(tile, size) {
+  for (const node of tile.querySelectorAll("[id]")) node.removeAttribute("id");
+  for (const key of Object.keys(tile.dataset)) if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];
+  for (const name of ["title", "role", "tabindex", "aria-label", "aria-describedby", "aria-disabled", "aria-busy"]) tile.removeAttribute(name);
   tile.disabled = false;
   tile.dataset.w = String(size.w);
   tile.dataset.h = String(size.h);
   return tile;
+}
+
+// The tile of the stage: the one of the grid. `chosen`: the file of sourcesWith.
+function createStageTile(link, size, icon, chosen) {
+  const sources = sourcesWith(chosen);
+  return cleanTileCopy(createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link)), size);
 }
 
 // { ok: true, id } | { ok: false, message, field } | { ok: false, gone: true }
@@ -2691,10 +2694,7 @@ function syncSizeStage(stage, size, columns) {
   stage.style.setProperty("--stage-columns", String(Math.min(tiles.length, perRow) * size.w)); // a block smaller than the picture stands in its middle
   stage.style.setProperty("--stage-rows", String(Math.ceil(tiles.length / perRow) * size.h));
   tiles.forEach(([item, fresh], i) => {
-    for (const node of fresh.querySelectorAll("[id]")) node.removeAttribute("id");
-    for (const key of Object.keys(fresh.dataset)) if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete fresh.dataset[key];
-    fresh.removeAttribute("aria-describedby");
-    fresh.disabled = false;
+    cleanTileCopy(fresh, size);
     const old = stage.children[i];
     if (!old) stage.append(fresh);
     else {
