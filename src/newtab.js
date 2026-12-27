@@ -14,12 +14,13 @@ import { readColor } from "./colorValue.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
 import { readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
-  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
-  createWindowText, describeBy
+  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
+  createWindowShell, createWindowText, describeBy
 } from "./windowShell.js";
+import { createConfirmWindow } from "./confirmWindows.js";
 import { createLinkWindow } from "./linkWindow.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
@@ -876,14 +877,6 @@ const HIDE_COPY = {
   uv: { title: "Hide UV index?", done: "UV index hidden" }
 };
 const METRIC_GLYPHS = { temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" };
-
-// The two-tone title of the Delete dialog, the only one (docs/visual-style-fill.md decision 8): `heading` keeps its id, classes and tabindex and holds the dark lead,
-// one space and the grey tail on its own line, so its textContent is `text`. Strings go through text nodes only.
-function createTwoToneTitle(heading, text, leadWords) {
-  const { lead, tail } = splitTwoToneTitle(text, leadWords);
-  heading.replaceChildren(createNode("span", "two-tone-title__lead", lead), document.createTextNode(" "), createNode("span", "two-tone-title__tail", tail));
-  return heading;
-}
 
 let onboardingWizardShownThisLoad = false;
 let onboardingWizardRoot = null;
@@ -2254,7 +2247,25 @@ function finishLinkSave(item, id) {
   if (!item && id && healed) revealAddedTile(id);
 }
 
-// One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
+// A weather tile for a stage, as the grid shows it outside edit mode; `Set a city` stands for it while there is no city.
+function createStageMetric(item, size) {
+  const view = weatherService ? effectiveWeatherResult() : undefined;
+  return cleanTileCopy(view?.status === "no-location" ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false), size);
+}
+
+function stageOf(tile, size) {
+  const stage = createTileStage();
+  stage.show(tile, size);
+  return stage;
+}
+
+function openConfirm(root, confirm) {
+  const { shell, step } = createConfirmWindow(root, confirm, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
+  desktopShell = shell;
+  return step;
+}
+
+// One branch per dialog kind (desktopUiState DIALOG_KINDS); a window of the shell gives its first step back. Strings only through text nodes.
 function buildDialogContent(root, dialog) {
   const title = createNode("h2", "desktop-dialog__title");
   title.id = "desktop-dialog-title";
@@ -2272,29 +2283,26 @@ function buildDialogContent(root, dialog) {
     case "confirm-delete": {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
-      createTwoToneTitle(title, `Delete link? ${item.label.trim() || item.domain}`, 2);
-      const body = createNode("p", "desktop-dialog__body", "This deletes the link from your grid.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const remove = createIconButton("button button--danger", "Delete", "trash2");
-      remove.type = "button";
-      remove.dataset.dialogAction = "delete";
-      remove.addEventListener("click", () => void confirmDeleteFavorite(item.id));
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), remove));
-      break;
+      const size = displayedSize(item);
+      return openConfirm(root, {
+        title: "Delete link?",
+        picture: stageOf(createStageTile(item, size, copyDrawnIcon(item)), size),
+        parts: [createNode("p", "confirm__name", item.label.trim() || item.domain), createWindowText("This deletes the link from your grid.")],
+        action: "delete",
+        words: ["Delete", "Deleting\u2026"],
+        danger: true,
+        run: () => confirmDeleteFavorite(item.id)
+      });
     }
-    case "confirm-reset-grid": {
-      title.textContent = "Reset grid?";
-      const body = createNode("p", "desktop-dialog__body", "Your links and their pictures will be removed.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const reset = createIconButton("button button--danger", "Reset grid", "refresh");
-      reset.type = "button";
-      reset.dataset.dialogAction = "reset-grid";
-      reset.addEventListener("click", () => void resetGrid());
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), reset));
-      break;
-    }
+    case "confirm-reset-grid":
+      return openConfirm(root, {
+        title: "Reset grid?",
+        parts: [createWindowText("Your links and their pictures will be removed.")],
+        action: "reset-grid",
+        words: ["Reset grid", "Resetting\u2026"],
+        danger: true,
+        run: resetGrid
+      });
     case "confirm-tidy": {
       title.textContent = "Tidy up the grid?"; // one text in one tone (docs/tidy-up.md decision 9)
       const bodies = TIDY_COPY.map((text, i) => {
@@ -2337,20 +2345,19 @@ function buildDialogContent(root, dialog) {
     case "city":
     case "settings":
       desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
-      break;
+      return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      title.textContent = HIDE_COPY[weatherMetricKey(item.id)].title;
-      const body = createNode("p", "desktop-dialog__body", "This hides the tile from your grid. You can add it again from Add.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const hide = createIconButton("button button--primary", "Hide", "eyeOff");
-      hide.type = "button";
-      hide.dataset.dialogAction = "hide";
-      hide.addEventListener("click", () => void hideWeatherMetric(item.id));
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), hide));
-      break;
+      const size = displayedSize(item);
+      return openConfirm(root, {
+        title: HIDE_COPY[weatherMetricKey(item.id)].title,
+        picture: stageOf(createStageMetric(item, size), size),
+        parts: [createWindowText("This hides the tile from your grid. You can add it again from Add.")],
+        action: "hide",
+        words: ["Hide", "Hiding\u2026"],
+        run: () => hideWeatherMetric(item.id)
+      });
     }
     case "edit-weather": {
       const item = itemById(dialog.id);
@@ -2462,8 +2469,9 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   root.setAttribute("aria-modal", "true");
   root.setAttribute("aria-labelledby", "desktop-dialog-title");
   root.dataset.dialog = dialog.kind;
+  let step;
   try {
-    buildDialogContent(root, dialog);
+    step = buildDialogContent(root, dialog);
   } catch (error) {
     desktopUi = closeDialog(desktopUi);
     desktopDialogOpener = null;
@@ -2473,10 +2481,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   live.dataset.live = "";
   live.setAttribute("role", "status");
   root.prepend(live);
-  if (dialog.kind === "confirm-reset-grid") {
-    guardDialogPresses(root);
-    quietUnreadableAlert();
-  }
+  if (dialog.kind === "confirm-reset-grid") quietUnreadableAlert();
   const backdrop = createNode("div", "desktop-backdrop");
   backdrop.addEventListener("click", () => {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
@@ -2489,14 +2494,14 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   }
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
-  // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
-  const keepFocusAtOpen = (event) => {
-    if (Date.now() - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS) return;
+  // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched. The same while a window writes (docs/confirmations.md decision 9).
+  const keepFocus = (event) => {
+    if (!favoritesBusy && Date.now() - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target && !target.closest("input, button, label, select, textarea, a")) event.preventDefault();
   };
-  backdrop.addEventListener("mousedown", keepFocusAtOpen);
-  root.addEventListener("mousedown", keepFocusAtOpen);
+  backdrop.addEventListener("mousedown", keepFocus);
+  root.addEventListener("mousedown", keepFocus);
   root.querySelector('[data-favorite-action="cancel"]')?.addEventListener("click", () => {
     if (!favoritesBusy) closeDesktopDialog();
   });
@@ -2508,7 +2513,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   document.body.append(backdrop, root);
   if (desktopShell) {
     if (linkWindow) linkWindow.focus();
-    else desktopShell.open(dialog.kind === "city" ? cityWindowStep : settingsStep); // it puts the focus itself
+    else desktopShell.open(step); // it puts the focus itself
     return true;
   }
   watchDialogScrolls(root);
@@ -2528,7 +2533,6 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   colorPick?.abort();
   const fallback = [desktopUi.dialog?.id ?? null, desktopUi.dialog?.kind === "city" ? EDIT_TILE_ID : null]; // the metric of Set a city may be gone by the save (docs/city-modal-focus-copy.md decision 1)
-  const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasShell = desktopShell !== null;
   const tooltip = desktopUi.dialog?.kind === "city"; // Set a city says its name again after a close from the keyboard (docs/typography-copy.md decision 6)
@@ -2544,12 +2548,6 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   gridBar.inert = false;
   desktopUi = closeDialog(desktopUi);
   desktopDialogOpener = null;
-  if (wasResetConfirm) {
-    // Every close of the Reset grid dialog (Cancel, Escape, the backdrop, the refused removal): the second click of a double click lands on the screen's
-    // button under it, so the post-close guard swallows it (decision 5 (d)); the focus goes to that button, looked up now (a render may have replaced the node).
-    armPostCloseClickGuard();
-    favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
-  }
   if (panelButton) {
     armPostCloseClickGuard();
     panelButton.focus({ preventScroll: true });
@@ -2599,10 +2597,10 @@ function guardDialogPresses(root) {
 async function resetGrid() {
   if (favoritesBusy) return;
   const generation = startFavoritesAction({ render: false });
-  desktopDialogRoot?.setAttribute("aria-busy", "true");
   try {
     await resetUnreadableWidgets(syncStorageArea, { onReset: () => iconPictures?.sweep(new Set()) });
     location.reload();
+    return true; // the window stays held until the page is gone
   } catch {
     // The busy flag is released without a render (docs/layers-weather-polish.md decision 5): the screen is not rebuilt and its alert is not inserted again.
     if (generation === favoritesGeneration) setFavoritesBusy(false);

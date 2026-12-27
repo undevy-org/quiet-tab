@@ -1647,7 +1647,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > [hidden] {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog^="confirm-"]) .window__body > [hidden] {
   display: none;
 }
 
@@ -1905,4 +1905,23 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-value {
     padding-inline: 4px;
   }
+}
+
+/* ---- the confirmations (docs/confirmations.md) ------------------------------------------------------------------------------ */
+
+/* A picture that does not fit leaves nothing in its place. */
+[data-dialog^="confirm-"] .window__body > .tile-stage[hidden] + :not(:empty) {
+  margin-top: 0;
+}
+
+/* The name of the link, whole on as many lines as it takes, close to its sentence. */
+[data-dialog^="confirm-"] .window__body > .confirm__name {
+  color: var(--text);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}
+
+[data-dialog^="confirm-"] .window__body > .confirm__name + .window__text {
+  margin-top: 2px;
 }

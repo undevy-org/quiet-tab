@@ -15,13 +15,13 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createFormRow, createTwoToneTitle, buildDialogContent,
+// createSegmentedOption, createToggleGroup, createFormRow, buildDialogContent,
 // buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
 // step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
-// splitTwoToneTitle, tileFillChannels), and the icons from src/icons.js, imported.
+// tileFillChannels), and the icons from src/icons.js, imported.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
-import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
+import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
 import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
@@ -614,11 +614,6 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
   `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
 
-function twoToneTitle(className, text, leadWords, { id = "", tabindex = false, state = "" } = {}) {
-  const { lead, tail } = splitTwoToneTitle(text, leadWords);
-  return `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}><span class="two-tone-title__lead">${esc(lead)}</span> <span class="two-tone-title__tail">${esc(tail)}</span></h2>`;
-}
-
 function footer(...buttons) {
   return `<div class="favorite-form__footer">${buttons.join("")}</div>`;
 }
@@ -836,11 +831,7 @@ function fiveComponents(c) {
 }
 
 function titles(c) {
-  return row(c, "Titles", () => [
-    fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
-    fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
-    fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2)))
-  ]);
+  return row(c, "Titles", () => [fig(c, "a dialog", inDialog(plainTitle("desktop-dialog__title", metricName("temperature"))))]);
 }
 
 function tooltips(c) {
@@ -1080,9 +1071,6 @@ function sizeForAllDialog(c, marked) {
 }
 
 function dialogs(c) {
-  const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
-  const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links and their pictures will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
   const tidy = confirmDialog(c, {
     title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
     body: [
@@ -1091,13 +1079,10 @@ function dialogs(c) {
     ],
     action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
   });
-  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
+  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")), body: P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."), action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" }), scrolls: true });
   return [
     row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
-      fig(c, "Delete (danger)", dialogStage(del)),
-      fig(c, "Hide (primary)", dialogStage(hide)),
-      fig(c, "Reset grid (danger)", dialogStage(reset)),
       fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
     ]),
     row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
@@ -1149,7 +1134,7 @@ function typography(c) {
       ["title", "--font-size-title", "18px: dialog titles"]
     ].map(([k, token, use]) => fig(c, `${token}, ${use}`, `<span class="sample-type sample-type--${k}">Quiet Tab, \u0422\u0438\u0445\u0430\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0430 0123456789</span>`)), {}),
     row(c, "Weights", () => [
-      ["400", "regular"], ["500", "--font-weight-title-tail"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
+      ["400", "regular"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
     ].map(([w, name]) => fig(c, `${w}, ${name}`, `<span class="sample-type sample-type--md" style="font-weight:${w}">Quiet Tab 0123456789</span>`))),
     row(c, "Digits", () => [
       fig(c, "tabular (--font-numeric): the interface", `<span class="sample-type sample-type--md sample-digits--tabular">1111 0000 1234567890</span>`),
@@ -1598,6 +1583,26 @@ function stageSample() {
   stage.show(tile, { w: 2, h: 1 });
   return stage;
 }
+function weatherStage(c, options) {
+  const tile = createNode("div");
+  tile.innerHTML = gridBox(weatherTile(c, options), options);
+  const stage = createTileStage();
+  stage.show(tile, options);
+  return stage;
+}
+
+// A confirmation (src/confirmWindows.js, docs/confirmations.md).
+const confirmSample = (title, word, danger, parts) => ({
+  name: "confirm",
+  title,
+  build({ body, foot }) {
+    body.append(...parts());
+    foot.append(createWindowButton(word, { kind: danger ? "danger" : "primary" }));
+  }
+});
+const deleteSample = () => confirmSample(P("Delete link?"), P("Delete"), true, () => [stageSample(), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
+const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
+const resetSample = () => confirmSample(P("Reset grid?"), P("Reset grid"), true, () => [createWindowText(P("Your links and their pictures will be removed."))]);
 function statedButtons() {
   return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
     const button = createWindowButton(text, { kind });
@@ -1841,9 +1846,10 @@ const linkCustomSample = (c, error) => ({
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
+  const confirmCard = (kind, label, step, after) => fig(c, label, windowCard(c, [step], after, { dialog: kind }));
   // As src/linkWindow.js marks a write that has lasted 200ms.
-  const writing = (shown, root, flush) => {
-    shown.busy(shown.foot.querySelector(".window-button"), P("Adding\u2026"));
+  const writing = (shown, root, flush, words = P("Adding\u2026")) => {
+    shown.busy(shown.foot.querySelector(".window-button"), words);
     flush();
     shown.body.dataset.writing = "";
     root.setAttribute("aria-busy", "true");
@@ -1920,6 +1926,13 @@ function windows(c) {
       linkCard("Custom color", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, false)]),
       linkCard("Custom color: a value that does not read", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, true)]),
       linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
+    ]),
+    row(c, "Confirmations", () => [
+      confirmCard("confirm-delete", "Delete link?", deleteSample()),
+      confirmCard("confirm-delete", "Delete link? while it writes", deleteSample(), (shown, root, flush) => writing(shown, root, flush, P("Deleting\u2026"))),
+      confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
+      confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
+      confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
@@ -2025,7 +2038,7 @@ function themeContainer(theme, registry, tokens) {
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
+    ["title", "Titles", "One text in one tone; a window with steps has <code>.window__title</code>.", () => titles(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],

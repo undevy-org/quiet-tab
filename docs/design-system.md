@@ -10,7 +10,7 @@ Every component below is drawn in both themes, with its states, on a generated p
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
 the vendored font Onest, the page glow and grain, the icon stroke token, the token-only test, and this rewrite) and run 62
-(`docs/visual-language-controls.md`: capsule buttons, the capsule track with a thumb, the chips of the `On tile` group, the two-tone title, all restyled by `docs/visual-style-fill.md`,
+(`docs/visual-language-controls.md`: capsule buttons, the capsule track with a thumb, the chips of the `On tile` group, all restyled by `docs/visual-style-fill.md`,
 the hoverable tooltip, the softer tile shadow). The scenarios of Phase 1 and Phase 2 keep their numbers as history in
 [Archive](#archive-phase-1-and-phase-2).
 
@@ -47,7 +47,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 |------|----------|
 | `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark (the dark list stands three times, see Colour values) |
 | `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, colour input, menu rows |
-| `surfaces.css` | Dialog cards, backdrops, the Add menu, the two-tone title, the busy cursor, focus rings scoped to `.desktop-dialog`, the folder rows, the city picker, the first run with its starter tiles |
+| `surfaces.css` | Dialog cards, backdrops, the Add menu, the busy cursor, focus rings scoped to `.desktop-dialog`, the folder rows, the city picker, the first run with its starter tiles |
 | `windows.css` | The window with steps (`.window`) and the parts of its screens; linked after `surfaces.css`, before `newtab.css` |
 | `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
 | `fonts/` | `onest-latin.woff2`, `onest-latin-ext.woff2`, `onest-cyrillic.woff2`, `onest-cyrillic-ext.woff2` and `OFL.txt` |
@@ -108,7 +108,6 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--focus` | 3px focus outline on buttons, inputs and, by a rule in `controls.css`, segmented options (legacy name, no semantic token). A segmented control lives only in dialogs. There its own outline is off and the ring of the group is drawn, so the option outline is never reached |
 | `--segment-track` | The track of a segmented control: `--color-fill-soft` in both themes (`docs/visual-style-fill.md` decision 3) |
 | `--segment-thumb` | Its selected segment: `--color-surface` in light, `#4b463d` in dark |
-| `--color-title-tail` | The second tone of the `Delete link?` title (the link's name): `--color-text-muted` |
 
 ### Colour values, both themes
 
@@ -209,8 +208,7 @@ content of a tile and its edge on hover, focus and in edit mode are not.
 | `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu rows, rows of a window), status, dialog body, page status line |
 | `--font-size-title` | `1.125rem` (18px) | Modal titles |
 | `--font-weight-control` | `600` | Buttons, checked segmented |
-| `--font-weight-title` | `700` | Dialog titles; the first tone of the `Delete link?` title |
-| `--font-weight-title-tail` | `500` | The second tone of the `Delete link?` title |
+| `--font-weight-title` | `700` | The titles of windows and dialogs |
 | `--line-height-control` | `1.2` | Buttons |
 | `--line-height-body` | `1.4` | Status text outside a dialog card (`.status`, `.desktop-status`) |
 | `--line-height-page` | `1.45` | `body`; not the same as `--line-height-body` |
@@ -652,19 +650,6 @@ Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decisi
 - Forced colors: an included chip takes `Highlight` and `HighlightText` (`forced-color-adjust: none`), an excluded one the system button colours; the eye follows `currentColor`
 - No transition or animation. With `prefers-contrast: more` an excluded chip has a `--color-border-control` edge and an included one a `--color-text` edge
 
-### The two-tone title
-
-Classes `.two-tone-title__lead` and `.two-tone-title__tail`.
-
-The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, Tidy up the grid?, both steps of the first run, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
-
-- Markup: the `h2` keeps its id and its classes and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
-- Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and the bottom margin of every title with a subtitle (see [Modal titles](#surfaces))
-- The tail is a clamped box: `display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp: 2`, `overflow: hidden`, `overflow-wrap: anywhere` (computed `display` is `flow-root`, measured in Chromium 153). A long link name in the Delete dialog takes two lines at most and ends with an ellipsis, and a very long word never widens the card
-- The split: `Delete link?` and the link's name (`item.label`, else `item.domain`)
-- The dialog is taller by the one or two lines of the name, and by nothing else
-- Forced colors: both parts take the system text colour; the second line is still a second line
-
 ### The tooltip (`.tooltip`)
 
 One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` places it with `placeTooltip` (above the trigger if it fits, else below, clamped to the viewport) and sets `data-side` (`top` or `bottom`).
@@ -823,7 +808,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
 an `h2` or a `p` and not inside a control of a fixed height (a button), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
-Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head. Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
+Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head.
 
 **A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The subtitle is the `p` that directly
 follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. What continues the
@@ -840,7 +825,7 @@ the title in their head; the one with a subtitle is step 2 of the first run (4px
 | Step `Color` | Row choice `None`, `Auto`, `Custom color`; the squares `In your grid` |
 | Step `Custom color` | The tile in the light and the dark theme; the label `Color value`; the format `HEX` / `RGB` / `HSL`; the colour row; the hint or the error |
 | Step `Size and text` | Size switch of four words; `On tile` chips (`Name`, `Link`); `Alignment` (`Left`, `Center`, `Right`) |
-| Delete link? | Two-tone title (the link's name in the grey tail); Cancel, Delete |
+| Delete link? | A window with one step: the tile on a stage, the whole name of the link, a sentence, the red Delete |
 | Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
 | Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
 | Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
@@ -876,7 +861,7 @@ except the window with steps and the first run (their own sizes).
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
+1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`). A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
 2. Rows of a dialog with a footer (Edit weather) are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
@@ -900,7 +885,6 @@ except the window with steps and the first run (their own sizes).
 | Grain on the page | at most `0.035` light, `0.05` dark | A ceiling by rule, see Page layers |
 | The thumb's fill against the track | **1.21:1** light, **1.50:1** dark | The weight 600, the text colour and the light theme's shadow carry the state beside it; more contrast draws a `--color-text` ring |
 | The thumb does not slide | appears on the chosen option at once | A slide needs script that measures the options and a second path for reduced motion |
-| `.two-tone-title__tail` | grey, 500, 4.5:1 | It is 18px, under the 24px of large text, so it holds the full ratio |
 | A filled control against the card | **1.21:1** light, **1.13:1** dark, no line | Decision of the owner (`docs/visual-style-fill.md` K1): a line only where one types; its text holds 4.5:1 and more contrast brings the line back |
 | The tooltip in a window too low for it, one the keyboard owns, or one that covers another tile | `pointer-events: none` (`data-passthrough`) | A hoverable tooltip would cover the tile it explains or take the press meant for the tile under it; over another tile its text cannot be pointed at or selected |
 | While a pointer's tooltip is open | covers part of a neighbouring tile, as a pass-through layer | The price of a hoverable tooltip; the trigger's hover edge is not drawn while the pointer is on the tooltip |

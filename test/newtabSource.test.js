@@ -402,7 +402,7 @@ describe("newtab favorites source", () => {
       assert.ok(start > -1, name);
       return code.slice(start, code.indexOf("\n}\n", start));
     };
-    assert.match(bodyOf("buildDialogContent"), /createIconButton\("button button--danger", "Delete", "trash2"\)/);
+    assert.match(bodyOf("buildDialogContent"), /action: "delete",\s*words: \["Delete", "Deleting\\u2026"\],\s*danger: true,/);
     assert.match(code, /createIconButton\("button", "Cancel", "x"\)/);
     assert.doesNotMatch(code, /\[data-favorite-action="delete"\]/);
     assert.doesNotMatch(code, /Delete inside the edit dialog/);
@@ -561,7 +561,8 @@ describe("newtab city modal source", () => {
     const open = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
     assert.match(open, /root\.setAttribute\("role", "dialog"\);\s*root\.setAttribute\("aria-modal", "true"\);\s*root\.setAttribute\("aria-labelledby", "desktop-dialog-title"\);/);
     assert.match(open, /document\.body\.append\(backdrop, root\);/);
-    assert.match(open, /desktopShell\.open\(dialog\.kind === "city" \? cityWindowStep : settingsStep\);/);
+    assert.match(code, /return dialog\.kind === "city" \? cityWindowStep : settingsStep;/);
+    assert.match(open, /step = buildDialogContent\(root, dialog\);[\s\S]*desktopShell\.open\(step\);/);
     assert.match(code, /desktopShell\?\.dispose\(\);\s*desktopShell = null;/);
     assert.match(code, /document\.querySelectorAll\("\.desktop-dialog, \.desktop-backdrop"\)\.forEach\(\(node\) => node\.remove\(\)\);\s*desktopDialogRoot = null;/);
   });
@@ -1182,9 +1183,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const build = fn(code, "buildDialogContent");
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
-    assert.match(build, /createTwoToneTitle\(title, `Delete link\? \$\{item\.label\.trim\(\) \|\| item\.domain\}`, 2\);/); // run 62 (decision 5): the lead "Delete link?" and the link's name as the tail
-    assert.match(build, /createNode\("p", "desktop-dialog__body", "This deletes the link from your grid\."\)/);
-    assert.match(build, /createIconButton\("button button--danger", "Delete", "trash2"\)/);
+    // docs/confirmations.md decision 3: the title alone, the whole name (else the domain) under the tile, the sentence
+    assert.match(build, /title: "Delete link\?",\s*picture: stageOf\(createStageTile\(item, size, copyDrawnIcon\(item\)\), size\),\s*parts: \[createNode\("p", "confirm__name", item\.label\.trim\(\) \|\| item\.domain\), createWindowText\("This deletes the link from your grid\."\)\],/);
     assert.match(fn(code, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
@@ -1196,11 +1196,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(build, /const cityLine = createNode\("p", "city-line"\);\s*cityLine\.dataset\.weatherDialogCity = "";/);
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
     assert.match(code, /aria-labelledby/);
-    // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, eyeOff Hide (primary), announcement.
+    // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, Hide, announcement.
     for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "This hides the tile from your grid. You can add it again from Add.", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
       assert.ok(code.includes(text), text);
     }
-    assert.match(build, /createIconButton\("button button--primary", "Hide", "eyeOff"\)/);
+    assert.match(build, /action: "hide",\s*words: \["Hide", "Hiding\\u2026"\],\s*run: \(\) => hideWeatherMetric\(item\.id\)/);
     assert.doesNotMatch(fn(code, "handleEditModeClick"), /hideWeatherMetric\(/);
     assert.match(fn(code, "handleEditModeClick"), /confirm-hide-weather/);
     // Size radiogroup: one shared control, values 1x1|1x2|2x1|2x2 (docs/tile-size-1x2.md decision 1).
@@ -3228,19 +3228,15 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.match(await code(), /const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read\.";/);
   });
 
-  it("the dialog case builds the title, the body, the error slot and the footer with Cancel and a danger Reset grid; the click calls resetGrid", async () => {
+  it("the dialog case names the title, the sentence, the red button and its write, and has no picture", async () => {
     const build = topLevelFunction(await code(), "buildDialogContent");
-    const body = build.slice(build.indexOf('case "confirm-reset-grid":'), build.indexOf("break;", build.indexOf('case "confirm-reset-grid":')));
-    assert.match(body, /title\.textContent = "Reset grid\?";/); // one tone (docs/visual-style-fill.md decision 8)
-    assert.match(body, /createNode\("p", "desktop-dialog__body", "Your links and their pictures will be removed\."\)/);
-    assert.match(body, /root\.setAttribute\("aria-describedby", body\.id\);/);
-    assert.match(body, /createIconButton\("button button--danger", "Reset grid", "refresh"\)/);
-    assert.match(body, /dataset\.dialogAction = "reset-grid";/);
-    assert.match(body, /addEventListener\("click", \(\) => void resetGrid\(\)\)/);
-    assert.match(body, /root\.append\(title, body, createDialogErrorSlot\(\), createDialogFooter\(createDialogCancel\(\), reset\)\);/);
+    const from = build.indexOf('case "confirm-reset-grid":');
+    const body = build.slice(from, build.indexOf("});", from));
+    assert.match(body, /title: "Reset grid\?",\s*parts: \[createWindowText\("Your links and their pictures will be removed\."\)\],\s*action: "reset-grid",\s*words: \["Reset grid", "Resetting\\u2026"\],\s*danger: true,\s*run: resetGrid/);
+    assert.doesNotMatch(body, /picture:/);
   });
 
-  it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing on the two buttons, the mousedown is cancelled, every close arms the post-close guard", async () => {
+  it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing (the shell for this window, guardDialogPresses for the old ones), every close arms the post-close guard", async () => {
     const src = await code();
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
     const guard = topLevelFunction(src, "guardDialogPresses");
@@ -3248,20 +3244,19 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.match(guard, /event\.detail > 1/);
     assert.match(guard, /addEventListener\("click", \(event\) => \{\s*if \(guarded\(event\)\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
     assert.match(guard, /addEventListener\("mousedown", \(event\) => \{\s*if \(guarded\(event\)\) event\.preventDefault\(\);/);
-    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(!desktopShell\) guardDialogPresses\(root\);/);
     const close = topLevelFunction(src, "closeDesktopDialog");
-    assert.match(close, /const wasResetConfirm = desktopUi\.dialog\?\.kind === "confirm-reset-grid";/);
-    assert.match(close, /if \(wasResetConfirm\) \{\s*armPostCloseClickGuard\(\);\s*favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
-    // Cancel, Escape and the backdrop all end in closeDesktopDialog, and so does the catch of resetGrid
+    assert.match(close, /if \(wasShell\) \{\s*armPostCloseClickGuard\(\);[\s\S]*?favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
+    // the close button, Escape and the backdrop all end in closeDesktopDialog, and so does the catch of resetGrid
     assert.match(topLevelFunction(src, "resetGrid"), /catch \{[^\n]*\n\s*if \(generation === favoritesGeneration\) setFavoritesBusy\(false\);\s*closeDesktopDialog\(\{ restoreFocusTo: null \}\);/);
   });
 
-  it("resetGrid begins with the busy check, marks the dialog busy, reloads on both results and shows the failure text only in its catch", async () => {
+  it("resetGrid begins with the busy check, holds the window until the page is gone, reloads on both results and shows the failure text only in its catch", async () => {
     const src = await code();
     const reset = topLevelFunction(src, "resetGrid");
     assert.match(reset, /^async function resetGrid\(\) \{\s*if \(favoritesBusy\) return;/);
-    assert.match(reset, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
-    assert.match(reset, /await resetUnreadableWidgets\(syncStorageArea, \{ onReset: \(\) => iconPictures\?\.sweep\(new Set\(\)\) \}\);\s*location\.reload\(\);/);
+    assert.match(reset, /startFavoritesAction\(\{ render: false \}\);\s*try/);
+    assert.match(reset, /await resetUnreadableWidgets\(syncStorageArea, \{ onReset: \(\) => iconPictures\?\.sweep\(new Set\(\)\) \}\);\s*location\.reload\(\);\s*return true;/);
     const tryPart = reset.slice(0, reset.indexOf("catch"));
     assert.doesNotMatch(tryPart, /RESET_FAILED_MESSAGE|showDesktopStatus/);
     assert.match(reset.slice(reset.indexOf("catch")), /if \(generation === favoritesGeneration\) setFavoritesBusy\(false\);\s*closeDesktopDialog\(\{ restoreFocusTo: null \}\);\s*showDesktopStatus\(RESET_FAILED_MESSAGE\);/);
@@ -3781,10 +3776,10 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
   const code = async () => stripComments(await source());
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
 
-  it("decision 11: openDesktopDialog cancels the mousedown default on the backdrop and on a non-control part of the dialog in the first DIALOG_BACKDROP_GUARD_MS", async () => {
+  it("decision 11: openDesktopDialog cancels the mousedown default on the backdrop and on a non-control part of the dialog in the first DIALOG_BACKDROP_GUARD_MS and while a window writes (docs/confirmations.md decision 9)", async () => {
     const open = topLevelFunction(await code(), "openDesktopDialog");
-    assert.match(open, /const keepFocusAtOpen = \(event\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS\) return;\s*const target = event\.target instanceof Element \? event\.target : null;\s*if \(target && !target\.closest\("input, button, label, select, textarea, a"\)\) event\.preventDefault\(\);\s*\};/);
-    assert.match(open, /backdrop\.addEventListener\("mousedown", keepFocusAtOpen\);\s*root\.addEventListener\("mousedown", keepFocusAtOpen\);/);
+    assert.match(open, /const keepFocus = \(event\) => \{\s*if \(!favoritesBusy && Date\.now\(\) - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS\) return;\s*const target = event\.target instanceof Element \? event\.target : null;\s*if \(target && !target\.closest\("input, button, label, select, textarea, a"\)\) event\.preventDefault\(\);\s*\};/);
+    assert.match(open, /backdrop\.addEventListener\("mousedown", keepFocus\);\s*root\.addEventListener\("mousedown", keepFocus\);/);
     assert.equal((open.match(/DIALOG_BACKDROP_GUARD_MS/g) ?? []).length, 2, "the existing constant is used (the backdrop click guard and this one), no new one");
     // the backdrop's own click guard is as before
     assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);\s*\}\);/);
@@ -3836,7 +3831,7 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     const quiet = topLevelFunction(all, "quietUnreadableAlert");
     assert.match(quiet, /favoritesRoot\?\.querySelector\(":scope > \.grid-unreadable > p"\);\s*message\?\.removeAttribute\("role"\);\s*message\?\.removeAttribute\("aria-live"\);/);
     assert.equal((all.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
-    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) \{\s*guardDialogPresses\(root\);\s*quietUnreadableAlert\(\);\s*\}/);
+    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) quietUnreadableAlert\(\);/);
     assert.doesNotMatch(all, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
     assert.match(all, /block\.append\(createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\), reset\);/);
     assert.match(all, /favoritesRoot\.replaceChildren\(createStatus\(NEWER_WIDGETS_MESSAGE, \{ error: true, live: "assertive", full: true \}\)\);/, "the newer screen keeps its alert");
@@ -4222,10 +4217,10 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.doesNotMatch(await read("cityPicker.js"), /aria-busy/);
   });
 
-  it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Edit weather does not disable a button for a write", async () => {
+  it("a confirmation sets aria-busy while it writes, through the look of the link window; Edit weather does not disable a button for a write", async () => {
     const code = await source();
-    assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
-    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 2, "two places set aria-busy on a desktop dialog: the reset and, since run 69, the tidy");
+    assert.match(await readFile(new URL("../src/confirmWindows.js", import.meta.url), "utf8"), /const end = startWriting\(root, screen, button, working\);/);
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place of newtab.js sets it on a dialog: the tidy (run 69)");
   });
 
   it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {

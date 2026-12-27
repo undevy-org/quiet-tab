@@ -329,7 +329,7 @@ const ALLOWED = {
     "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__footer", "favorite-input",
     "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],
-  id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
+  id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-error-"],
   "type value": ["favorite"],
   "lock name": ["quiet-tab:widgets-mutation"],
   // The bookmarks of a browser and the file it exports (docs/bookmarks-import.md), never a link, a tile or the grid. String by string: a new one is judged anew.

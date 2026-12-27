@@ -705,14 +705,12 @@ describe("visual language tokens of run 62 (controls)", () => {
     ["--control-edge", "transparent", null],
     ["--control-edge-selected", "transparent", null],
     ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
-    ["--color-title-tail", "var(--color-text-muted)", null],
     ["--font-weight-title", "700", null],
-    ["--font-weight-title-tail", "500", null],
     ["--tooltip-gap", "8px", null]
   ];
 
   it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
-    assert.equal(NEW.length, 9);
+    assert.equal(NEW.length, 7);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);

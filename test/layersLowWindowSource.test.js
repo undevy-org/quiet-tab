@@ -226,7 +226,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 7, "exactly backdrop, Cancel, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 8, "exactly backdrop, Cancel, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     const add = calls(fn(code, "finishLinkSave"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.join("") === "{ reveal: Boolean(item) }", "no reveal after a successful Add link (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");

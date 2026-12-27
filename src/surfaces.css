@@ -2,23 +2,6 @@
   line-height: var(--line-height-whole);
 }
 
-/* The two tones of the title of the Delete dialog (docs/visual-style-fill.md decision 8), both at the size of the heading.
-   Lead: the dark first part, in the title weight; the heading's own colour is kept. */
-.two-tone-title__lead {
-  font-weight: var(--font-weight-title);
-}
-
-/* Tail: the grey second line. A block of at most two lines (the link's name in the Delete dialog), cut with an ellipsis; a very long word is broken, so it never widens the card. */
-.two-tone-title__tail {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  color: var(--color-title-tail);
-  font-weight: var(--font-weight-title-tail);
-}
-
 /* The title and the paragraph right under it (the subtitle) are one group (docs/title-group-spacing.md decision 1): closer to each other than to what follows. */
 .desktop-dialog h2:has(+ p) {
   margin-bottom: var(--title-group-gap);
