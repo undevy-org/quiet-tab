@@ -10,7 +10,7 @@ Every component below is drawn in both themes, with its states, on a generated p
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
 the vendored font Onest, the page glow and grain, the icon stroke token, the token-only test, and this rewrite) and run 62
-(`docs/visual-language-controls.md`: capsule buttons, the capsule track with a thumb, the chips of the `On tile` row, the two-tone title, all restyled by `docs/visual-style-fill.md`,
+(`docs/visual-language-controls.md`: capsule buttons, the capsule track with a thumb, the chips of the `On tile` group, the two-tone title, all restyled by `docs/visual-style-fill.md`,
 the hoverable tooltip, the softer tile shadow). The scenarios of Phase 1 and Phase 2 keep their numbers as history in
 [Archive](#archive-phase-1-and-phase-2).
 
@@ -273,7 +273,7 @@ Radius follows the role:
 | `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, system, weather and hint tiles: one radius that follows the cell, the same for every tile size; the section tiles and the stage of the window take it too |
 | `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
 | `--radius-status-chip` | `20px` | Fixed page status line `.desktop-status` |
-| `--radius-pill` | `999px` | A capsule: buttons, the segmented track and its thumb, the chips of the `On tile` row, the two parts of the stepper of the first run. The one token for "half the height" |
+| `--radius-pill` | `999px` | A capsule: buttons, the segmented track and its thumb, the chips of the `On tile` group, the two parts of the stepper of the first run. The one token for "half the height" |
 
 Tooltip chrome reuses `--radius-control` (14px), not a separate token: a one-line tooltip is about 35.5 px high, so 20px would make it a
 capsule. Corners are a squircle where Chrome supports `corner-shape`: one `@supports (corner-shape: squircle)` block in `newtab.css` for
@@ -316,7 +316,7 @@ The page status chip `.desktop-status` has two looks: the danger look (text and 
 The action panel of edit mode (`#grid-actions`, `docs/tidy-up.md` decision 1) stands in the middle, 16px above the bottom edge of the window: `--panel` with
 `--shadow-popover`, `--radius-modal`, a 1px transparent edge that forced colors draw, 5px padding and 8px between buttons. Its buttons are the ordinary
 `.button` with an icon and a visible label, never stretched. There are three controls: `Tidy up` (`layoutDashboard`), `Size for all…` (`scaling`) and the switch
-`Grid lines` (`docs/grid-lines.md` decision 4); where they do not fit in one line the panel wraps to two or three. The switch is the chip of the `On tile` row as a
+`Grid lines` (`docs/grid-lines.md` decision 4); where they do not fit in one line the panel wraps to two or three. The switch is the chip of the `On tile` group as a
 `button` with `aria-pressed` (`button.chip`), as high as the other two, with their font: on it has the open eye (`eye`) and the look of an included chip, off the
 crossed-out eye (`eyeOff`) on `--color-fill-soft` with muted text of weight 400; under the pointer and while pressed the one that is off takes `--color-fill-soft-strong`
 with `--color-text`. Its focus ring is that of the two buttons (`CanvasText` on the pressed one in forced colors, where it is `Highlight` with `HighlightText`). The strip with Undo (`.action-strip`: "Grid tidied." or "Sizes changed.", one strip for both actions) stands 16px above it, at least 20rem wide or
@@ -513,7 +513,7 @@ Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 betwe
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Switch `Grid lines` of the action panel: the ring of the buttons beside it (`.grid-bar`), in both states.
-- Chip (the `On tile` row): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
+- Chip (the `On tile` group): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
 - A starter tile of the first run (`.starter-tile`): a solid 2px `--focus-ring` outline, 3px off, on the tile the check box covers; forced colors draw it as it is.
 - The locked ground of the starter tiles (`[data-starters-locked="true"]`, a keyboard stop): the same outline around the whole ground.
 - Colour input (the step `Custom color`): the same soft ring as the other fields; it has no dimmed state.
@@ -687,7 +687,7 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 
 ### The color row of the step `Custom color` (`.link-color-row`)
 
-`docs/link-window.md`. The colour field (`.favorite-color-input`), the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`) and the screen picker (`.color-button.color-pick`, hidden without `EyeDropper`), **8px** apart (4px where the card is narrower than `13.5rem`).
+`docs/link-window.md`. The colour field (`.favorite-color-input`), the value (`.favorite-input.color-value`: side padding **8px**, ordinary digits, see [Typography](#typography)), Copy (`.color-button.color-copy`) and the screen picker (`.color-button.color-pick`, hidden without `EyeDropper`), **8px** apart (4px where the middle of the window is narrower than `13.5rem`).
 
 - **`.color-button`**: `.icon-button` of **40x40px**, radius `--radius-control`, fill `--color-fill-soft`, hover `--color-fill-soft-strong`, an edge `--control-edge` (transparent at rest); focus the 2px `--focus-overlay-ring`. Unavailable (`aria-disabled="true"`, still a stop of Tab): the icon has `--control-disabled-opacity`, the ring stays whole. A copy shows the icon `check` for 1.5 s.
 - **Forced colors**: the colour field keeps its colour; its edge and ring are `CanvasText`.

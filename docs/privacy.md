@@ -28,9 +28,11 @@ the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
 In **Add link** and **Edit link** the tile is shown before it is saved, so the request for
 a picture by address is made before the save: when you leave the address field (or press
-Enter in it, or leave the step) with an address that can be read, not at each key, and at
-once when you open **Edit link** of a link that shows such a picture. Closing the window
-without saving does not take the request back. The site icon on that preview comes from
+Enter in it, or leave the step) with an address that can be read, not at each key. With an
+address that is already there the request is made at once: when you open **Edit link** of a
+link that shows such a picture, when you choose **Picture**, and when you take off a file
+that was shown instead of it. Closing the window without saving does not take the request
+back. The site icon on that preview comes from
 `_favicon`, as on the grid, once you pause while typing the link's address.
 A file you choose as the picture of a link is read on this computer and is sent
 nowhere: the page redraws it into a small picture and keeps that here. That picture
