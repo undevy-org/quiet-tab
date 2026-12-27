@@ -21,13 +21,13 @@ export function suggestionParts({ name, admin1, country }) {
   return { name, note: second.join(", "), label: [name, ...second].join(", ") };
 }
 
-function fillRow(row, { name, note, icon, end }) {
+function fillRow(row, { name, note, end }) {
   const words = createNode("span", "row__words");
   words.append(createNode("span", "row__name", name));
   if (note) words.append(" ", createNode("span", "row__note", note));
   const last = createNode("span", "row__end");
   if (end) last.append(end === "ring" ? createNode("span", "ring") : createIconNode(end, { size: 16 }));
-  row.replaceChildren(...[icon && createIconNode(icon, { size: 16 }), words, last].filter(Boolean));
+  row.replaceChildren(words, last);
   return row;
 }
 
@@ -133,7 +133,7 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     list.hidden = suggestions.length === 0;
     here.hidden = typed || !list.hidden;
     place.toggleAttribute("data-empty", here.hidden && list.hidden && line.textContent === ""); // it keeps the height of a row
-    fillRow(locate, working === locate ? { name: "Finding your location\u2026", icon: "mapPin", end: "ring" } : { name: "Use my location", icon: "mapPin" });
+    fillRow(locate, working === locate ? { name: "Finding your location\u2026", end: "ring" } : { name: "Use my location", end: "mapPin" });
     for (const control of [clear, locate, ...list.children]) {
       control.ariaDisabled = busy ? "true" : null;
       control.toggleAttribute("data-working", control === working);
@@ -284,6 +284,7 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
 
   input.addEventListener("input", typed);
   input.addEventListener("compositionend", typed);
+  input.addEventListener("click", () => field.scrollIntoView({ block: "nearest" })); // one that an edge of the window cut is whole after its press
   input.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (event.key === "Enter") {

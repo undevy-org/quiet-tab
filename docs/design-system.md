@@ -749,7 +749,7 @@ One block in three places (`docs/first-run-city.md`): the city window, the step 
 
 - **The chosen city:** a row of its own (a group named `Your city`), the name over the country, a check at its end; in the first run a [ring](#the-window-with-steps-window) there while the city is saved. Without a city there is no row
 - **The field** `Search city`: `.window-field` with the icon `search`, its clear button only over a text
-- **What it finds** (`.city-picker__place`): one row group under the field, which pushes what is under it and never lies over it. With an empty field it holds `Use my location` (`mapPin`), after that
+- **What it finds** (`.city-picker__place`): one row group under the field, which pushes what is under it and never lies over it. With an empty field it holds `Use my location` (`mapPin` at its end), after that
   the found city; with a text it holds the suggestions (rows from **48px**, the name over the region and country), or one line: `Searching…` after **200ms**, or what went wrong. From the first letter to
   the first answer it keeps the height of a row (`data-empty`), so nothing under it jumps
 - **Work:** the pressed row keeps its strength, has the ring and the wait cursor (`data-working`); the field and the other rows are dimmed (`data-busy`)

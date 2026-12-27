@@ -637,6 +637,11 @@ describe("newtab city modal source", () => {
     assert.ok(css.indexOf(".window-button:active") > css.indexOf(".window-button:hover:not(:disabled)"), "after the hover of the same strength");
   });
 
+  it("a click brings a cut starter tile and the field of the city whole into view (docs/small-defects.md decision 1)", async () => {
+    assert.match(await source(), /onboardingStarterChecks\[index\] = box\.checked;\s*screen\.clear\(\);\s*tile\.scrollIntoView\(\{ block: "nearest" \}\);/);
+    assert.match(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"), /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(\{ block: "nearest" \}\)\);/);
+  });
+
   it("window controls get a transparent 2px outline only while focused, plus the soft ring", async () => {
     const css = stripCssComments(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
     assert.match(css, /\.window :is\(\.window-button, \.section-tile, \.row, \.icon-button\):focus-visible,\s*\.window \.choice:has\(:focus-visible\) \{[^}]*outline: 2px solid transparent;\s*outline-offset: 2px;\s*box-shadow: 0 0 0 2px var\(--panel\), 0 0 0 4px var\(--focus-overlay-ring\);/);
@@ -1807,7 +1812,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
 
   it("SRP pin 1: hover marks an enabled tile, only inside @media (hover: hover), and no starter rule has a transition (AS-SRP-01, 06)", async () => {
     const css = await surfaces();
-    const HOVERED = ".starter-tile:hover:not(:has(:disabled))";
+    const HOVERED = ".onboarding-wizard:not(:has(.window-button[data-working])) .starter-tile:hover:not(:has(:disabled))";
     const block = mediaBlocks(css, "@media (hover: hover)").find((b) => b.includes(HOVERED));
     assert.ok(block, "the hover rule is inside a (hover: hover) block");
     assert.match(cssRules(block).find((r) => r.selector === HOVERED).body, /border-color:\s*var\(--text\);/);
@@ -2692,7 +2697,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   // ---- Decision 6 / AS-CMF-13..15: the description becomes the status while locating ----
   it("AS-CMF-13/14: while locating the row shows the busy label and it is announced", async () => {
     const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
-    assert.match(picker, /fillRow\(locate, working === locate \? \{ name: "Finding your location\\u2026", icon: "mapPin", end: "ring" \} : \{ name: "Use my location", icon: "mapPin" \}\);/);
+    assert.match(picker, /fillRow\(locate, working === locate \? \{ name: "Finding your location\\u2026", end: "ring" \} : \{ name: "Use my location", end: "mapPin" \}\);/);
     assert.match(picker, /told\.textContent = "Finding your location\\u2026";/);
   });
 
@@ -4798,7 +4803,8 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
     assert.match(picker, /appeared = cities\.length > 0;/);
     assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!appeared \|\| list\.hidden \|\| !node\.isConnected\) return;\s*appeared = false;/);
     assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
-    assert.doesNotMatch(picker, /scrollIntoView/);
+    assert.equal(picker.match(/scrollIntoView/g).length, 1, "only the click on the field, never the suggestions");
+    assert.match(picker, /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(/);
   });
 
   it("a new step starts at the top: its scroll position is set before the focus", async () => {

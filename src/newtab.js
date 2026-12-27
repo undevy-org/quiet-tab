@@ -1681,6 +1681,7 @@ const startersStep = {
       box.addEventListener("change", () => {
         onboardingStarterChecks[index] = box.checked;
         screen.clear();
+        tile.scrollIntoView({ block: "nearest" }); // one that an edge of the window cut is whole after its press (docs/small-defects.md decision 1)
       });
       const check = createNode("span", "starter-tile__check");
       check.append(createIconNode("check", { size: 12 }));

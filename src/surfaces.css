@@ -655,7 +655,7 @@
 .starter-tile:has(:disabled) { opacity: var(--control-disabled-opacity); cursor: default; }
 
 @media (hover: hover) {
-  .starter-tile:hover:not(:has(:disabled)) { border-color: var(--text); }
+  .onboarding-wizard:not(:has(.window-button[data-working])) .starter-tile:hover:not(:has(:disabled)) { border-color: var(--text); }
 }
 
 /* The native checkbox covers the tile and takes the press and the focus. */
