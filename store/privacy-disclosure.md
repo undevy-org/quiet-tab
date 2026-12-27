@@ -29,14 +29,17 @@ local weather tiles.
   **Export grid** makes a file on the device, only when the user asks, and hands
   it to Chrome's download (no extra permission): links, weather and system
   tiles, the chosen city and the pictures with their file names, not encrypted.
-  **Import grid** reads a file the user chooses, on the device. The extension
-  sends neither file anywhere.
+  **Import grid** reads a file the user chooses, on the device, and
+  **Import bookmarks** a bookmarks file the user exported from a browser: the
+  addresses and names in the folders the user marks become saved links. The
+  extension sends none of these files anywhere and has no access to the
+  browser's bookmarks.
 - `favicon`: displays each saved link's site favicon via the Manifest V3
   `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
   QuietTab (+https://github.com/undevy-org/quiet-tab)`, on requests to
   `nominatim.openstreetmap.org`, which the extension makes when the user taps
-  **use your location**. OpenStreetMap's Nominatim usage policy requires an
+  **Use my location**. OpenStreetMap's Nominatim usage policy requires an
   application to identify itself, and Chrome does not allow an extension page
   to set `User-Agent` through `fetch`. It is one static rule
   (`rules/nominatim-user-agent.json`) limited to that host and to requests
@@ -50,8 +53,8 @@ local weather tiles.
 - Host permissions (`api.open-meteo.com`, `air-quality-api.open-meteo.com`,
   `geocoding-api.open-meteo.com`, `nominatim.openstreetmap.org`): fetch
   weather, air quality, and city coordinates for the city the user sets, and
-  reverse-geocode rounded coordinates when the user taps **use your location**
-  in the city flows. Open-Meteo's endpoints are public and keyless — no API
+  reverse-geocode rounded coordinates when the user taps **Use my location**
+  where the user chooses a city. Open-Meteo's endpoints are public and keyless: no API
   key or account. Nominatim is OpenStreetMap's reverse-geocoding service.
 
 ## Remote code
@@ -72,7 +75,7 @@ Answer "No, I am not using Remote code" — no justification field needed.
 - **Authentication information:** not collected.
 - **Personal communications:** not collected.
 - **Location:** when the user types a city, the name goes to Open-Meteo's
-  geocoding API; when the user taps **use your location**, the browser's
+  geocoding API; when the user taps **Use my location**, the browser's
   geolocation API runs only for that tap (Chrome's permission prompt), and
   rounded coordinates are sent once to Nominatim to resolve a city name.
   The chosen city (name, country, rounded coordinates) is stored in
@@ -80,7 +83,7 @@ Answer "No, I am not using Remote code" — no justification field needed.
   signed-in browsers. Weather requests use those stored coordinates.
   Declare as: location data used only to show weather for the city the user
   chose, never sold or used for advertising; OpenStreetMap data via Nominatim
-  when **use your location** is used.
+  when **Use my location** is used.
 - **Web history:** not collected.
 - **User activity:** not collected.
 - **Website content:** link URLs/labels the user explicitly saves are

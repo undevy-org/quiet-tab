@@ -16,6 +16,7 @@ import {
   widgetItemStorageKey,
   withWidgetsMutationLock
 } from "../src/widgetsStore.js";
+import { bytesInSync } from "../src/storeUtils.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, WEATHER_METRIC_IDS } from "../src/widgetsShared.js";
 
 const NOW = "2026-07-07T10:00:00.000Z";
@@ -1252,5 +1253,18 @@ describe("widgetsStore: a replacement in one write (setState with `extra`)", () 
     assert.equal(await store.getCity(), null);
     await memory.set(CITY);
     assert.deepEqual(await store.getCity(), CITY.quietTabWeatherLocation);
+  });
+});
+
+describe("widgetsStore: the room in Chrome Sync (docs/bookmarks-import.md decision 5)", () => {
+  it("getRoom: 100 KB less what is used, keys counted too, and less the 3,000 bytes that stay free", async () => {
+    const room = (values) => createWidgetsStore(createMemoryStorageArea(values)).getRoom();
+    assert.equal(await room({}), 99400);
+    assert.equal(await room({ abc: "12345" }), 99400 - 10);
+    assert.ok((await room({ filler: "x".repeat(101000) })) < 0);
+  });
+
+  it("bytesInSync counts as Chrome does: UTF-8, six bytes for `<` and the two line separators", () => {
+    assert.deepEqual(["a", "\u0436", "<", "\u2028\u2029", "\u{1f600}"].map((text) => bytesInSync(text) - 2), [1, 2, 6, 12, 4]);
   });
 });

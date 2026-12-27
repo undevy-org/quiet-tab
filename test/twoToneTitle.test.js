@@ -110,16 +110,14 @@ describe("createTwoToneTitle: where it is called and what it builds (newtab.js)"
     assert.match(caseText("confirm-reset-grid"), /title\.textContent = "Reset grid\?";/);
     assert.match(caseText("confirm-hide-weather"), /title\.textContent = HIDE_COPY\[weatherMetricKey\(item\.id\)\]\.title;/);
     for (const kind of ["add-link", "edit-link", "edit-weather", "confirm-reset-grid", "confirm-hide-weather"]) assert.doesNotMatch(caseText(kind), /createTwoToneTitle\(/, `${kind} keeps its one-line title`);
-    assert.match(functionText(code, "buildOnboardingStep2"), /createNode\("h2", "onboarding-wizard__step-title", "Add starter links"\)/, "wizard step 2");
-    assert.match(functionText(code, "buildOnboardingWizard"), /createNode\("h2", "onboarding-wizard__step-title", "Where should we show weather\?"\)/, "wizard step 1");
+    assert.match(code, /name: "starters",\s*title: "Add starter links",/, "wizard step 2");
+    assert.match(code, /name: "city",\s*title: "Where should we show weather\?",/, "wizard step 1");
   });
 
-  it("the city window's titles stay one text node (Set a city, Change city)", async () => {
+  it("the city window's title stays one text node (City), written by the shell as text", async () => {
     const code = stripJsComments(await read("newtab.js"));
-    const line = code.split("\n").find((l) => l.includes('"city-modal__title"'));
-    assert.ok(line, "the city title is built in one line");
-    assert.doesNotMatch(line, /createTwoToneTitle/);
-    assert.match(line, /location \? "Change city" : "Set a city"/);
+    assert.match(code, /const cityWindowStep = \{\s*name: "city",\s*title: "City",/);
+    assert.match(stripJsComments(await read("windowShell.js")), /title\.textContent = entry\.step\.title;/);
   });
 
   it("builds its parts with text nodes only: two spans, one space, no innerHTML, and no insertAdjacent markup", async () => {
@@ -170,15 +168,23 @@ describe("the two parts of the title are styled by tokens (surfaces.css)", () =>
     assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b|rgb|hsl|font-size|margin|line-height/i, "no colour literal, and no size or spacing of its own: the tail has the heading's");
   });
 
-  it("the three title rules take the weight token and keep their size and margin", async () => {
+  it("the dialog title rule takes the weight token and keep their size and margin", async () => {
     const rules = cssRules(await read("surfaces.css"));
-    for (const selector of [".desktop-dialog__title", ".city-modal__title", ".onboarding-wizard__step-title"]) {
+    for (const selector of [".desktop-dialog__title"]) {
       const found = rules.filter((r) => r.selector === selector);
       assert.equal(found.length, 1, selector);
       assert.match(found[0].body, /font-weight: var\(--font-weight-title\);/, selector);
       assert.match(found[0].body, /font-size: var\(--font-size-title\);/, selector);
       assert.match(found[0].body, /margin: 0 0 var\(--title-margin-bottom\);/, selector);
     }
+  });
+
+  it("the title of a window (the city window and the wizard) takes the same weight and size tokens; its margin is the shell's", async () => {
+    const found = cssRules(await read("windows.css")).filter((r) => r.selector === ".window__title");
+    assert.equal(found.length, 1);
+    assert.match(found[0].body, /font-weight: var\(--font-weight-title\);/);
+    assert.match(found[0].body, /font-size: var\(--font-size-title\);/);
+    assert.match(found[0].body, /margin: 0;/);
   });
 
   it("no rule colours the tail with the muted text colour directly, so the token is the one place that says what the second tone is", async () => {

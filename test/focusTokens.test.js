@@ -5,6 +5,7 @@ import { themeBlocks } from "./themeBlocks.js";
 
 const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
 const controlsCss = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+const windowsCss = await readFile(new URL("../src/windows.css", import.meta.url), "utf8");
 const overlayCss = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8") + controlsCss + css;
 const tokenCss = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
 
@@ -78,16 +79,9 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
       // .settings-close and .settings-row are retired with the old settings window (docs/window-shell.md decision 6)
       ".desktop-dialog .favorite-input:focus-visible",
       ".desktop-dialog .button:focus-visible",
-      ".desktop-dialog .city-field:focus-visible",
       ".desktop-dialog .favorite-color-input:focus-visible",
       ".desktop-dialog .color-button:focus-visible",
       ".desktop-dialog .segmented:has(input:focus-visible)"
-    ],
-    ".city-modal :is(button, input, .weather-form__suggestion):focus-visible": [
-      ".city-modal .favorite-input:focus-visible",
-      ".city-modal .button:focus-visible,\n.city-modal .icon-button:focus-visible",
-      ".city-modal .weather-form__suggestion:focus-visible",
-      ".city-location-link:focus-visible"
     ]
   };
   it("every :focus-visible rule with a transparent outline draws a box-shadow ring or is a listed base rule", () => {
@@ -95,6 +89,10 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
     assert.ok(transparent.length >= 3);
     for (const r of transparent) {
       if (/box-shadow:/.test(r.body)) continue;
+      if (r.selector === ".folder-row:has(:focus-visible)") { // a folder of a bookmarks file is a .row: its ring is the one of every row of a window
+        assert.match(block(windowsCss, ".window :is(.row, .row-choice > .choice):is(:focus-visible, :has(:focus-visible)) {"), /box-shadow: [^;]*var\(--focus-overlay-ring\)/);
+        continue;
+      }
       assert.ok(Object.hasOwn(replacements, r.selector), `transparent outline without a ring: ${r.selector}`);
     }
   });
@@ -107,14 +105,22 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
       });
     }
   }
-  it("a focused text field and the city-field draw the 2px --focus-overlay-ring and keep their fill (docs/visual-style-fill.md decision 10)", () => {
-    for (const selector of [".desktop-dialog .city-field:focus-visible", ".desktop-dialog .favorite-input:focus-visible", ".city-modal .favorite-input:focus-visible"]) {
-      const { body } = ruleFor(selector);
-      assert.doesNotMatch(body, /background|border/, selector);
-      assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/, selector);
-    }
+  it("a focused text field draws the 2px --focus-overlay-ring and keeps its fill (docs/visual-style-fill.md decision 10)", () => {
+    const { body } = ruleFor(".desktop-dialog .favorite-input:focus-visible");
+    assert.doesNotMatch(body, /background|border/);
+    assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
   });
-  it("the color input keeps the soft ring while focused (it is never dimmed since run 60: the Manual color row appears only with Manual) and the segmented option has no inner --focus outline in dialogs", () => {
+  it("the city field of the first run, a window that is no desktop dialog, has the same ring (docs/first-run-city.md, Controls: as the shell)", () => {
+    const all = [...(overlayCss + windowsCss).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const ring = all.filter((m) => /(\.window|\.onboarding-wizard|\.city-picker)\b[^,{]*(\.favorite-input|input)[^,{]*:focus-visible/.test(m[1]) && /box-shadow:[^;]*0 0 0 [24]px var\(--focus-overlay-ring\)/.test(m[2]));
+    assert.ok(ring.length > 0, "no rule draws the ring of a focused field outside .desktop-dialog: it keeps the 3px --focus outline of controls.css");
+  });
+  it("the controls of a window draw a two-layer ring with the overlay token over a transparent outline", () => {
+    const body = block(windowsCss, ".window :is(.window-button, .section-tile, .row, .icon-button):focus-visible,");
+    assert.match(body, /outline: 2px solid transparent;/);
+    assert.match(body, /box-shadow: 0 0 0 2px var\(--panel\), 0 0 0 4px var\(--focus-overlay-ring\);/);
+  });
+  it("the color input keeps the soft ring while focused (it is never dimmed: the step Custom color shows it whole or not at all) and the segmented option has no inner --focus outline in dialogs", () => {
     const body = ruleFor(".desktop-dialog .favorite-color-input:focus-visible").body;
     assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
     assert.doesNotMatch(body, /opacity/);

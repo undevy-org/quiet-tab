@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Everything in this section ships as version 0.2.0 (2026-12-05): the new tab page is now a full-window grid, links and
-weather are tiles in four sizes that you place yourself.
+### License
+
+- Quiet Tab is now source-available under PolyForm Strict 1.0.0 instead of MIT, with a permission for anyone to use
+  the Chrome Web Store version. The name and the icon are not licensed. Versions published before this change keep
+  the MIT license they came with.
+- The package holds `LICENSE` and `THIRD_PARTY_LICENSES.md`.
+- `README.md` says what the extension sends, how fast it is and how to check the installed copy against the code.
+
+Version 0.2.0 (2026-12-05) made the new tab page a full-window grid: links and weather are tiles in four sizes that you
+place yourself. Not everything in this section is in 0.2.0: the License part above and later changes are not.
 
 ### Release
 
@@ -38,6 +46,30 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
+  `Manual color` row or their buttons, this is how it looks now.
+  - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and
+    `Size and text`, each with its value, and one button, `Add` or `Save`. There is no `Cancel`: close the window or press
+    Escape. A row opens a step in the same window.
+  - What a size cannot show is dimmed, with the reason next to its name. `Custom` is now `Picture`, and `Manual` is
+    `Custom color`.
+  - `Custom color` shows the tile in the light and the dark theme. The colors of your grid are in the step `Color`, as
+    squares under `In your grid`.
+  - A picture given by address is loaded for the preview before you save the link.
+  - `Add` or `Save` with `Picture` and nothing chosen asks for a file or an address. An error of the icon or the
+    color opens the step where it is put right.
+  - For 300 ms after this window has closed a click on the page does nothing, as after the settings and the city window: the
+    second click of a double click opens nothing under it.
+- One way to choose a city, in three places (`docs/first-run-city.md`): the city window of the `Set a city` tile, the new
+  section `City` of the settings and step 1 of the first run. You pick a suggestion or press `Use my location`; nothing
+  opens over the window. Where an entry below names the city window, the city field or the link `use your location`,
+  this is how it looks now.
+  - In the city window and in the settings one press saves. You can leave the window while it saves; a message on the grid
+    then says how it ended. In the first run a pick only marks the city, and `Continue` saves it.
+  - The city is changed in the settings. `Edit weather` names the city in one line and no longer opens the city window.
+  - A search that finds nothing or cannot reach the service now says so.
+- The first run looks like the other windows: the starter links are tiles that you switch on and off, four in a row, and
+  `Continue` and `Finish` are no longer yellow.
 - The settings window is now one window with steps (`docs/window-shell.md`): the first screen has three section tiles,
   `Appearance`, `Backup and import` and `About`, and each opens inside the same window, with an arrow back and Escape
   leading one step back. The theme is chosen by three pictures; export, import and the choice of what to do with a file are
@@ -258,6 +290,16 @@ weather are tiles in four sizes that you place yourself.
 
 ### Added
 
+- Links from the bookmarks of a browser (`docs/bookmarks-import.md`): `Backup and import` has a third row, `Import bookmarks`.
+  - Choose the HTML file that Chrome, Firefox or Safari exports, mark the folders, and the page says before the press how
+    many links will be added, how many are on your grid already or repeated in the file, and how many have no room (200 links,
+    or the room of Chrome Sync). Nothing that is on the grid changes; the new tiles are 2×1.
+  - The file is read on your computer and sent nowhere; the pictures in it are not read, and the extension has no access to
+    the bookmarks of the browser.
+  - `Import grid` opens a bookmarks file too, and `Import bookmarks` a grid file. A ZIP archive, as Safari makes, gets an
+    answer that says what to do.
+  - The title of the settings window is no longer announced as a landmark `banner` inside the dialog.
+
 - Grid lines (`docs/grid-lines.md`): in edit mode a faint dashed contour shows every cell that a tile can stand on, so you can see which tiles share a row or a column.
   - The switch `Grid lines`, next to `Tidy up` and `Size for all…`, turns them off and on. They are on by default; the choice stays on this computer and is not synced.
   - While you drag, a free place has a solid edge and a plain fill, and a taken one has red stripes and a red edge over the tiles that take it, so it is seen also
@@ -357,6 +399,8 @@ weather are tiles in four sizes that you place yourself.
 
 ### Removed
 
+- The old city window with its popover list, `Save` and `Cancel`, the city field of `Edit weather` and the rows with check
+  boxes of the first run (`docs/first-run-city.md`). A city is no longer looked up by a typed name at the moment of saving.
 - The "Current: …" line in the Change city window, the extra space kept under the city
   field for an error, and the Delete button in the Edit link dialog (links are still
   deleted with − in edit mode).
@@ -368,6 +412,10 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- In the first run and in the windows with steps, an error that is in view stays in view when the window becomes smaller.
+  One that you scrolled away from stays where it is.
+- The city field on step 1 of the first run has the same focus ring as the fields of the other windows
+  (`docs/first-run-city.md`).
 - Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own
   cell or, if you have put something there, to the nearest free one. Until they come they count towards the limit of 200 links, so a nearly full grid can refuse
   a new link while fewer than 200 are on the screen (`docs/late-links.md`). E2E: `dg-107-late-links.mjs`.

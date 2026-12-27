@@ -4,6 +4,8 @@
 
 `implemented` — revision 4 (2026-10-14, after spec review rounds 1–3, spec gate rounds 1–2 (`2026-10-14-f4d4d33-spec-r2`) and the live probe). Run №34 (`starter-rows-icon-chip`). A follow-up of run 33 (`docs/starter-rows-polish.md`, backlog 87 and 88).
 
+> **Amended by `docs/first-run-city.md`** (run 86): the starter rows end: the starter links are tiles; the backdrop and the ring of a favicon stand on the tile.
+
 **Data compatibility: not required** (no storage change).
 
 Related: `docs/starter-rows-polish.md` (decision 2), `docs/onboarding-starter-rows.md`, `src/surfaces.css`, `src/design-tokens.css`.

@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/first-run-city.md`** (run 86): decision 4 and M4: the strip of steps, `Continue` and `Finish` are no longer yellow.
+
 > **Amended by `docs/app-icon.md`** (run 79): decision 6, AS-VLM-16: the promo tiles are dark and approved files, no longer on the light wallpaper; their three alignment numbers belong to the old composition. The six pictures are taken again, with clean marks for 15 site icons.
 
 > **Amended by `docs/tile-text-align.md`** (run 75): at `Right` in a 1×2 and a 2×2 tile the small ring of decision 3 stands in the left upper corner, where the refresh sign is.
