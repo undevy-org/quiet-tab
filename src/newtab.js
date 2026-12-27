@@ -1452,6 +1452,7 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   if (editing) {
     tile.type = "button";
     tile.setAttribute("aria-label", `Edit ${METRIC_LABELS[weatherMetricKey(item.id)]}`);
+    tile.addEventListener("keydown", ignoreHeldEnter); // the Enter that saved in the window, still held
   } else if (retryable) {
     tile.type = "button";
     tile.classList.add("weather-tile--retry");
@@ -2428,7 +2429,6 @@ function ignoreSecondClick(backdrop) {
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   if (!favoritesRoot || desktopDialogRoot) return false;
-  const pressed = document.activeElement;
   closeAddMenu();
   // docs/app-settings.md decision 7: the settings window and the city window leave the message of a failed start in place
   if (!["city", "settings"].includes(dialog.kind) || !ensureFailureShown()) showDesktopStatus("");
@@ -2485,7 +2485,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   document.body.append(backdrop, root);
   if (desktopShell) {
     if (linkWindow) linkWindow.focus();
-    else if (weatherWindow) desktopShell.open(weatherWindow.step, { from: pressed });
+    else if (weatherWindow) desktopShell.open(weatherWindow.step);
     else desktopShell.open(dialog.kind === "city" ? cityWindowStep : settingsStep); // it puts the focus itself
     return true;
   }

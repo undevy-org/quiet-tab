@@ -70,15 +70,10 @@ export function createWeatherWindow({ item, root, deps }) {
         else choices.removeAttribute("aria-describedby");
       }
 
-      let drawnSize = "";
       function drawStage(w, h) {
         const tile = deps.drawTile({ w, h, textAlign: draft.textAlign, showCity: draft.cityLabel === "shown" });
-        const shown = stage.firstElementChild;
-        if (!tile) return shown.replaceChildren();
-        // The same picture stays, or its ring would start over at every answer about the forecast.
-        if (drawnSize === `${w}x${h}` && shown.firstElementChild?.isEqualNode(tile)) return;
-        drawnSize = `${w}x${h}`;
-        stage.show(tile, { w, h });
+        if (tile) stage.show(tile, { w, h });
+        else stage.firstElementChild.replaceChildren();
       }
 
       sync = () => {

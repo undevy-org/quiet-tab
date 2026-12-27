@@ -229,7 +229,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 
 ### AS-WTW-11 The window follows the grid
 - Given: the window is open with `Right` and 2×2 chosen, the focus on `Hidden`.
-- When: a held forecast arrives; the city becomes another one through a refresh that is due at the return to the tab; then the city is removed from the storage, the forecast is due again (30 minutes old) and the tab returns. Again, with a city that could not be read and is read at the return.
+- When: a held forecast arrives; the city becomes another one through a refresh that is due at the return to the tab; then the city is removed from the storage, the forecast is due again (30 minutes old) and the tab returns. Again, with a city that could not be read and is read at the return; there the focus is on the marked size from the start, because `City name` is dimmed.
 - Then: the stage and the line change each time; the choices stay; when the city goes away both groups are dimmed with `No city yet` and the focus is on the marked size. When the city is read, `City name` works, its reason is gone, the line names the city and the choices stay.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
@@ -242,7 +242,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 ### AS-WTW-13 The window is held while it writes
 - Given: a write held by the test, at 2×2 and at 1×1.
 - When: `Save` is pressed twice; a choice, the close button, Escape and a press outside are tried; a forecast arrives and the browser window changes its size; the write is let through after 5 s; again, and it is refused after 5 s.
-- Then: nothing changes (where the focus is after the press outside is AS-CNF-16 of run №89); from 200 ms on `Saving…`, a ring that turns, with reduced motion one that stands still, the stage, the switches, the labels and the reasons dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write. Let through, the choices are stored, the window closes, the tile is in view and has the focus. Refused, the look of the write is gone, the message stands and every control works. After both, a tile of the grid answers to a press.
+- Then: nothing changes (where the focus is after the press outside is AS-CNF-16 of run №89); from 200 ms on `Saving…`, a ring that turns, with reduced motion one that stands still, the stage, the switches, the labels and the reasons dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write. Let through, the choices are stored, the window closes, the tile is in view and has the focus. Refused, the look of the write is gone, the message stands and every control works. Let through, a tile of the grid answers to a press as soon as the pause after a close is over (accepted exception 6); refused, it does so once the window has been closed.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-14 The tile is gone
