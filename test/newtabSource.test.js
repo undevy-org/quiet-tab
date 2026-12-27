@@ -1226,7 +1226,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
     assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), EDIT_TILE_ID\]/);
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
-    assert.match(fn(code, "createCityHintTile"), /if \(!desktopUi\.editMode\) button\.dataset\.favoriteAction = "set-city";/);
+    assert.match(fn(code, "createCityHintTile"), /if \(!editing\) button\.dataset\.favoriteAction = "set-city";/);
     // closeDesktopDialog takes a widget id, an { id, badge } target or a list; the weather dialog falls back to its metric.
     assert.match(fn(code, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(fn(code, "closeDesktopDialog"), /const fallback = \[desktopUi\.dialog\?\.id \?\? null, desktopUi\.dialog\?\.kind === "city" \? EDIT_TILE_ID : null\];/, "the city window ends on Edit grid when its tile is gone");

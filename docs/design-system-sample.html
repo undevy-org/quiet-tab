@@ -3326,18 +3326,25 @@ button.weather-tile {
     outline-color: CanvasText;
   }
   :is([data-dialog="add-link"],
-  [data-dialog="edit-link"]) .window__foot .window-button--primary.window-button[data-working]::before {
+  [data-dialog="edit-link"],
+  [data-dialog="edit-weather"],
+  [data-dialog^="confirm-"]) .window__foot :is(.window-button--primary,
+  .window-button--danger).window-button[data-working]::before {
     forced-color-adjust: none;
     border-color: ButtonText;
     border-top-color: transparent;
   }
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"])[data-scrolls="true"] > .window__body {
+[data-dialog="edit-link"],
+[data-dialog="edit-weather"],
+[data-dialog^="confirm-"])[data-scrolls="true"] > .window__body {
   padding-top: 8px;
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
+[data-dialog="edit-link"],
+[data-dialog="edit-weather"],
+[data-dialog^="confirm-"]) .window__body > .tile-stage + :not(:empty),
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > .link-label {
   margin-top: 16px;
@@ -3401,7 +3408,9 @@ button.weather-tile {
   cursor: default;
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .tile-stage__tile > .favorite-tile {
+[data-dialog="edit-link"],
+[data-dialog="edit-weather"],
+[data-dialog^="confirm-"]) .tile-stage__tile > * {
   width: 100%;
   height: 100%;
 }
@@ -3554,7 +3563,9 @@ button.weather-tile {
   display: none;
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+[data-dialog="edit-link"],
+[data-dialog="edit-weather"],
+[data-dialog^="confirm-"]) .window__foot .window-button[data-working]::before {
   content: "";
   box-sizing: border-box;
   flex: none;
@@ -3566,12 +3577,16 @@ button.weather-tile {
 }
 @media (prefers-reduced-motion: no-preference) {
   :is([data-dialog="add-link"],
-  [data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+  [data-dialog="edit-link"],
+  [data-dialog="edit-weather"],
+  [data-dialog^="confirm-"]) .window__foot .window-button[data-working]::before {
     animation: window-ring 900ms linear infinite;
   }
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__body[data-writing] > * {
+[data-dialog="edit-link"],
+[data-dialog="edit-weather"],
+[data-dialog^="confirm-"]) .window__body[data-writing] > * {
   opacity: var(--control-disabled-opacity);
 }
 :is([data-dialog="add-link"],
