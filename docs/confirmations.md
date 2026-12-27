@@ -8,7 +8,7 @@ Run №89 (`confirmations`), idea 21. Five confirmations, the Add menu and the w
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version.
 
-**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read on `main` at `89d2462` together with its code (`src/windowShell.js`, `src/windows.css`), and on `docs/link-window.md` (run №87): the look of a window while it writes (its decision 10) and the copy of a tile on a stage. This run does not change `src/windowShell.js`, and in `src/windows.css` it adds two rules, for a red and for a dark button while it works (R8).
+**Built on** `docs/window-shell.md` (run №85), section "Contract of the shell and the shared parts", read on `main` at `89d2462` together with its code (`src/windowShell.js`, `src/windows.css`), and on `docs/link-window.md` (run №87): the look of a window while it writes (its decision 10) and the copy of a tile on a stage. This run does not change `src/windowShell.js`, and in `src/windows.css` it adds two rules, for a red and for a dark button while it works (R8). Compared again on 2026-12-28 with `main` at `f114755`, where the runs №84, №86 and №87 are.
 
 Amends the look, the controls and the focus at the opening. The rules of storage, of the packing, of `Undo` and of the requests stay where they are.
 
@@ -25,6 +25,7 @@ Amends the look, the controls and the focus at the opening. The rules of storage
 | `docs/title-group-spacing.md` | decision 3: goes for the confirmations |
 | `docs/stale-link-and-host-contrast.md`, `docs/small-defects.md`, `docs/visual-language-controls.md`, `docs/visual-style-fill.md` | the title of `Delete link?` with the name in it and the footers with two equal buttons |
 | `docs/window-shell.md` | "Other windows" and AS-WSH-23: the confirmations no longer keep their old look; decision 4 and the contract of the button and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer, and the words of both are held to 4.5:1 (R8) |
+| `docs/link-window.md` | AS-LNW-27: the confirmations and `Size for all tiles` no longer keep their old look; its look of a window while it writes serves these windows too |
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-confirmations-redesign/` (frames in `future/png/`, accepted; the hashes are in its `approved.sha256`) and `superpowers/mockups/2026-12-26-confirmations-spec/` (the stand of the section Measured). Where a picture and this text differ, this text is right.
 
@@ -322,7 +323,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 ### AS-CNF-15 A write that fails
 - Given: a storage that refuses, each of the five windows
 - When: the main button is pressed
-- Then: the window closes, the message of today is on the grid, the grid is as before, the focus is by decision 10; a second try with a storage that works does it
+- Then: the window closes, the message of today is on the grid, the grid is as before, the focus is by decision 10; a second try with a storage that works does it. The same when the size of the page has changed during the write: every tile and button of the grid works again
 
 ### AS-CNF-16 A press outside while a window writes (defect 331)
 - Given: `Add link`, `Edit weather` (in the frame it has at that time) and `Delete link?` with a slow storage that then refuses
@@ -421,7 +422,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ## Affected earlier scenarios
 
-About 65 of the 121 files of the private E2E set touch these parts (found by reading them, not by a run; the list by file is in the plan). In most the confirmation is only a way to something else: they press the main button by its `data-dialog-action`, which stays, and so stay as they are. The others:
+Many files of the private E2E set touch these parts (found by reading them; the list by file is in the plan, a run of the whole set on the new code completes it). In most the confirmation is only a way to something else: they press the main button by its `data-dialog-action`, which stays, and so stay as they are. The others:
 - **Rewritten for the new look or way:** `dg-06`, `07`, `08`, `30`, `54`, `91`, `104`, `111`, and groups of `39`, `40`, `41`, `51`, `58`, `83`, `86`, `89`, `93`, `95`, `95b`, `96`, `97`, `97b`, `98`, `98b`, `99`, `100`, `101`, `103`, `109`, `110`, `112`, `112b`, `113`, `118`.
 - **The way through the second level** (`openAddMenuSecondLevel` and its likes) becomes one press in one helper.
 - **Retired:** the checks of the exchange of two levels (`dg-93` g8 and g9, `dg-95` g6Menu), of the title in two tones, of the footer with two equal buttons, of `Cancel`.
