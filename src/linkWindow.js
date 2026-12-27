@@ -356,9 +356,10 @@ export function createLinkWindow({ item, root, deps }) {
       const fault = input.value.trim() === "" ? null : iconFault(draft);
       return fault?.field === input.name ? fault.message : "";
     };
-    // The one error of the window: that of a file goes.
+    // The one error of the window: that of a file and those of the first screen go.
     const complain = (field, message) => {
       clearFileError();
+      clearFirstScreen();
       paint();
       showFault(field, message);
     };
@@ -562,10 +563,13 @@ export function createLinkWindow({ item, root, deps }) {
       text.removeAttribute("aria-describedby");
     }
     // In the place of the hint. One that stands already is not put in again: it would be said twice.
-    function fail(message, { value = false, scroll = true, keepFile = false } = {}) {
+    function fail(message, { value = false, scroll = true, keepOthers = false } = {}) {
       if (!error.isConnected || error.textContent !== message) {
         clearError();
-        if (!keepFile) clearFileError();
+        if (!keepOthers) {
+          clearFileError();
+          clearFirstScreen();
+        }
         error.textContent = message;
         hint.hidden = true;
         hint.after(error);
@@ -684,7 +688,7 @@ export function createLinkWindow({ item, root, deps }) {
     text.value = draft.colorText ?? written();
     if (draft.colorText !== null) {
       copy.setAttribute("aria-disabled", "true");
-      fail(COLOR_UNREADABLE, { value: true, scroll: false, keepFile: true }); // that of a file still waits in Icon
+      fail(COLOR_UNREADABLE, { value: true, scroll: false, keepOthers: true }); // not a new one: that of a file still waits in Icon
     }
     colorView = {
       complain(message) {
