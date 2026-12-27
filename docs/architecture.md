@@ -591,7 +591,7 @@ edit mode or a drag, and every grid render. A render brings it back for a tile t
 `:focus-visible` (the text is the new node's); a tooltip that was open for the pointer, one closed by a window resize,
 one for a tile that another tab carried wholly out of the window, and one in edit mode or during a drag are not brought
 back (`docs/backlog-closeout.md` decisions 6 and 7). Its text, like
-the status chip, is set with `text-wrap: pretty`, so no lone word ends it.
+the status chip and the lines of the first run and of the city block, is set with `text-wrap: pretty`, so no lone word ends it.
 
 ## Concurrency
 

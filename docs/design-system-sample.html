@@ -1424,6 +1424,12 @@ a)[data-sample-state~="focus"] {
     background: HighlightText;
   }
 }
+:is(.city-picker,
+.onboarding-wizard) :is(.window__note,
+.window__text),
+.city-picker + .window__note {
+  text-wrap: pretty;
+}
 .city-picker > * + * {
   margin-top: 12px;
 }

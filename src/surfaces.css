@@ -538,6 +538,8 @@
 }
 
 /* ---- the city picker (docs/first-run-city.md); its parts are those of windows.css, which is linked later */
+:is(.city-picker, .onboarding-wizard) :is(.window__note, .window__text),
+.city-picker + .window__note { text-wrap: pretty; } /* no lone word at the end of a message (docs/layers-weather-polish.md decision 8) */
 .city-picker > * + * { margin-top: 12px; }
 .city-picker > [hidden] + *,
 .city-picker__place > .window__note { margin: 0; }

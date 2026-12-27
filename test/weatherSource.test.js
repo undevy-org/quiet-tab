@@ -273,10 +273,11 @@ describe("newtab weather source", () => {
     assert.match(fn(code, "buildCityStep"), /update\(\) \{\s*picker\.setCity\(knownCity\(\)\);/);
   });
 
-  it("keeps a lone word off the end of tooltips and status messages (text-wrap: pretty on two selectors, run 53 decision 8)", async () => {
+  it("keeps a lone word off the end of tooltips and status messages (text-wrap: pretty, run 53 decision 8)", async () => {
     const styles = await css();
     assert.match(styles, /(?:^|\n)\.tooltip \{[^}]*\n  text-wrap: pretty;/);
     assert.match(styles, /(?:^|\n)\.desktop-status \{[^}]*\n  text-wrap: pretty;/);
+    assert.match(styles, /:is\(\.city-picker, \.onboarding-wizard\) :is\(\.window__note, \.window__text\),\s*\.city-picker \+ \.window__note \{ text-wrap: pretty; \}/);
   });
 });
 
