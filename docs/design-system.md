@@ -240,9 +240,6 @@ The text of a tile and of a starter tile (the Typography section below says only
 | `--control-padding-x-button` | `14px` | Buttons |
 | `--control-gap-icon` | `6px` | Icon and label in `.button` (modal action buttons use `--form-footer-gap`, 8px) |
 | `--control-disabled-opacity` | `0.62` | `:disabled` on buttons (including primary) |
-| `--form-label-width` | `100px` | Left column in form rows |
-| `--form-row-gap` | `12px` | Gap between label and control |
-| `--form-row-padding-y` | `10px` | Vertical padding per dialog form row (rows have no `border-top`) |
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
 | `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: the `padding-top` of the row in a dialog (see Modal actions) |
 | `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
@@ -769,11 +766,6 @@ of an import written beside each link (the tag) and the number of links used out
 
 Neither the counter nor the tag wraps: a long number makes the pill wider, and at a large browser font it grows with the text instead of cutting it. In forced colors each of the
 four has a visible edge in the system colour, the pressed icon takes `Highlight` and its text, and a disabled one is told from a rest one by the system.
-
-### Form chrome (classes unchanged)
-
-- `.favorite-form__row` (no window builds it now; the sample page still draws it): label **100px**, `--font-size-sm`, muted colour. A label with a word that is wider (`Alignment` from a browser font of 28px: 106px, 121px at 32) takes the width of the word, and its control is narrower by as much
-- `.desktop-dialog .favorite-form`: no outer border (the legacy `.favorite-form` box reset inside dialogs)
 
 ### The window with steps (`.window`)
 

@@ -15,7 +15,7 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createFormRow, createTwoToneTitle, buildDialogContent,
+// createSegmentedOption, createToggleGroup, createTwoToneTitle, buildDialogContent,
 // buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
@@ -436,7 +436,7 @@ function row(c, title, make, { note = "" } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Controls (createSegmentedOption, createSegmentedControl, createToggleGroup, createFormRow, createIconButton)
+// Controls (createSegmentedOption, createSegmentedControl, createToggleGroup, createIconButton)
 
 function button(label, { variant = "", iconName = "", state = "", disabled = false, type = "button", attrs = {} } = {}) {
   const cls = ["button", variant].filter(Boolean).join(" ");
@@ -485,12 +485,6 @@ const sizeOptions = () => [
 ];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
 const labelOptions = () => [["shown", P("Shown"), "eyeOpen"], ["hidden", P("Hidden"), "eyeClosed"]];
-
-function formRow(c, labelText, control, { extra = "" } = {}) {
-  const labelId = c.id("row-label");
-  const built = typeof control === "function" ? control(labelId) : control;
-  return `<div class="favorite-form__row${extra ? ` ${extra}` : ""}"><span class="favorite-form__row-label" id="${labelId}">${esc(labelText)}</span>${built}</div>`;
-}
 
 function textInput({ value = "", placeholder = "", state = "", labelId = "", aria = "", describedBy = "", invalid = false }) {
   return `<input class="favorite-input" type="text"${A({ value: value || undefined, placeholder: placeholder || undefined, "aria-labelledby": labelId || undefined, "aria-label": aria || undefined, "aria-describedby": describedBy || undefined, "aria-invalid": invalid ? "true" : undefined })}${S(state)}>`;
@@ -747,9 +741,6 @@ function fields(c) {
     row(c, "Error under a field", () => [
       fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
       fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
-    ]),
-    row(c, "Form row", () => [
-      fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%">${formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id }))}</div>`))
     ])
   ].join("");
 }
@@ -2057,7 +2048,7 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
     ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
-    ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>.", () => fields(c)],
+    ["field", "Fields", "<code>.favorite-input</code>.", () => fields(c)],
     ["color-input", "Colour input", "<code>.favorite-color-input</code>; its row with <code>.color-value</code> and <code>.color-button</code> is drawn in the step Custom color below.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],

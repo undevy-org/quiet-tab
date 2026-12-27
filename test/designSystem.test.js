@@ -958,7 +958,7 @@ describe("docs/design-system.md: yellow and the four components", () => {
   it("marks three of the four components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
     const from = text.indexOf("### Four components, drawn ahead (three with no consumer yet)");
-    const section = text.slice(from, text.indexOf("### Form chrome"));
+    const section = text.slice(from, text.indexOf("### The window with steps"));
     assert.ok(from > 0 && section.length > 0, "the section");
     for (const name of ["`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
     assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
@@ -1006,7 +1006,7 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
     assert.match(await sheet("windows.css"), /\.window__title \{[^}]*line-height: var\(--line-height-whole\);/);
     assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
     const controls = await sheet("controls.css");
-    for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
+    assert.match(controls, /\n\.segmented__label \{[^}]*line-height: var\(--line-height-whole\);/);
   });
 });
 

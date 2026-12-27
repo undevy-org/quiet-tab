@@ -136,26 +136,6 @@
   font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
-/* Narrow viewports: the 100 px row label leaves too little for a segmented control, so the label sits above its control. The second
-   term is in rem, which in a media query is the browser's default font size: it equals the first term at the default size (the query is
-   400 px), is 300 px below it (the first term still decides, the query stays 400 px) and is 600 px at 150 %, where a group of four beside
-   the label cut its last label in windows of 401-418 px; the threshold scales with the font (docs/typography-copy.md decision 3). */
-@media (max-width: 400px), (max-width: 25rem) {
-  .desktop-dialog .favorite-form__row {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
-  .desktop-dialog .favorite-form__row-label {
-    width: 100%;
-    padding-block: 0;
-  }
-
-  .desktop-dialog .favorite-form__row > .segmented {
-    flex: 1 1 100%;
-  }
-}
-
 /* Size segments with a shape glyph (docs/tile-size-followups.md decision 3): the content box of an option is only 37-49 px between
    401 and 451 px, so the segments get the narrow padding, no wrapping and a glyph unit of 5 px in a slot of 10 px up to 451 px (docs/visual-style-fill.md decision 4). This
    block stays at 451 px; the row stacking above has its own query (400 px at the default font size, 600 px at 150 %). */
@@ -208,15 +188,6 @@
 
 .desktop-dialog__error[hidden] {
   display: none;
-}
-
-.desktop-dialog .favorite-form {
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
 }
 
 .desktop-dialog :is(button, input, a):focus-visible {
