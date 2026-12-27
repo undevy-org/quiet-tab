@@ -169,7 +169,7 @@ The mechanics are those of `docs/window-shell.md`; this spec invents none. Each 
 
 Everything needed is there. No window of this run has a `textarea` or a `select`, which the trap of Tab does not count today. No row of this run is a choice that opens a step, so `(Enter opens it)` of the shell is said nowhere here.
 
-The run does not touch `src/windowShell.js` or `src/windows.css`. It brings its own: the stepper, the block with its list, the starter tiles and their ground.
+The run does not touch `src/windowShell.js`. In `src/windows.css` it brings back one rule, the pressed fill of a soft button, which run 85 lost. The rest is its own: the stepper, the block with its list, the starter tiles and their ground.
 
 ## Texts
 
