@@ -1562,8 +1562,8 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  // The Enter that pressed a button of the closing window, still held, does not open it again.
-  if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
+  // The Enter that pressed a button of the closing window, still held, does not press the tile the focus goes to.
+  if (item.role !== "add") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }

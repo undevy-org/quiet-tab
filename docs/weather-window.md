@@ -84,7 +84,7 @@ The window is a form: a line about the city and three rows of equal weight, with
    - "No city" is what the line of decision 6 says. When the stage shows a weather tile although no city is known (the stored city cannot be read), only `City name` is dimmed: the alignment is visible there.
    - If a group with the focus in it is dimmed from outside (the city went away), the focus goes to the marked size.
 
-5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. On a page so narrow, or with a font so large, that the word would be cut with it (the inside of the window under 7rem: 297 px of page with a font of 32 px), the eye is not drawn. `Shown` is marked unless the tile has `showCity: false`.
+5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. On a page so narrow, or with a font so large, that the word would be cut with it (the inside of the window under `5.5rem + 44px`: 205 px of page with a font of 16 px, 293 px with one of 32 px), the eye is not drawn. `Shown` is marked unless the tile has `showCity: false`.
 
 6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, as today (on the frame `Long` it has the country too: the text is right). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
@@ -92,7 +92,7 @@ The window is a form: a line about the city and three rows of equal weight, with
    - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today.
    - `Save` always works. When nothing differs from what the window opened with, it closes the window and writes nothing. A choice changed and changed back is not a change.
    - Only what was changed here is sent, as today: another tab's change of another field stays.
-   - Enter on a choice is `Save`, as in the form of today (R4). A held Enter, also the one that opened the window, saves nothing.
+   - Enter on a choice is `Save`, as in the form of today (R4). A held Enter, also the one that opened the window, saves nothing, and after the window closes it does not press the tile the focus goes to.
    - After the write the window closes, the tile comes into view and takes the focus, as today. Nothing is announced, as today. Without a write the focus goes back and the page does not scroll.
    - When the tile that opened the window is not on the grid any more, the focus goes to `Set a city`, if the city went away, else to `Edit grid`, the last place in the product after `Hide` and `Delete` too. So it is when another tab hid the tile: the choices are written, the tile stays hidden and nothing is said.
 
@@ -306,7 +306,7 @@ About 40 files of the private E2E set open this window (found by reading; the li
 4. The line about the city changes the height of the window: a long name, or a narrow page, takes more lines. A choice in the window never does.
 5. A dimmed choice that is not marked has less than 3:1.
 6. For 300 ms after the window closes a press of the pointer on the grid does nothing, as after every window of the shell: it is the second press of a double click.
-7. On a page under 293 px with a font of 32 px the first or the last letter of `Size` and `Alignment` touches the round end of the switch by at most 1.2 px, as in the link window. Where the choices have no side padding (the inside of the window under 9rem) the bold word of the marked choice passes its thumb by at most 3 px: the exception of the `Icon` group for the same reason (`docs/emoji-icon.md` decision 1). Everywhere else the limit stays 2 px (`docs/visual-language-controls.md`, accepted exception 14).
+7. On a page under 293 px with a font of 32 px the first or the last letter of `Size` and `Alignment` touches the round end of the switch by at most 1.2 px; under about 275 px the switches are wider than their room and whole letters are cut there. Both are the same in the link window. Where the choices have no side padding (the inside of the window under 9rem) the bold word of the marked choice passes its thumb by at most 3 px: the exception of the `Icon` group for the same reason (`docs/emoji-icon.md` decision 1). Everywhere else the limit stays 2 px (`docs/visual-language-controls.md`, accepted exception 14).
 
 ## Non-goals
 
