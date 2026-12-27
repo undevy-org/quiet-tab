@@ -1516,10 +1516,11 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
     outline-color: CanvasText;
   }
 
-  /* The ring in the main button: else its transparent quarter takes the system colour too, and a closed circle shows no turn. */
+  /* The ring in the main button: else its transparent quarter takes the system colour too, and a closed circle shows no turn.
+     Two classes of the button, because the rule of the ring itself comes later in this file. */
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button--primary.window-button[data-working]::before {
     forced-color-adjust: none;
-    border-color: CanvasText;
+    border-color: ButtonText;
     border-top-color: transparent;
   }
 }

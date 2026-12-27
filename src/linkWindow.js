@@ -60,7 +60,7 @@ export function createLinkWindow({ item, root, deps }) {
   let errorScreen = null; // the screen whose line holds the error of a file
   let iconView = null; // draws the step Icon, while it is shown
   let openScreen = null; // the screen of the step on top
-  let depth = 0; // the steps open over the first screen when an error of a file last looked for its place
+  let depth = 0; // the steps open over the first screen, as of the last step opened or left: tells Back from a redraw
   // A button of the mouse is down. The events of the mouse, not of the pointer: a tap has its pointerup before the field is left.
   let pressed = false;
   const RELEASES = ["mouseup", "dragend", "contextmenu"];
@@ -161,7 +161,7 @@ export function createLinkWindow({ item, root, deps }) {
     end();
   }
 
-  // Another icon, Remove picture and the close of the window: the read and its error go.
+  // Another icon, Remove picture and the close of the window: the read, its error and an Add or Save that waits for it go.
   function dropRead() {
     latest.drop();
     endRead();
@@ -477,8 +477,10 @@ export function createLinkWindow({ item, root, deps }) {
           endRead();
           dropWait();
           fileError = reason.message;
-          if (iconView) iconView.failed();
-          else showFileError(openScreen);
+          if (iconView) {
+            clearFirstScreen(); // one error in the window
+            iconView.failed();
+          } else showFileError(openScreen);
         }
       });
     });
@@ -633,10 +635,7 @@ export function createLinkWindow({ item, root, deps }) {
       copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
       paint();
       if (pasted) fail(COLOR_UNREADABLE, { value: true });
-      else if (!text.hasAttribute("aria-invalid")) {
-        clearError();
-        clearFileError();
-      }
+      else if (!text.hasAttribute("aria-invalid")) clearError(); // that of Copy; the error of a file stays until another takes its place
     });
     text.addEventListener("change", () => settle(false));
     text.addEventListener("focusin", () => text.select()); // a press that brings the focus selects too: Chrome keeps the selection
