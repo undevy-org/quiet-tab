@@ -60,7 +60,7 @@ export function writeColor(hex, format) {
 // The manual colours of the other links of the grid: no repeats, the most used first, then the reading order of the stored places. A link the store kept
 // without a place (its `grid` did not read) comes after the others.
 export const GRID_COLORS_MAX = 8;
-export function gridColors(items, exceptId) {
+export function gridColors(items, exceptId, max = GRID_COLORS_MAX) {
   const counts = new Map();
   const links = items.filter((item) => item.type === "favorite" && item.id !== exceptId && item.backgroundColorSource === "manual");
   links.sort((a, b) => !a.grid - !b.grid || (a.grid ? a.grid.y - b.grid.y || a.grid.x - b.grid.x : 0));
@@ -68,7 +68,7 @@ export function gridColors(items, exceptId) {
     const hex = backgroundColor.toLowerCase();
     counts.set(hex, (counts.get(hex) ?? 0) + 1);
   }
-  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, GRID_COLORS_MAX).map(([hex]) => hex);
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, max).map(([hex]) => hex);
 }
 
 // Whether a mark on this colour is dark: the text colour with the better contrast (WCAG luminance; the two meet at 0.179).

@@ -129,6 +129,13 @@ test("gridColors gives at most 8 and does not trip over a link with no place", (
   assert.deepEqual(gridColors([lost, items[0]]), ["#000010", "#abcdef"]);
 });
 
+test("gridColors takes another limit, so that equal fills can be joined before the cut", () => {
+  const items = [...Array(12).keys()].map((i) => link(`l${i}`, i, 0, `#0000${(i + 16).toString(16)}`));
+  assert.equal(gridColors(items, null, Infinity).length, 12);
+  assert.deepEqual(gridColors(items, null, 2), ["#000010", "#000011"]);
+  assert.equal(gridColors(items, null).length, GRID_COLORS_MAX);
+});
+
 test("isLightColor turns where black and white text have the same contrast", () => {
   assert.equal(isLightColor("#ffffff"), true);
   assert.equal(isLightColor("#fbbc04"), true);
