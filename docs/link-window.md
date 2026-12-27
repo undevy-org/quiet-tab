@@ -145,7 +145,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
 
 12. **Keyboard.**
     - The focus at the opening is in `Link`, in Edit link too, as today.
-    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays; an empty field is no error there, as for a picture address (decision 4): the error waits for `Add`. On a radio button it does nothing, except on `Custom color`, which it opens.
+    - Enter in `Link` or `Name` is `Add` or `Save`. In a field of a step it settles the value and goes one level back, or shows the error of the value and stays; an empty `Emoji` or `Picture address` is no error there (decision 4), it waits for `Add`; an empty `Color value` is one, as today. On a radio button it does nothing, except on `Custom color`, which it opens.
     - Escape on a step goes one level back, on the first screen it closes (K7). An open screen picker or Chrome's colour window takes the first Escape, as today.
     - Going into a step puts the focus on the marked choice of `Icon` and `Color` (on `Custom color` when that is marked), on the field in `Custom color`, on the marked size in `Size and text`. Back puts it on the row that opened the step.
 
