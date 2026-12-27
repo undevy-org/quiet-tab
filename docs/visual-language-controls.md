@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 5: no title has two tones; the confirmations have one button and no `Cancel`.
+
 > **Amended by `docs/link-window.md`**: what it says about the layout of the link windows (form rows, a footer with two buttons, a scroll to a row) ends: Add link and Edit link are a window with steps.
 
 > **Amended by `docs/tile-groups.md`** (run 77): decision 9: "the filled tiles (none)", they have a shadow now.

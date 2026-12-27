@@ -27,8 +27,8 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a control whose edge is its main sign (see Two border roles) and holds 3:1. With
    `prefers-contrast: more` it marks the filled controls too.
 4. **Radius follows the role,** and for a tile it follows the cell.
-5. **One control height in overlays:** every interactive control in a dialog and the Add menu is
-   `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
+5. **One control height in overlays:** every interactive control in a dialog is
+   `--control-height` (40px) tall (an item of the Add menu 44px); nested controls (the clear button of a field) may be smaller and are centred in it.
    The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows and suggestions from 48px, the rows of folders from 42px, a 36px arrow and close button).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field keeps the fill it has at rest.
@@ -486,16 +486,19 @@ Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 betwe
 
 - An error or stale weather tile in normal mode is a native `<button>` with the class `weather-tile--retry` and
   `data-retry="ready|retrying|cooldown"`; the box, border, background and focus rule are the ordinary `.weather-tile` ones.
-- The refresh glyph is `span.weather-tile__retry`, a direct child of the tile (never inside the clipping `.weather-tile__values`),
+- **Without data** (an error tile, `docs/confirmations.md` decision 12) `span.weather-tile__again` stands in the place of the value and the corner is empty. On 1×1 it is the sign alone, **20px**; on 2×1 `Retry`
+  (**14px**, 600) and the sign (**16px**), 6px between; on 1×2 the sign over `Retry` (**12px**), 4px between; on 2×2 `Retry` (**15px**) and the sign (**16px**). It follows `Alignment` as the value does. In edit mode the tile shows the dash.
+- **With old data** (a stale tile) the refresh glyph is `span.weather-tile__retry`, a direct child of the tile (never inside the clipping `.weather-tile__values`),
   absolutely placed in the top-right corner: **12px** icon at 4px offset in a 1-high tile and in a 1×2 tile, **14px** at 6px in a 2×2 tile, whatever the
   cell size. At the alignment `Right` in a tile 2 high it is in the top-left corner at the same offsets (the metric glyph is at the right there). Colour `var(--text)`.
 - Ready: pointer cursor; an error tile shows the hover edge `--tile-edge`, a stale tile shows no change (its dashed border is its edge).
-  Retrying: the glyph is gone. A stale tile shows the waiting ring in the corner instead of the arrows (it keeps its values); an error tile shows the ring in the place of the value, with nothing in the corner (see Waiting ring below; with reduced motion the ring stands still and a stale tile dims its values). Cooldown: glyph at
+  Retrying: a stale tile shows the waiting ring in the corner instead of the arrows (it keeps its values), an error tile shows it over `Retry` (see Waiting ring below; with reduced motion the ring stands still and a stale tile dims its values). Cooldown: the glyph and `Retry` at
   `--control-disabled-opacity` (0.62, the value of every disabled control; its stroke keeps 3:1 against the tile on every tone, the ready glyph is at 1), no hover change.
 
 ### Waiting ring (`.wait-ring`)
 
-- A weather tile with no value yet (the first load, or an error tile that retries) shows `span.wait-ring` in `.weather-tile__primary` in place of the value: **20px**
+- An error tile that retries has the ring in the middle of the box of `Retry`, whose words are hidden and keep their room, so nothing in the tile moves.
+- A weather tile with no value yet (the first load, and in edit mode an error tile that retries) shows `span.wait-ring` in `.weather-tile__primary` in place of the value: **20px**
   (**32px** on a 2×2 tile), `aria-hidden`, no name and no text. The tile keeps `aria-busy`, its name and its description (`Loading weather…`, `Trying again…`).
   The primary is a flex box one line high (`1lh`) with the ring centred in it, so the tile and its other rows keep the height they have with a value; on a 1×2 tile at the
   cells 64 and 56 the line is 17.6 and 15.4px and the ring stands out of it by 1.2 to 2.3px, centred and not clipped.
@@ -574,7 +577,7 @@ Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with 
 more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
 tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph, and the eyes of the `On tile` chips and of the switch `Grid lines`), 12 and 14px (retry glyph,
 remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`), 28px (the globe of the tile on the stage of the link window while it has no address, `.link-globe`: created at 28px, so stroke `1.5`, muted; CSS draws it 32px at 1×2 and 40px at 2×2, as the icon of that size). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
-`scaling` is used twice, at 18px: on `Size for all…` in the panel and on `Change sizes` in its dialog.
+`scaling` is used once, at 18px: on `Size for all…` in the panel. `link` is the sign of `Add link` in the Add menu.
 
 **The plus of the Add tile is moved by half a pixel.** Created at 20px the plus is two straight lines through the middle of a 24 box with a stroke of 1.25px, so each line's centre falls on the boundary between two pixel rows and, at device scale 1, no pixel is fully dark (the plus measured 9.6:1 against 14.76:1 for the curved gear of Settings). One rule, `.chrome-tile[data-widget-id="chrome:add"] .icon svg { transform: translate(0.5px, 0.5px) }`, puts the line on whole pixels; no other icon is moved and the stroke rule by creation size is unchanged (a heavier stroke token was decided in advance and was not needed).
 
@@ -604,9 +607,9 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`
 
-**Busy.** A request that runs (the Reset grid removal, the write of Tidy up, of Size for all and of an import) puts `aria-busy="true"` on its container
+**Busy.** A request that runs (the write of a confirmation, of an import) puts `aria-busy="true"` on its container
 (`.desktop-dialog`; the window with steps and the first run have their own rules, see [its section](#the-window-with-steps-window)). The container shows `cursor: wait` and takes the pointer events of its disabled controls
-(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel); text fields keep the text cursor, they still work. The write of Edit weather shows no disabled control and needs no busy state. Add link and Edit link are windows with steps: while they write, the window is `aria-busy` and what stands over the button is dimmed after 200ms; while a press waits for a file that is being read, only the button is busy (`Reading the file…`) and the fields and rows work (`docs/link-window.md`).
+(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled; text fields keep the text cursor, they still work. The write of Edit weather shows no disabled control and needs no busy state. Add link and Edit link are windows with steps: while they write, the window is `aria-busy` and what stands over the button is dimmed after 200ms; while a press waits for a file that is being read, only the button is busy (`Reading the file…`) and the fields and rows work (`docs/link-window.md`).
 
 ### `.favorite-input`
 
@@ -634,7 +637,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - **Thumb:** the selected option's `::before`, inset `--segment-thumb-inset` (3px, a length written once in `controls.css`), `--radius-pill`, fill `--segment-thumb` (white in the light theme, `#4b463d` in the dark one), `--shadow-thumb` (light only) and a 1px `--control-edge-selected` edge, transparent at rest. When a label wraps the option grows and the thumb with it. The label is above the thumb (`z-index`), so no text is painted under it. `pointer-events: none`: the option stays the hit target
 - **State is never colour alone.** The thumb against the track is 1.21:1 in the light theme and 1.50:1 in the dark one (accepted exception, decision K1 of `docs/visual-style-fill.md`). The cues beside it are the weight 600, the text colour and, in the light theme, the shadow; with `prefers-contrast: more` the thumb has a `--color-text` ring. No transition: the thumb appears on the chosen option at once (it does not slide), so reduced motion has nothing to switch off
 - Focus: the ring of the whole group, `0 0 0 2px var(--focus-overlay-ring)` plus a transparent outline for forced colors; it follows the capsule. The option's own inner outline is off in dialogs. Arrow keys move the selection of a radio group
-- **Size shapes.** The size switch of the link window has words only. In Edit weather and `Size for all…` each Size option carries one solid shape in `currentColor` (`.segmented__glyph`, radius 2.5px, no outline, no field behind it), a unit of **7px**: 7x7, 7x14, 14x7, 14x14, centred in a **14x14** slot, so the texts start at one place inside each option. In windows of 451px and narrower the unit is **5px** and the slot 10x10. Above a 24px browser font the slot shrinks, to 8px (6px in the narrow window) at the least, and in windows of 300px and narrower it is always 6px, because the text of the four sizes needs the room. The shape is drawn as a border, so forced colors keep it (`docs/visual-style-fill.md` decisions 4 and 12)
+- **Size shapes.** The size switches of the link window and of `Size for all…` have words only. In Edit weather each Size option carries one solid shape in `currentColor` (`.segmented__glyph`, radius 2.5px, no outline, no field behind it), a unit of **7px**: 7x7, 7x14, 14x7, 14x14, centred in a **14x14** slot, so the texts start at one place inside each option. In windows of 451px and narrower the unit is **5px** and the slot 10x10. Above a 24px browser font the slot shrinks, to 8px (6px in the narrow window) at the least, and in windows of 300px and narrower it is always 6px, because the text of the four sizes needs the room. The shape is drawn as a border, so forced colors keep it (`docs/visual-style-fill.md` decisions 4 and 12)
 - Forced colors: the selected option takes `Highlight` and `HighlightText` with `forced-color-adjust: none` (the fill and the shadow do not survive; without the opt-out Chromium paints a Canvas backplate under the label), clipped to the capsule by the track, and the thumb is not drawn.
 - One look: the group exists only in dialogs today and its look is written once in `controls.css`; `surfaces.css` keeps only the focus ring and the forced-colors rules
 
@@ -663,7 +666,7 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 
 ### The Add menu (`.add-menu`)
 
-`Add weather tile…` does **not** open a submenu: the same `div[role=menu]` is emptied and refilled with one item per hidden metric, its `aria-label` changes from `Add` to `Add weather tile`, and the focus goes to the first new item. The item therefore has no `aria-haspopup` and no `aria-expanded`: they would promise a popup that opens beside the item while the item stays, which does not happen (the item is gone after the click). What tells a screen reader user is the item's name with its ellipsis, the menu's changed accessible name and the focus move. Escape closes the whole menu. Not taken: a real submenu with a second popup, a Back control or arrow-key navigation between levels. The Add tile itself, which opens the menu, keeps `aria-haspopup="menu"`.
+One list (`docs/confirmations.md` decision 11): `Add link` with the icon `link`, a thin line (`.add-menu__line`, `role="separator"`, margins 6px and 12px), the caption `Weather tiles` (`.add-menu__caption`, the smallest text, 600, muted) and one item for every hidden weather tile with the icon of that tile. The items stand in a `role="group"` named by the caption. The menu is **220px** wide and is named `Add`; the arrows pass over the line and the caption. It stands under the Add tile, or above it when there is no room below, 6px away and at least 8px inside the page; where neither side has room it is moved into the page, and where it is higher than the page it scrolls inside itself. The Add tile, which opens the menu, has `aria-haspopup="menu"`.
 
 ### `.favorite-color-input`
 
@@ -708,32 +711,38 @@ The first line of Edit weather, plain and muted: `Weather for Berlin. Change the
 
 ### The picture of Size for all (`.size-stage`)
 
-The dialog `Size for all tiles` (`docs/size-for-all.md`): the title in one tone, the picture, the size control of the tile forms (as wide as the card, named `Size`, no visible label), one caption and the footer.
-The title has 12px under it, the picture 14px, the size control 12px, the caption 16px.
+The window `Size for all tiles` (`docs/size-for-all.md`, `docs/confirmations.md` decision 6): the picture, 16px, the size control of four words (as wide as the body, named `Size`, no visible label), 12px, one caption, the main button.
 
-- **Frame.** As wide as the card, `--radius-tile`, a 1px `--color-border` outline inside the box (on `::after`, over the tiles and the fade; forced colors keep it), `--stage-image` over `--color-bg`. It is as high as three rows of cells with their gaps plus 8px above and below: **248px** at 72px cells, **224px** at 64, **196px** at 56. In a low window it gets lower, down to one row plus 12px (**84px** at 72px cells, **68px** at 56), so that the size control stays in view above the footer.
+- **Frame.** As wide as the card, `--radius-tile`, a 1px `--color-border` outline inside the box (on `::after`, over the tiles and the fade; forced colors keep it), `--stage-image` over `--color-bg`. It is as high as three rows of cells and four gaps: **248px** at 72px cells, **224px** at 64, **192px** at 56. In a low window it gets lower, down to one row plus 12px (**84**, **76** and **68px**), so that the size control stays in view above the button.
 - **Tiles.** Copies of up to 12 tiles of the grid, in rows of four cells, drawn as on the grid at the marked size, without the remove button and the jiggle; a block smaller than the frame stands in its middle. What does not fit is cut at the bottom under a 44px fade, `--stage-fade`.
 - **Movement.** Another size moves the tiles to their new places and sizes in **420ms**, `cubic-bezier(0.3, 0.9, 0.3, 1)`; their text changes at once. Nothing moves when the dialog opens. With `prefers-reduced-motion: reduce` the new places are there at once.
 - **Only a picture.** `inert` and `aria-hidden`: no focus, press, hover or tooltip; a press on it does nothing and leaves the dialog open. The caption says in words what matters.
 - **Caption.** Four paragraphs (`.size-for-all__text`, one for each size) lie in one grid cell of `.size-for-all__texts`; only the one of the marked size is visible, so the card keeps the height of the longest and nothing moves. The size at its start is bold, in `--color-text`.
 
+### The confirmations (`[data-dialog^="confirm-"]`)
+
+Five windows with one step (`docs/confirmations.md`, `src/confirmWindows.js`): `Delete link?`, `Hide …?`, `Tidy up the grid?`, `Size for all tiles`, `Reset grid?`. Each has the head of the window with steps, a body and one main button without an icon; there is no `Cancel`, and the window opens on its close button (`Size for all tiles` on the marked size). `Delete` and `Reset grid` are red.
+
+- **The picture.** `Delete link?` and `Hide …?` have the tile on the stage (`.tile-stage`, **176px**), `Tidy up the grid?` the two small grids. It is there while the whole window with it fits in the page less 32px of height, and goes away otherwise; the text and the button do not change.
+- **The two small grids** (`.grid-pair`): one frame of **176px** in two halves with a line between them, `Now` and `After` over a copy of the grid each, on `--stage-image`. A tile is a rectangle in its own fill, without names and icons, its radius 24% and its gap a tenth of a step. The step is one for both, at most 20px and for the sake of the rows never under 5px; a copy that does not fit ends under a fade of **32px**. In forced colors the rectangles have an outline.
+- **Distances.** 16px under the picture, 2px between the name of the link (`.confirm__name`, 600, whole on as many lines as it takes) and its sentence, 8px between two paragraphs.
+- **While it writes** the window looks as the link window does: after 200ms the button says what goes on with a ring of 16px, the body is dimmed to `--control-disabled-opacity`.
+
 ### Modal actions
 
-- Every dialog with buttons at its foot (Edit weather and the confirms; a window with steps has its own, see [The window with steps](#the-window-with-steps-window)) ends with the same row (`.favorite-form__footer`): exactly **two** buttons,
+- Edit weather, the one dialog that is not a window with steps (those have their own, see [The window with steps](#the-window-with-steps-window)) ends with the row `.favorite-form__footer`: exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button instead of
-  pushing the button out of the card, `docs/backlog-closeout.md` decision 8). That happens at an enlarged font, and for `Change sizes` also at the default font in a narrow window:
-  it takes two lines at 16px in windows of 320 and 360px (the button stays 40px high; one line from 400px), at 20px up to 400px (44px beside a `Cancel` of 40px) and at 24px in every window
-  (52px beside 40px). `min-height` **40px**, `gap: var(--form-footer-gap)`
+  pushing the button out of the card, `docs/backlog-closeout.md` decision 8). `min-height` **40px**, `gap: var(--form-footer-gap)`
   (**8px**) between them and between icon and label, secondary (`x`, Cancel) on the left, commit on the right
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons: `.desktop-dialog .favorite-form__footer` has `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
-- Commit icons: `check` (Save of Edit weather), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes), `layoutDashboard` on primary (Tidy up)
+- The icon of Save is `check`; a button of a window with steps has no icon of its own
 - No window offers Delete: it lives in edit mode (the minus, then Delete link?)
 - Error text (`.desktop-dialog__error`): `margin: 8px 0 0` (**8px** from the control or last row,
   **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px
 
 ### `.add-menu__item`
 
-- `min-height: var(--control-height)` (**40px**), padding **`0 12px`** (single-line labels)
+- `min-height` **44px**, padding **`8px 12px`**, an icon of **18px** (muted) and **10px** to the word; a larger text makes the item higher
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
@@ -789,7 +798,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 
 **The link window** adds parts of its own, in `src/newtab.css` (`docs/link-window.md`): the captions `.link-label`, with the reason for a dimmed control at their end; the squares of colours `.link-squares` (eight in a line, **6px** apart, each as wide as its column: about **34px** in a card of 360px, **25px** in a window of 320px; radius 12px, the fill 11px; a 1px `--color-border-control` edge; the chosen one has a `--color-text` edge, an inner ring and a check); the card of a picture file `.link-card` (**56px** high, 8px padding, `--color-fill-soft`, `--radius-control`; a thumbnail of **40px** with radius 10px on `--color-surface`, the picture in it 28px); the globe `.link-globe` in the place of the icon of a tile without an address ([Icons](#icons)); the tile in both themes `.link-pair` (**176px** high, in the place of the stage); the circle of the colour in the row `Color`, `.link-dot` (**16px**). While it writes or waits for a file, a ring of **16px** (one turn in 900ms, still with reduced motion) stands before the words of the button.
 
-**Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
+**Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept: to `--control-disabled-opacity`, a red one to 0.8, so that its words can be read; a dark one keeps its fill of rest under the pointer. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
 
 **Focus** is the ring of the dialogs: **2px** `--focus-overlay-ring` with a 2px gap of `--color-surface` around a button, a tile, a picture, the arrow and the close button, and **inside** a row (a gap would be cut by the group). A transparent outline is what forced colors draw.
 
@@ -811,8 +820,7 @@ an `h2` or a `p` and not inside a control of a fixed height (a button), takes th
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head.
 
 **A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The subtitle is the `p` that directly
-follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. What continues the
-subtitle belongs to the group: the further paragraphs of `Tidy up the grid?` (8px apart). Under the group: `--modal-actions-margin-top` (**16px**) to the buttons in the four confirm dialogs. The windows with steps have
+follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. The windows with steps have
 the title in their head; the one with a subtitle is step 2 of the first run (4px and 20px, see [The first run](#the-first-run-onboarding-wizard)).
 
 ## Examples by screen
@@ -826,15 +834,15 @@ the title in their head; the one with a subtitle is step 2 of the first run (4px
 | Step `Custom color` | The tile in the light and the dark theme; the label `Color value`; the format `HEX` / `RGB` / `HSL`; the colour row; the hint or the error |
 | Step `Size and text` | Size switch of four words; `On tile` chips (`Name`, `Link`); `Alignment` (`Left`, `Center`, `Right`) |
 | Delete link? | A window with one step: the tile on a stage, the whole name of the link, a sentence, the red Delete |
-| Hide <metric>? | Title in one tone; Cancel, Hide (primary, `eyeOff`) |
-| Reset grid? | Title in one tone; Cancel, Reset grid (danger, `refresh`) |
-| Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
-| Size for all tiles | Title in one tone; the picture; size segmented (1x1, 1x2, 2x1, 2x2) across the card; one caption; Cancel, Change sizes (primary, `scaling`; disabled when nothing would change) |
+| Hide <metric>? | A window with one step: the weather tile on a stage, a sentence, Hide |
+| Reset grid? | A window with one step: a sentence, the red Reset grid |
+| Tidy up the grid? | A window with one step: the grid now and after; two paragraphs, a third in a window of fewer than 12 columns; Tidy up |
+| Size for all tiles | A window with one step: the picture; the size switch of four words; one caption; Change sizes (disabled when nothing would change) |
 | Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`), Size for all… (secondary, `scaling`), the switch Grid lines (`button.chip` with `eye` or `eyeOff`) |
 | Edit weather | The line about the city; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
 | The city (the window `Set a city` and the step `City`; step 1 of the first run) | The chosen city from **48px** (54px with a country); the field **40px** with a clear button of **36px**; `Use my location` and the suggestions from **48px**; no buttons in the first two, `Skip` and `Continue` from **44px** in the first run |
 | The starter links (step 2 of the first run) | Eight tiles from **92px**; `Back` and `Finish` from **44px** |
-| Add menu | Each menu item **40px** |
+| Add menu | Each menu item **44px** |
 | Window with steps (Settings, the import) | Arrow and Close **36x36px**; section tiles from **112px** (wide **64px**); rows from **48px**, rows of folders from **42px**; buttons from **44px**; the pictures of the theme from **76x120px** with their name |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
@@ -861,7 +869,7 @@ except the window with steps and the first run (their own sizes).
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`). A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
+1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`). A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves.
 2. Rows of a dialog with a footer (Edit weather) are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
@@ -888,7 +896,6 @@ except the window with steps and the first run (their own sizes).
 | A filled control against the card | **1.21:1** light, **1.13:1** dark, no line | Decision of the owner (`docs/visual-style-fill.md` K1): a line only where one types; its text holds 4.5:1 and more contrast brings the line back |
 | The tooltip in a window too low for it, one the keyboard owns, or one that covers another tile | `pointer-events: none` (`data-passthrough`) | A hoverable tooltip would cover the tile it explains or take the press meant for the tile under it; over another tile its text cannot be pointed at or selected |
 | While a pointer's tooltip is open | covers part of a neighbouring tile, as a pass-through layer | The price of a hoverable tooltip; the trigger's hover edge is not drawn while the pointer is on the tooltip |
-| `Add weather tile…` | no `aria-haspopup`, no `aria-expanded` | A replacement of the menu, not a submenu (see The Add menu) |
 | `.icon-button` clear control | **14px** radius, not a capsule | A circle inside a 14px field would not be concentric |
 | A browser font above 150 % | a segmented label can still be cut in the 420px dialog, and at 32px in windows under 366px | As `docs/typography-copy.md` Accepted exception 5; no worse than before run 62 |
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |

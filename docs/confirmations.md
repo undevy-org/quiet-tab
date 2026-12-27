@@ -87,7 +87,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 
 5. **`Tidy up the grid?`** One frame of 176 px in two halves with a thin line between them. At the top of each stands its name, `Now` and `After`, and under it a small copy of the grid.
    - **What is in a copy.** One rounded rectangle for every tile the grid draws, with the fill of that tile: the colour of a link, the tone of the weather, the card for a tile without one, the accent for the pressed `Edit grid`. No names, icons or values. `Now` has the places of the grid as it stands, `After` those that `Tidy up` would give in this window.
-   - **Scale.** Both halves have one scale. A step is the largest that lets both copies fit: the width of a half less 10 px on each side for the columns from the middle of the grid out to its farthest tile, and 132 px for the rows of the taller copy; at most 20 px. The gap is a tenth of a step, the radius 24% of it.
+   - **Scale.** Both halves have one scale. A step is the largest that lets both copies fit: the width of a half less 10 px on each side for twice the columns from the middle of the grid out to its farthest tile, and 132 px for the rows of the taller copy; at most 20 px. The gap is a tenth of a step, the radius 24% of it.
    - **Place.** The middle of the columns of the grid stands in the middle of its half, so `After` is centered and `Now` shows how far the tiles stray. Rows are counted from the first tile and stand in the middle of the room under the name.
    - **A long grid** (K8). Rows never make a step smaller than 5 px, which is a tile of 4.5 px. A copy that is too high with that begins at its first row and goes under a fade of 32 px at the bottom, as the picture of `Size for all tiles` does; a copy that fits stands whole. The width always fits, and it wins: with tiles at both edges of a very wide page the step is smaller (4.6 px at 30 columns, 3.3 at 42) (R3).
    - Both halves are drawn at the opening and again when the size of the page changes, for the columns and the rows of the new window. They are drawn from the grid this tab shows. The write counts the places anew from what is stored, as today.
@@ -97,7 +97,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - The weather tiles of the picture look as outside edit mode, by the rule of decision 4: `Retry` without data, the sign of an old value.
    - The switch has the words `1×1`, `1×2`, `2×1`, `2×2` without the small shapes, as the step `Size and text` of the link window. The group is named `Size`, the names of the sizes are those of today (`1×2, 1 wide, 2 high`).
    - The picture is 248 px high at cells of 72 px (224 at 64, 192 at 56: 4 px less than today, as on the accepted frame). It gives way first: its height is that of the page less 21rem, but not less than one row of cells and 12 px (84, 76, 68).
-   - With the usual text the four sizes are in view above the button without scrolling from 320 px of height, as before. Below that the window opens scrolled as far as the marked size needs. Where the body scrolls, the shell draws its two lines instead of a fade (R9).
+   - With the usual text the four sizes are in view above the button from 320 px of height, as before (at 320 px the body opens scrolled by 10 px, the room the shell keeps under a control). Below that the window opens scrolled as far as the marked size needs. Where the body scrolls, the shell draws its two lines instead of a fade (R9).
    - When nothing would change, `Change sizes` is disabled and the caption says why, as today. The height of the window does not change with the choice, as today.
 
 7. **`Reset grid?`** One sentence and the red button, no picture: there is no readable grid to show. The write, the reload and the message of a failure are as today.
@@ -121,7 +121,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - Within 300 ms after the opening, and for the second click of a double click, the window ignores presses (the contract); a press outside is ignored then too. A press outside that is the second click of a slower double click is ignored in all five windows; today only in `Tidy up the grid?` and `Size for all tiles`.
    - For 300 ms after any of the five windows has closed, a click of the pointer does nothing on the page, so the second click on `Delete` or `Hide` does not reach what was under the window. Today `Delete link?` and `Hide …?` do not have this guard; the other three do. Keys are not held back.
    - **A press outside while the window writes** does not take the focus away (defect 331). It holds for every window of `newtab.js` with a backdrop.
-   - Tab goes round: the close button, in `Size for all tiles` the marked size, the main button when it is enabled. Shift+Tab goes back.
+   - Tab goes round: the close button, in `Size for all tiles` the marked size, the main button when it is enabled. A body that scrolls and has no control of its own is one stop more, after the close button, so that it can be scrolled by keys. Shift+Tab goes back.
 
 10. **After the window.** Where the focus goes does not change:
 
@@ -203,7 +203,7 @@ Gone: `Cancel` in these windows, `Add weather tile…`, `Add weather tile`.
 |---|---|
 | The write fails | the window closes, the message of today on the grid, the focus by decision 10 |
 | The write takes long | decision 8 for as long as it takes; there is no timer |
-| The link or the tile is gone in another tab | as today: the window closes and the grid tells it |
+| The link or the tile is gone in another tab | as today: the window closes; of a link the grid tells it, a tile that is already hidden needs no message |
 | The link has no name | the domain under the stage |
 | The icon of the link has not come | the letter, as the grid shows it |
 | No city | `Set a city` on the stage of `Hide …?`, one such tile in both halves of `Tidy up the grid?` |
@@ -218,7 +218,7 @@ Gone: `Cancel` in these windows, `Add weather tile…`, `Add weather tile`.
 | Close button | `Close` | 40×40 px | ring and fill of the contract | 3:1 icon and ring |
 | Main button | its words; while it writes, the words of decision 8 | the whole width, 44 px high | ring outside | 4.5:1 text on the dark and on the red fill, both themes, also while it writes |
 | Size | as today: `1×1, 1 wide, 1 high` and its sisters, in the group `Size` | a quarter of the width, 40 px high | ring of the switch | 4.5:1 text |
-| Menu item | its words | 208×44 px | soft fill and a ring of 2 px | 4.5:1 text, 3:1 icon and ring |
+| Menu item | its words | 206×44 px | soft fill and a ring of 2 px | 4.5:1 text, 3:1 icon and ring |
 | Tile without data | `Retry` and the name of the tile | the whole tile, from 56×56 px | ring of a tile | 4.5:1 word, 3:1 sign; also dimmed |
 
 In forced colors the frame of a picture, the line between its halves, the small tiles, the line of the menu and the item in focus are drawn with system colours; the fills of the small tiles go and their edges stay.
@@ -368,7 +368,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 - Then: `Add link` opens at once. With all four hidden the menu has four weather items
 
 ### AS-CNF-26 The place of the menu
-- When: it is opened with `Add` in the last row at 1280×800, at 320×640 and at 1280×320, with text of 16 and 24 px
+- When: it is opened with `Add` in the last row at 1280×800, at 320×640 and at 1280×320, with text of 16 and 24 px, at 1280×320 also of 32 px
 - Then: it stands above the tile when there is no room below, at least 8 px from every side of the page; at 1280×320 it scrolls inside itself if it must, and the item in focus is in view; the second click of a double click on `Add` presses nothing in it
 
 ### AS-CNF-27 `Retry` in the place of the dash
@@ -440,7 +440,7 @@ Many files of the private E2E set touch these parts (found by reading them; the 
 1. Enter at the opening closes a confirmation. To confirm by keyboard takes one Tab more than a window with the focus on its action, by K2.
 2. On 1×1 `Retry` is only a sign, by K4.
 3. The small tiles of `Tidy up the grid?` have less than 3:1 to their ground, as the tiles of the grid. The sentences say what happens.
-4. With a grid of more than about 26 rows the copies are cut at the bottom.
+4. With a grid of 30 rows and more (at the usual text) the copies are cut at the bottom.
 5. `After` is counted from the grid this tab shows. If another tab has changed the grid, the result can differ from the picture; the write goes by what is stored, as today.
 6. The value of a tile on a stage does not change while the window is open.
 

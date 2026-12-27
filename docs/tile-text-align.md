@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): the sign in the corner is only on a tile with old data; without data `Retry` stands where the value of the tile would stand.
+
 > **Amended by `docs/link-window.md`**: the row `Alignment` of the link windows stands in the step `Size and text`; at 1×1 it is dimmed and says why.
 
 Run №75 (`tile-text-align`), idea 1. The section "The rule of the stored alignment" is owned by this spec; `docs/size-for-all.md` (run №76) refers to it.

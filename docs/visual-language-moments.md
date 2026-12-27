@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 3: on a tile without data the ring takes the place of `Retry`, not of the dash, and the box keeps its size.
+
 > **Amended by `docs/first-run-city.md`** (run 86): decision 4 and M4: the strip of steps, `Continue` and `Finish` are no longer yellow.
 
 > **Amended by `docs/app-icon.md`** (run 79): decision 6, AS-VLM-16: the promo tiles are dark and approved files, no longer on the light wallpaper; their three alignment numbers belong to the old composition. The six pictures are taken again, with clean marks for 15 site icons.

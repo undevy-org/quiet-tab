@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 3: no `Cancel`, no icon on the button and no shapes in the switch, other distances; decision 4: the picture is 4 px lower at cells of 56 px, and its weather tiles look as outside edit mode.
+
 Run №76 (`size-for-all`), idea 9. A second action in the panel of edit mode: every link and every weather tile takes one chosen size, and the grid is packed at once.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.

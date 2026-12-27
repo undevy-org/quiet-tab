@@ -4613,7 +4613,7 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   const ruleFor = (list, selector) => list.filter((r) => r.selector === selector);
   const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
 
-  it("the tile draws one aria-hidden span.wait-ring inside .weather-tile__primary when the model has no value", async () => {
+  it("the loading tile (and the edit-mode tile of a retry) draws one aria-hidden span.wait-ring inside .weather-tile__primary", async () => {
     const code = stripComments(await source());
     const ring = topLevelFunction(code, "createWaitRing");
     assert.match(ring, /createNode\("span", place === "corner" \? "wait-ring wait-ring--corner" : "wait-ring"\)/);
