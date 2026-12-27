@@ -7,7 +7,7 @@
   margin-bottom: var(--title-group-gap);
 }
 
-/* A desktop dialog while it works (the Reset grid dialog sets aria-busy while it removes). */
+/* A desktop dialog while it works (it sets aria-busy while it writes). */
 .desktop-dialog[aria-busy="true"] {
   cursor: wait;
 }
