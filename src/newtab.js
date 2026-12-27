@@ -2765,7 +2765,7 @@ function openLinkWindow(root, item) {
       readPicture: (file) => readPicture(file, { loadImage: decodePicture, createCanvas: createBrowserCanvas }),
       storedPicture: (mark) => iconPictures?.get(mark) ?? null,
       emojiHint: emojiPickerHint(),
-      announce,
+      announce: (text) => announce(text, { inWindow: true }),
       segmented: createSegmentedControl,
       toggles: createToggleGroup,
       items: () => widgetsState?.items ?? [],
