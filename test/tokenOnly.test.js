@@ -268,7 +268,7 @@ function scan(file, css) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// The allowlist: one reviewed row per exception (Ruling 12). A sixth row is a change of the pinned count below, in the same diff.
+// The allowlist: one reviewed row per exception (Ruling 12). A new row is a change of the pinned count below, in the same diff.
 
 const PINNED_ROWS = 5;
 const ALLOWLIST = [
@@ -281,8 +281,8 @@ const ALLOWLIST = [
     reason: "A computed colour: the hue and the shares come from tokens, the product of a stored number and a token has no literal."
   },
   {
-    file: "controls.css", selector: ".color-preview__theme", property: "background", valueContains: "hsl(var(--tile-hue",
-    reason: "The fill of a tile in one named theme (docs/manual-color.md decision 6): the formula of the row above with the tokens of the band."
+    file: "newtab.css", selector: ".link-dot", property: "background", valueContains: "hsl(var(--tile-hue",
+    reason: "The circle before the colour of a link (docs/link-window.md): the fill of its tile, by the formula of the row above."
   },
   {
     file: "controls.css", selector: ".segmented__glyph", property: "border-radius", valueContains: "2.5px",

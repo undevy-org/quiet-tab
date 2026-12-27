@@ -1,0 +1,93 @@
+// Structural facts of the Add link and Edit link window (docs/link-window.md) that no unit of behaviour shows.
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+
+const read = (path) => fs.readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+describe("the link window source", () => {
+  it("imports nothing from newtab.js and writes text only as text", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.doesNotMatch(code, /newtab\.js/);
+    assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML/);
+    assert.doesNotMatch(code, /chrome\.|localStorage|fetch\(/, "the page is reached through deps only");
+  });
+
+  it("is what add-link and edit-link open, with no switch in the address of the page", async () => {
+    const code = await read("src/newtab.js");
+    assert.match(code, /case "add-link":\s*openLinkWindow\(root, null\);\s*break;/);
+    assert.match(code, /case "edit-link": \{[^}]*openLinkWindow\(root, item\);\s*break;/);
+    for (const name of await fs.readdir(new URL("../src/", import.meta.url))) {
+      if (!/\.(js|css|html|json)$/.test(name)) continue;
+      assert.doesNotMatch(await read(`src/${name}`), /link-window=|["']link-window["']/, name);
+    }
+  });
+
+  it("takes addresses as typed: text fields with the url keyboard, so that the service reads them, and examples that name no format", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /Object\.assign\(url, \{ inputMode: "url"[^}]*\}\);/);
+    assert.match(code, /Object\.assign\(address, \{ inputMode: "url", placeholder: "https:\/\/example\.com\/icon" \}\);/);
+    assert.match(code, /input\("link-url", "url", draft\.url, "https:\/\/example\.com"\)/);
+    assert.doesNotMatch(code, /type(?:: | = )"url"/, "no native URL validation");
+    assert.doesNotMatch(code, /icon\.(png|svg|jpe?g|gif|webp|ico)/i);
+  });
+
+  it("keeps one emoji after every edit, not during a composition, with the end of the selection as the caret (docs/emoji-icon.md decision 3)", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /keepOneEmoji\(emoji\.value, emoji\.selectionEnd\)/);
+    assert.match(code, /emoji\.setSelectionRange\(kept\.caret, kept\.caret\);/);
+    assert.match(code, /emoji\.addEventListener\("input", \(event\) => typed\(event\.isComposing\)\);\s*emoji\.addEventListener\("compositionend", \(\) => typed\(false\)\);/);
+  });
+
+  it("another icon stops a read and takes the errors of both fields along, so that none stands again when the person comes back", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /draft\.iconMode = value;\s*dropRead\(\);[^\n]*\n\s*emojiField\.setError\(""\);\s*addressField\.setError\(""\);/);
+  });
+
+  it("has the texts of the picture file (docs/icon-upload.md), takes images only and lets the same file be chosen again", async () => {
+    const page = (await read("src/newtab.js")).replaceAll("\\u2026", "\u2026"); // the source writes the ellipsis as an escape
+    for (const text of [
+      "Choose file\u2026",
+      "Reading the file\u2026",
+      "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.",
+      "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.",
+      "Another file, or removing the picture, takes it off your other devices too.",
+      "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.",
+      "Not on this computer",
+      "Its picture isn't on this computer. Edit the link to choose it here."
+    ]) assert.ok(page.includes(text), text);
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /accept: "image\/\*"/);
+    assert.match(code, /file\.value = "";/);
+  });
+
+  it("hands the field of a rejected write to onFailure, and the window takes it", async () => {
+    const code = await read("src/newtab.js");
+    assert.match(code, /if \(generation === favoritesGeneration\) onFailure\(message, error\?\.field\);/);
+    assert.match(code, /onFailure: \(message, field\) => \{ failure = \{ ok: false, message, field \}; \}/);
+  });
+
+  it("dims and spaces its own parts only under its two dialogs", async () => {
+    const css = await read("src/newtab.css");
+    const start = css.indexOf("the window of Add link and Edit link");
+    assert.notEqual(start, -1, "the heading of the section");
+    const rules = css.slice(start).match(/^[^\n/@}{ ][^{}]*(?=\{)/gm) ?? [];
+    assert.ok(rules.length > 0, "the section has rules");
+    for (const rule of rules) {
+      assert.match(rule, /data-dialog="add-link"|\.link-(globe|value|dot)|\.favorite-tile\[data-/, rule.trim());
+    }
+  });
+
+  it("nothing that waits for the end of a press runs after the window is closed", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /listeners\.signal\.addEventListener\("abort", \(\) => done\.abort\(\), \{ signal: done\.signal \}\);/);
+    assert.match(code, /setTimeout\(\(\) => listeners\.signal\.aborted \|\| run\(\)\);/);
+  });
+
+  it("works the colour of the circle of the row Color out once, and takes its reasons from the draft", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /colorRow\.set\(\{ value: colorValue\(dot\) \}\);/);
+    assert.doesNotMatch(code, /Not on 1/, "SMALL_TILE_NOTE and NO_ROOM_NOTE of linkDraft.js");
+  });
+
+});

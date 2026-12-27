@@ -120,7 +120,7 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
     assert.match(body, /outline: 2px solid transparent;/);
     assert.match(body, /box-shadow: 0 0 0 2px var\(--panel\), 0 0 0 4px var\(--focus-overlay-ring\);/);
   });
-  it("the color input keeps the soft ring while focused (it is never dimmed since run 60: the Manual color row appears only with Manual) and the segmented option has no inner --focus outline in dialogs", () => {
+  it("the color input keeps the soft ring while focused (it is never dimmed: the step Custom color shows it whole or not at all) and the segmented option has no inner --focus outline in dialogs", () => {
     const body = ruleFor(".desktop-dialog .favorite-color-input:focus-visible").body;
     assert.match(body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
     assert.doesNotMatch(body, /opacity/);

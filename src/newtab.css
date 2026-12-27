@@ -1511,4 +1511,398 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   .grid-actions .chip[aria-pressed="true"]:focus-visible {
     outline-color: CanvasText;
   }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.link-pair, .link-value .link-dot) {
+    border-color: CanvasText;
+    outline-color: CanvasText;
+  }
+
+  /* The ring in the main button: else its transparent quarter takes the system colour too, and a closed circle shows no turn.
+     Two classes of the button, because the rule of the ring itself comes later in this file. */
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button--primary.window-button[data-working]::before {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    border-top-color: transparent;
+  }
+}
+
+/* ---- the window of Add link and Edit link (docs/link-window.md) ------------------------------------------------------------ */
+
+/* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
+/* With the line of a scrolling card the stage stays 20px under the head (11 + 1 + 8): it does not move when a choice makes the card scroll. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"])[data-scrolls="true"] > .window__body {
+  padding-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label {
+  margin-top: 16px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label + :not(:empty) {
+  margin-top: 6px;
+}
+
+/* A failed write above the button of a window: 12px over it and 16px under it. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window__error:not(:empty) {
+  margin: -4px 0 16px;
+}
+
+/* What stands under the name of a field starts on a whole pixel. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-field__label {
+  line-height: var(--line-height-whole);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label {
+  display: flex;
+  align-items: center; /* a reason in a smaller size must not make the line, and so the card, taller */
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+}
+
+/* The caption stays in one line; the reason beside it takes what is left and wraps. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label > span:not(.link-label__why) {
+  flex: none;
+  white-space: nowrap;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  font-weight: normal;
+  font-size: var(--font-size-xs);
+  text-align: end;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why > span,
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  grid-area: 1 / 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+
+/* What the size cannot show keeps its place and its choice. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented):has(input:disabled) {
+  opacity: var(--control-disabled-opacity);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented__option):has(input:disabled) {
+  cursor: default;
+}
+
+/* The tile on the stage fills the box the stage sizes for it. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .tile-stage__tile > .favorite-tile {
+  width: 100%;
+  height: 100%;
+}
+
+/* The globe of a tile without an address, in the box of an icon of the same size. */
+.link-globe {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+
+.link-globe > .icon,
+.link-globe svg {
+  width: 100%;
+  height: 100%;
+}
+
+.favorite-tile[data-w="1"][data-h="2"] .link-globe {
+  width: 32px;
+  height: 32px;
+}
+
+.favorite-tile[data-w="2"][data-h="2"] .link-globe {
+  width: 40px;
+  height: 40px;
+}
+
+/* The value of the Color row: a circle with the fill of the tile, and the name of the choice. */
+.link-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-dot {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  forced-color-adjust: none; /* the colour is the content */
+}
+
+/* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > [hidden] {
+  display: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint,
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-file-error:not(:empty) {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--note {
+  margin-top: 12px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--emoji {
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-hint {
+  text-wrap: pretty;
+}
+
+/* the pictures of the four choices: signs of the kind of icon, not the icon of this link; the frame of the shell would cut them to a circle */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .picture-choice__picture {
+  overflow: visible;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--favicon {
+  background: var(--text);
+  color: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--letter {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--emoji {
+  font-size: 23px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--custom {
+  border-radius: calc(var(--radius-section-icon) * 0.8);
+  background: var(--picture-sample-image);
+  forced-color-adjust: none; /* forced colours take a gradient away, and the sign is nothing else */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-section-icon);
+  background: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb img {
+  width: 28px;
+  height: 28px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--line-height-whole);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* no edge and no fill of its own at rest, as the clear button of a field */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button:is(:hover, :focus-visible) {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+/* A file being read: the button still takes another one. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-reading] {
+  cursor: wait;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-working] > .icon {
+  display: none;
+}
+
+/* A turning ring before the words of a button that writes or waits for a file (the frames Busy and EditWait). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+    animation: window-ring 900ms linear infinite;
+  }
+}
+
+/* While it writes, from 200ms on: what stands over the button is dimmed as the button is (decision 10). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body[data-writing] > * {
+  opacity: var(--control-disabled-opacity);
+}
+
+/* The step Color: the colours of the other links, 8 in one line. A square is the fill of a tile, so its mark is in the text colour of the theme. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-squares {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-control);
+  border-radius: calc(var(--radius-section-icon) + 2px);
+  cursor: pointer;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square input {
+  position: absolute; /* as large as the square: what comes into view with the focus is the square, not a point of it */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square__fill {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: calc(var(--radius-section-icon) + 1px);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square .icon {
+  position: relative;
+  forced-color-adjust: none; /* on the fill, which keeps its colour: the text colour of the theme */
+  visibility: hidden;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) {
+  border-color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .link-square__fill {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .icon {
+  visibility: visible;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+
+/* The step Custom color: the tile in both themes in the place of the stage, the label, the switch, the row of the value, the hint. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair {
+  display: flex;
+  height: 176px;
+  margin-inline: -1px; /* over the edge of the card: a half of a 320px window keeps 3px at the sides of a tile two cells wide */
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  outline: 1px solid var(--border); /* outside: the halves paint over an outline drawn inward */
+  forced-color-adjust: none; /* the colours are the content */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair > .tile-stage {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  outline: none;
+}
+
+/* Color value is a <label>, over the switch of its format; every other caption keeps its 6px. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > label.link-label + .segmented {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .favorite-color-input {
+  forced-color-adjust: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button {
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-color: var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button:hover:not([aria-disabled="true"]) {
+  background: var(--soft-fill-strong);
+}
+
+/* The narrowest page with the largest font: the names of the four sizes take the whole track. */
+@container (width < 9rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .segmented__option {
+    padding-inline: 0;
+  }
+}
+
+/* A narrow page or a large font: a HEX value stays whole in the field. */
+@container (width < 13.5rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+    gap: 4px;
+  }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-value {
+    padding-inline: 4px;
+  }
 }

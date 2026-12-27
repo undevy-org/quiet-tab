@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: decisions 1 and 2: the row is the step `Icon`; a read lives longer than the step; `Choose file…` has no `aria-busy` while a file is read and takes another file, and the text `Reading the file…` with the status line tells the state. The option `Custom` is `Picture`. Decision 3: the error of a file also goes with another error of the window.
+
 > **Amended by `docs/grid-backup.md`** (run 80): the grid file carries the pictures to another computer, so a separate file of icons is not needed; "Storage format": a picture of an import is written after its link, and `read(marks)`.
 
 Run №78 (`icon-upload`), idea 3, part 1. With `Custom` chosen in the Icon row a person can give an address, as now, or choose a file. The picture is kept on this computer only.

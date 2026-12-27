@@ -288,16 +288,7 @@ describe("visual language tokens (run 60)", () => {
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
     "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 8%)",
     "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 10%)",
-    "--radius-pill": "999px",
-    // run 81 (docs/manual-color.md decisions 6 and 7): the band shows both themes at once, so its tokens do not follow the theme; nor does the mark on a circle
-    "--sample-light-lightness": "88%",
-    "--sample-light-saturation": "0.85",
-    "--sample-light-text": "#15130f",
-    "--sample-dark-lightness": "24%",
-    "--sample-dark-saturation": "0.45",
-    "--sample-dark-text": "#f5f2ec",
-    "--swatch-mark-ink": "#15130f",
-    "--swatch-mark-paper": "#ffffff"
+    "--radius-pill": "999px"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
@@ -309,13 +300,20 @@ describe("visual language tokens (run 60)", () => {
     }
   });
 
-  it("the band Light / Dark draws the fill and the text of a tile of each theme: its tokens equal the tile tokens (docs/manual-color.md decision 6)", async () => {
-    const sets = split(strip(await read("design-tokens.css")));
+  it("the pair of themes of Custom color takes every token of a tile from its theme (docs/link-window.md decision 7)", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const sets = split(css);
+    const names = ["--color-bg", "--color-surface-tile", "--color-text", "--color-text-muted", "--shadow-tile", "--tile-shade", "--page-glow-strength", "--letter-fill",
+      "--tile-fill-lightness", "--tile-fill-saturation", "--chip-fill-lightness", "--chip-fill-saturation"];
     for (const theme of ["light", "dark"]) {
-      for (const [band, tile] of [["lightness", "--tile-fill-lightness"], ["saturation", "--tile-fill-saturation"], ["text", "--color-text"]]) {
-        assert.deepEqual(declared(sets.light, `--sample-${theme}-${band}`), declared(sets[theme], tile), `${theme} ${band}`);
-      }
+      const body = new RegExp(`\\n\\[data-sample="${theme}"\\] \\{([^}]*)\\}`).exec(css)[1];
+      assert.deepEqual([...body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]), names, theme);
+      for (const name of names) assert.deepEqual(declared(body, name), [declared(sets[theme], name)[0]], `${theme} ${name}`);
     }
+    // What :root works out from those is worked out again on the half.
+    const derived = /\n\[data-sample\] \{([^}]*)\}/.exec(css)[1];
+    for (const name of ["--text", "--muted", "--color-text-on-fill", "--stage-image"]) assert.deepEqual(declared(derived, name), [declared(sets.light, name)[0]], name);
+    assert.match(derived, /(?:^|[;\s])color:\s*var\(--text\);/);
   });
 
   it("the accent, the on-accent colour, the fill text and the tile edge are one expression in both themes (declared once, in :root)", async () => {

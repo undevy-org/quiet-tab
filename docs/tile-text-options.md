@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: the rows `On tile` and `Alignment` of the link windows stand in the step `Size and text`, where what a size cannot show is dimmed and says why.
+
 > **Amended by `docs/first-run-city.md`** (run 86): the row `City` of `Edit weather` is a line of text.
 
 > **Amended by `docs/tile-text-align.md`** (run 75): the icon of a tile with no text is centered by default, not always (decision 3; its own rule for 2×1 is gone); the link form and Edit weather end with the row `Alignment`, and a change of it enables `Save` (decisions 4 and 5). Accepted exception 9 now holds at 320×640 too: "both inside" is checked at 320×730.

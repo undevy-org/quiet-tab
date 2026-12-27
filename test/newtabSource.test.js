@@ -4,7 +4,6 @@ import { describe, it } from "node:test";
 import vm from "node:vm";
 import { themeBlocks } from "./themeBlocks.js";
 import { getFavoriteIconModel } from "../src/favoriteIcon.js";
-import { createLatestRead } from "../src/iconPicture.js";
 
 const NEWTAB_SOURCE = new URL("../src/newtab.js", import.meta.url);
 
@@ -153,7 +152,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(pendingDrop\) \{\s*const tile = grid\.querySelector/);
     // Failure (PlacementError or storage): message in #desktop-status, the tile animates back from where it is.
     assert.match(code, /onFailure: \(message\) => \{\s*releaseDeferredRowOffset\(\);[^\n]*\n\s*pendingDrop = null;\s*showDesktopStatus\(message\);[^\n]*\n\s*returnDraggedTile\(s\);/);
-    assert.match(code, /if \(onFailure\) \{\s*setFavoritesBusy\(false\);\s*if \(generation === favoritesGeneration\) onFailure\(message\);\s*return false;/);
+    assert.match(code, /if \(onFailure\) \{\s*setFavoritesBusy\(false\);\s*if \(generation === favoritesGeneration\) onFailure\(message, error\?\.field\);\s*return false;/);
     // Minor 3: a drop while another write is busy sends nothing and returns the tile (never left fixed/dragging).
     assert.match(code, /async function commitDrop\(s, target\) \{\s*if \(favoritesBusy\) \{\s*returnDraggedTile\(s\);/);
     // Click suppression cannot strand: reset on every new press (capture), on cancel and blur; keyboard clicks pass.
@@ -175,7 +174,7 @@ describe("newtab favorites source", () => {
 
   it("drives the desktop UI from the pure desktopUiState module, not a mode string", async () => {
     const code = await source();
-    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*dialogRowScrollDelta,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
+    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*isSwapSecondPress,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
     assert.match(code, /let desktopUi = createDesktopUiState\(\);/);
     assert.doesNotMatch(code, /favoritesMode/);
     assert.doesNotMatch(code, /favoritesUiState\.js/);
@@ -217,12 +216,6 @@ describe("newtab favorites source", () => {
     assert.match(code, /addEventListener\("keydown"/);
     assert.match(code, /"Escape"/);
     assert.match(code, /\.focus\(\)/);
-  });
-
-  it("lets favorite URL and custom-icon fields reach service normalization without native URL validation", async () => {
-    const code = await source();
-    assert.match(code, /\burl\.type = "text";\s+url\.inputMode = "url";/);
-    assert.match(code, /customIconUrl\.type = "text";\s+customIconUrl\.inputMode = "url";/);
   });
 
   it("blocks favorites actions while a request is in flight", async () => {
@@ -372,25 +365,11 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /"›"/);
     assert.doesNotMatch(code, /"✎"/);
   });
-  it("merges add and edit into one favorite form component", async () => {
-    const code = await source();
-    assert.doesNotMatch(code, /function createAddForm/);
-    assert.doesNotMatch(code, /function createEditForm/);
-    assert.match(code, /function createFavoriteForm\(item\)/);
-  });
-
   it("builds icon/color/size choices as native radiogroups instead of <select>", async () => {
     const code = await source();
     assert.doesNotMatch(code, /createNode\("select"/);
     assert.match(code, /function createSegmentedControl\(/);
     assert.match(code, /input\.type = "radio";/);
-  });
-
-  it("reads a single form payload shape shared by add and edit submits", async () => {
-    const code = await source();
-    assert.match(code, /function readFavoriteFormPayload\(data, item, picture\)/);
-    assert.doesNotMatch(code, /tileSize: data\.get/);
-    assert.doesNotMatch(code, /createSegmentedControl\(\s*"tileSize"/);
   });
 
   it("has a desktop dialog shell: modal role, add-link branch, atomic mutation runner, live region", async () => {
@@ -400,7 +379,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /root\.setAttribute\("aria-modal", "true"\);/);
     assert.match(code, /case "add-link":/);
     assert.match(code, /async function runDesktopMutation\(action, \{ dialogRoot = null, renderPending = true, onFailure = null \} = \{\}\)/);
-    assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/);
+    assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/); // saveLink
     assert.match(code, /function announce\(text, \{ inWindow = false \} = \{\}\)/);
     assert.match(code, /querySelector\("#desktop-live"\)/);
     assert.match(code, /error\.setAttribute\("role", "alert"\);/);
@@ -415,9 +394,9 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(widgetsEnsureFailed\) showDesktopStatus\(ENSURE_FAILED_MESSAGE, \{ persist: true \}\);/);
   });
 
-  it("gives the favorite form action buttons a leading icon instead of bare text", async () => {
+  it("gives the dialog action buttons a leading icon; Delete lives only in the confirm", async () => {
     const code = await source();
-    // AS-MO-02/03: Delete lives only in the confirm-delete dialog; the Edit link form builds no Delete button.
+    // AS-MO-02/03: Delete lives only in the confirm-delete dialog.
     const bodyOf = (name) => {
       const start = code.indexOf(`function ${name}(`);
       assert.ok(start > -1, name);
@@ -425,7 +404,6 @@ describe("newtab favorites source", () => {
     };
     assert.match(bodyOf("buildDialogContent"), /createIconButton\("button button--danger", "Delete", "trash2"\)/);
     assert.match(code, /createIconButton\("button", "Cancel", "x"\)/);
-    assert.doesNotMatch(bodyOf("createFavoriteForm"), /Delete|trash2|button--danger|favoriteAction = "delete"/);
     assert.doesNotMatch(code, /\[data-favorite-action="delete"\]/);
     assert.doesNotMatch(code, /Delete inside the edit dialog/);
   });
@@ -1207,7 +1185,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(build, /createTwoToneTitle\(title, `Delete link\? \$\{item\.label\.trim\(\) \|\| item\.domain\}`, 2\);/); // run 62 (decision 5): the lead "Delete link?" and the link's name as the tail
     assert.match(build, /createNode\("p", "desktop-dialog__body", "This deletes the link from your grid\."\)/);
     assert.match(build, /createIconButton\("button button--danger", "Delete", "trash2"\)/);
-    assert.match(build, /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
+    assert.match(fn(code, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
     assert.match(build, /save\.disabled = true; \/\/ enabled only when the size, the city label or the alignment differs from what the dialog opened with/);
@@ -1231,12 +1209,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       /const SIZE_OPTIONS = \[\s*\["1x1", "1×1", "size-1x1", "1×1, 1 wide, 1 high"\],\s*\["1x2", "1×2", "size-1x2", "1×2, 1 wide, 2 high"\],\s*\["2x1", "2×1", "size-2x1", "2×1, 2 wide, 1 high"\],\s*\["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"\]\s*\];/
     ); // docs/tile-size-followups.md decisions 1-2: shape glyph and an accessible name that starts with the visible text
     assert.match(fn(code, "createSizeControl"), /createSegmentedControl\("size", SIZE_OPTIONS,/);
-    assert.match(
-      fn(code, "createFavoriteForm"),
-      /rows\.push\(\s*createFormRow\("Size", createSizeControl\(isEdit \? displayedSize\(item\) : \{ w: 1, h: 1 \}\)\)\s*\);/
-    );
-    // Both favorite-form branches carry the role=alert slot (the edit dialog had none before Task 10).
-    assert.match(fn(code, "createFavoriteForm"), /form\.append\(\.\.\.rows, createDialogErrorSlot\(\), footer\);/);
+    // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather carries the role=alert slot.
+    assert.match(build, /createFormRow\("Size", createSizeControl\(size\)\)[\s\S]*createDialogErrorSlot\(\)/);
     assert.match(fn(code, "createDialogErrorSlot"), /error\.setAttribute\("role", "alert"\);\s*error\.dataset\.dialogError = "";/);
     // Add menu: role=menu named Add; the second level lists hidden metrics by name; one menu per activation.
     assert.match(code, /menu\.setAttribute\("role", "menu"\);\s*menu\.setAttribute\("aria-label", "Add"\);/);
@@ -1314,9 +1288,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("Task 11: add and edit (Auto color) sample the favicon accent after a successful write", async () => {
     const code = await source();
-    const build = fn(code, "buildDialogContent");
-    assert.match(build, /const added = widgetsState\?\.items\.findLast\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\);\s*if \(added\) \{\s*void refreshAutoAccent\(added\.id\);/);
-    assert.match(build, /if \(payload\.backgroundColorSource === "auto"\) void refreshAutoAccent\(item\.id\);/);
+    assert.match(fn(code, "saveLink"), /const added = widgetsState\?\.items\.findLast\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\);\s*return \{ ok: true, id: item\?\.id \?\? added\?\.id \};/);
+    assert.match(fn(code, "finishLinkSave"), /void refreshAutoAccent\(id\);/); // it returns at once for a link whose colour is not Auto
   });
 
   it("Task 11: weather type follows the JS-set cell size, not a viewport query; status line and dialog error spacing", async () => {
@@ -1364,10 +1337,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(update, /drawDropHighlight\(grid, target, s, valid\);/);
   });
 
-  it("fix wave 2: the link dialog's color input has its own accessible name (Manual color, run 60 decision 6); the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
-    const code = await source();
-    assert.match(fn(code, "createColorControl"), /color\.type = "color";\s*color\.setAttribute\("aria-label", "Manual color"\);/);
-    assert.doesNotMatch(fn(code, "createFavoriteForm"), /Background color/, "the label the input had before the row Color named a three-way group");
+  it("fix wave 2: the narrow Edit link footer rules are gone (no Delete there); a hidden badge is not displayed", async () => {
     const css = await appStyles();
     const gridCss = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
     assert.doesNotMatch(css, /data-dialog="edit-link"\] \.favorite-form__footer/);
@@ -1528,8 +1498,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.ok(run.indexOf("finishFavoritesAction(generation") < run.indexOf("showLayoutRestoreFailure()"), "the failure message after the render");
     assert.match(code, /const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab\.";/);
     assert.match(code, /const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid\. Reload this tab\.";/);
-    // the Add link handler speaks "Link added" only when Edit grid is there (after a failed heal the alert speaks)
-    assert.match(code, /if \(widgetsState\?\.items\.some\(\(entry\) => entry\.id === EDIT_TILE_ID\)\) announce\("Link added"\);/);
+    // "Link added" is spoken only when Edit grid is there (after a failed heal the alert speaks)
+    const done = fn(code, "finishLinkSave");
+    assert.match(done, /const healed = widgetsState\?\.items\.some\(\(entry\) => entry\.id === EDIT_TILE_ID\);/);
+    assert.match(done, /if \(item \|\| healed\) announce\(item \? "Link saved" : "Link added"\);/);
     const styles = await css();
     assert.match(styles, /\.desktop\[tabindex="-1"\]:focus \{\s*outline: none;\s*\}/);
   });
@@ -2024,7 +1996,8 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("LLF pin 1: --letter-fill is rgb(0 0 0 / 6%) in the light :root and rgb(255 255 255 / 12%) in the dark media block, once each", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const { rest: lightPart, dark } = themeBlocks(css);
+    const { rest, dark } = themeBlocks(css);
+    const lightPart = rest.replace(/\[data-sample="(?:light|dark)"\] \{[^}]*\}/g, ""); // the pair of themes: its own test, designSystem.test.js
     const decl = (text) => [...text.matchAll(/--letter-fill:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["rgb(0 0 0 / 6%)"], "light value");
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
@@ -2356,42 +2329,22 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     }
   });
 
-  it("the error slot has a stable id, showDialogError takes the field and ties it with aria-invalid / aria-describedby (decision 3)", async () => {
+  it("the error slot has a stable id, showDialogError writes into it and focuses the submit button (decision 3)", async () => {
     const code = await source();
     assert.match(functionText(code, "createDialogErrorSlot"), /error\.id = /);
     const show = functionText(code, "showDialogError");
-    assert.match(show, /^function showDialogError\(root, message, field\b/);
-    assert.match(show, /setAttribute\("aria-invalid", "true"\)/);
-    assert.match(show, /setAttribute\("aria-describedby", /);
-    assert.match(functionText(code, "invalidFieldFor"), /\/image url\/i/, "the message regexes stay as the fallback for errors without a field");
+    assert.match(show, /^function showDialogError\(root, message\)/);
+    assert.match(show, /slot\.textContent = message;\s*slot\.hidden = false;/);
+    assert.match(show, /root\.querySelector\('button\[type="submit"\]'\)/);
   });
 
-  it("runDesktopMutation passes error.field and clears the slot and both attributes through clearDialogError (the one clearing, decision 5 of run 64)", async () => {
+  it("runDesktopMutation shows the message and clears the slot through clearDialogError (the one clearing, decision 5 of run 64)", async () => {
     const code = await source();
     const run = functionText(code, "runDesktopMutation");
-    assert.match(run, /showDialogError\(dialogRoot, message, error\??\.field\)/);
+    assert.match(run, /showDialogError\(dialogRoot, message\)/);
     assert.match(run, /clearDialogError\(dialogRoot\);/, "the next submit clears through the shared function");
-    assert.equal(/slot\.hidden = true|removeAttribute\("aria-invalid"\)/.test(run), false, "runDesktopMutation keeps no copy of the clearing");
-    const clear = functionText(code, "clearDialogError");
-    assert.match(clear, /removeAttribute\("aria-invalid"\)/);
-    assert.match(clear, /removeAttribute\("aria-describedby"\)/);
-    const clearAt = clear.indexOf("slot.hidden = true");
-    const removeAt = clear.indexOf('removeAttribute("aria-invalid")');
-    assert.equal(clearAt !== -1 && removeAt !== -1 && Math.abs(removeAt - clearAt) < 400, true, "cleared together with the slot");
-  });
-
-  it("the hidden Custom icon address takes no part in saving: the payload carries customIconUrl only with Custom, and another Icon option clears an error that belongs to that field only (decision 5 of run 64)", async () => {
-    const code = await source();
-    const payload = stripComments(topLevelFunction(code, "readFavoriteFormPayload"));
-    assert.match(payload, /if \(payload\.iconMode === "custom"\) \{\s*const change = picture\.change\(\);\s*if \(change !== undefined\) payload\.picture = change;\s*if \(!picture\.covers\(\)\) payload\.customIconUrl = data\.get\("customIconUrl"\);\s*\}/);
-    assert.equal((payload.match(/customIconUrl/g) ?? []).length, 2, "the key is set in one place only, never in the object literal");
-    const form = stripComments(functionText(code, "createFavoriteForm"));
-    const listener = form.match(/iconMode\.addEventListener\("change", \(\) => \{([\s\S]*?)\n  \}\);/);
-    assert.ok(listener, "a change listener on the Icon control");
-    assert.match(listener[1], /\[customIconUrl, emoji\]/, "the two fields of an Icon option");
-    assert.match(listener[1], /field\.dataset\.iconMode !== chosen && field\.getAttribute\("aria-invalid"\) === "true"/, "only an error marked on the field of another option");
-    assert.match(listener[1], /clearDialogError\(root\)/, "cleared by the shared function");
-    assert.equal(/customIconUrl\.value\s*=/.test(listener[1]), false, "the typed text stays in the hidden field");
+    assert.equal(/slot\.hidden = true/.test(run), false, "runDesktopMutation keeps no copy of the clearing");
+    assert.match(functionText(code, "clearDialogError"), /slot\.textContent = "";\s*slot\.hidden = true;/);
   });
 
   it("the Add tile carries aria-controls = the menu id while the menu is open and drops it when it closes", async () => {
@@ -2415,10 +2368,9 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   });
 
   it("the new link is the LAST favorite of the set difference, not the first (two tabs adding at once)", async () => {
-    const addCase = (await source()).match(/case "add-link": \{([\s\S]*?)case "edit-link":/);
-    assert.ok(addCase, "the add-link case");
-    assert.doesNotMatch(addCase[1], /\.find\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\)/);
-    assert.match(addCase[1], /findLast\([^;]*!previousIds\.has|\.filter\([^;]*!previousIds\.has[^;]*\)\s*\.(?:at\(-1\)|pop\(\))/);
+    const save = functionText(await source(), "saveLink");
+    assert.doesNotMatch(save, /\.find\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\)/);
+    assert.match(save, /findLast\([^;]*!previousIds\.has/);
   });
 
   it("CSS: two sets of tile-added keyframes (decision 13): the ring alone, and the two layer tokens of --shadow-tile then the ring; var(--shadow-tile) is never inside a list and no colour is written out", async () => {
@@ -3409,24 +3361,20 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.equal(code.split("followDialogErrorOnResize(").length - 1, 2, "defined once, called once");
   });
 
-  it("decision 1: followDialogErrorOnResize works only on the open .desktop-dialog with a shown slot that scrolls and sits under the footer, with the remembered target", async () => {
+  it("decision 1: followDialogErrorOnResize works only on the open .desktop-dialog with a shown slot that scrolls and sits under the footer, with the submit button as the target", async () => {
     const follow = await stripped("followDialogErrorOnResize");
     assert.match(follow, /const root = desktopDialogRoot;\s*if \(!root\?\.isConnected\) return;\s*syncDialogScrolls\(root\);/);
     assert.match(follow, /if \(!slot \|\| slot\.hidden \|\| root\.dataset\.scrolls !== "true"\) return;/);
     assert.match(follow, /slot\.getBoundingClientRect\(\)\.bottom \+ DIALOG_SCROLL_MARGIN_PX <= footerTop\) return;/, "a slot above the footer moves nothing");
-    assert.match(follow, /dialogErrorTargets\.get\(root\)/, "the target is the remembered one");
-    assert.match(follow, /box\.width === 0 && box\.height === 0/, "a hidden target has a zero rectangle");
     assert.match(follow, /const \{ footerTop \} = dialogEdges\(root\);/, "the footer's edge comes from the shared dialogEdges (run 61 task 5 fix)");
-    assert.equal(follow.split("getBoundingClientRect()").length - 1, 2, "the slot's and the target's rectangles are read once each");
-    assert.match(follow, /root\.querySelector\('button\[type="submit"\]'\)/, "the submit button replaces a hidden target");
-    assert.match(follow, /scrollDialogErrorIntoView\(root, slot, target\);/, "the same function as the error's first scroll");
+    assert.equal(follow.split("getBoundingClientRect()").length - 1, 1, "the slot's rectangle is read once");
+    assert.match(follow, /scrollDialogErrorIntoView\(root, slot, root\.querySelector\('button\[type="submit"\]'\)\);/, "the same function as the error's first scroll, to the same target");
     assert.doesNotMatch(follow, /invalidFieldFor\(|focus\(|aria-invalid|setAttribute|textContent/, "no recomputing of the target, no focus, no attribute or text change");
   });
 
-  it("decision 1: showDialogError remembers the target it focused and scrolls to it; the content observer (watchDialogScrolls) does not scroll", async () => {
+  it("decision 1: showDialogError scrolls to the target it focused; the content observer (watchDialogScrolls) does not scroll", async () => {
     const show = await stripped("showDialogError");
-    assert.match(show, /dialogErrorTargets\.set\(root, target\);\s*scrollDialogErrorIntoView\(root, slot, target\);/);
-    assert.match(stripComments(await source()), /const dialogErrorTargets = new WeakMap\(\);/);
+    assert.match(show, /scrollDialogErrorIntoView\(root, slot, target\);/);
     assert.doesNotMatch(await stripped("watchDialogScrolls"), /scrollDialogErrorIntoView|followDialogErrorOnResize/);
     assert.doesNotMatch(await stripped("syncDialogScrolls"), /scrollTop|scrollDialogErrorIntoView/);
   });
@@ -3455,12 +3403,14 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.ok(chip < recover.indexOf("focusWidgetTarget(neighbours, { preventScroll: true, reveal: true })"), "before the focus without a dialog");
   });
 
-  it("decision 2: the heal branch of runDesktopMutation shows the chip before the Add link handler closes the dialog and reveals the tile", async () => {
+  it("decision 2: the heal branch of runDesktopMutation shows the chip before the link window closes and the tile is revealed", async () => {
     const code = stripComments(await source());
     const run = topLevelFunction(code, "runDesktopMutation");
     assert.match(run, /else if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*\}\s*return true;/);
-    const add = code.slice(code.indexOf('case "add-link": {'), code.indexOf('case "edit-link": {'));
-    assert.ok(add.indexOf("runDesktopMutation(") < add.indexOf("closeDesktopDialog();") && add.indexOf("closeDesktopDialog();") < add.indexOf("revealAddedTile(added.id)"), "the mutation (which shows the chip), then the close, then the reveal");
+    const save = topLevelFunction(code, "saveLink");
+    assert.ok(save.includes("runDesktopMutation(") && !save.includes("closeDesktopDialog("), "the write, which shows the chip, does not close the window");
+    const done = topLevelFunction(code, "finishLinkSave");
+    assert.ok(done.indexOf("closeDesktopDialog(") < done.indexOf("revealAddedTile(id)"), "the close, then the reveal");
   });
 
   it("decision 5: the catch of resetGrid releases the busy flag without a render", async () => {
@@ -3510,36 +3460,9 @@ describe("Add menu restore guard source pins (run 57, docs/wizard-trap-add-dblcl
   });
 });
 
-describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-text-options.md decision 4, AS-TTO-06..08, 20)", () => {
+describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decision 4, AS-TTO-06..08, 20)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const stripCss = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
-
-  it("createFavoriteForm adds the `On tile` row after Size with its own push; Edit link preselects from the item, Add link from `true`", async () => {
-    const form = stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-    assert.ok(form.indexOf('createFormRow("Size"') !== -1 && form.indexOf('createFormRow("On tile"') > form.indexOf('createFormRow("Size"'), "the order is Size, then On tile");
-    assert.match(form, /rows\.push\(createFormRow\("On tile", createToggleGroup\(\[/);
-    assert.match(form, /\["showName", "Name", "Name on tile", isEdit \? item\.showName !== false : true\]/);
-    assert.match(form, /\["showLink", "Link", "Link on tile", isEdit \? item\.showLink !== false : true\]/);
-    assert.match(form, /form\.append\(\.\.\.rows, createDialogErrorSlot\(\), footer\);/, "the alert slot and the footer still follow the rows");
-  });
-
-  it("the Alignment row: one builder for the three forms, Center without a stored value, the last row; the link form sends only a change (docs/tile-text-align.md decisions 3 and 4)", async () => {
-    const code = await source();
-    assert.match(topLevelFunction(code, "createTextAlignRow"), /createFormRow\("Alignment", createSegmentedControl\("textAlign", \[\["left", "Left"\], \["center", "Center"\], \["right", "Right"\]\], item\?\.textAlign \?\? "center"\)\)/);
-    const form = stripComments(topLevelFunction(code, "createFavoriteForm"));
-    const at = ['"On tile"', "rows.push(createTextAlignRow(item));", "form.append(...rows,"].map((needle) => form.indexOf(needle));
-    assert.ok(at[0] !== -1 && at[0] < at[1] && at[1] < at[2], String(at));
-    assert.doesNotMatch(form.slice(at[1] + 1, at[2]), /rows\.(push|unshift|splice)/, "no row after it");
-    assert.match(topLevelFunction(code, "readFavoriteFormPayload"), /if \(data\.get\("textAlign"\) !== \(item\?\.textAlign \?\? "center"\)\) payload\.textAlign = data\.get\("textAlign"\);/);
-    assert.match(topLevelFunction(code, "buildDialogContent"), /readFavoriteFormPayload\(data, item, form\.picture\)/, "Edit link compares with the item it opened");
-  });
-
-  it("readFavoriteFormPayload reads the two checkboxes as booleans with data.has, never as undefined", async () => {
-    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
-    assert.match(payload, /showName: data\.has\("showName"\)/);
-    assert.match(payload, /showLink: data\.has\("showLink"\)/);
-    assert.doesNotMatch(payload, /showName: data\.get|showLink: data\.get/);
-  });
 
   it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the two eyes come from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
     const code = await source();
@@ -3568,12 +3491,6 @@ describe("run 58 task 3: the `On tile` switches of the link dialogs (docs/tile-t
     assert.match(control, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(control, /group\.appendChild\(createSegmentedOption\(input, text, glyph\)\);/);
     assert.ok(code.indexOf("function createToggleGroup(") > code.indexOf("function createSegmentedControl("), "next to createSegmentedControl");
-  });
-
-  it("createFormRow names a role=group control by the row label, as it names a radiogroup, so the label never lands on the first checkbox", async () => {
-    const row = stripComments(topLevelFunction(await source(), "createFormRow"));
-    assert.match(row, /control\.getAttribute\("role"\) === "radiogroup" \|\| control\.getAttribute\("role"\) === "group"/);
-    assert.match(row, /control\.querySelector\('input, \[role="radiogroup"\]'\)/);
   });
 
   it("the eye of a chip is a 16 px slot with no box that holds both icons; the style shows the open one while the chip is included (a checked box or a pressed switch), the other one while it is not, and the reserve counts its room (controls.css)", async () => {
@@ -3634,14 +3551,7 @@ describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-opt
   });
 });
 
-describe("run 58 task 5: the custom icon hint and the plain image (docs/tile-text-options.md decision 6, AS-TTO-15, 16, 22)", () => {
-  it("the Custom icon placeholder is https://example.com/icon and no format is named anywhere in the field's text", async () => {
-    const form = stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-    assert.match(form, /customIconUrl\.placeholder = "https:\/\/example\.com\/icon";/);
-    assert.doesNotMatch(form, /icon\.(png|svg|jpe?g|gif|webp|ico)/i, "the old hint said icon.png, which reads as PNG only");
-    assert.match(form, /url\.placeholder = "https:\/\/example\.com";/, "the Link field keeps its own hint, the model of the icon one");
-  });
-
+describe("run 58 task 5: the plain image (docs/tile-text-options.md decision 6, AS-TTO-15, 16, 22)", () => {
   it("a custom icon is a plain <img> of the typed link: the letter on error, no canvas or network read of the image, and the globe check only for a favicon", async () => {
     const node = stripComments(topLevelFunction(await source(), "createFavoriteIconNode"));
     assert.match(node, /image\.addEventListener\("error", \(\) => \{\s*image\.replaceWith\(createFavoriteLetterNode\(item, "letter"\)\);/);
@@ -4009,16 +3919,9 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     assert.deepEqual(padRules.map((r) => [r.selector, decls(r).find((d) => d.startsWith("padding"))]), [
       [".desktop-dialog .segmented__option", "padding: 0 5px"],
       [".desktop-dialog .chip", "padding-inline: 8px"],
-      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 3px"],
       [".desktop-dialog .segmented__option", "padding-inline: 1px"],
-      [".desktop-dialog .chip", "padding-inline: 4px"],
-      [".desktop-dialog :where(.segmented--icon) .segmented__option", "padding-inline: 0"]
-    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, the Icon group's 3 px (docs/emoji-icon.md decision 1), 1 and 4 px at 14.4rem, the Icon group's 0 at 12.5rem");
-    // At 32 px the four options do not fit beside the label from 801 px up, where the stacking block is off: the group wraps under it.
-    const wrap = cssRules(css).find((r) => r.selector === ".desktop-dialog .favorite-form__row:has(> .segmented--icon)");
-    assert.ok(wrap && decls(wrap).includes("flex-wrap: wrap"), "the Icon row wraps");
-    const minWidths = cssRules(css).filter((r) => r.selector === ".desktop-dialog .favorite-form__row > .segmented--icon").flatMap(decls);
-    assert.deepEqual(minWidths, ["min-width: min-content", "min-width: 0"], "never narrower than its labels beside the label; free to shrink once stacked");
+      [".desktop-dialog .chip", "padding-inline: 4px"]
+    ], "the padding rules of the dialogs' options, in source order: 5 and 8 px at 451 px, 1 and 4 px at 14.4rem");
     const controls = stripCss(await readCss("controls.css"));
     const chipRule = [...controls.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => norm(m[1]) === ".chip");
     assert.ok(chipRule, ".chip rule in controls.css");
@@ -4030,81 +3933,8 @@ function applyReadDeskText(code) {
   return topLevelFunction(code, "applyReadDesk");
 }
 
-const HINT_STYLE = ".favorite-form__hint, .favorite-form__emoji-hint";
-
-// docs/visual-language-foundation.md decisions 6 and 7 (run 60, Task 5): the `Color` row offers None, Auto and Manual, the colour input has its own row, the hint
-// and the payload follow the checked option, and a link whose source is not Auto makes no favicon read for colour.
-describe("the Color and Manual color rows of the link dialog (run 60, decisions 6 and 7)", () => {
-  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
-
-  it("the Color row is a segmented control of None, Auto, Manual in this order; Add link starts on none, Edit link on the stored source", async () => {
-    const f = await form();
-    assert.match(f, /createSegmentedControl\(\s*"backgroundColorSource",\s*\[\s*\["none", "None"\],\s*\["auto", "Auto"\],\s*\["manual", "Manual"\]\s*\],\s*isEdit \? item\.backgroundColorSource : "none"\s*\)/);
-    assert.doesNotMatch(f, /: "auto"\s*\)/, "Add link no longer starts on Auto");
-  });
-
-  it("the rows go Color then Manual color; the colour input lives in the Manual color row with the aria-label Manual color and the remembered colour", async () => {
-    const f = await form();
-    assert.match(f, /createFormRow\("Icon", iconMode\), emojiRow, customIconRow, colorRow, manualColorRow\]/);
-    assert.match(f, /const colorRow = createFormRow\("Color", colorControls\);/);
-    assert.match(f, /const manualColor = createColorControl\(item\);\s*form\.manualColor = manualColor;\s*const manualColorRow = createFormRow\("Manual color", manualColor\.node\);\s*manualColorRow\.classList\.add\("favorite-form__row--manual-color"\);/);
-    const control = stripComments(topLevelFunction(await source(), "createColorControl"));
-    assert.match(control, /color\.setAttribute\("aria-label", "Manual color"\);/);
-    assert.match(control, /color\.value = item \? item\.manualColor \?\? item\.backgroundColor : "#24292f";/);
-    assert.match(control, /value\.append\(color, text, copy\);/, "the colour input is the first input of the row: the row label names it");
-    assert.match(f, /colorControls\.append\(backgroundColorSource, colorHint\);/, "the colour input is no longer in the Color row");
-  });
-
-  it("the hint is a p.favorite-form__hint with the spec's text; the radiogroup names it with aria-describedby only while Auto or Manual is checked", async () => {
-    const f = await form();
-    assert.match(f, /const colorHint = createNode\("p", "favorite-form__hint", "Softened so the tile reads well in light and dark\."\);/);
-    assert.match(f, /colorHint\.id = `favorite-form-color-hint-\$\{formRowIdSeq\+\+\}`;/);
-    assert.match(f, /if \(form\.querySelector\('input\[name="backgroundColorSource"\]:checked'\)\?\.value === "none"\) backgroundColorSource\.removeAttribute\("aria-describedby"\);\s*else backgroundColorSource\.setAttribute\("aria-describedby", colorHint\.id\);/);
-    assert.match(f, /backgroundColorSource\.addEventListener\("change", syncColorHint\);/);
-    assert.match(f, /syncColorHint\(\);\s*return form;/, "the attribute is right on opening");
-  });
-
-  it("the Manual color row and the hint are in the layout only while their option is checked (the pattern of the Custom icon row); the old dimming of the colour input is gone", async () => {
-    const css = await controlsCss();
-    const rules = cssRulesOf(css);
-    const rule = (sel) => rules.find((r) => r.selector === sel);
-    assert.match(rule(".favorite-form__row--manual-color")?.body ?? "", /^display: none;$/);
-    assert.match(rule('.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color')?.body ?? "", /^display: flex;$/);
-    assert.match(rule(".favorite-form__hint")?.body ?? "", /display: none;/);
-    assert.match(rule(HINT_STYLE)?.body ?? "", /font-size: var\(--font-size-xs\);/);
-    assert.match(rule(HINT_STYLE)?.body ?? "", /color: var\(--color-text-muted\);/);
-    const shown = rules.find((r) => r.body === "display: block;" && /value="auto"\]:checked\) \.favorite-form__hint/.test(r.selector) && /value="manual"\]:checked\) \.favorite-form__hint/.test(r.selector));
-    assert.ok(shown, "the hint is shown while Auto or Manual is checked");
-    assert.match(rule(".favorite-form__control-column")?.body ?? "", /flex-direction: column;/);
-    assert.doesNotMatch(stripCssComments(css), /\.favorite-form__color-controls \.favorite-color-input/, "the rule that dimmed the colour input in Auto is gone");
-    const colourRules = rules.filter((r) => /\.favorite-color-input|\.favorite-form__control-column|\.favorite-form__color-controls/.test(r.selector));
-    assert.ok(colourRules.length >= 2, "the rules of the colour input and of its column are found");
-    assert.deepEqual(colourRules.filter((r) => /pointer-events: none/.test(r.body)).map((r) => r.selector), [], "no rule of the colour input or of its column makes the colour input unusable any more");
-  });
-
-  it("the label Color stands level with the segmented control: the row aligns to the top and the label is one control high with its text centred, and the stacked layout gives that back (decision 6)", async () => {
-    const css = await controlsCss();
-    const rules = cssRulesOf(css);
-    const rule = (sel) => rules.filter((r) => r.selector === sel);
-    const row = rule(".favorite-form__row:has(> .favorite-form__control-column)");
-    assert.equal(row.length, 1);
-    assert.match(row[0].body, /align-items: flex-start;/);
-    const label = rule(".favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label");
-    assert.equal(label.length, 2, "the base rule and the stacked one");
-    assert.match(label[0].body, /display: flex;/);
-    assert.match(label[0].body, /align-items: center;/);
-    assert.match(label[0].body, /min-height: var\(--control-height\);/);
-    assert.match(label[1].body, /display: block;/);
-    assert.match(label[1].body, /min-height: 0;/);
-  });
-
-  it("readFavoriteFormPayload sends the colour only with Manual and falls back to none, never to auto", async () => {
-    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
-    assert.match(payload, /const picked = data\.get\("backgroundColorSource"\);\s*const backgroundColorSource = picked === "manual" \|\| picked === "auto" \? picked : "none";/);
-    assert.match(payload, /if \(backgroundColorSource === "manual"\) \{\s*payload\.backgroundColor = data\.get\("backgroundColor"\);\s*\}/);
-    assert.equal((payload.match(/payload\.backgroundColor =/g) ?? []).length, 1, "the colour is set in one place only");
-  });
+// docs/visual-language-foundation.md decision 7 (run 60, Task 5): a link whose colour source is not Auto makes no favicon read for colour.
+describe("the Auto colour of a link (run 60, decision 7)", () => {
 
   it("refreshAutoAccent returns before any favicon read unless the item is Auto, then hands the decision to the service on the snapshot taken before the await (decision 4 of run 64)", async () => {
     const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
@@ -4300,51 +4130,14 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
   });
 });
 
-describe("the Manual color row is scrolled into view and the Color hint wraps without a lone word (run 61 task 5, decisions 8 and 9, AS-VLG-17, 18)", () => {
-  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-  const scrollFn = async () => stripComments(topLevelFunction(await source(), "scrollDialogRowIntoView"));
-  const controlsCss = () => readFile(new URL("../src/controls.css", import.meta.url), "utf8");
+describe("the scroll of a desktop dialog (run 61 task 5, decision 8)", () => {
 
-  it("the handler of the Color row calls the scroll function for the Manual color row only when Manual is the checked option, after the row is created", async () => {
-    const f = await form();
-    const row = f.indexOf('const manualColorRow = createFormRow("Manual color", manualColor.node);');
-    const handler = f.search(/backgroundColorSource\.addEventListener\("change", \(\) => \{[^}]*scrollDialogRowIntoView\(root, manualColorRow\)/);
-    assert.ok(row > -1 && handler > row, "a change listener on the Color control, after the row exists, calls scrollDialogRowIntoView(root, manualColorRow)");
-    const body = f.slice(handler, f.indexOf("});", handler));
-    assert.match(body, /\.value !== "manual"\) return;|\.value === "manual"/, "only Manual scrolls; Auto and None do not");
-    assert.match(body, /const root = desktopDialogRoot;[^\n]*\n\s*if \(root\?\.contains\(form\)\) scrollDialogRowIntoView\(root, manualColorRow\);/, "the scrolling box is the open dialog, and only when it holds the form");
-    assert.doesNotMatch(body, /\.focus\(/, "the focus stays on the Manual option");
-  });
-
-  it("scrollDialogRowIntoView: the error scroll's arithmetic with the row in place of the slot, synchronised first, instant, never up, no scrollIntoView", async () => {
-    const code = await scrollFn();
-    assert.match(code, /function scrollDialogRowIntoView\(root, row\) \{\s*syncDialogScrolls\(root\);/, "the first statement synchronises the footer (decision 8)");
-    assert.match(code, /DIALOG_SCROLL_MARGIN_PX/, "the margin is the shared constant");
-    assert.match(code, /dialogEdges\(root\)/, "the edges come from the shared helper");
-    assert.match(code, /dialogRowScrollDelta\(\{ rowTop: rowRect\.top, rowBottom: rowRect\.bottom, portTop, footerTop, margin: DIALOG_SCROLL_MARGIN_PX \}\)/, "the arithmetic is the pure dialogRowScrollDelta");
-    assert.doesNotMatch(code, /scrollIntoView|scrollTo\(|behavior|smooth/, "no scrollIntoView (it ignores the sticky footer), no smooth scroll (Ruling 14)");
-    assert.match(code, /if \(delta > 0\) root\.scrollTop \+= delta;/, "one adjustment of scrollTop, by an amount that is never negative");
-    assert.doesNotMatch(code, /root\.scrollTop -=|root\.scrollTop = /, "never scrolls up");
-    assert.doesNotMatch(code, /\.focus\(|style\.|classList|append|remove\(/, "no focus, no layout change: the row appears and goes by CSS only");
-    assert.match(code, /root\.dataset\.scrolls !== "true"\) return;/, "a dialog that fits is left alone");
-  });
-
-  it("DIALOG_SCROLL_MARGIN_PX is declared once and shared by scrollDialogErrorIntoView and the Manual row scroll", async () => {
+  it("DIALOG_SCROLL_MARGIN_PX is declared once and read by scrollDialogErrorIntoView", async () => {
     const code = stripComments(await source());
     assert.equal((code.match(/const DIALOG_SCROLL_MARGIN_PX = 5;/g) ?? []).length, 1);
     assert.match(topLevelFunction(code, "scrollDialogErrorIntoView"), /DIALOG_SCROLL_MARGIN_PX/);
-    assert.equal((code.match(/function scrollDialogRowIntoView\(/g) ?? []).length, 1);
   });
 
-  it("the Color hint has text-wrap: pretty (no lone last word), and only the wrap changed", async () => {
-    const rules = cssRulesOf(await controlsCss());
-    assert.match(rules.find((r) => r.selector === ".favorite-form__hint")?.body ?? "", /display: none;/);
-    const rule = rules.find((r) => r.selector === HINT_STYLE);
-    assert.ok(rule, "the hint style rule");
-    assert.match(rule.body, /text-wrap: pretty;/);
-    assert.match(rule.body, /font-size: var\(--font-size-xs\);/);
-    assert.match(rule.body, /color: var\(--color-text-muted\);/);
-  });
 });
 
 
@@ -4429,11 +4222,10 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.doesNotMatch(await read("cityPicker.js"), /aria-busy/);
   });
 
-  it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
+  it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Edit weather does not disable a button for a write", async () => {
     const code = await source();
     assert.match(code, /startFavoritesAction\(\{ render: false \}\);\s*desktopDialogRoot\?\.setAttribute\("aria-busy", "true"\);/);
     assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 2, "two places set aria-busy on a desktop dialog: the reset and, since run 69, the tidy");
-    assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
   });
 
   it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {
@@ -4544,20 +4336,12 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
   const dropMedia = (css, header) => { let out = css; for (let i = out.indexOf(header); i >= 0; i = out.indexOf(header)) { let d = 0; let j = out.indexOf("{", i); for (; j < out.length; j += 1) { if (out[j] === "{") d += 1; else if (out[j] === "}" && --d === 0) break; } out = out.slice(0, i) + out.slice(j + 1); } return out; };
   const mediaInner = (css, header) => { const i = css.indexOf(header); assert.ok(i >= 0, header); let d = 0; let j = css.indexOf("{", i); const open = j; for (; j < css.length; j += 1) { if (css[j] === "{") d += 1; else if (css[j] === "}" && --d === 0) break; } return css.slice(open + 1, j); };
 
-  it("the group is a flex row with the 8px footer gap and each chip takes an equal share; it stands in the form row like a segmented control (flex 1, min-width 0, full width when the row stacks)", async () => {
+  it("the group is a flex row with the 8px footer gap and each chip takes an equal share", async () => {
     const controls = rulesIn(await srcCss("controls.css"));
     const [group] = ruleWith(controls, ".chip-group");
     assert.ok(group, ".chip-group rule");
     assert.equal(declOf(group, "display"), "flex");
     assert.equal(declOf(group, "gap"), "var(--form-footer-gap)");
-    const row = controls.find((r) => r.selectors.includes(".favorite-form__row > .chip-group"));
-    assert.ok(row, "the row rule names .chip-group");
-    assert.equal(declOf(row, "flex"), "1");
-    assert.equal(declOf(row, "min-width"), "0");
-    const surfaces = rulesIn(await srcCss("surfaces.css"));
-    const stacked = surfaces.find((r) => r.selectors.includes(".desktop-dialog .favorite-form__row > .chip-group"));
-    assert.ok(stacked, "the stacking block names .chip-group");
-    assert.equal(declOf(stacked, "flex"), "1 1 100%");
   });
 
   it(".chip: a capsule of --control-height with a 1px --control-edge border on the soft fill, muted text, equal share (flex 1, min-width 0), 14px side padding, 4px above and below, weight 400, no transition", async () => {
@@ -4785,9 +4569,9 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
   // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
   it("the error scroll of the dialogs is one calculation that reads the edges of its footer", async () => {
     const code = stripComments(await source());
-    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root, footer = root\.querySelector\("\.favorite-form__footer"\)\)/);
+    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root\) \{\s*const footer = root\.querySelector\("\.favorite-form__footer"\);/);
     const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
-    assert.match(scroll, /dialogEdges\(root, footer\)/);
+    assert.match(scroll, /dialogEdges\(root\)/);
     assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
   });
 
@@ -5065,30 +4849,9 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
   });
 });
 
-// docs/emoji-icon.md decisions 1 to 4 (run 67, Task 2): the fourth Icon option, the Emoji row and the one-emoji rule of its field.
-describe("the Emoji option of the link dialog (run 67, emoji-icon decisions 1 to 4)", () => {
+// docs/emoji-icon.md decision 2 (run 67, Task 2): the hint under the Emoji field.
+describe("the hint of the Emoji field (run 67, emoji-icon decision 2)", () => {
   const code = async () => stripComments(await source());
-  const form = async () => stripComments(topLevelFunction(await source(), "createFavoriteForm"));
-  const sheet = async (name) => cssRulesOf(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"));
-
-  it("the Icon options are Site, Letter, Emoji, Custom and the group has its own class", async () => {
-    const f = await form();
-    assert.match(f, /\[\s*\["favicon", "Site"\],\s*\["letter", "Letter"\],\s*\["emoji", "Emoji"\],\s*\["custom", "Custom"\]\s*\]/);
-    assert.match(f, /iconMode\.classList\.add\("segmented--icon"\);/);
-  });
-
-  it("the Emoji field: a text field without a placeholder, described by its hint, in the column shared with Color", async () => {
-    const f = await form();
-    assert.match(f, /emoji\.name = "emoji";\s*emoji\.type = "text";\s*emoji\.autocomplete = "off";\s*emoji\.spellcheck = false;/);
-    assert.match(f, /emoji\.value = isEdit \? item\.emoji \?\? "" : "";/);
-    assert.doesNotMatch(f, /emoji\.placeholder/);
-    assert.match(f, /createNode\("p", "favorite-form__emoji-hint", emojiPickerHint\(\)\)/);
-    assert.match(f, /emoji\.dataset\.hintId = emojiHint\.id;/);
-    assert.match(f, /emoji\.setAttribute\("aria-describedby", emojiHint\.id\);/);
-    assert.match(f, /createNode\("div", "favorite-form__control-column"\)/);
-    assert.match(f, /createNode\("div", "favorite-form__control-column favorite-form__color-controls"\)/);
-    assert.match(f, /createFormRow\("Emoji", emojiColumn\)/);
-  });
 
   it("the hint names the keys of the user's own system, from userAgentData only", async () => {
     const hint = topLevelFunction(await code(), "emojiPickerHint");
@@ -5099,55 +4862,6 @@ describe("the Emoji option of the link dialog (run 67, emoji-icon decisions 1 to
     assert.doesNotMatch(hint, /userAgent\b|navigator\.platform/);
   });
 
-  it("one emoji stays after every edit, not during a composition, with the end of the selection as the caret", async () => {
-    const f = await form();
-    assert.match(f, /keepOneEmoji\(emoji\.value, emoji\.selectionEnd\)/);
-    assert.match(f, /if \(!kept \|\| kept\.value === emoji\.value\) return;\s*emoji\.value = kept\.value;\s*emoji\.setSelectionRange\(kept\.caret, kept\.caret\);/);
-    assert.match(f, /emoji\.addEventListener\("input", \(event\) => \{\s*if \(!event\.isComposing\) keepOne\(\);\s*\}\);/);
-    assert.match(f, /emoji\.addEventListener\("compositionend", keepOne\);/);
-  });
-
-  it("choosing Emoji scrolls a scrolling dialog to the row and moves no focus", async () => {
-    const f = await form();
-    assert.match(f, /if \(chosen === "emoji"\) scrollDialogRowIntoView\(root, emojiRow\);/);
-    assert.doesNotMatch(f.slice(f.indexOf('iconMode.addEventListener("change"'), f.indexOf("const backgroundColorSource")), /\.focus\(/);
-  });
-
-  it("the payload has the emoji only with Emoji chosen, set in one place", async () => {
-    const payload = stripComments(topLevelFunction(await source(), "readFavoriteFormPayload"));
-    assert.match(payload, /if \(payload\.iconMode === "emoji"\) \{\s*payload\.emoji = data\.get\("emoji"\);\s*\}/);
-    assert.equal((payload.match(/payload\.emoji/g) ?? []).length, 1);
-    assert.doesNotMatch(payload, /emoji: /);
-  });
-
-  it("an error of a field of an Icon option chooses that option, and the hint stays in its description", async () => {
-    const f = await form();
-    assert.match(f, /emoji\.dataset\.iconMode = "emoji";/);
-    assert.match(f, /customIconUrl\.dataset\.iconMode = "custom";/);
-    const show = topLevelFunction(await code(), "showDialogError");
-    assert.match(show, /input\[name="iconMode"\]\[value="\$\{named\.dataset\.iconMode\}"\]/);
-    assert.match(show, /named\.setAttribute\("aria-describedby", \[slot\.id, named\.dataset\.hintId\]\.filter\(Boolean\)\.join\(" "\)\);/);
-    const clear = topLevelFunction(await code(), "clearDialogError");
-    assert.match(clear, /if \(input\.dataset\.hintId\) input\.setAttribute\("aria-describedby", input\.dataset\.hintId\);\s*else input\.removeAttribute\("aria-describedby"\);/);
-  });
-
-  it("the row is in the layout only while Emoji is chosen, and its hint does not depend on Color", async () => {
-    const rules = await sheet("controls.css");
-    const rule = (sel) => rules.find((r) => r.selector === sel);
-    assert.match(rule(".favorite-form__row--emoji")?.body ?? "", /^display: none;$/);
-    assert.match(rule('.favorite-form:has(input[name="iconMode"][value="emoji"]:checked) .favorite-form__row--emoji')?.body ?? "", /^display: flex;$/);
-    assert.deepEqual(rules.filter((r) => /favorite-form__emoji-hint/.test(r.selector)).map((r) => r.selector), [HINT_STYLE]);
-    assert.doesNotMatch(rule(HINT_STYLE)?.body ?? "", /display:/);
-  });
-
-  it("the options of the Icon group have 3px at the sides and the 1px of the 14.4rem block wins", async () => {
-    const css = stripCssComments(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
-    const own = css.search(/\.desktop-dialog :where\(\.segmented--icon\) \.segmented__option \{\s*padding-inline: 3px;\s*\}/);
-    const narrow = css.indexOf("@media (max-width: 451px)");
-    const enlarged = css.indexOf("@media (max-width: 14.4rem)");
-    assert.ok(own > -1 && narrow > -1 && enlarged > -1, "the rule and the two blocks exist");
-    assert.ok(narrow < own && own < enlarged, "same specificity (:where), so the order decides: after the 451px block, before the 14.4rem one");
-  });
 });
 
 describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
@@ -5314,66 +5028,9 @@ describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", 
 });
 
 // docs/icon-upload.md (run 78): the row Picture and the tile. The pure part of the payload is run; the rest pins the wiring.
-describe("icon upload: the row Picture and the tile", () => {
+describe("icon upload: the chosen file and the tile", () => {
   const code = async () => stripComments(await source());
   const fn = async (name) => topLevelFunction(await code(), name);
-  const payloadOf = async ({ change, covers, item = null }) => {
-    const read = new Function(`return (${await fn("readFavoriteFormPayload")})`)();
-    const data = new Map([["url", "https://a.example"], ["label", "A"], ["iconMode", "custom"], ["textAlign", "center"], ["customIconUrl", "typed"]]);
-    return read(data, item, { change: () => change, covers: () => covers });
-  };
-
-  it("sends the picture only when it was changed in this dialog, and no address under a picture (decision 4)", async () => {
-    const untouched = await payloadOf({ change: undefined, covers: true });
-    assert.equal("picture" in untouched, false);
-    assert.equal("customIconUrl" in untouched, false);
-    const address = await payloadOf({ change: undefined, covers: false });
-    assert.equal("picture" in address, false);
-    assert.equal(address.customIconUrl, "typed");
-    const removed = await payloadOf({ change: null, covers: false });
-    assert.equal(removed.picture, null);
-    assert.equal(removed.customIconUrl, "typed");
-    const picture = { fingerprint: "0123456789abcdef", name: "a.png", data: "data:image/webp;base64,AAAA" };
-    const chosen = await payloadOf({ change: picture, covers: true });
-    assert.deepEqual(chosen.picture, picture);
-    assert.equal("customIconUrl" in chosen, false);
-  });
-
-  it("builds the row Picture with the texts of the spec and an error node only while there is an error", async () => {
-    const all = (await code()).replaceAll("\\u2026", "\u2026"); // the source writes the ellipsis as an escape
-    for (const text of [
-      "Choose file\u2026",
-      "Reading the file\u2026",
-      "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.",
-      "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.",
-      "Another file, or removing the picture, takes it off your other devices too.",
-      "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.",
-      "Not on this computer",
-      "Its picture isn't on this computer. Edit the link to choose it here."
-    ]) assert.ok(all.includes(text), text);
-    assert.match(await fn("createFavoriteForm"), /createFormRow\("Picture", picture\.node\)/);
-    const control = await fn("createPictureControl");
-    assert.equal(control.split('"picture-error"').length - 1, 1, "one place makes the error node");
-    assert.match(control, /if \(!text\) return;[\s\S]*?clearDialogError\(root\);\s*error = createNode\("p", "picture-error", text\);\s*error\.setAttribute\("role", "alert"\);\s*choose\.after\(error\);/);
-    assert.match(control, /file\.accept = "image\/\*";/);
-    assert.match(control, /file\.value = "";/);
-  });
-
-  it("moves the focus to Remove picture only from Choose file\u2026, the hidden address or nothing, and announces the choice", async () => {
-    const control = await fn("createPictureControl");
-    assert.match(control, /const atRest = \[choose, urlField, document\.body, null\]\.includes\(document\.activeElement\);[\s\S]*?draw\(\);[\s\S]*?if \(atRest\) remove\.focus\(\);\s*announce\(`Picture chosen: \$\{picture\.name\}`\);/);
-    assert.match(await fn("createFavoriteForm"), /if \(chosen !== "custom"\) picture\.drop\(\);/);
-    assert.match(await fn("createFavoriteForm"), /if \(chosen === "custom"\) scrollDialogRowIntoView\(root, customIconRow\);/);
-  });
-
-  it("both link forms wait for a read: without one the save starts in the same task", async () => {
-    const wait = await fn("submitAfterRead");
-    assert.match(wait, /const ready = form\.picture\.press\(\);\s*if \(ready === true\) return save\(\);\s*if \(ready === false\) return;/);
-    assert.match(wait, /root\.setAttribute\("aria-busy", "true"\);\s*announce\(PICTURE_COPY\.reading\);/);
-    assert.match(wait, /root\.removeAttribute\("aria-busy"\);\s*if \(go && form\.isConnected && colorReads\(\)\) save\(\);/);
-    assert.equal((await fn("buildDialogContent")).split("submitAfterRead(root, form, ").length - 1, 2);
-  });
-
   it("decodes a chosen file without a CORS mode", async () => {
     const decode = await fn("decodePicture");
     assert.match(decode, /image\.onerror = \(\) => reject\(/);
@@ -5397,177 +5054,37 @@ describe("icon upload: the row Picture and the tile", () => {
     assert.match(icon, /if \(!model\.own\) image\.loading = "lazy";/);
     const refresh = await fn("refreshAutoAccent");
     assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
-    assert.match(await fn("resolveAutoBackgroundColor"), /getFavoriteIconModel\(item, iconSources\)/);
+    // the link window adds the file read in it to the same sources
+    const colour = await fn("resolveAutoBackgroundColor");
+    assert.match(colour, /resolveAutoBackgroundColor\(item, sources = iconSources\)/);
+    assert.match(colour, /getFavoriteIconModel\(item, sources\)/);
   });
 });
 
-// The real functions of the row and of the return to the tab, run over small fake nodes (no DOM in this repo).
+// A node with what createFavoriteIconNode touches (no DOM in this repo).
 function fakeNode(tag = "div", className = "", text = "") {
   const listeners = {};
-  const attributes = {};
   const node = {
-    tag, className, textContent: text, dataset: {}, children: [], hidden: false, isConnected: true, parent: null,
-    classList: { add: (name) => (node.className += ` ${name}`) },
-    append: (...items) => items.forEach((item) => node.children.push(Object.assign(item, { parent: node }))),
-    after: (item) => node.parent.children.splice(node.parent.children.indexOf(node) + 1, 0, Object.assign(item, { parent: node.parent })),
-    remove: () => node.parent?.children.splice(node.parent.children.indexOf(node), 1),
-    replaceChildren: (...items) => (node.children = items),
+    tag, className, textContent: text, dataset: {},
     replaceWith: (item) => (node.replacedWith = item),
-    setAttribute: (name, value) => (attributes[name] = String(value)),
-    getAttribute: (name) => attributes[name] ?? null,
-    removeAttribute: (name) => delete attributes[name],
+    setAttribute: () => {},
     addEventListener: (type, listener) => (listeners[type] = listener),
-    fire: (type) => listeners[type]?.(),
-    focus: () => (node.focused = true),
-    click: () => listeners.click?.()
+    fire: (type) => listeners[type]?.()
   };
   return node;
 }
 
-describe("icon upload: the row and the return to the tab, run", () => {
+describe("icon upload: the busy cursor and Auto for an own picture, run", () => {
   const code = async () => stripComments(await source());
   const fn = async (name) => topLevelFunction(await code(), name);
   const statement = async (pattern) => (await code()).match(pattern)[0];
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const MARK = "0123456789abcdef";
 
-  async function row({ stored = null, urlInvalid = false } = {}) {
-    const calls = { announced: [], cleared: 0, errors: 0 };
-    const reads = [];
-    const made = [];
-    const createNode = (tag, className, text) => {
-      const node = fakeNode(tag, className, text);
-      made.push(node);
-      return node;
-    };
-    const body = fakeNode("body");
-    const sandbox = {
-      createNode,
-      document: { createElement: (tag) => createNode(tag), createTextNode: (data) => ({ data }), body, activeElement: body },
-      createIconNode: () => fakeNode("span"),
-      createFavoriteLetterNode: () => fakeNode("span"),
-      createLatestRead,
-      readPicture: () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
-      iconPictures: null,
-      desktopDialogRoot: { contains: () => false },
-      syncDialogScrolls: () => {},
-      scrollDialogErrorIntoView: () => (calls.errors += 1),
-      clearDialogError: () => (calls.cleared += 1),
-      announce: (text) => calls.announced.push(text),
-      decodePicture: null,
-      createBrowserCanvas: null,
-      setTimeout,
-      clearTimeout
-    };
-    vm.createContext(sandbox);
-    const prelude = `let formRowIdSeq = 0;\n${await statement(/^const PICTURE_COPY = \{[\s\S]*?^\};$/m)}\n${await statement(/^const PICTURE_SLOW_READ_MS = \d+;/m)}`;
-    const create = vm.runInContext(`${prelude}\n${await fn("createPictureControl")}\n;createPictureControl`, sandbox);
-    const url = fakeNode("input");
-    if (urlInvalid) url.setAttribute("aria-invalid", "true");
-    const control = create(stored ? { iconUpload: stored, iconMode: "custom" } : null, url);
-    const find = (name) => made.find((node) => node.className.split(" ").includes(name));
-    const file = made.find((node) => node.type === "file");
-    const choose = () => {
-      file.files = [{}];
-      file.fire("change");
-    };
-    const picture = { fingerprint: MARK, name: "a.png", data: "data:image/webp;base64,AAAA" };
-    return { control, calls, reads, picture, choose, url, remove: find("icon-button"), node: control.node };
-  }
-  const errorNodes = (r) => r.node.children.filter((child) => child.className === "picture-error").length;
-
-  it("a dialog closed during a good read: nothing is taken, announced or focused", async () => {
-    const r = await row();
-    r.choose();
-    r.node.isConnected = false;
-    r.reads[0].resolve(r.picture);
-    await settle();
-    assert.equal(r.control.change(), undefined);
-    assert.deepEqual(r.calls.announced, []);
-    assert.equal(r.remove.focused, undefined);
-  });
-
-  it("a dialog closed during a bad read: no error is shown and no slot is cleared", async () => {
-    const r = await row();
-    r.choose();
-    r.node.isConnected = false;
-    r.reads[0].reject(new Error("bad"));
-    await settle();
-    assert.equal(errorNodes(r), 0);
-    assert.equal(r.calls.cleared, 0);
-  });
-
-  it("Remove picture during a read drops it: nothing is announced and the next press goes on at once", async () => {
-    const r = await row({ stored: MARK });
-    r.choose();
-    r.remove.click();
-    assert.equal(r.control.press(), true);
-    r.reads[0].resolve(r.picture);
-    await settle();
-    assert.equal(r.control.change(), null);
-    assert.deepEqual(r.calls.announced, []);
-  });
-
-  it("another Icon option takes the file error out, and nothing brings it back (decision 3)", async () => {
-    const r = await row();
-    r.choose();
-    r.reads[0].reject(new Error("bad"));
-    await settle();
-    assert.equal(errorNodes(r), 1);
-    r.control.drop(); // what the change of the Icon option calls
-    assert.equal(errorNodes(r), 0);
-  });
-
-  it("a choice that hides an address field in error clears the slot; an error of another field stays (decision 2)", async () => {
-    for (const [urlInvalid, cleared] of [[true, 1], [false, 0]]) {
-      const r = await row({ urlInvalid });
-      r.choose();
-      r.reads[0].resolve(r.picture);
-      await settle();
-      assert.equal(r.url.hidden, true);
-      assert.equal(r.calls.cleared, cleared, `address in error: ${urlInvalid}`);
-    }
-  });
-
-  it("the file error stands first in the description of Choose file while it shows, and leaves it with the error", async () => {
-    for (const stored of [null, MARK]) {
-      const r = await row({ stored }); // a stored mark without its picture: the description is the one of the missing picture
-      const choose = r.node.children.find((child) => child.className.includes("picture-choose"));
-      const before = choose.getAttribute("aria-describedby");
-      r.choose();
-      r.reads[0].reject(new Error("bad"));
-      await settle();
-      const error = r.node.children.find((child) => child.className === "picture-error");
-      assert.ok(error.id, "the error has an id");
-      assert.equal(choose.getAttribute("aria-describedby"), `${error.id} ${before}`);
-      r.control.drop();
-      assert.equal(choose.getAttribute("aria-describedby"), before);
-    }
-    const code = await fn("createPictureControl");
-    assert.equal(code.split('choose.setAttribute("aria-describedby"').length - 1, 1, "one place writes it");
-  });
-
-  it("the tooltip of the card is the whole text of the name line, also without the picture", async () => {
-    for (const [stored, text] of [[MARK, "Not on this computer"], [null, "a.png"]]) {
-      const r = await row({ stored });
-      if (!stored) {
-        r.choose();
-        r.reads[0].resolve(r.picture);
-        await settle();
-      }
-      const card = r.node.children.find((child) => child.className === "picture-card");
-      const name = card.children.find((child) => child.className === "picture-card__name");
-      assert.equal(name.textContent, text);
-      assert.equal(name.title, text);
-    }
-  });
-
-  it("every button of a busy desktop dialog shows the wait cursor; the name line of the card stands on a whole pixel", async () => {
+  it("every button of a busy desktop dialog shows the wait cursor", async () => {
     const css = async (file) => (await readFile(new URL(`../src/${file}`, import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     const surfaces = await css("surfaces.css");
     assert.match(surfaces, /(^|\n)\.desktop-dialog\[aria-busy="true"\] button \{\s*cursor: wait;\s*\}/);
     assert.doesNotMatch(surfaces, /\.desktop-dialog\[aria-busy="true"\] (input|\.favorite-input)/, "the fields keep their cursor");
-    assert.match((await css("controls.css")).match(/\.picture-card__name \{[^}]*\}/)[0], /line-height: var\(--line-height-whole\);/);
   });
 
   it("Auto writes nothing for an own picture that cannot be loaded; the domain colour stays the answer elsewhere (decision 9)", async () => {

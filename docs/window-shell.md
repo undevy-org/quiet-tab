@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/link-window.md`**: AS-WSH-23 ends for `Add link` and `Edit link`, which are windows of this shell now; rule 6 also keeps a visible error in view after a new size of the page.
+
 > **Amended by `docs/first-run-city.md`** (run 86): decisions 1 and 2: the first screen of the settings has a fourth section, `City`, with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
 
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
@@ -181,7 +183,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
    scrolls, the body or the card. A new size of the page keeps the focused control in view if it was in view before; a scroll the person made
-   away from it stays theirs.
+   away from it stays theirs. The same holds for an error that the window shows (`.window__error`): one that was in view stays in view, by the
+   least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked
    out anew when the step changes, in or back; a resize of the page centres the window again.
@@ -529,3 +532,5 @@ Second pass and the review of the spec by the design lens: a step opens at its t
 After the run of AS-WSH-19 (2026-12-26), two clarifications: the border of rule 6 is 7.5rem and no longer 120px, because with a large font the control that has the focus was higher than the room left for the body; the section tiles and the stage take the radius of a tile of the grid, `--radius-tile`.
 
 After the checkpoint of the design review (2026-12-26), three additions: a new size of the page keeps the focused control in view unless the person scrolled away from it (rule 6); the gap of the choice by icons goes down to 4 in a large font, so that no name stands on the edge; in forced colors the chosen icon has a second line, not only another colour.
+
+With `docs/link-window.md` (2026-12-27): rule 6 also keeps a visible error in view after a new size of the page, in every window of the shell, the first run too.

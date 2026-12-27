@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: decision 8: there is no `Manual color` row to scroll to; what it says about the layout of the link windows (form rows, a footer with two buttons, a scroll to a row) ends: Add link and Edit link are a window with steps.
+>
 > **Amended by `docs/manual-color.md`** (run 81): decision 8 and AS-VLG-17: the row `Manual color` that scrolls into view is taller, up to four lines.
 >
 > **Amended by `docs/tile-groups.md`** (run 77): decision 11, Ruling 10, Accepted exception 8 and AS-VLG-16: the colour of the edge of the hint tile and its margin.

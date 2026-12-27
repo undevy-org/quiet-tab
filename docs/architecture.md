@@ -16,9 +16,11 @@ saved to a file and read back (`docs/grid-backup.md`).
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer, the city window, the first run and the saving of a picked city, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js`, which works inside the card it is given, and `cityPicker.js`, which works inside its own block (`icons.js` only builds icon nodes). |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the opening of Add link and Edit link (no Delete button there) with what their window needs from the page (`linkWindow.js`), the desktop dialogs (delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer, the city window, the first run and the saving of a picked city, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js` and `linkWindow.js`, which work inside the card they are given, and `cityPicker.js`, which works inside its own block (`icons.js` only builds icon nodes). |
 | `src/cityPicker.js` | The city picker (`docs/first-run-city.md`), one block in the city window, in the settings and in the first run: the row of the chosen city, the field with its suggestions and lines, `Use my location`, the keyboard, the roles and what a screen reader hears. It searches and looks up a position through `weatherApi.js`; it stores nothing, a pick goes to the caller. Also `cityLabel`, `suggestionParts`, `createSuggestion` and `cityNote` (the line under the block in the settings). |
 | `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
+| `src/linkWindow.js` | The window of Add link and Edit link (`docs/link-window.md`), in the shell of `windowShell.js`: the first screen with the live tile, the fields, three rows and the one button, the steps `Icon`, `Color`, `Custom color` and `Size and text`, the errors and where they are shown, the read of a chosen file, the wait and the write. DOM only: the tile, storage, announcements, the file reader and the screen picker are handed in by `newtab.js`. |
+| `src/linkDraft.js` | The draft of that window, pure: what is typed and chosen, the checks before a write (`draftFault`), what is sent to the service (`draftPayload`), the link to draw on the stage (`draftTile`), the squares of colours and their mark (`mergeSquares`, `colorMark`) and what a size cannot show (`sizeLimits`). No DOM, no storage, no requests. |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`; both take an optional `size` that every link and weather tile (`isResizable`) gets (`docs/size-for-all.md`). |
 | `src/sizeForAll.js` | Pure, for the dialog of `Size for all…` (`docs/size-for-all.md`): the size marked at first (`commonSize`), the tiles of the picture (`sampleTiles`, at most 12) and the caption of a size (`sizeForAllText`). No DOM, no storage. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
@@ -30,7 +32,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/favoriteIcon.js` | Chooses a favicon, custom image, the link's own picture, emoji or letter icon for a tile (`letter` takes the first grapheme of the name; a link whose own picture is not on this computer draws the letter). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
-| `src/colorValue.js` | Pure, for the row `Manual color` (`docs/manual-color.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor`, `gridColors` (the manual colours of the other links, at most 8) and `isLightColor` (which check mark is seen on a colour). |
+| `src/colorValue.js` | Pure, for the colour of the link window (`docs/manual-color.md`, `docs/link-window.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor` and `gridColors` (the own colours of the other links, the most used first, at most 8 unless the caller asks for more). |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
 | `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
 | `src/bookmarksFile.js` | Pure but for the browser's `DOMParser`, which is passed in: the bookmarks file of a browser (`docs/bookmarks-import.md`). `readBookmarks` (one pass over the tags of an untrusted file; the parser gets a flat list written by the module, no tag of the file), `folderRows` (the rows to mark with their numbers) and `chosenLinks` (the links of the marked folders, each address once). |
@@ -469,8 +471,8 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   settings window. A click on the background does nothing.
 - **Edit mode** (Edit grid, `aria-pressed`): tiles jiggle (not with reduced
   motion), links and weather tiles get a − badge (links: Delete link? confirm; weather:
-  Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: URL, name,
-  icon, color, size and the `On tile` switches for the name and the link; weather: the line about the city, city label and size), and any tile can be dragged.
+  Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: the link window with its
+  steps, `docs/link-window.md`; weather: the line about the city, city label and size), and any tile can be dragged.
   The whole window is the drop area: the pointer anywhere (side margins, above the
   grid, below the last row) targets the nearest allowed cell, `x` within the columns
   and the displayed row from 0 (nothing goes above the visible top) to `maxDropRow` (every row of the first screen, `viewportRows`; below
@@ -501,7 +503,8 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   free block nearest to the center line, from the grid's top row down (focus returns to the Add tile after an
   add).
 - **Dialogs.** One at a time, `role="dialog"`, `aria-modal`, focus trapped, the
-  grid inert; a write failure inside a dialog is shown in its alert line; a failed
+  grid inert; a write failure inside a dialog is shown in its alert line (a window
+  with steps, such as Add link and Edit link, shows it in a line of its own); a failed
   drag, delete, hide, restore or reset is shown in the page status line (`role="alert"`,
   cleared by the next action or after 8 s; a persistent message, such as the ensure failure, has no 8 s timer) and nothing is persisted.
 - **Layers and the low window** (`docs/layers-low-window.md`). The page status
@@ -514,7 +517,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   feeds only the `.desktop` bottom padding and the root `scroll-padding-bottom`,
   never a layout input or storage. The action panel of edit mode and the strip above it
   (`#grid-bar`, `docs/tidy-up.md` decision 3) have the same kind of room, `--action-room`; a drag does not use it
-  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog taller than the window scrolls
+  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog with a footer (Edit weather, the confirms) that is taller than the window scrolls
   (`data-scrolls="true"`, kept by a `ResizeObserver` on the dialog and its form):
   only then the Cancel | Save footer is sticky (`bottom` is negative by the card
   padding because Chromium measures it from the content box), with an opaque panel
@@ -660,6 +663,9 @@ nothing needs to be reconciled). Do not remove it from the repository.
   only written, on a press of Copy, and never read.
 - Images given by address are never sampled into a canvas, since arbitrary hosts
   rarely send CORS headers.
+- A picture given by address is requested from its host when the tile that
+  shows it is drawn: on the grid, and in Add link and Edit link for the preview,
+  before the link is saved (`docs/privacy.md`).
 - A file chosen as a link's picture is read on the page and sent nowhere (its
   redraw also goes into a grid file the person exports). It is
   loaded as an image from a `data:` URL (in an SVG no script runs and no outside

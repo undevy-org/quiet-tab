@@ -46,6 +46,20 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 
 ### Changed
 
+- `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
+  `Manual color` row or their buttons, this is how it looks now.
+  - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and
+    `Size and text`, each with its value, and one button, `Add` or `Save`. There is no `Cancel`: close the window or press
+    Escape. A row opens a step in the same window.
+  - What a size cannot show is dimmed, with the reason next to its name. `Custom` is now `Picture`, and `Manual` is
+    `Custom color`.
+  - `Custom color` shows the tile in the light and the dark theme. The colors of your grid are in the step `Color`, as
+    squares under `In your grid`.
+  - A picture given by address is loaded for the preview before you save the link.
+  - `Add` or `Save` with `Picture` and nothing chosen asks for a file or an address. An error of the icon or the
+    color opens the step where it is put right.
+  - For 300 ms after this window has closed a click on the page does nothing, as after the settings and the city window: the
+    second click of a double click opens nothing under it.
 - One way to choose a city, in three places (`docs/first-run-city.md`): the city window of the `Set a city` tile, the new
   section `City` of the settings and step 1 of the first run. You pick a suggestion or press `Use my location`; nothing
   opens over the window. Where an entry below names the city window, the city field or the link `use your location`,
@@ -398,6 +412,8 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 
 ### Fixed
 
+- In the first run and in the windows with steps, an error that is in view stays in view when the window becomes smaller.
+  One that you scrolled away from stays where it is.
 - The city field on step 1 of the first run has the same focus ring as the fields of the other windows
   (`docs/first-run-city.md`).
 - Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own

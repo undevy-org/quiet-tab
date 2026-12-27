@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: decision 5: in Add link and Edit link, where an error stands, when it goes and which step it opens.
+>
 > **Amended by `docs/manual-color.md`** (run 81): AS-SD-09: the digits of the colour value are not of one width.
 >
 > **Amended by `docs/app-settings.md`** (run 70): decision 7: the announcement of edit mode is `Editing grid. Activate Edit grid to finish.`
