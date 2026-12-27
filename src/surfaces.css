@@ -299,13 +299,30 @@
   z-index: 50;
   display: flex;
   flex-direction: column;
-  min-width: 200px;
+  box-sizing: border-box;
+  width: 220px;
+  max-height: calc(100vh - 16px); /* higher than the page: it scrolls inside itself */
+  overflow-y: auto;
   padding: var(--surface-popover-padding);
   border: var(--control-border-width) solid var(--border);
   border-radius: var(--radius-popover);
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-popover);
+}
+
+.add-menu__line {
+  flex: none;
+  margin: 6px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.add-menu__caption {
+  padding: 8px 12px 4px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-body);
 }
 
 /* docs/visual-language-foundation.md decision 11: the corner of the dialog cards and the popovers is a squircle where Chrome supports

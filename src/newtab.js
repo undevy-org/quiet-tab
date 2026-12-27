@@ -37,7 +37,6 @@ import {
   deskRefreshBlocker,
   deskRefreshDecision,
   healNotice,
-  isSwapSecondPress,
   openDialog,
   openMenu,
   startDrag,
@@ -2895,9 +2894,11 @@ function handleEditModeClick(target) {
 // ---- Add tile and Add menu (spec § Add menu (edit mode), AS-30) ----
 let addMenuRoot = null;
 let addMenuDismissPress = null; // the pointerdown that closed the menu: it never also exits edit mode
-let addMenuSwap = null; // { x, y, t } of the pointer click that moved the menu to its second level (docs/backlog-closeout.md decision 12); null for a keyboard activation
 
-const hiddenMetrics = () => (widgetsState?.items ?? []).filter((item) => item.type === "weather-metric" && item.enabled !== true);
+// Always temperature, precipitation, air quality, UV index (docs/confirmations.md decision 11).
+const hiddenMetrics = () => Object.keys(METRIC_LABELS)
+  .map((key) => widgetsState?.items.find((item) => item.type === "weather-metric" && weatherMetricKey(item.id) === key))
+  .filter((item) => item && item.enabled !== true);
 
 // Normal mode, or nothing hidden: the add-link dialog. Edit mode with >= 1 hidden metric: the Add menu. A second
 // activation while the menu is open keeps the one menu (Review focus 3).
@@ -2917,37 +2918,38 @@ function activateAddTile() {
   menu.setAttribute("aria-label", "Add");
   menu.addEventListener("keydown", onAddMenuKeydown);
   menu.addEventListener("click", onAddMenuClick);
+  menu.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // the focus stays on Add link
   addMenuRoot = menu;
   hideTooltip();
   document.body.appendChild(menu);
   syncAddTileExpanded();
-  fillAddMenu("add");
-}
-
-function fillAddMenu(kind) {
-  const entries =
-    kind === "add"
-      ? [["add-link", "Add link", null], ["add-weather", "Add weather tile…", null]]
-      : hiddenMetrics().map((item) => ["restore", metricName(item.id), item.id]);
-  if (entries.length === 0) {
-    closeAddMenu({ focusAdd: true });
-    return;
-  }
-  desktopUi = openMenu(desktopUi, kind);
-  addMenuRoot.setAttribute("aria-label", kind === "add" ? "Add" : "Add weather tile"); // spec Copy: the sub-flow's title
-  addMenuRoot.replaceChildren(
-    ...entries.map(([action, text, metricId]) => {
-      const entry = createNode("button", "add-menu__item", text);
-      entry.type = "button";
-      entry.tabIndex = -1;
-      entry.setAttribute("role", "menuitem");
-      entry.dataset.menuAction = action;
-      if (metricId) entry.dataset.metricId = metricId;
-      return entry;
-    })
-  );
+  desktopUi = openMenu(desktopUi, "add");
+  fillAddMenu();
   placeAddMenu();
   focusMenuItem(0);
+}
+
+// One list (docs/confirmations.md decision 11): Add link, a line, the hidden weather tiles under their caption.
+function fillAddMenu() {
+  const entry = (text, icon, action, metricId) => {
+    const node = createNode("button", "add-menu__item");
+    node.type = "button";
+    node.tabIndex = -1;
+    node.setAttribute("role", "menuitem");
+    node.dataset.menuAction = action;
+    if (metricId) node.dataset.metricId = metricId;
+    node.append(createIconNode(icon, { size: 18 }), createNode("span", null, text));
+    return node;
+  };
+  const line = createNode("div", "add-menu__line");
+  line.setAttribute("role", "separator");
+  const group = createNode("div");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", "add-menu-weather");
+  const caption = createNode("div", "add-menu__caption", "Weather tiles");
+  caption.id = "add-menu-weather";
+  group.append(caption, ...hiddenMetrics().map(({ id }) => entry(metricName(id), METRIC_GLYPHS[weatherMetricKey(id)], "restore", id)));
+  addMenuRoot.append(entry("Add link", "link", "add-link"), line, group);
 }
 
 const menuItems = () => (addMenuRoot ? [...addMenuRoot.querySelectorAll('[role="menuitem"]')] : []);
@@ -2958,7 +2960,7 @@ function focusMenuItem(index) {
 }
 
 const MENU_GAP_PX = 6;
-// Anchored to the Add tile: below it, or above when there is no room below; kept inside the viewport horizontally.
+// Anchored to the Add tile: below it, or above when there is no room below; where neither has room, moved into the page. Kept inside the viewport horizontally.
 function placeAddMenu() {
   const anchor = favoritesRoot?.querySelector(ADD_TILE_SELECTOR);
   if (!addMenuRoot || !anchor) return;
@@ -2967,7 +2969,8 @@ function placeAddMenu() {
   const margin = 8;
   const above = a.top - MENU_GAP_PX - m.height;
   const below = a.bottom + MENU_GAP_PX;
-  const top = below + m.height > window.innerHeight - margin && above >= margin ? above : below;
+  const lowest = window.innerHeight - margin - m.height; // not under 0: the sheet keeps the menu lower than the page
+  const top = below <= lowest ? below : above >= margin ? above : lowest;
   const left = Math.max(margin, Math.min(a.left, document.documentElement.clientWidth - m.width - margin));
   addMenuRoot.style.left = `${left + window.scrollX}px`;
   addMenuRoot.style.top = `${top + window.scrollY}px`;
@@ -2986,7 +2989,6 @@ function closeAddMenu({ focusAdd = false } = {}) {
   if (!addMenuRoot) return;
   addMenuRoot.remove();
   addMenuRoot = null;
-  addMenuSwap = null;
   desktopUi = closeMenu(desktopUi);
   syncAddTileExpanded();
   if (focusAdd) focusWidgetTarget("chrome:add");
@@ -3006,12 +3008,8 @@ function onAddMenuKeydown(event) {
 function onAddMenuClick(event) {
   const entry = event.target instanceof Element ? event.target.closest('[role="menuitem"]') : null;
   if (!(entry instanceof HTMLElement) || favoritesBusy) return;
+  if (event.detail > 1) return; // the second click of a double click on Add, in a menu that has come up under the pointer
   const action = entry.dataset.menuAction;
-  if (action === "add-weather") {
-    addMenuSwap = event.detail > 0 ? { x: event.clientX, y: event.clientY, t: event.timeStamp } : null; // a pointer click only: the second press of a double click does nothing
-    fillAddMenu("restore-weather");
-    return;
-  }
   closeAddMenu();
   if (action === "add-link") openDesktopDialog({ kind: "add-link" }, { opener: { id: "chrome:add", badge: false } });
   else if (action === "restore") {
@@ -3027,12 +3025,6 @@ document.addEventListener(
   "pointerdown",
   (event) => {
     if (!addMenuRoot) return;
-    // The second press of a double click on `Add weather tile…` (within 300 ms and 4 px of the click that opened the second level, on the menu or outside it) does
-    // nothing: the post-close guard swallows its click, cancels its mousedown and keeps the background press from leaving edit mode (docs/backlog-closeout.md decision 12).
-    if (isSwapSecondPress(addMenuSwap, { x: event.clientX, y: event.clientY, t: event.timeStamp })) {
-      armPostCloseClickGuard();
-      return;
-    }
     if (!(event.target instanceof Element)) return;
     if (addMenuRoot.contains(event.target) || event.target.closest(ADD_TILE_SELECTOR)) return;
     addMenuDismissPress = event;

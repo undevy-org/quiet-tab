@@ -840,9 +840,12 @@ function tooltips(c) {
 }
 
 function addMenu(c) {
-  const items = () => [["add-link", P("Add link")], ["add-weather", P("Add weather tile\u2026")]];
-  const menu = (itemState) =>
-    `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${items().map(([action, text], i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${esc(text)}</button>`).join("")}</div>`;
+  const menu = (itemState) => {
+    const caption = c.id("add-menu-weather");
+    const item = (action, text, glyph, i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${icon(glyph)}<span>${esc(text)}</span></button>`;
+    const weather = [["precipitation", "droplet"], ["airQuality", "wind"], ["uv", "sun"]].map(([metric, glyph], i) => item("restore", metricName(metric), glyph, i + 1));
+    return `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${item("add-link", P("Add link"), "link", 0)}<div class="add-menu__line" role="separator"></div><div role="group" aria-labelledby="${caption}"><div class="add-menu__caption" id="${caption}">${esc(P("Weather tiles"))}</div>${weather.join("")}</div></div>`;
+  };
   const stage = (itemState) => `<div class="sample-stage sample-stage--menu"><div class="sample-anchor menu">${gridBox(chromeTile("add"), { w: 1, h: 1, edit: true })}${menu(itemState)}</div></div>`;
   return row(c, "Add menu (popover under the Add tile)", () => [
     fig(c, "rest", stage({})),
@@ -1998,7 +2001,7 @@ const SAMPLE_CSS = `
 .sample-anchor.top, .sample-anchor.bottom { margin-top: 8px; }
 .sample-anchor.menu .add-menu { position: absolute; top: calc(100% + 8px); left: 0; }
 .sample-anchor .sample-tilebox { padding: 0; }
-.sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
+.sample-stage--menu { align-items: start; justify-items: start; height: 352px; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
 .sample-fig .grid-bar { position: static; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
