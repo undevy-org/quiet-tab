@@ -1776,12 +1776,13 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  position: absolute; /* as large as the square: what comes into view with the focus is the square, not a point of it */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square__fill {
@@ -1859,4 +1860,15 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button:hover:not([aria-disabled="true"]) {
   background: var(--soft-fill-strong);
+}
+
+/* A narrow page or a large font: a HEX value stays whole in the field. */
+@container (width < 13.5rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+    gap: 4px;
+  }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-value {
+    padding-inline: 4px;
+  }
 }

@@ -316,6 +316,10 @@ export function createLinkWindow({ item, root, deps }) {
         read.iconUrl = draft.iconUrl;
         draw();
         paint();
+        if (value !== "emoji") return;
+        // In a low window the field comes into view with its hint (docs/emoji-icon.md AS-EMI-15).
+        emojiHint.scrollIntoView({ block: "nearest" });
+        document.activeElement?.scrollIntoView({ block: "nearest" });
       }
     });
     const hint = (name, text = "") => {
