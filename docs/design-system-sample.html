@@ -3372,9 +3372,23 @@ button.weather-tile {
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-label__why {
+  display: grid;
+  align-items: center;
+  justify-items: end;
   font-weight: normal;
   font-size: var(--font-size-xs);
   text-align: end;
+}
+:is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .link-label__why > span,
+:is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  grid-area: 1 / 1;
+}
+:is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  content: attr(data-longest);
+  visibility: hidden;
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) :is(.chip,
@@ -3666,6 +3680,10 @@ button.weather-tile {
   background: var(--soft-fill-strong);
 }
 @container (width < 13.5rem) {
+  :is([data-dialog="add-link"],
+  [data-dialog="edit-link"]) .segmented__option {
+    padding-inline: 0;
+  }
   :is([data-dialog="add-link"],
   [data-dialog="edit-link"]) .window__body > .link-color-row {
     gap: 4px;

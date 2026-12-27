@@ -114,38 +114,50 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     home = null;
     topEdge = Infinity;
     place();
-    const line = focusedLine();
+    const [line, fault] = [focusedLine(), shownFault()];
     if (line && inView) reveal(line); // the page may have shrunk over it
+    if (fault && faultInView) reveal(fault, inView);
     note();
   };
   // Whether the focused control is in view, as whole as it fits: noted before the page changes its size, because after a
   // person has scrolled it away the scroll is theirs.
   let inView = false;
+  let faultInView = false; // the same of the error that is shown
   const focusedLine = () => {
     const focused = document.activeElement;
     return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
   };
-  const note = () => {
-    const line = focusedLine();
-    if (!line) return;
+  const shownFault = () => [...root.querySelectorAll(".window__error:not(:empty)")].find((node) => node.getClientRects().length > 0);
+  const seen = (line) => {
     const port = (root.dataset.low !== "true" && top().body.contains(line) ? top().body : root).getBoundingClientRect();
     const box = line.getBoundingClientRect();
-    inView = Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
+    return Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
+  };
+  const noteFault = () => {
+    const fault = top() && shownFault();
+    faultInView = Boolean(fault) && seen(fault);
+  };
+  const note = () => {
+    const line = focusedLine();
+    if (line) inView = seen(line);
+    noteFault();
   };
   root.addEventListener("focusin", note, { signal });
   root.addEventListener("scroll", note, captured); // of the body and of the card: the event does not bubble
   const sizes = new ResizeObserver(place);
   sizes.observe(root);
+  const texts = new MutationObserver(noteFault); // an error comes without a scroll and without a focus
+  texts.observe(root, { childList: true, characterData: true, subtree: true });
   window.addEventListener("resize", center, { signal });
 
-  // A line comes into view by the least amount, but the focused control stays whole in view.
-  function reveal(line) {
+  // A line comes into view by the least amount, but the focused control stays whole in view (`keep`: unless a person scrolled it away).
+  function reveal(line, keep = true) {
     place();
     const scroller = root.dataset.low === "true" ? root : top().body;
     if (!scroller.contains(line)) return;
     const port = scroller.getBoundingClientRect();
     const box = line.getBoundingClientRect();
-    const focused = scroller.contains(document.activeElement) && document.activeElement !== scroller ? document.activeElement.getBoundingClientRect() : null;
+    const focused = keep && scroller.contains(document.activeElement) && document.activeElement !== scroller ? document.activeElement.getBoundingClientRect() : null;
     let by = Math.ceil(box.bottom + RING_PX - port.bottom);
     if (by > 0) {
       by = Math.min(by, Math.max(0, Math.floor(box.top - RING_PX - port.top)));
@@ -291,6 +303,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     },
     dispose() {
       sizes.disconnect();
+      texts.disconnect();
       listeners.abort();
       while (stack.length) stack.pop().hooks.leave?.();
     },

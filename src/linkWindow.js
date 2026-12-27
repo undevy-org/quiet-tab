@@ -7,7 +7,7 @@ import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
 import {
-  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, sizeLimits,
+  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, NO_ROOM_NOTE, sizeLimits,
   takeOwnColor
 } from "./linkDraft.js";
 import {
@@ -250,9 +250,11 @@ export function createLinkWindow({ item, root, deps }) {
       const row = createNode("div", "link-label");
       const name = createNode("span", null, text);
       name.id = id;
-      const why = createNode("span", "link-label__why");
-      row.append(name, why);
-      return { row, name, why };
+      const room = createNode("span", "link-label__why");
+      const why = createNode("span");
+      room.append(why);
+      row.append(name, room);
+      return { row, name, why, room };
     };
     const onTile = label("link-on-tile", "On tile");
     const chips = deps.toggles([
@@ -277,6 +279,7 @@ export function createLinkWindow({ item, root, deps }) {
         else group.removeAttribute("aria-describedby");
       }
     }
+    onTile.room.dataset.longest = NO_ROOM_NOTE; // a reason that wraps in a large font takes its lines at every size: the card is as high
     onTile.why.id = "link-on-tile-why";
     alignment.why.id = "link-alignment-why";
     limit();

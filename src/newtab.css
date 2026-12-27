@@ -1560,9 +1560,22 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why {
+  display: grid;
+  align-items: center;
+  justify-items: end;
   font-weight: normal;
   font-size: var(--font-size-xs);
   text-align: end;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why > span,
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  grid-area: 1 / 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+  content: attr(data-longest);
+  visibility: hidden;
 }
 
 /* What the size cannot show keeps its place and its choice. */
@@ -1862,8 +1875,12 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   background: var(--soft-fill-strong);
 }
 
-/* A narrow page or a large font: a HEX value stays whole in the field. */
+/* A narrow page or a large font: a HEX value stays whole in the field, a size in its segment. */
 @container (width < 13.5rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .segmented__option {
+    padding-inline: 0;
+  }
+
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
     gap: 4px;
   }

@@ -1345,6 +1345,7 @@ function withFakeDom(make) {
     document: { createElement: (tag) => new FakeElement(tag), activeElement: null, addEventListener() {} },
     window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
     ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
     Node: FakeElement,
     setTimeout: (run) => timers.push(run),
     clearTimeout() {}

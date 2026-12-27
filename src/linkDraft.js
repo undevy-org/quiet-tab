@@ -193,6 +193,8 @@ export function colorMark(draft, squares) {
   return squares.find((square) => sameFill(square, draft.color)) ?? "custom";
 }
 
+export const NO_ROOM_NOTE = "No room for both on 2×1"; // the longest reason: the window keeps its room
+
 // What the size cannot show (decision 8): the dimmed controls and the reason at each of the two groups.
 export function sizeLimits({ w, h, showName }) {
   const small = w === 1 && h === 1;
@@ -201,7 +203,7 @@ export function sizeLimits({ w, h, showName }) {
     name: small,
     link: small || oneLine,
     align: small,
-    tileNote: small ? "Not on 1×1" : oneLine ? "No room for both on 2×1" : null,
+    tileNote: small ? "Not on 1×1" : oneLine ? NO_ROOM_NOTE : null,
     alignNote: small ? "Not on 1×1" : null
   };
 }
