@@ -1564,6 +1564,12 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   line-height: var(--line-height-whole);
 }
 
+/* The caption stays in one line; the reason beside it takes what is left and wraps. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label > span:not(.link-label__why) {
+  flex: none;
+  white-space: nowrap;
+}
+
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why {
   display: grid;
   align-items: center;

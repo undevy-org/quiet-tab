@@ -175,6 +175,22 @@ export function createLinkWindow({ item, root, deps }) {
     return globe;
   }
 
+  const letterUnder = new WeakMap(); // the globe that stands in the place of a letter -> that letter
+
+  // Without a name and an address there is no letter to take, also when a picture did not load: the globe stands there (decision 2).
+  function fitLetter(node, link) {
+    const letter = letterUnder.get(node) ?? (node.classList.contains("favorite-letter") ? node : null);
+    if (!letter) return node;
+    if (link.label) {
+      letter.textContent = getFavoriteLetter(link);
+      return letter;
+    }
+    if (node !== letter) return node;
+    const globe = createGlobe();
+    letterUnder.set(globe, letter);
+    return globe;
+  }
+
   function draw() {
     const next = currentTile();
     // Without an address there is no site to take an icon from; a letter still needs a name (decision 2).
@@ -187,8 +203,12 @@ export function createLinkWindow({ item, root, deps }) {
       const same = drawn[i]?.key === key;
       const link = same ? Object.assign(drawn[i].link, next) : { ...next }; // a picture that fails late takes its letter from the link it was made with
       const icon = same ? drawn[i].tile.firstElementChild : globe ? createGlobe() : undefined;
-      if (icon?.classList.contains("favorite-letter")) icon.textContent = getFavoriteLetter(link);
       const tile = deps.drawTile(link, size, icon, draft.picture);
+      const node = tile.firstElementChild;
+      const fit = fitLetter(node, link);
+      if (fit !== node) node.replaceWith(fit);
+      // A picture that fails becomes a letter (the listener of the tile runs first): the stage looks at it again.
+      else if (!same && node.tagName === "IMG") node.addEventListener("error", () => listeners.signal.aborted || draw());
       stage.show(tile, size);
       return { tile, key, link };
     });
@@ -279,7 +299,9 @@ export function createLinkWindow({ item, root, deps }) {
         else group.removeAttribute("aria-describedby");
       }
     }
-    onTile.room.dataset.longest = NO_ROOM_NOTE; // a reason that wraps in a large font takes its lines at every size: the card is as high
+    // A reason that wraps in a large font takes its lines at every size: the card is as high.
+    onTile.room.dataset.longest = NO_ROOM_NOTE;
+    alignment.room.dataset.longest = "Not on 1×1"; // its only reason
     onTile.why.id = "link-on-tile-why";
     alignment.why.id = "link-alignment-why";
     limit();
@@ -837,15 +859,18 @@ export function createLinkWindow({ item, root, deps }) {
       );
       const [iconRow, colorRow, sizeRow] = rows.querySelectorAll(".row");
       let shown = "";
-      const values = () => {
+      // A press on a row reads the address first, and the colour of Auto may answer during it: the nodes of a row must stay for the click. So
+      // they are made anew only when what they show has changed, and never while a button of the mouse is down.
+      const values = () => afterPress(() => {
         const { backgroundColorSource, backgroundColor } = currentTile();
-        const next = JSON.stringify([draft.iconMode, draft.source, backgroundColorSource, backgroundColor, draft.w, draft.h]);
-        if (next === shown) return; // a press on a row reads the address first: its nodes must stay for the click
+        const dot = draft.source !== "none" && backgroundColorSource !== "none" ? tileFillChannels(backgroundColor) : null;
+        const next = JSON.stringify([draft.iconMode, draft.source, dot, draft.w, draft.h]);
+        if (next === shown) return;
         shown = next;
         iconRow.set({ value: ICON_NAMES[draft.iconMode] });
         colorRow.set({ value: colorValue({ backgroundColorSource, backgroundColor }) });
         sizeRow.set({ value: `${draft.w}×${draft.h}` });
-      };
+      });
 
       // The fields and the button belong to it by `form`: a wrapper would take them out of the spacing of the window.
       const form = createNode("form", "link-form");
