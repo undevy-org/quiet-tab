@@ -1534,6 +1534,15 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   text-align: center;
 }
 
+/* The body ends with a switch: 4px of the 16px over the button are its own, or it would cut the ring of the switch. While it scrolls it has more (windows.css). */
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__body {
+  padding-bottom: 4px;
+}
+
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__foot {
+  padding-top: 12px;
+}
+
 /* ---- the window of Add link and Edit link (docs/link-window.md); Edit weather takes some of its parts ----------------------- */
 
 /* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */

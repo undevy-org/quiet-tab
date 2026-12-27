@@ -4454,7 +4454,7 @@ if (favoritesRoot) {
     } else if (layer === "menu") {
       closeAddMenu({ focusAdd: true });
     } else if (layer === "exitEdit") {
-      setEditMode(false);
+      if (!event.repeat) setEditMode(false); // the held key that closed a window over the grid stops there
     } else if (layer === "status") {
       dismissLayoutFailureChip();
     }
