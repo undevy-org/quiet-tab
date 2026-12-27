@@ -35,6 +35,8 @@ import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
+import { createReasonLabel } from "../src/linkWindow.js";
+import { cityLine, weatherLimits } from "../src/weatherWindow.js";
 import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
   createWindowField, createWindowShell, createWindowText, describeBy
@@ -447,9 +449,11 @@ const eyes = () => icon("eye", { size: 16 }) + icon("eyeOff", { size: 16 });
 function segmentedOption(name, { value, text, glyph = "", checked = false, aria = "", hover = false, focus = false, chip = false, type }) {
   const kind = chip ? "eye" : glyph;
   const input = `<input type="${type}" name="${esc(name)}"${A({ value: chip ? undefined : value, checked, "aria-label": aria || undefined })}${S(focus ? "focus" : "")}>`;
-  const mark = kind ? `<i class="${chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`}" aria-hidden="true">${chip ? eyes() : ""}</i>` : "";
+  const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind];
+  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : `segmented__glyph segmented__glyph--${kind}`;
+  const mark = kind ? `<i class="${markClass}" aria-hidden="true">${chip ? eyes() : eye ? icon(eye, { size: 16 }) : ""}</i>` : "";
   const content = `<i class="segmented__content">${mark}<span>${esc(text)}</span></i>`;
-  const label = `<b class="${kind ? `segmented__label segmented__label--${kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
+  const label = `<b class="${kind ? `segmented__label segmented__label--${eye ? "one-eye" : kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
   return `<label class="${chip ? "chip" : "segmented__option"}"${S(hover ? "hover" : "")}>${input}${label}</label>`;
 }
 
@@ -472,7 +476,7 @@ function chipGroup(c, items, { labelId = "" } = {}) {
   return `<div class="chip-group" role="group"${A({ "aria-labelledby": labelId || undefined })}>${chips.join("")}</div>`;
 }
 
-// The option lists of the product (SIZE_OPTIONS and the createSegmentedControl calls of createTextAlignRow and the weather dialog).
+// The option lists of the product (SIZE_OPTIONS and the lists of src/linkWindow.js and src/weatherWindow.js).
 const sizeOptions = () => [
   ["1x1", P("1\u00d71"), "size-1x1", P("1\u00d71, 1 wide, 1 high")],
   ["1x2", P("1\u00d72"), "size-1x2", P("1\u00d72, 1 wide, 2 high")],
@@ -480,7 +484,7 @@ const sizeOptions = () => [
   ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
 ];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
-const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
+const labelOptions = () => [["shown", P("Shown"), "eyeOpen"], ["hidden", P("Hidden"), "eyeClosed"]];
 
 function formRow(c, labelText, control, { extra = "" } = {}) {
   const labelId = c.id("row-label");
@@ -640,18 +644,6 @@ function confirmDialog(c, { title, body, action, scrolls = false }) {
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
-function editWeatherDialog(c) {
-  const titleId = c.id("desktop-dialog-title");
-  const cityLine = `<p class="city-line" data-weather-dialog-city>${esc(P("Weather for ${name}. Change the city in Settings.", { name: "Tbilisi" }))}</p>`;
-  const rows = [
-    cityLine,
-    formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
-    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
-    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
-  ];
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="edit-weather"><h2 class="desktop-dialog__title" id="${titleId}">${esc(metricName("temperature"))}</h2><form class="favorite-form" data-weather-size-form novalidate>${rows.join("")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), button(P("Save"), { variant: "button--primary", iconName: "check", disabled: true, type: "submit" }))}</form></div>`;
-}
-
 // The first run (buildOnboardingWizard, cityWizardStep, startersStep): the window shell with the stepper over the title and no cross.
 const startersSample = ({ locked = false, states = {} } = {}) => ({
   name: "starters",
@@ -769,7 +761,7 @@ function colorInput(c) {
 
 function segments(c) {
   const demos = [
-    ["Two options (City label)", "cityLabel", labelOptions(), "shown", "hidden"],
+    ["Two options with an eye (City name)", "cityLabel", labelOptions(), "shown", "hidden"],
     ["Three options (Alignment)", "textAlign", alignOptions(), "center", "left"],
     ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
@@ -1093,7 +1085,6 @@ function dialogs(c) {
   });
   const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   return [
-    row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
@@ -1750,6 +1741,47 @@ const linkSizeSample = (c) => ({
   }
 });
 
+// The window of Edit weather (src/weatherWindow.js): the tile outside edit mode on the stage, the three switches, Save and the line about the city.
+const weatherSample = (c, { w, h }) => ({
+  name: "weather",
+  title: P("Temperature"),
+  build({ body, foot }) {
+    // The group is a node of the card, so that its label is found by the id the card gives it; only its options are markup.
+    const radios = (markup, attribute, value) => {
+      const node = createNode("div", "segmented");
+      node.setAttribute("role", "radiogroup");
+      node.setAttribute(attribute, value);
+      node.innerHTML = markup.replace(/^<div[^>]*>|<\/div>$/g, "");
+      return node;
+    };
+    const tile = createNode("div", "weather-tile");
+    const model = weatherModel({ metric: "temperature", w, h });
+    Object.assign(tile.dataset, { w: String(w), h: String(h), weatherTone: model.tone });
+    tile.innerHTML = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="temperature">${icon(METRIC_GLYPHS.temperature, { size: 16 })}</span><div class="weather-tile__values"><span class="weather-tile__primary">${esc(model.primary)}</span></div>${h === 2 ? '<span class="weather-tile__city" data-text="Tbilisi">Tbilisi</span>' : ""}`;
+    const stage = createTileStage();
+    stage.show(tile, { w, h });
+    const limits = weatherLimits({ w, h, city: "Tbilisi", hint: false });
+    const group = (name, text, options, selected, reason) => {
+      const id = `weather-${name}-0`; // made unique by the card
+      const { row, why, room } = createReasonLabel(id, text);
+      room.dataset.longest = name === "cityLabel" ? "Only on tiles 2 high" : "No city yet";
+      why.textContent = reason;
+      const markup = segmented(c, name, options, selected);
+      return [row, radios(reason ? markup.replaceAll("<input ", "<input disabled ") : markup, "aria-labelledby", id)];
+    };
+    const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    body.append(
+      stage,
+      radios(segmented(c, "size", sizes, `${w}x${h}`), "aria-label", P("Size")),
+      ...group("textAlign", P("Alignment"), alignOptions(), "center", limits.align),
+      ...group("cityLabel", P("City name"), labelOptions(), "shown", limits.name)
+    );
+    const line = createNode("p", "city-line", cityLine("Tbilisi"));
+    line.dataset.weatherDialogCity = "";
+    foot.append(createWindowButton(P("Save")), line);
+  }
+});
+
 // The step Color, with the colours of two other links, and the step Custom color: the pair of themes, the switch, the row of the value and its line.
 function linkFill(node, hex) {
   const { hue, saturation } = tileFillChannels(hex);
@@ -1841,6 +1873,7 @@ const linkCustomSample = (c, error) => ({
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
+  const weatherCard = (label, size) => fig(c, label, windowCard(c, [weatherSample(c, size)], () => {}, { dialog: "edit-weather" }));
   // As src/linkWindow.js marks a write that has lasted 200ms.
   const writing = (shown, root, flush) => {
     shown.busy(shown.foot.querySelector(".window-button"), P("Adding\u2026"));
@@ -1855,6 +1888,10 @@ function windows(c) {
   };
   const under = [settingsSample(), backupSample()];
   return [
+    row(c, "Edit weather", () => [
+      weatherCard("1\u00d71: both groups dimmed, with the reason", { w: 1, h: 1 }),
+      weatherCard("2\u00d72: everything works", { w: 2, h: 2 })
+    ]),
     row(c, "Steps of Settings", () => [
       card("first screen", [settingsSample()]),
       card("Appearance", [settingsSample(), appearanceSample()]),

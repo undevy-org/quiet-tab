@@ -194,7 +194,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
 
   it("decision 7 (b): Save in Edit link and Edit weather pass a reveal mode to closeDesktopDialog", async () => {
     const code = await js();
-    for (const [kind, body] of [["edit-link", fn(code, "finishLinkSave")], ["edit-weather", caseBody(code, "edit-weather")]]) {
+    for (const [kind, body] of [["edit-link", fn(code, "finishLinkSave")], ["edit-weather", fn(code, "saveWeather")]]) {
       const closes = calls(body, "closeDesktopDialog");
       assert.equal(closes.length, 1, `${kind} closes once`);
       assert.ok(passesMode(closes[0]), `${kind}: the close after a successful Save passes a mode`);

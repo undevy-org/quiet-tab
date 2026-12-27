@@ -241,6 +241,16 @@
   --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
 }
 
+/* The one eye of a segment (City name of Edit weather): a slot of the icon's own 16 px, and its room in the reserve. */
+.segmented__label--one-eye {
+  --glyph-room: calc(16px + var(--control-gap-icon));
+}
+
+.segmented__eye {
+  display: flex;
+  flex: none;
+}
+
 /* The glyph of a chip is --glyph-eye wide (.chip__glyph above) whatever the window is. */
 .segmented__label--eye {
   --glyph-room: calc(var(--glyph-eye) + var(--control-gap-icon));
