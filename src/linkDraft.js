@@ -2,7 +2,7 @@
 // no storage, no network.
 import { GRID_COLORS_MAX } from "./colorValue.js";
 import { fallbackColorForDomain, tileFillChannels } from "./favoriteColor.js";
-import { toEmoji } from "./favoritesShared.js";
+import { LINK_LABEL_MAX_LENGTH, toEmoji } from "./favoritesShared.js";
 import { checkedEmoji, normalizeFavoriteUrl, normalizeLabel, normalizeNullableImageUrl } from "./widgetsService.js";
 
 export const COLOR_UNREADABLE = "Can't read this color. Use HEX, RGB or HSL.";
@@ -11,7 +11,7 @@ const DEFAULT_COLOR = "#24292f";
 
 // `item`: the stored link, or null for Add link; `size`: the size the grid shows it at, 1×1 for Add link.
 export function createLinkDraft(item, size) {
-  const source = item?.backgroundColorSource === "auto" || item?.backgroundColorSource === "manual" ? item.backgroundColorSource : "none";
+  const source = item?.backgroundColorSource ?? "none";
   // An own colour is the stored one, or the last one saved as such; an Auto or None colour is not (decision 6).
   const own = (source === "manual" ? item.backgroundColor : item?.manualColor)?.toLowerCase() ?? null;
   const opened = {
@@ -51,17 +51,9 @@ export function draftPictureMark(draft) {
   return draft.picture === undefined ? draft.opened.iconUpload : draft.picture?.fingerprint ?? null;
 }
 
-function parsedUrl(url) {
+function orNull(read, value) {
   try {
-    return normalizeFavoriteUrl(url);
-  } catch {
-    return null;
-  }
-}
-
-function parsedIconUrl(url) {
-  try {
-    return normalizeNullableImageUrl(url);
+    return read(value);
   } catch {
     return null;
   }
@@ -95,9 +87,9 @@ export function autoSource(draft) {
 // The link for createFavoriteTile. `url` and `iconUrl` are the addresses as last read, which lag behind the typing; `autoColor` is the colour of
 // Auto, null or absent while there is none yet. `address`: false when there is no address that reads.
 export function draftTile(draft, { autoColor, url = draft.url, iconUrl = draft.iconUrl } = {}) {
-  const parsed = parsedUrl(url);
+  const parsed = orNull(normalizeFavoriteUrl, url);
   const domain = parsed?.domain ?? "";
-  const label = draft.label.trim() || domain.slice(0, 100);
+  const label = draft.label.trim() || domain.slice(0, LINK_LABEL_MAX_LENGTH);
   const source = draft.source === "auto" && !parsed && ["site", "address"].includes(iconSource(draft)) ? "none" : draft.source;
   const tile = {
     id: draft.id,
@@ -107,7 +99,7 @@ export function draftTile(draft, { autoColor, url = draft.url, iconUrl = draft.i
     label,
     iconMode: draft.iconMode,
     emoji: draftEmoji(draft),
-    customIconUrl: parsedIconUrl(iconUrl),
+    customIconUrl: orNull(normalizeNullableImageUrl, iconUrl),
     backgroundColorSource: source,
     backgroundColor: source === "manual" ? draft.color : (source === "auto" && autoColor) || fallbackColorForDomain(domain),
     showName: draft.showName && label !== "",
@@ -160,18 +152,19 @@ export function draftPayload(draft) {
   if (draft.textAlign !== draft.opened.textAlign) payload.textAlign = draft.textAlign; // another tab may have written it
   if (draft.source === "manual") payload.backgroundColor = draft.color;
   if (draft.iconMode === "custom") {
-    if (draft.picture !== undefined) payload.picture = draft.picture;
+    // Taking away a file that was only chosen here is no change: another tab may have stored one.
+    if (draft.picture || (draft.picture === null && draft.opened.iconUpload)) payload.picture = draft.picture;
     if (!draftPictureMark(draft)) payload.customIconUrl = draft.iconUrl;
   }
   if (draft.iconMode === "emoji") payload.emoji = draft.emoji;
   return payload;
 }
 
-// `Custom color` is marked (decision 6): the own colour of the link, else the one Auto shows, else the default. The colour put in here is not
-// an own one. Marked already, nothing changes.
-export function enterCustomColor(draft, autoColor) {
+// `Custom color` is marked (decision 6): the own colour of the link, else the one Auto has on the tile now, else the default. `tile`: what
+// draftTile gave for the stage. The colour put in here is not an own one. Marked already, nothing changes.
+export function enterCustomColor(draft, tile) {
   if (draft.source === "manual") return;
-  draft.color = draft.manualColor ?? (draft.source === "auto" && autoColor ? autoColor.toLowerCase() : DEFAULT_COLOR);
+  draft.color = draft.manualColor ?? (tile.backgroundColorSource === "auto" ? tile.backgroundColor.toLowerCase() : DEFAULT_COLOR);
   draft.colorText = null;
   draft.source = "manual";
 }

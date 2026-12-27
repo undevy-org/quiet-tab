@@ -16,6 +16,7 @@ import {
   takeOwnColor
 } from "../src/linkDraft.js";
 import { fallbackColorForDomain } from "../src/favoriteColor.js";
+import { LINK_LABEL_MAX_LENGTH } from "../src/favoritesShared.js";
 import { createWidgetsStore } from "../src/widgetsStore.js";
 import { createWidgetsService } from "../src/widgetsService.js";
 import { createMemoryStorageArea } from "./memoryStorageArea.js";
@@ -50,6 +51,11 @@ describe("createLinkDraft", () => {
     );
   });
 
+  it("starts Custom color from the stored colour", () => {
+    const draft = editDraft(stored({ backgroundColorSource: "manual", backgroundColor: "#AABBCC" }));
+    assert.deepEqual([draft.color, draftPayload(draft).backgroundColor], ["#aabbcc", "#aabbcc"]);
+  });
+
   it("starts Edit link from the stored link and the shown size", () => {
     const item = stored({ iconMode: "custom", customIconUrl: "https://a.example/i.png", iconUpload: "f1", showName: false, textAlign: "left" });
     const draft = createLinkDraft(item, { w: 2, h: 1 });
@@ -68,10 +74,7 @@ describe("createLinkDraft", () => {
   });
 });
 
-// The expectations are what `readFavoriteFormPayload` (src/newtab.js, at the head this run started from, lines 1349-1378) returns for the
-// same form: url, label, iconMode, source, the two booleans (1352-1360); textAlign only when changed (1361); backgroundColor only with
-// manual (1363-1365); picture and customIconUrl only with custom (1369-1373); emoji only with emoji (1375-1377). The size is not in it:
-// the dialog adds it with `readSize` (lines 3684 and 3716).
+// The expectations are what the form of the link dialog sends for the same fields; the size is not in it.
 describe("draftPayload", () => {
   const base = { url: "", label: "", iconMode: "favicon", backgroundColorSource: "none", showName: true, showLink: true };
   const editBase = { url: "https://example.com/", label: "Example", iconMode: "favicon", backgroundColorSource: "none", showName: true, showLink: true };
@@ -96,6 +99,7 @@ describe("draftPayload", () => {
     ["Picture, stored file untouched", () => editDraft(picItem), { ...editBase, iconMode: "custom" }],
     ["Picture, stored file replaced", () => editDraft(picItem, { picture: PICTURE }), { ...editBase, iconMode: "custom", picture: PICTURE }],
     ["Picture, stored file removed", () => editDraft(picItem, { picture: null }), { ...editBase, iconMode: "custom", picture: null, customIconUrl: "https://a.example/i.png" }],
+    ["a file chosen here and taken away", () => addDraft({ iconMode: "custom", picture: null }), { ...base, iconMode: "custom", customIconUrl: "" }],
     ["a file left under another icon", () => addDraft({ iconMode: "letter", picture: PICTURE }), { ...base, iconMode: "letter" }],
     ["Auto", () => editDraft(stored(), { source: "auto", color: "#111111" }), { ...editBase, backgroundColorSource: "auto" }],
     ["Custom color", () => editDraft(stored(), { source: "manual", color: "#111111" }), { ...editBase, backgroundColorSource: "manual", backgroundColor: "#111111" }],
@@ -206,6 +210,7 @@ describe("draftPictureMark", () => {
 describe("draftTile", () => {
   it("is the link as the grid would draw it", () => {
     const tile = draftTile(editDraft(stored({ showLink: false, textAlign: "left" }), { label: " New ", source: "manual", color: "#111111" }));
+    assert.equal(tile.id, "fav-1");
     assert.equal(tile.address, true);
     assert.deepEqual(
       [tile.url, tile.domain, tile.label, tile.iconMode, tile.backgroundColorSource, tile.backgroundColor, tile.showName, tile.showLink, tile.textAlign],
@@ -213,8 +218,20 @@ describe("draftTile", () => {
     );
   });
 
-  it("draws an empty name as the host", () => {
+  it("draws an empty name as the host, cut as it will be stored", () => {
     assert.equal(draftTile(addDraft({ url: "a.example/x" })).label, "a.example");
+    const host = `${"a".repeat(60)}.${"b".repeat(60)}.example`;
+    assert.equal(draftTile(addDraft({ url: host })).label, host.slice(0, LINK_LABEL_MAX_LENGTH));
+  });
+
+  it("draws no name when it is turned off", () => {
+    assert.equal(draftTile(addDraft({ url: "a.example", showName: false })).showName, false);
+  });
+
+  it("draws the stored emoji that this browser does not know, white space around it or not", () => {
+    const item = stored({ iconMode: "emoji", emoji: "new-emoji" });
+    assert.equal(draftTile(editDraft(item, { emoji: " new-emoji " })).emoji, "new-emoji");
+    assert.equal(autoSource(editDraft(item)), "From the site's address"); // it gives no colour
   });
 
   it("without an address that reads has no host line, and no name line without a name", () => {
@@ -263,38 +280,39 @@ describe("draftTile", () => {
 describe("enterCustomColor (decision 6)", () => {
   const rows = [
     ["the own colour of the link first", editDraft(stored({ manualColor: "#111111", backgroundColorSource: "auto" })), "#222222", "#111111"],
-    ["else the colour of Auto", addDraft({ source: "auto" }), "#ABCDEF", "#abcdef"],
-    ["Auto with no colour yet", addDraft({ source: "auto" }), null, "#24292f"],
+    ["else the colour of Auto", addDraft({ url: "a.example", source: "auto" }), "#ABCDEF", "#abcdef"],
+    ["the colour of the address while an answer is awaited", addDraft({ url: "a.example", source: "auto" }), null, fallbackColorForDomain("a.example").toLowerCase()],
+    ["Auto with no address, so no colour", addDraft({ source: "auto" }), null, "#24292f"],
     ["from None, Auto's colour is not taken", addDraft(), "#222222", "#24292f"]
   ];
   for (const [name, draft, autoColor, color] of rows) {
     it(name, () => {
       const own = draft.manualColor;
-      enterCustomColor(draft, autoColor);
+      enterCustomColor(draft, draftTile(draft, { autoColor }));
       assert.deepEqual([draft.source, draft.color, draft.manualColor], ["manual", color, own]);
     });
   }
 
   it("the colour the window put in is not an own one: marked again it is worked out again", () => {
-    const draft = addDraft();
-    enterCustomColor(draft, null); // passing from None
+    const draft = addDraft({ url: "a.example" });
+    enterCustomColor(draft, draftTile(draft)); // from None
     draft.source = "auto";
-    enterCustomColor(draft, "#222222");
+    enterCustomColor(draft, draftTile(draft, { autoColor: "#222222" }));
     assert.equal(draft.color, "#222222");
     assert.equal(draft.manualColor, null);
   });
 
   it("changes nothing when Custom color is already marked", () => {
-    const draft = addDraft({ source: "auto" });
-    enterCustomColor(draft, "#222222");
+    const draft = addDraft({ url: "a.example", source: "auto" });
+    enterCustomColor(draft, draftTile(draft, { autoColor: "#222222" }));
     draft.colorText = "blue-ish";
-    enterCustomColor(draft, null);
+    enterCustomColor(draft, draftTile(draft));
     assert.deepEqual([draft.color, draft.colorText], ["#222222", "blue-ish"]);
   });
 
   it("after None or Auto the unreadable text is gone", () => {
     const draft = addDraft({ source: "none", colorText: "blue-ish" });
-    enterCustomColor(draft, null);
+    enterCustomColor(draft, draftTile(draft));
     assert.equal(draft.colorText, null);
   });
 
@@ -303,7 +321,7 @@ describe("enterCustomColor (decision 6)", () => {
     takeOwnColor(draft, "#ABCDEF");
     assert.deepEqual([draft.source, draft.color, draft.manualColor, draft.colorText], ["manual", "#abcdef", "#abcdef", null]);
     draft.source = "auto";
-    enterCustomColor(draft, "#111111");
+    enterCustomColor(draft, draftTile(draft, { autoColor: "#111111" }));
     assert.equal(draft.color, "#abcdef");
   });
 });
