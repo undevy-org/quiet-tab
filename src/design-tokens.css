@@ -525,6 +525,7 @@
 /* :root has already worked these out from its own theme. */
 [data-sample] {
   --text: var(--color-text);
+  --muted: var(--color-text-muted);
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   --stage-image:
     radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),

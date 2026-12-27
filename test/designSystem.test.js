@@ -336,7 +336,7 @@ describe("visual language tokens (run 60)", () => {
     }
     // What :root works out from those is worked out again on the half.
     const derived = /\n\[data-sample\] \{([^}]*)\}/.exec(css)[1];
-    for (const name of ["--text", "--color-text-on-fill", "--stage-image"]) assert.deepEqual(declared(derived, name), [declared(sets.light, name)[0]], name);
+    for (const name of ["--text", "--muted", "--color-text-on-fill", "--stage-image"]) assert.deepEqual(declared(derived, name), [declared(sets.light, name)[0]], name);
     assert.match(derived, /(?:^|[;\s])color:\s*var\(--text\);/);
   });
 

@@ -43,6 +43,7 @@ export function createLinkWindow({ item, root, deps }) {
   let drawn = []; // { tile, key, link } for each: what stands on it, so that an icon is not made again while nothing it is made of changed
   let colorView = null; // of the step Custom color, while it is shown
   let afterDraw = () => {}; // the first screen: its rows follow the tile
+  let nameSource = () => {}; // the step Color: the line under Auto follows a file that is read there
   let addressTimer = 0;
   let writing = false;
   // A read of a file is part of the draft, not of the step: it goes on while the person is elsewhere.
@@ -65,12 +66,15 @@ export function createLinkWindow({ item, root, deps }) {
   function currentTile() {
     const tile = draftTile(draft, read);
     if (tile.backgroundColorSource !== "auto") return tile;
-    if (missing(tile)) tile.backgroundColor = draft.opened.backgroundColor ?? tile.backgroundColor;
-    else if (auto.color && auto.key === autoKey(tile)) tile.backgroundColor = auto.color;
+    const color = missing(tile) ? draft.opened.backgroundColor : auto.key === autoKey(tile) ? auto.color : null;
+    if (color) tile.backgroundColor = color;
+    else if (!tile.address) tile.backgroundColorSource = "none"; // an emoji or a file that gives no colour, or not yet
     return tile;
   }
 
-  function followAuto(tile) {
+  function followAuto() {
+    const tile = draftTile(draft, read);
+    if (tile.backgroundColorSource !== "auto" || missing(tile)) return;
     const key = autoKey(tile);
     if (auto.key === key) return;
     const mine = (auto = { key });
@@ -150,8 +154,9 @@ export function createLinkWindow({ item, root, deps }) {
       stage.show(tile, size);
       return { tile, key, link };
     });
-    if (next.backgroundColorSource === "auto" && !missing(next)) followAuto(next);
+    followAuto();
     afterDraw();
+    nameSource();
   }
 
   function show(next) {
@@ -507,10 +512,10 @@ export function createLinkWindow({ item, root, deps }) {
       text.removeAttribute("aria-describedby");
     }
     // In the place of the hint. One that stands already is not put in again: it would be said twice.
-    function fail(message, { value = false, scroll = true } = {}) {
+    function fail(message, { value = false, scroll = true, keepFile = false } = {}) {
       if (!error.isConnected || error.textContent !== message) {
         clearError();
-        clearFileError();
+        if (!keepFile) clearFileError();
         error.textContent = message;
         hint.hidden = true;
         hint.after(error);
@@ -629,7 +634,7 @@ export function createLinkWindow({ item, root, deps }) {
     text.value = draft.colorText ?? written();
     if (draft.colorText !== null) {
       copy.setAttribute("aria-disabled", "true");
-      fail(COLOR_UNREADABLE, { value: true, scroll: false });
+      fail(COLOR_UNREADABLE, { value: true, scroll: false, keepFile: true }); // that of a file still waits in Icon
     }
     colorView = {
       quiet() {
@@ -669,6 +674,8 @@ export function createLinkWindow({ item, root, deps }) {
         draw();
       }
     });
+    const source = rows.querySelector(".row__note");
+    nameSource = () => { source.textContent = autoSource(draft); };
     body.append(rows);
     if (squares.length > 0) {
       const name = createNode("div", "link-label", "In your grid");

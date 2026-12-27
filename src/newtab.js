@@ -1420,7 +1420,7 @@ function drawEmojiCanvas(emoji) {
 }
 
 async function resolveAutoBackgroundColor(item, sources = iconSources) {
-  const fallback = fallbackColorForDomain(item.domain);
+  const fallback = item.domain ? fallbackColorForDomain(item.domain) : null; // no address yet: only an emoji or a file gives a colour
   const iconModel = getFavoriteIconModel(item, sources);
 
   if (iconModel.type === "emoji") {
