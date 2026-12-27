@@ -1607,22 +1607,19 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   display: none;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint:not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint {
   margin-top: 8px;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--note:not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--note {
   margin-top: 12px;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--emoji:not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--emoji {
   margin-top: 6px;
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-hint {
-  color: var(--muted);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-whole);
   text-wrap: pretty;
 }
 
@@ -1706,10 +1703,6 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button:is(:hover, :focus-visible) {
   background: var(--soft-fill-strong);
   color: var(--text);
-}
-
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-file-error:empty {
-  margin-top: 0;
 }
 
 /* A file being read: the button still takes another one. */

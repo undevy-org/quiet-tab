@@ -1817,7 +1817,7 @@ const linkIconSample = (c, state) => ({
     const art = (name, text = "") => createNode("span", `link-art link-art--${name}`, text);
     const icons = [["favicon", P("Site"), art("favicon", "G")], ["letter", P("Letter"), art("letter", "G")], ["emoji", P("Emoji"), art("emoji", "\u{1F680}")], ["custom", P("Picture"), art("custom")]]
       .map(([value, text, picture]) => ({ value, text, picture }));
-    const hint = (name, text) => createNode("p", `link-hint link-hint--${name}`, P(text));
+    const hint = (name, text) => createNode("p", `window__note link-hint link-hint--${name}`, P(text));
     const button = (text, reading) => {
       const node = createWindowButton(P(text), { icon: "upload", kind: "soft" });
       node.toggleAttribute("data-working", reading);

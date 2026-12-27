@@ -2,11 +2,10 @@
 // DOM only. The draft and its checks are linkDraft.js; what belongs to the page (the tile, storage, announcements) comes in as `deps`.
 import { tileFillChannels } from "./favoriteColor.js";
 import { getFavoriteLetter } from "./favoriteIcon.js";
-import { keepOneEmoji, toEmoji } from "./favoritesShared.js";
+import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
-import { createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, sizeLimits } from "./linkDraft.js";
-import { checkedEmoji, normalizeNullableImageUrl } from "./widgetsService.js";
+import { createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, iconFault, sizeLimits } from "./linkDraft.js";
 import {
   createNode, createPictureChoice, createRowGroup, createTileStage, createWindowButton, createWindowField, createWindowShell, describeBy
 } from "./windowShell.js";
@@ -40,11 +39,13 @@ export function createLinkWindow({ item, root, deps }) {
   let errorScreen = null; // the screen whose line holds the error of a file
   let iconView = null; // draws the step Icon, while it is shown
   let openScreen = null; // the screen of the step on top
-  let pressed = false; // a button of the pointer is down
+  // A button of the mouse is down. The events of the mouse, not of the pointer: a tap has its pointerup before the field is left.
+  let pressed = false;
+  const RELEASES = ["mouseup", "dragend", "contextmenu"];
   const listeners = new AbortController();
   const capture = { capture: true, signal: listeners.signal };
-  window.addEventListener("pointerdown", () => { pressed = true; }, capture);
-  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => { pressed = false; }, capture);
+  window.addEventListener("mousedown", () => { pressed = true; }, capture);
+  for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
   const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
   const currentTile = () => draftTile(draft, { autoColor, ...read });
@@ -57,12 +58,20 @@ export function createLinkWindow({ item, root, deps }) {
       done.abort();
       setTimeout(run); // after the click of the same press
     };
-    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, end, { capture: true, signal: done.signal });
+    for (const type of RELEASES) window.addEventListener(type, end, { capture: true, signal: done.signal });
   }
 
-  // The error of a file that was read while the step was left: in the line of the screen that is open.
+  // The message of a field, brought into view; then the control in focus, which the scroll may have taken away.
+  function showFault(field, message) {
+    field.setError(message);
+    field.querySelector(".window__error").scrollIntoView({ block: "nearest" });
+    document.activeElement?.scrollIntoView({ block: "nearest" });
+  }
+
+  // The error of a file that was read while the step was left: in the line of the screen that is open. The step itself has a place for it.
   function showFileError(screen) {
-    if (!fileError || errorScreen === screen) return;
+    if (!fileError || iconView || errorScreen === screen) return;
+    errorScreen?.clear();
     errorScreen = screen;
     queueMicrotask(() => errorScreen === screen && screen.fail(fileError)); // the screen is in the page by then
   }
@@ -213,7 +222,7 @@ export function createLinkWindow({ item, root, deps }) {
       }
     });
     const hint = (name, text = "") => {
-      const line = createNode("p", `link-hint link-hint--${name}`, text);
+      const line = createNode("p", `window__note link-hint link-hint--${name}`, text);
       line.id = `link-hint-${name}`;
       return line;
     };
@@ -245,22 +254,17 @@ export function createLinkWindow({ item, root, deps }) {
     const address = textInput("link-icon-url", "customIconUrl", draft.iconUrl);
     Object.assign(address, { inputMode: "url", placeholder: "https://example.com/icon" });
     const addressField = createWindowField({ label: "Picture address", input: address });
-    const fault = (check) => {
-      try {
-        check();
-        return "";
-      } catch (error) {
-        return error.message;
-      }
-    };
     // The message of the value of a field, "" for one that reads; an empty field waits for Add.
-    const faults = new Map([
-      [address, () => (draft.iconUrl.trim() === "" ? "" : fault(() => normalizeNullableImageUrl(draft.iconUrl)))],
-      [emoji, () => {
-        const value = draft.emoji.trim();
-        return value === "" || value === draft.opened.emoji || toEmoji(value) !== null ? "" : fault(() => checkedEmoji(draft.emoji));
-      }]
-    ]);
+    const faultOf = (input) => {
+      const fault = input.value.trim() === "" ? null : iconFault(draft);
+      return fault?.field === input.name ? fault.message : "";
+    };
+    // The one error of the window: that of a file goes.
+    const complain = (field, message) => {
+      clearFileError();
+      paint();
+      showFault(field, message);
+    };
     address.addEventListener("input", () => {
       draft.iconUrl = address.value;
       addressField.setError("");
@@ -270,13 +274,9 @@ export function createLinkWindow({ item, root, deps }) {
       draw();
       const left = address.value;
       afterPress(() => {
-        // the press may have taken the field away, and a chosen file has no use for its address
-        if (!address.isConnected || draft.iconMode !== "custom" || draftPictureMark(draft) || address.value !== left) return;
-        const message = faults.get(address)();
-        if (!message) return;
-        clearFileError();
-        fileNote.textContent = "";
-        addressField.setError(message);
+        if (!address.isConnected || address.value !== left) return; // the press may have taken the field away
+        const message = faultOf(address);
+        if (message) complain(addressField, message);
       });
     });
     // Enter settles the value and goes one level back, or shows what is wrong with it (decision 12).
@@ -285,13 +285,13 @@ export function createLinkWindow({ item, root, deps }) {
         if (event.key !== "Enter" || event.isComposing) return;
         event.preventDefault();
         if (event.repeat) return;
-        const message = faults.get(input)();
+        const message = faultOf(input);
         if (!message) return shell.back();
         if (input === address) {
           read.iconUrl = draft.iconUrl;
           draw();
         }
-        node.setError(message);
+        complain(node, message);
       });
     }
 
@@ -493,9 +493,8 @@ export function createLinkWindow({ item, root, deps }) {
         const node = fields[field];
         if (!node) return message ? screen.fail(message) : undefined;
         const control = field === "url" ? url : name;
-        node.setError(message);
-        node.querySelector(".window__error").scrollIntoView({ block: "nearest" });
         control.focus();
+        showFault(node, message);
       }
 
       form.addEventListener("submit", async (event) => {

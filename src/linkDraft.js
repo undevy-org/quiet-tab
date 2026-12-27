@@ -120,7 +120,8 @@ function caught(check) {
   }
 }
 
-function iconFault(draft) {
+// The fault of the chosen icon, or null.
+export function iconFault(draft) {
   if (draft.iconMode === "emoji") return draftEmoji(draft) === null ? caught(() => checkedEmoji(draft.emoji)) : null;
   // Under a file the address is neither checked nor sent (docs/icon-upload.md decision 4).
   if (draft.iconMode !== "custom" || draftPictureMark(draft)) return null;
