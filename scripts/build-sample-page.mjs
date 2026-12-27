@@ -716,8 +716,7 @@ function wizard(c, step, options = {}, after = () => {}) {
 function buttons(c) {
   const variants = [
     ["Secondary", "", P("Cancel"), "x"],
-    ["Primary", "button--primary", P("Save"), "check"],
-    ["Danger", "button--danger", P("Delete"), "trash2"]
+    ["Primary", "button--primary", P("Save"), "check"]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -2053,7 +2052,7 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
-    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
+    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>. Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>.", () => fields(c)],
     ["color-input", "Colour input", "<code>.favorite-color-input</code>; its row with <code>.color-value</code> and <code>.color-button</code> is drawn in the step Custom color below.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],

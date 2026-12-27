@@ -526,7 +526,7 @@
 }
 
 /* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
-   (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
+   (docs/visual-style-fill.md decision 11; the accent has its own rule in controls.css). */
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;

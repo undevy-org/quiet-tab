@@ -79,8 +79,8 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--danger-hover` | The red button of a window under the pointer: `--color-danger` mixed with `--color-text` (88 % red) |
 | `--theme-light-page`, `--theme-light-tile`, `--theme-dark-page`, `--theme-dark-tile`, `--theme-both-tile` | The pictures of the theme choice: the page and the tile of each theme, the same in both themes, and the tile of `System`, which stands on both halves. They repeat values of the two palettes; `test/windowShell.test.js` compares them |
-| `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, row group, section tile), hover list rows; alias `--soft-fill` |
-| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a pressed danger button, a focused Add menu item, the letter chip of a starter tile; alias `--soft-fill-strong` |
+| `--color-fill-soft` | The rest fill of every filled control (secondary button, segmented track, excluded chip, row group, section tile), hover list rows; alias `--soft-fill` |
+| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a focused Add menu item, the letter chip of a starter tile; alias `--soft-fill-strong` |
 | `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
 | `--color-accent` | The pressed Edit grid tile while edit mode is on; drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent` |
@@ -183,7 +183,7 @@ reach 3:1. `--color-border-control` marks the boundary of a control whose edge i
 box of a folder row, a theme picture that is not chosen and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
 light, `#8d867a` dark). No tile uses it: the dashed edge of the first-run hint tile is `--tile-edge` (`docs/tile-groups.md` K5). A new field uses `--color-border-control`; a separator uses `--color-border`.
 
-**Filled controls.** Secondary and danger buttons, the segmented track and its thumb, the chips and the row groups have a 1 px
+**Filled controls.** Secondary buttons, the segmented track and its thumb, the chips and the row groups have a 1 px
 edge that is transparent at rest (`--control-edge`, `--control-edge-selected`), so their size does not depend on the contrast mode and forced
 colors draw a system edge. They are told from the card by `--color-fill-soft` (1.21:1 light, 1.13:1 dark: a deliberate exception to 1.4.11,
 their text holds 4.5:1 on every fill and state). With `prefers-contrast: more` the edges come back at 3:1 or more. A new filled control takes
@@ -589,14 +589,13 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 
 - A capsule: `border-radius: var(--radius-pill)` (**999px**). `min-height: var(--control-height)` (**40px**), padding `0 var(--control-padding-x-button)` (**14px**
   at the sides) and the icon gap `var(--control-gap-icon)` are as before, so no dialog row and no footer changed height. The fields keep `--radius-control`.
-- Edge `var(--control-border-width)` solid `var(--control-edge)`: transparent, a line with `prefers-contrast: more` (secondary `var(--color-border-control)`, danger `--color-danger`). `Reset grid` on the unreadable-grid screen keeps a standing `--color-border-control` line and the fills `--color-surface`, `--color-fill-soft`, `--color-fill-soft-strong`: it stands alone on the page
+- Edge `var(--control-border-width)` solid `var(--control-edge)`: transparent, a line with `prefers-contrast: more` (secondary `var(--color-border-control)`). `Reset grid` on the unreadable-grid screen keeps a standing `--color-border-control` line and the fills `--color-surface`, `--color-fill-soft`, `--color-fill-soft-strong`: it stands alone on the page
 - Variants and states. Hover and pressed change the fill only:
 
   | Variant | Rest | Hover | Pressed | Text |
   |---------|------|-------|---------|------|
   | Secondary (`.button`) | `--color-fill-soft` | `--color-fill-soft-strong` | `--chip-fill-included-hover` | `--color-text` |
   | Primary (`.button--primary`) | `--color-primary` | fill and edge `--color-primary-hover` | as hover | `--color-on-primary` |
-  | Danger (`.button--danger`) | `--color-fill-soft` | `--color-fill-soft-strong` | `--color-fill-soft-strong` (one step darker takes the red text under 4.5:1) | `--color-danger` (4.78:1 or more) |
 
   In the dark theme the primary button is a light capsule with dark text.
 
@@ -605,7 +604,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
-- Modifiers: `.button--primary`, `.button--danger`
+- Modifier: `.button--primary`. The red button is the one of a window (`.window-button--danger`)
 
 **Busy.** A request that runs (the write of a confirmation, of an import) puts `aria-busy="true"` on its container
 (`.desktop-dialog`; the window with steps and the first run have their own rules, see [its section](#the-window-with-steps-window)). The container shows `cursor: wait` and takes the pointer events of its disabled controls
@@ -870,7 +869,7 @@ except the window with steps and the first run (their own sizes).
 ### How a new dialog is built from these components
 
 1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`). A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves.
-2. Rows of a dialog with a footer (Edit weather) are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
+2. Rows of a dialog with a footer (Edit weather) are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
 4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
 5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field); a tile's tooltip is the shared one.
@@ -903,7 +902,7 @@ except the window with steps and the first run (their own sizes).
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
 | The pressed icon of `.icon-bar` and the `.counter` | yellow beside the pressed Edit grid tile | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); the principle "Yellow is rare" counts them as the only other places, and a screen that builds them answers to this document |
 | The text on the strip's gradient | measured on the worst stop, not on the flat surface | The gradient is the strip's own background; the figures are in `--action-strip-image` |
-| A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
+| A hovered primary button | differs from the pre-run-62 rule | The new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
 ## Archive: Phase 1 and Phase 2
 

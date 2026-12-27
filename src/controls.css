@@ -426,23 +426,6 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
   background: var(--primary-hover);
 }
 
-/* After .button: same specificity, so the .button color would otherwise win. */
-.button--danger {
-  color: var(--danger);
-}
-
-/* One step lighter than the shared pressed fill, where the red text would fall under 4.5:1. */
-.button--danger:active:not(:disabled) {
-  background: var(--soft-fill-strong);
-}
-
-/* More contrast: this one has an edge of its own; the others take --control-edge (docs/visual-style-fill.md decision 11). */
-@media (prefers-contrast: more) {
-  .button--danger {
-    border-color: var(--danger);
-  }
-}
-
 .add-menu__item {
   display: flex;
   flex: none;

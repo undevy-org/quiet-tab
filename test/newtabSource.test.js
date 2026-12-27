@@ -1633,7 +1633,6 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.match(footer, /margin-top: var\(--modal-actions-margin-top\);/);
     assert.match(footer, /gap: var\(--form-footer-gap\);/);
     assert.doesNotMatch(footer, /border|padding/);
-    assert.doesNotMatch(stripCss(controls), /\.favorite-form__footer \.button--danger/);
     const btn = ruleBody(controls, ".favorite-form__footer .button");
     assert.match(btn, /flex: 1;/);
     assert.match(btn, /min-height: var\(--control-height\);/);
@@ -4128,7 +4127,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     }
   });
 
-  it("hover and pressed: a secondary and a danger button change the fill and never the edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
+  it("hover and pressed: a secondary button changes the fill and never the edge; the old primary-coloured hover edge is gone (AS-VLC-02)", async () => {
     const all = await rulesOf("controls.css");
     const by = (selector) => all.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
     const hover = by(".button:hover:not(:disabled)");
@@ -4150,7 +4149,6 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     const order = all.map((r) => r.selector);
     assert.ok(order.indexOf(".button:active:not(:disabled)") > order.indexOf(".button:hover:not(:disabled)"), "pressed after hover (same specificity: order decides)");
     assert.ok(all.indexOf(by(".button--primary:hover:not(:disabled)")) > all.indexOf(hover), "primary after the shared rule");
-    assert.ok(order.indexOf(".button--danger") > order.indexOf(".button"), "danger after .button (the border shorthand would win otherwise)");
     assert.doesNotMatch(stripCssComments(await read("controls.css")), /\.button[^{}]*\{[^}]*transition/, "no transition on a button");
   });
 
