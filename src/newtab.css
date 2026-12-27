@@ -1626,7 +1626,11 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   text-wrap: pretty;
 }
 
-/* the pictures of the four choices: signs of the kind of icon, not the icon of this link */
+/* the pictures of the four choices: signs of the kind of icon, not the icon of this link; the frame of the shell would cut them to a circle */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .picture-choice__picture {
+  overflow: visible;
+}
+
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art {
   display: grid;
   place-items: center;
@@ -1655,6 +1659,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--custom {
   border-radius: calc(var(--radius-section-icon) * 0.8);
   background: var(--picture-sample-image);
+  forced-color-adjust: none; /* forced colours take a gradient away, and the sign is nothing else */
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card {
