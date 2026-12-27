@@ -15,8 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The package holds `LICENSE` and `THIRD_PARTY_LICENSES.md`.
 - `README.md` says what the extension sends, how fast it is and how to check the installed copy against the code.
 
-Everything in this section ships as version 0.2.0 (2026-12-05): the new tab page is now a full-window grid, links and
-weather are tiles in four sizes that you place yourself.
+Version 0.2.0 (2026-12-05) made the new tab page a full-window grid: links and weather are tiles in four sizes that you
+place yourself. Not everything in this section is in 0.2.0: the License part above and later changes are not.
 
 ### Release
 

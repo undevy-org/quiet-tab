@@ -4,9 +4,10 @@ A small Manifest V3 extension for Chromium-based browsers that turns the new
 tab page into a quiet, full-window grid of your links and local weather
 tiles — nothing else.
 
-- **Your data stays with you.** No analytics, no accounts, no server of this project. The extension goes to the
-  network for weather (Open-Meteo), for your city name when you press **Use my location** (OpenStreetMap), and for
-  an image address you give a link yourself.
+- **Your data stays with you.** No analytics, no accounts, no server of this project. Your links, city and theme
+  sync through Chrome's own sync, if you have it on. The extension itself goes to the network for weather
+  (Open-Meteo), for your city name when you press **Use my location** (OpenStreetMap), and for an image address you
+  give a link yourself.
 - **Light.** No background process, no scripts on the pages you visit, no third-party code libraries, no build step.
 - **Checkable.** The package is a plain copy of the code here: see
   [Check the installed extension](#check-the-installed-extension).
@@ -54,8 +55,8 @@ tiles — nothing else.
 
 ## Performance
 
-Measured on 2026-12-27: Chromium 153 headless, Apple M1 Max, macOS 27.2, window 1440×900, a grid of 28 tiles,
-weather requests blocked, median of 20 new tabs after one warm-up tab.
+Measured on 2026-12-27: Chromium 153 headless, Apple M1 Max, macOS 27.2.1, window 1440×900, a grid of 28 tiles,
+no city chosen (so no weather is requested), median of 20 new tabs after one warm-up tab.
 
 | What | Value |
 |---|---|
