@@ -552,6 +552,9 @@
 .city-picker__place .row:first-child { border-start-start-radius: calc(var(--radius-control) - 1px); border-start-end-radius: calc(var(--radius-control) - 1px); }
 .city-picker__place .row:last-child { border-end-start-radius: calc(var(--radius-control) - 1px); border-end-end-radius: calc(var(--radius-control) - 1px); }
 
+/* The clear button is there only over a text: the placeholder has its room, or a large font cuts it in a narrow window. */
+.city-picker .window-field__box > .favorite-input:placeholder-shown { padding-inline-end: 12px; }
+
 /* The row that works is as bright as ever; the field and the other rows wait. */
 .city-picker[data-busy] > .window-field { opacity: var(--control-disabled-opacity); }
 .city-picker .row[data-working],

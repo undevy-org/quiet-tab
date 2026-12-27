@@ -908,8 +908,9 @@ describe("newtab onboarding wizard boot source", () => {
   it("a working step of the wizard keeps aria-busy on the card until the work ends", async () => {
     const code = await source();
     const hold = functionBody(code, "holdWizard");
-    assert.match(hold, /const end = screen\.busy\(button, text\);\s*card\.setAttribute\("aria-busy", "true"\);/);
-    assert.match(hold, /wizardWorks = \(\) => \{\s*wizardWorks = null;\s*end\(\);\s*card\.removeAttribute\("aria-busy"\);/);
+    assert.match(hold, /const end = screen\.busy\(button, text\);\s*card\.setAttribute\("aria-busy", "true"\);\s*for \(const control of others\) control\.ariaDisabled = "true";/);
+    assert.match(hold, /wizardWorks = \(\) => \{\s*wizardWorks = null;\s*end\(\);\s*for \(const control of others\) control\.ariaDisabled = null;\s*card\.removeAttribute\("aria-busy"\);/);
+    assert.doesNotMatch(hold, /\.disabled/, "a control that waits may have the focus");
     assert.match(functionBody(code, "finishOnboardingWizard"), /holdWizard\(wizardStartersStep\.screen, wizardStartersStep\.finish, "Adding\\u2026"\);/);
     assert.match(functionBody(code, "continueWizard"), /holdWizard\(screen, next, "Saving\\u2026"\);/);
   });
@@ -4801,7 +4802,7 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
   it("new suggestions are brought into view once, after the window has its new height, and never by scrollIntoView", async () => {
     const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
     assert.match(picker, /appeared = cities\.length > 0 && list\.getBoundingClientRect\(\)\.height !== before;/);
-    assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!appeared \|\| list\.hidden \|\| !node\.isConnected\) return;\s*appeared = false;/);
+    assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!node\.isConnected\) return;[\s\S]*?if \(!appeared \|\| list\.hidden\) return;\s*appeared = false;/);
     assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
     assert.equal(picker.match(/scrollIntoView/g).length, 1, "only the click on the field, never the suggestions");
     assert.match(picker, /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(/);

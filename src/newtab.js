@@ -1568,12 +1568,15 @@ function syncWizardStep() {
 // `Saving…` and `Adding…`: the button works, nothing else does.
 function holdWizard(screen, button, text) {
   const card = onboardingWizardRoot.querySelector('[role="dialog"]');
+  const others = [...card.querySelectorAll(".window__foot button, .starter-tile__input")].filter((control) => control !== button);
   screen.clear();
   const end = screen.busy(button, text);
   card.setAttribute("aria-busy", "true");
+  for (const control of others) control.ariaDisabled = "true"; // not `disabled`: one of them may have the focus
   wizardWorks = () => {
     wizardWorks = null;
     end();
+    for (const control of others) control.ariaDisabled = null;
     card.removeAttribute("aria-busy");
   };
 }

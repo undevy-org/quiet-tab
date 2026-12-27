@@ -117,6 +117,8 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
   let saving = false; // the first run saves the marked city
   let savingTimer = 0;
   let appeared = false; // suggestions have just come: they are brought into view once the window has its new height
+  let taken = false; // a city has just come into the row: the same
+  let workTimer = 0;
 
   function drawChosen() {
     chosen.hidden = !city;
@@ -260,8 +262,14 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     return card.dataset.low === "true" ? card : screen.body;
   }
 
-  function fail(text, control = input) {
+  function endWork() {
+    clearTimeout(workTimer);
     working = null;
+  }
+
+  function fail(text, control = input) {
+    endWork();
+    told.textContent = "";
     drawState();
     screen.fail(text, control);
     change();
@@ -275,9 +283,18 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
 
   // After the observer of the shell, which is older: the window has its new height and its new place.
   const sizes = new ResizeObserver(() => {
-    if (!appeared || list.hidden || !node.isConnected) return;
-    appeared = false;
+    if (!node.isConnected) return;
     const port = scroller().getBoundingClientRect();
+    if (taken) {
+      taken = false;
+      const over = port.top + RING_PX - chosen.getBoundingClientRect().top;
+      const below = scroller().contains(document.activeElement) ? port.bottom - document.activeElement.getBoundingClientRect().bottom : -1;
+      const room = below < 0 ? over : below - RING_PX; // a control with the focus that is in view stays in view
+      const by = Math.min(over, room);
+      if (by > 0) scroller().scrollTop -= Math.ceil(by);
+    }
+    if (!appeared || list.hidden) return;
+    appeared = false;
     const first = list.firstChild.getBoundingClientRect();
     if (first.top < port.top || first.bottom > port.bottom) scroller().scrollTop += Math.floor(field.getBoundingClientRect().top - port.top - RING_PX);
   });
@@ -324,7 +341,8 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
   const rest = () => {
     stopSearch();
     lookup?.abort();
-    lookup = working = null;
+    lookup = null;
+    endWork();
     say("");
     told.textContent = "";
     drawState();
@@ -353,15 +371,19 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     },
     work(option) {
       working = option;
+      workTimer = setTimeout(() => (told.textContent = "Saving\u2026"), SEARCHING_MS); // a quick one is told by its end only
       drawState();
     },
     // The picked city is the chosen one now.
     accept(next, text = "") {
-      working = null;
+      endWork();
       setCity(next);
       input.value = "";
       typed();
       told.textContent = text;
+      taken = true;
+      sizes.unobserve(chosen);
+      sizes.observe(chosen); // it hears of a row it has just begun to watch, also of one of the same height
     },
     // The first run saves the marked city: its row has the ring and the rest waits, at the moment the button says so. The shell holds the window from the start.
     save(on) {

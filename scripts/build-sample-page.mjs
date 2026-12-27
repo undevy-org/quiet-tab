@@ -1532,7 +1532,8 @@ const settingsSample = () => ({
   build({ body }) {
     body.append(createSectionTiles([
       { name: P("Appearance"), value: P("System"), icon: "contrast" },
-      { name: P("Backup and import"), value: P("Export, import"), icon: "download" },
+      { name: P("City"), value: "Berlin", icon: "mapPin" },
+      { name: P("Backup and import"), value: P("Export, import"), icon: "download", wide: true },
       { name: P("About"), value: P("Version ${version}", { version: SAMPLE_VERSION }), icon: "info", wide: true }
     ]));
   }
