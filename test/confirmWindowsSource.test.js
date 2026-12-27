@@ -14,6 +14,17 @@ describe("the confirmation windows source", () => {
     assert.match(code, /leave: \(\) => listeners\.abort\(\)/);
   });
 
+  it("draws the picture anew in another theme, chosen in another tab or by the system", async () => {
+    const code = await read();
+    assert.match(code, /matchMedia\("\(prefers-color-scheme: dark\)"\)\.addEventListener\("change", recolour, \{ signal: listeners\.signal \}\);/);
+    assert.match(code, /return \{ focus, update: recolour, leave:/);
+  });
+
+  it("the picture of Size for all has the cells of the new width before the shell puts the window in the middle", async () => {
+    const page = await readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+    assert.match(page, /function syncSizeStage\(stage, size, columns\) \{\s*applyGridMetrics\(\);/);
+  });
+
   it("is described by its texts and opens on the close button", async () => {
     const code = await read();
     assert.match(code, /describeBy\(root, \.\.\.texts\);/);

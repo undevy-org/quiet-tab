@@ -1642,9 +1642,8 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.doesNotMatch(stripCss(surfaces), /data-dialog="confirm-delete"\] \.favorite-form__footer/);
   });
 
-  it("dialog body and error spacing: body margin 0, error margin 8px 0 0", async () => {
+  it("dialog error spacing: margin 8px 0 0", async () => {
     const surfaces = await read("surfaces.css");
-    assert.match(ruleBody(surfaces, ".desktop-dialog__body"), /margin: 0;/);
     assert.match(ruleBody(surfaces, ".desktop-dialog__error"), /margin: 8px 0 0;/);
   });
 

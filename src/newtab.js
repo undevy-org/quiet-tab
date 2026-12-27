@@ -2654,6 +2654,7 @@ function copyDrawnIcon(item) {
 // The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, with no id and only the data of the look. A new size keeps a tile's
 // node, so its box moves (CSS), and its first child while the fresh copy equals it, so an icon is not loaded again.
 function syncSizeStage(stage, size, columns) {
+  applyGridMetrics(); // the grid does it a frame after a resize, when the shell has already put the window in the middle by the height of the picture
   const view = weatherService ? effectiveWeatherResult() : undefined;
   const noCity = view?.status === "no-location"; // as the grid
   const tiles = sampleTiles(widgetsState.items, columns, !noCity)

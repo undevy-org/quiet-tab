@@ -51,10 +51,10 @@ export function createGridPair(read) {
         put(tile, { "--x": x + reach, "--y": y, "--w": w, "--h": h, "background-color": fills.get(id) });
         return tile;
       }));
-      half.dataset.cut = String(copy.rows * step > PAIR_ROOM + 1);
       half.append(createNode("span", "grid-pair__name", name), map);
       return half;
     }));
+    for (const half of picture.children) half.dataset.cut = String(half.scrollHeight > half.clientHeight + 1);
   }
   return { picture, draw };
 }
@@ -78,9 +78,14 @@ export function createConfirmWindow(root, { title, picture = null, parts, texts 
     picture.hidden = whole > window.innerHeight - PAGE_MARGINS;
   }
 
+  // Another theme changes the colours of the picture and no size.
+  const recolour = () => {
+    if (screen && !picture?.hidden) sync();
+  };
+
   // Before the listener of the shell, which puts the window in the middle by the height it finds.
   window.addEventListener("resize", () => screen && fit(), { signal: listeners.signal });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => screen && fit(), { signal: listeners.signal });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour, { signal: listeners.signal });
   const shell = createWindowShell(root, { onClose, isBusy });
 
   async function press(button) {
@@ -108,7 +113,7 @@ export function createConfirmWindow(root, { title, picture = null, parts, texts 
       root.querySelector(".window__title").textContent = title;
       root.append(screen.body, screen.foot);
       fit();
-      return { focus, leave: () => listeners.abort() };
+      return { focus, update: recolour, leave: () => listeners.abort() };
     }
   };
   return { shell, step };

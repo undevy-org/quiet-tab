@@ -251,13 +251,6 @@
   box-shadow: 0 0 0 2px var(--focus-overlay-ring);
 }
 
-/* Confirm dialogs (delete, hide): no bottom margin, the 16px to the actions comes from --modal-actions-margin-top. */
-.desktop-dialog__body {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-size-md);
-}
-
 /* The line about the city in Edit weather. */
 .city-line {
   margin: 0;
