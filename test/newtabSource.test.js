@@ -4800,7 +4800,7 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
 
   it("new suggestions are brought into view once, after the window has its new height, and never by scrollIntoView", async () => {
     const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
-    assert.match(picker, /appeared = cities\.length > 0;/);
+    assert.match(picker, /appeared = cities\.length > 0 && list\.getBoundingClientRect\(\)\.height !== before;/);
     assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!appeared \|\| list\.hidden \|\| !node\.isConnected\) return;\s*appeared = false;/);
     assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
     assert.equal(picker.match(/scrollIntoView/g).length, 1, "only the click on the field, never the suggestions");

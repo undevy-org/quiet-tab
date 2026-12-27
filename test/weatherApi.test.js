@@ -683,8 +683,8 @@ describe("reverseGeocodeCoordinates", () => {
     );
   });
 
-  it("converts AbortError during the body read into timeout", async () => {
-    const abort = new DOMException("aborted", "AbortError");
+  for (const name of ["AbortError", "TimeoutError"]) it(`converts ${name} during the body read into timeout`, async () => {
+    const abort = new DOMException("aborted", name);
     const fetchImpl = async () => ({
       ok: true,
       status: 200,

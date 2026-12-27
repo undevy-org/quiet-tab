@@ -176,11 +176,12 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     const end = (cities, error) => {
       if (search !== own) return;
       stopSearch();
+      const before = list.getBoundingClientRect().height;
       drawList(cities, text);
       say(error ? weatherErrorMessage(error) : "", Boolean(error));
       if (!error) told.textContent = `${cities.length} ${cities.length === 1 ? "city" : "cities"} found`;
-      appeared = cities.length > 0;
       drawState();
+      appeared = cities.length > 0 && list.getBoundingClientRect().height !== before; // the observer below does not hear of a list of the same height
     };
     const run = () => {
       own.waits = false;
@@ -325,6 +326,7 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     lookup?.abort();
     lookup = working = null;
     say("");
+    told.textContent = "";
     drawState();
   };
   drawChosen();

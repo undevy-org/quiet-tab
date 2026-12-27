@@ -364,7 +364,7 @@ export async function reverseGeocodeCoordinates(lat, lon, { fetchImpl = globalTh
   try {
     body = await response.json();
   } catch (error) {
-    if (error?.name === "AbortError") {
+    if (error?.name === "AbortError" || error?.name === "TimeoutError") { // the second one: of AbortSignal.timeout
       throw new WeatherApiError("Nominatim reverse geocoding was aborted", {
         kind: "timeout",
         url: url.toString()
