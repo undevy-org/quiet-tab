@@ -50,6 +50,8 @@ weather are tiles in four sizes that you place yourself.
   - A picture given by address is loaded for the preview before you save the link.
   - `Add` or `Save` with `Picture` and nothing chosen asks for a file or an address. An error of the icon or the
     color opens the step where it is put right.
+  - For 300 ms after this window has closed a click on the page does nothing, as after the settings and the city window: the
+    second click of a double click opens nothing under it.
 - One way to choose a city, in three places (`docs/first-run-city.md`): the city window of the `Set a city` tile, the new
   section `City` of the settings and step 1 of the first run. You pick a suggestion or press `Use my location`; nothing
   opens over the window. Where an entry below names the city window, the city field or the link `use your location`,
