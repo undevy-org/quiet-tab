@@ -55,14 +55,15 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 | | Value (px at the usual font size; all four sizes are in `rem`, so they grow with a large browser font) |
 |---|---|
 | Size | 720 × 440 (45rem × 27.5rem); never higher than the page height less 32 px |
-| Padding, radius | 20 px, 28 px, as today |
+| Edge, padding, radius | 1 px, 20 px inside it, 28 px, as today |
 | Left column | 336 (21rem) |
 | Between the columns | 20 |
-| Right column | the rest (324): a head row, the body, the foot |
+| Right column | the rest (322: the edge is inside the 720): a head row, the body, the foot |
+| Under the title of the left column | 16 |
 
 The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title.
 
-The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
+The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write: also that of `Finish`, of `Add` and `Replace` of an import, and of `Add` of the folders. A step without buttons in the foot keeps such an error in the body, as today (the theme, the city in the settings), and the city block keeps every message of its own in its place, also on step 1 of the first run. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
 A step that changes fades its right body and foot, 120 ms, as today; the left column does not blink.
 
@@ -80,7 +81,7 @@ Narrow look and wide look are the same stack: the narrow first screen (the tiles
 
 ### 5. `Add link` and `Edit link`
 
-The left column: the title and the stage of the window, which takes the whole height under the title (355 px in a window of 440, 275 in one of 360), the tile at its real size in the middle. The right column: the fields, the three rows and `Add` or `Save` in the foot. In a window of 440 px at the usual font size the first screen with no error is whole without scrolling: the plan takes the room from the distances of the right column.
+The left column: the title and the stage of the window, which takes the whole height under the title (356 px in a window of 440, 276 in one of 360), the tile at its real size in the middle. The right column: the fields, the three rows and `Add` or `Save` in the foot. In a window of 440 px at the usual font size the first screen with no error is whole without scrolling: the plan takes the room from the distances of the right column.
 
 The steps `Icon`, `Color`, `Custom color` and `Size and text` open in the right column with their name in its head row and the arrow back; the title and the stage stay on the left. On `Custom color` the pair of light and dark takes the place of the stage, at the same height. Every rule of `docs/link-window.md` about the draft, errors, focus and writing holds.
 
@@ -102,7 +103,7 @@ In the narrow look there is no preview, and the first run is as today.
 **The preview** takes the whole height of the left column under the title. It is a picture: `inert`, `aria-hidden`, no request to any service. Its tiles are drawn with the 72 px cell and 8 px gap on every page and then scaled.
 
 - It draws the island of the grid (the table `ISLANDS` of `src/onboardingLayout.js`; `docs/app-settings.md` decision 4) for `k` links: the same cells, sizes and places of the weather tiles, the links and `Edit grid`, `Add`, `Settings`. On step 1 `k` is 0; on step 2 it is the number of marked starters, and the links stand in the order of the list, as `Finish` writes them.
-- A weather tile on step 1 shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open. Only a forecast of the chosen city counts, never one of an earlier city.
+- A weather tile on step 1 shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open. Only a forecast of the chosen city counts, never one of an earlier city. An old forecast that could not be renewed looks as on the grid, its value and the dashed edge, without the sign of a retry.
 - **Fit.** The figure is scaled down, never up, so that at rest it keeps 12 px to the edge of the preview. The largest island is 5 × 5 cells.
 - **Motion.** When `k` changes, every tile that stays moves, and grows or shrinks, from its old cell to its new one in 550 ms with a slight overshoot; a new link appears from the middle of the figure, a removed one goes back there; the scale changes in the same time. The words and icons inside a tile are not stretched while it changes its size. With reduced motion every change is at once. A press while something moves takes it from where it is.
 
@@ -133,7 +134,7 @@ Every visible string exists already. New for a screen reader: nothing.
 
 | State | What a person sees in the wide look |
 |---|---|
-| A write fails | the message above the button in the foot, the focus on the button, the draft whole |
+| A write fails | the message above the button in the foot, the focus on the button, the draft whole; the theme and the city block as today (decision 3) |
 | Reading a file, a slow search, a refused position | as today, in the right column; the left column does not change |
 | No city | the city section and `Edit weather` as today; the preview of step 1 is the same with or without a city |
 | No starter marked | the preview shows the island of no links; `Finish` works |
@@ -197,8 +198,8 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 ### AS-WDW-09 A failed write
 - Given: the storage refuses a write.
-- When: `Save` is pressed in `Edit link` and in `Edit weather`.
-- Then: the message stands above `Save`, the focus is on `Save`, the draft is whole.
+- When: `Save` is pressed in `Edit link` and in `Edit weather`, `Finish` in the first run, `Add` with 40 folders and `Replace` with a grid file.
+- Then: the message stands in the foot above the button, in view without a scroll, the focus is on the button, the draft, the marks and the choice are whole. At 600 px each message is where it is on `main`.
 
 ### AS-WDW-10 Edit weather
 - Given: a 2×2 weather tile, a city.
@@ -246,7 +247,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 ### AS-WDW-21 A slow forecast in the preview
 - Given: the first run, the city already stored (it came by Chrome Sync), no stored forecast, the answer with the forecast held back.
 - When: `Continue`; starters are marked while it waits; then the forecast arrives.
-- Then: step 2 opens at once; before the answer the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays.
+- Then: step 2 opens at once; before the answer the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays. With an old stored forecast and an answer that fails, step 2 shows the old values with the dashed edge and no sign of a retry.
 
 A city picked on step 1 is another path: `Continue` waits for its forecast under `Saving…`, as today, and the preview shows icons and names meanwhile; a forecast that came in that time is on step 2 at once. The plan confirms by a run that the request leaves while the first run is open with a stored city.
 
@@ -289,3 +290,5 @@ Chosen by the author, not said by Kier.
 | R4 | The narrow first run has no preview. | a preview in 360 px would push the city field down |
 | R5 | A low page under 392 px gets the narrow window, not a lower wide one. | one number |
 | R6 | The body is parted by the lines of the shell; the soft fade of the frames is not taken. | one rule of the shell for all windows |
+| R7 | An old forecast in the preview has its value and the dashed edge `--tile-edge`, as on the grid (K9), and no sign of a retry: the picture is `inert`, there is nothing to press. | one rule of the preview |
+| R8 | The error of a theme that was not saved and every message of the city block stay in their place of today; only steps with buttons in the foot show the error of a write there. | one argument of a call per window |
