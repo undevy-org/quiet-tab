@@ -1539,7 +1539,6 @@ function createCityHintTile(cell, item, editing = desktopUi.editMode) {
   button.dataset.widgetId = "weather:hint";
   button.dataset.metricId = item.id;
   button.setAttribute("aria-label", "Set a city");
-  button.addEventListener("keydown", ignoreHeldEnter);
   if (cell.w === 2) button.textContent = "Set a city";
   else if (cell.h === 2) button.append(createIconNode("mapPin", { size: 18 }), createNode("span", "city-hint-tile__text", "Set a city"));
   else button.appendChild(createIconNode("mapPin"));
@@ -1570,8 +1569,6 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  // The Enter that pressed a button of the closing window, still held, does not open it again.
-  if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
@@ -4336,6 +4333,8 @@ if (favoritesRoot) {
   }
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
+  // The Enter that pressed a button of a closing window, still held, does not press what gets the focus.
+  for (const node of [favoritesRoot, tidyButton, sizeForAllButton]) node.addEventListener("keydown", ignoreHeldEnter);
 
   new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps (docs/tidy-up.md decision 3)
 

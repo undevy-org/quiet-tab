@@ -2974,6 +2974,14 @@ describe("typography and copy source pins (run 49)", () => {
   });
 });
 
+describe("a held Enter (docs/confirmations.md decision 9)", () => {
+  it("one listener on the grid and on the two buttons of the panel, none on a tile of its own: whatever gets the focus from a closing window is not pressed", async () => {
+    const code = stripComments(await source());
+    assert.match(code, /for \(const node of \[favoritesRoot, tidyButton, sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
+    assert.equal(code.split("ignoreHeldEnter").length - 1, 2, "the function and the one place that uses it");
+  });
+});
+
 describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)", () => {
   it("exactly one visibilitychange and one online listener in src/, both in newtab.js, registered once", async () => {
     const files = await allSrc();
