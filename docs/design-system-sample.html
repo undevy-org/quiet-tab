@@ -613,7 +613,7 @@
 }
 .favorite-color-input {
   flex: none;
-  width: 48px;
+  width: var(--control-height);
   height: var(--control-height);
   padding: 0;
   border: var(--control-border-width) solid var(--border-control);
@@ -638,17 +638,7 @@
 .favorite-input.color-value[aria-invalid="true"] {
   border-color: var(--danger);
 }
-.color-button {
-  width: var(--control-height);
-  height: var(--control-height);
-  border-color: var(--border-control);
-}
-.color-button:hover:not([aria-disabled="true"]),
-.color-button[data-sample-state~="hover"]:not([aria-disabled="true"]) {
-  background: var(--soft-fill);
-}
 .color-button[aria-disabled="true"] {
-  border-color: var(--border);
   cursor: default;
 }
 .color-button[aria-disabled="true"] .icon {
@@ -3672,12 +3662,13 @@ button.weather-tile {
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-color-row > .favorite-color-input {
-  width: var(--control-height);
   forced-color-adjust: none;
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-color-row > .color-button {
   flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
   border-color: var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--soft-fill);

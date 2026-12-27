@@ -194,6 +194,7 @@ export function colorMark(draft, squares) {
 }
 
 export const NO_ROOM_NOTE = "No room for both on 2×1"; // the longest reason: the window keeps its room
+export const SMALL_TILE_NOTE = "Not on 1×1";
 
 // What the size cannot show (decision 8): the dimmed controls and the reason at each of the two groups.
 export function sizeLimits({ w, h, showName }) {
@@ -203,7 +204,7 @@ export function sizeLimits({ w, h, showName }) {
     name: small,
     link: small || oneLine,
     align: small,
-    tileNote: small ? "Not on 1×1" : oneLine ? NO_ROOM_NOTE : null,
-    alignNote: small ? "Not on 1×1" : null
+    tileNote: small ? SMALL_TILE_NOTE : oneLine ? NO_ROOM_NOTE : null,
+    alignNote: small ? SMALL_TILE_NOTE : null
   };
 }

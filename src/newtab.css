@@ -1871,12 +1871,13 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .favorite-color-input {
-  width: var(--control-height);
   forced-color-adjust: none;
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button {
   flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
   border-color: var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--soft-fill);

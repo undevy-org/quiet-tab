@@ -3361,24 +3361,20 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.equal(code.split("followDialogErrorOnResize(").length - 1, 2, "defined once, called once");
   });
 
-  it("decision 1: followDialogErrorOnResize works only on the open .desktop-dialog with a shown slot that scrolls and sits under the footer, with the remembered target", async () => {
+  it("decision 1: followDialogErrorOnResize works only on the open .desktop-dialog with a shown slot that scrolls and sits under the footer, with the submit button as the target", async () => {
     const follow = await stripped("followDialogErrorOnResize");
     assert.match(follow, /const root = desktopDialogRoot;\s*if \(!root\?\.isConnected\) return;\s*syncDialogScrolls\(root\);/);
     assert.match(follow, /if \(!slot \|\| slot\.hidden \|\| root\.dataset\.scrolls !== "true"\) return;/);
     assert.match(follow, /slot\.getBoundingClientRect\(\)\.bottom \+ DIALOG_SCROLL_MARGIN_PX <= footerTop\) return;/, "a slot above the footer moves nothing");
-    assert.match(follow, /dialogErrorTargets\.get\(root\)/, "the target is the remembered one");
-    assert.match(follow, /box\.width === 0 && box\.height === 0/, "a hidden target has a zero rectangle");
     assert.match(follow, /const \{ footerTop \} = dialogEdges\(root\);/, "the footer's edge comes from the shared dialogEdges (run 61 task 5 fix)");
-    assert.equal(follow.split("getBoundingClientRect()").length - 1, 2, "the slot's and the target's rectangles are read once each");
-    assert.match(follow, /root\.querySelector\('button\[type="submit"\]'\)/, "the submit button replaces a hidden target");
-    assert.match(follow, /scrollDialogErrorIntoView\(root, slot, target\);/, "the same function as the error's first scroll");
+    assert.equal(follow.split("getBoundingClientRect()").length - 1, 1, "the slot's rectangle is read once");
+    assert.match(follow, /scrollDialogErrorIntoView\(root, slot, root\.querySelector\('button\[type="submit"\]'\)\);/, "the same function as the error's first scroll, to the same target");
     assert.doesNotMatch(follow, /invalidFieldFor\(|focus\(|aria-invalid|setAttribute|textContent/, "no recomputing of the target, no focus, no attribute or text change");
   });
 
-  it("decision 1: showDialogError remembers the target it focused and scrolls to it; the content observer (watchDialogScrolls) does not scroll", async () => {
+  it("decision 1: showDialogError scrolls to the target it focused; the content observer (watchDialogScrolls) does not scroll", async () => {
     const show = await stripped("showDialogError");
-    assert.match(show, /dialogErrorTargets\.set\(root, target\);\s*scrollDialogErrorIntoView\(root, slot, target\);/);
-    assert.match(stripComments(await source()), /const dialogErrorTargets = new WeakMap\(\);/);
+    assert.match(show, /scrollDialogErrorIntoView\(root, slot, target\);/);
     assert.doesNotMatch(await stripped("watchDialogScrolls"), /scrollDialogErrorIntoView|followDialogErrorOnResize/);
     assert.doesNotMatch(await stripped("syncDialogScrolls"), /scrollTop|scrollDialogErrorIntoView/);
   });
@@ -4573,9 +4569,9 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
   // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
   it("the error scroll of the dialogs is one calculation that reads the edges of its footer", async () => {
     const code = stripComments(await source());
-    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root, footer = root\.querySelector\("\.favorite-form__footer"\)\)/);
+    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root\) \{\s*const footer = root\.querySelector\("\.favorite-form__footer"\);/);
     const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
-    assert.match(scroll, /dialogEdges\(root, footer\)/);
+    assert.match(scroll, /dialogEdges\(root\)/);
     assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
   });
 

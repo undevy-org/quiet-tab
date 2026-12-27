@@ -723,7 +723,7 @@ function createColorButton(className, name, icon) {
 let dialogErrorSlotSeq = 0;
 function createDialogErrorSlot() {
   const error = createNode("div", "desktop-dialog__error", "");
-  error.id = `desktop-dialog-error-${dialogErrorSlotSeq++}`; // stable per dialog: a field's aria-describedby points here
+  error.id = `desktop-dialog-error-${dialogErrorSlotSeq++}`; // one per dialog
   error.setAttribute("role", "alert");
   error.dataset.dialogError = "";
   error.hidden = true;
@@ -3071,9 +3071,6 @@ document.addEventListener(
   true
 );
 
-// The target `showDialogError` used for the error a dialog shows now (docs/layers-weather-polish.md decision 1): the resize scrolls to it again.
-const dialogErrorTargets = new WeakMap();
-
 // The error of a write in Edit weather or a confirm: in the alert slot, the focus on the submit button where there is one.
 function showDialogError(root, message) {
   const slot = root.querySelector("[data-dialog-error]");
@@ -3082,13 +3079,13 @@ function showDialogError(root, message) {
   slot.hidden = false;
   const target = root.querySelector('button[type="submit"]');
   if (target instanceof HTMLElement && !target.matches(":disabled")) target.focus({ preventScroll: true });
-  dialogErrorTargets.set(root, target);
   scrollDialogErrorIntoView(root, slot, target);
 }
 
 // The edges of the visible part of a scrolling card (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer (never below the port's bottom).
-// The one read of them for every scroll that keeps a control above the footer. `footer` names another row of buttons (the wizard's: decision 1 of docs/small-defects.md).
-function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")) {
+// The one read of them for every scroll that keeps a control above the footer.
+function dialogEdges(root) {
+  const footer = root.querySelector(".favorite-form__footer");
   const portTop = root.getBoundingClientRect().top + root.clientTop;
   const portBottom = portTop + root.clientHeight;
   const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
@@ -3097,7 +3094,7 @@ function dialogEdges(root, footer = root.querySelector(".favorite-form__footer")
 
 // A window resize (a zoom fires it too) while the open `.desktop-dialog` shows its error slot (docs/layers-weather-polish.md decision 1): `data-scrolls`
 // is synchronised at once (the size observer runs a frame later) and, when the slot's bottom plus its 5px margin lies below the footer's top, the dialog
-// scrolls by the rule of `scrollDialogErrorIntoView` to the remembered target (the submit button when that target is hidden). A slot already above
+// scrolls by the rule of `scrollDialogErrorIntoView`, the submit button being the target as when the error appeared. A slot already above
 // the footer moves nothing; the wizard, the city modal alone, the Reset grid screen and a drag are not a `.desktop-dialog`.
 function followDialogErrorOnResize() {
   const root = desktopDialogRoot;
@@ -3107,33 +3104,26 @@ function followDialogErrorOnResize() {
   if (!slot || slot.hidden || root.dataset.scrolls !== "true") return;
   const { footerTop } = dialogEdges(root);
   if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= footerTop) return;
-  let target = dialogErrorTargets.get(root);
-  const box = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
-  if (!box || (box.width === 0 && box.height === 0)) target = root.querySelector('button[type="submit"]');
-  scrollDialogErrorIntoView(root, slot, target);
+  scrollDialogErrorIntoView(root, slot, root.querySelector('button[type="submit"]'));
 }
 
 // docs/layers-low-window.md decision 6: after the focus (which did not scroll) the dialog scrolls instantly so the alert slot is above
 // the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
 // in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
 // up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-// `footer`, `keepFirstLine` and `stayIfInView` are the wizard's (docs/small-defects.md decision 1): an error taller than the room above the row scrolls only until its top
-// reaches the top of the card; one already whole moves nothing, whatever the focused field does.
-function scrollDialogErrorIntoView(root, slot, target, { footer = root.querySelector(".favorite-form__footer"), keepFirstLine = false, stayIfInView = false } = {}) {
+function scrollDialogErrorIntoView(root, slot, target) {
   syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
-  const { portTop, footerTop } = dialogEdges(root, footer);
+  const { portTop, footerTop } = dialogEdges(root);
   const slotRect = slot.getBoundingClientRect();
   const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
   const margin = DIALOG_SCROLL_MARGIN_PX;
   const slotDown = slotRect.bottom + margin - footerTop; // > 0: the slot is under the footer
-  if (stayIfInView && slotDown <= 0 && slotRect.top >= portTop) return;
   let delta;
   if (fieldRect && slotRect.bottom - fieldRect.top + 2 * margin <= footerTop - portTop) {
     const fieldLimit = Math.floor(fieldRect.top - margin - portTop); // the most the dialog may scroll down before the field leaves the top
     delta = Math.min(Math.max(0, Math.ceil(slotDown)), fieldLimit);
   } else if (slotDown > 0) {
     delta = Math.ceil(slotDown);
-    if (keepFirstLine) delta = Math.min(delta, Math.max(0, Math.floor(slotRect.top - portTop)));
   } else {
     delta = Math.min(0, slotRect.top - margin - portTop);
   }

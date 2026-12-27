@@ -7,7 +7,7 @@ import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
 import {
-  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, NO_ROOM_NOTE, sizeLimits,
+  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, NO_ROOM_NOTE, sizeLimits, SMALL_TILE_NOTE,
   takeOwnColor
 } from "./linkDraft.js";
 import {
@@ -103,9 +103,10 @@ export function createLinkWindow({ item, root, deps }) {
   function afterPress(run) {
     if (!pressed) return run();
     const done = new AbortController();
+    listeners.signal.addEventListener("abort", () => done.abort(), { signal: done.signal }); // nothing waits past the window
     const end = () => {
       done.abort();
-      setTimeout(run); // after the click of the same press
+      setTimeout(() => listeners.signal.aborted || run()); // after the click of the same press
     };
     for (const type of RELEASES) window.addEventListener(type, end, { capture: true, signal: done.signal });
   }
@@ -194,8 +195,7 @@ export function createLinkWindow({ item, root, deps }) {
   function draw() {
     const next = currentTile();
     // Without an address there is no site to take an icon from; a letter still needs a name (decision 2).
-    const ownIcon = (next.iconMode === "emoji" && next.emoji) || (next.iconMode === "custom" && (next.iconUpload || next.customIconUrl));
-    const globe = !next.address && (next.iconMode === "favicon" || (!ownIcon && !draft.label.trim()));
+    const globe = !next.address && next.iconMode === "favicon"; // a letter without a name: fitLetter
     // `chosen`: the same mark is a letter until the file of it is here
     const key = JSON.stringify([next.iconMode, next.url, next.emoji, next.customIconUrl, next.iconUpload ?? null, Boolean(draft.picture), globe]);
     const size = { w: draft.w, h: draft.h };
@@ -301,7 +301,7 @@ export function createLinkWindow({ item, root, deps }) {
     }
     // A reason that wraps in a large font takes its lines at every size: the card is as high.
     onTile.room.dataset.longest = NO_ROOM_NOTE;
-    alignment.room.dataset.longest = "Not on 1×1"; // its only reason
+    alignment.room.dataset.longest = SMALL_TILE_NOTE; // its only reason
     onTile.why.id = "link-on-tile-why";
     alignment.why.id = "link-alignment-why";
     limit();
@@ -474,7 +474,10 @@ export function createLinkWindow({ item, root, deps }) {
           image.src = picture.data;
           thumb.replaceChildren(image);
         }
-      } else if (missing) thumb.replaceChildren(createNode("span", "favorite-letter", getFavoriteLetter(currentTile())));
+      } else if (missing) {
+        const tile = currentTile();
+        thumb.replaceChildren(fitLetter(createNode("span", "favorite-letter", getFavoriteLetter(tile)), tile)); // as on the stage
+      }
       fileName.textContent = picture ? picture.name : copy.missingName; // a file name is only ever text
       fileName.title = fileName.textContent; // the line is cut with an ellipsis
     }
@@ -804,16 +807,15 @@ export function createLinkWindow({ item, root, deps }) {
     return { update: () => { if (cameBack) mark(); cameBack = false; } };
   });
 
-  function colorValue({ backgroundColorSource, backgroundColor }) {
+  // `fill`: the channels of the circle, null where there is none. Auto without an address has no colour: no circle, as the tile.
+  function colorValue(fill) {
     const value = createNode("span", "row__value link-value");
     if (draft.source === "none") value.append("None");
     else {
-      // Auto without an address has no colour: no circle, as the tile.
-      if (backgroundColorSource !== "none") {
+      if (fill) {
         const dot = createNode("span", "link-dot");
-        const { hue, saturation } = tileFillChannels(backgroundColor);
-        dot.style.setProperty("--tile-hue", String(hue));
-        dot.style.setProperty("--tile-saturation", String(saturation));
+        dot.style.setProperty("--tile-hue", String(fill.hue));
+        dot.style.setProperty("--tile-saturation", String(fill.saturation));
         value.append(dot);
       }
       value.append(draft.source === "auto" ? "Auto" : "Custom");
@@ -868,7 +870,7 @@ export function createLinkWindow({ item, root, deps }) {
         if (next === shown) return;
         shown = next;
         iconRow.set({ value: ICON_NAMES[draft.iconMode] });
-        colorRow.set({ value: colorValue({ backgroundColorSource, backgroundColor }) });
+        colorRow.set({ value: colorValue(dot) });
         sizeRow.set({ value: `${draft.w}×${draft.h}` });
       });
 

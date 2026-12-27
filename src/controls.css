@@ -341,7 +341,7 @@
 
 .favorite-color-input {
   flex: none;
-  width: 48px;
+  width: var(--control-height);
   height: var(--control-height);
   padding: 0;
   border: var(--control-border-width) solid var(--border-control);
@@ -364,10 +364,8 @@
 /* The longest value, `hsl(300, 100%, 100%)`, is whole beside the Copy button: less padding than the other fields, digits of their own width. */
 .favorite-input.color-value { flex: 1; min-width: 0; padding: 0 8px; font-variant-numeric: normal; }
 .favorite-input.color-value[aria-invalid="true"] { border-color: var(--danger); }
-.color-button { width: var(--control-height); height: var(--control-height); border-color: var(--border-control); }
-.color-button:hover:not([aria-disabled="true"]) { background: var(--soft-fill); }
 /* Only the icon and the edge fade: the button keeps its place in Tab, and an opacity of the whole button would fade its focus ring too. */
-.color-button[aria-disabled="true"] { border-color: var(--border); cursor: default; }
+.color-button[aria-disabled="true"] { cursor: default; }
 .color-button[aria-disabled="true"] .icon { opacity: var(--control-disabled-opacity); }
 .color-copy .icon { pointer-events: none; }
 .color-copy:not([data-copied]) .icon + .icon, .color-copy[data-copied] .icon:has(+ .icon), .color-button[hidden] { display: none; }

@@ -682,7 +682,7 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 
 ### `.favorite-color-input`
 
-- **40px** square in the step `Custom color` of the link window, its only place (**48px** wide by the base rule of `controls.css`), radius `--radius-control` (**14px**), border `var(--color-border-control)`, no padding: the colour reaches the edge on all sides and follows the corners
+- **40px** square in the step `Custom color` of the link window, its only place, radius `--radius-control` (**14px**), border `var(--color-border-control)`, no padding: the colour reaches the edge on all sides and follows the corners
 - The first control of the row of the step `Custom color` (`aria-label` `Open the color window`); there is no dimmed state
 
 ### The color row of the step `Custom color` (`.link-color-row`)

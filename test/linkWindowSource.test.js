@@ -74,4 +74,17 @@ describe("the link window source", () => {
       assert.match(rule, /data-dialog="add-link"|\.link-(globe|value|dot)|\.window__foot \.window__error|\.favorite-tile\[data-/, rule.trim());
     }
   });
+
+  it("nothing that waits for the end of a press runs after the window is closed", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /listeners\.signal\.addEventListener\("abort", \(\) => done\.abort\(\), \{ signal: done\.signal \}\);/);
+    assert.match(code, /setTimeout\(\(\) => listeners\.signal\.aborted \|\| run\(\)\);/);
+  });
+
+  it("works the colour of the circle of the row Color out once, and takes its reasons from the draft", async () => {
+    const code = await read("src/linkWindow.js");
+    assert.match(code, /colorRow\.set\(\{ value: colorValue\(dot\) \}\);/);
+    assert.doesNotMatch(code, /Not on 1/, "SMALL_TILE_NOTE and NO_ROOM_NOTE of linkDraft.js");
+  });
+
 });
