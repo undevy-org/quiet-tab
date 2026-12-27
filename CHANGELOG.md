@@ -46,6 +46,13 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 
 ### Changed
 
+- `Edit weather` is a new window (`docs/weather-window.md`). Where an entry below describes its rows or its buttons,
+  this is how it looks now.
+  - It shows the tile as your grid has it, and the choices under it change the tile at once: the size, `Alignment` and
+    `City name` (`Shown` or `Hidden`, was `City label`).
+  - What the tile cannot show is dimmed, with the reason next to its name.
+  - There is no `Cancel`: close the window or press Escape. `Save` always works, and with nothing changed it only closes
+    the window. The line about the city stands under it.
 - `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
   `Manual color` row or their buttons, this is how it looks now.
   - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and

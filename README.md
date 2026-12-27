@@ -173,6 +173,7 @@ src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)
 src/widgets*.js        Widgets persistence, service, shared constants, tooltip placement
 src/favorite*.js       Link tile icon/color logic, shared constants
 src/linkWindow.js      The window of Add link and Edit link; linkDraft.js is what it holds, checks and sends
+src/weatherWindow.js   The window of Edit weather
 src/gridFile.js        The file of Export grid and Import grid: written, checked and read
 src/bookmarksFile.js   The bookmarks file of a browser: read, its folders, the links of the marked ones
 src/iconPicture.js     A chosen file redrawn into a link's picture

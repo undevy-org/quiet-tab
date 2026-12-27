@@ -20,6 +20,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/cityPicker.js` | The city picker (`docs/first-run-city.md`), one block in the city window, in the settings and in the first run: the row of the chosen city, the field with its suggestions and lines, `Use my location`, the keyboard, the roles and what a screen reader hears. It searches and looks up a position through `weatherApi.js`; it stores nothing, a pick goes to the caller. Also `cityLabel`, `suggestionParts`, `createSuggestion` and `cityNote` (the line under the block in the settings). |
 | `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
 | `src/linkWindow.js` | The window of Add link and Edit link (`docs/link-window.md`), in the shell of `windowShell.js`: the first screen with the live tile, the fields, three rows and the one button, the steps `Icon`, `Color`, `Custom color` and `Size and text`, the errors and where they are shown, the read of a chosen file, the wait and the write. DOM only: the tile, storage, announcements, the file reader and the screen picker are handed in by `newtab.js`. |
+| `src/weatherWindow.js` | The window of Edit weather (`docs/weather-window.md`), in the same shell: the live tile on a stage, the switches of the size, `Alignment` and `City name`, `Save` and the line about the city; what cannot be shown (`weatherLimits`) and what a save sends (`changed`). Takes the sizes, the alignments, the caption with a reason from `linkWindow.js`. DOM only: the tile, the city, storage and the look of a write are handed in by `newtab.js`; it asks for no forecast. |
 | `src/linkDraft.js` | The draft of that window, pure: what is typed and chosen, the checks before a write (`draftFault`), what is sent to the service (`draftPayload`), the link to draw on the stage (`draftTile`), the squares of colours and their mark (`mergeSquares`, `colorMark`) and what a size cannot show (`sizeLimits`). No DOM, no storage, no requests. |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`; both take an optional `size` that every link and weather tile (`isResizable`) gets (`docs/size-for-all.md`). |
 | `src/sizeForAll.js` | Pure, for the dialog of `Size for all…` (`docs/size-for-all.md`): the size marked at first (`commonSize`), the tiles of the picture (`sampleTiles`, at most 12) and the caption of a size (`sizeForAllText`). No DOM, no storage. |
@@ -423,7 +424,7 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   never writes `quietTabWeatherPromptDismissed`.
 - **The section `City` of the settings** is a step with the same picker and a line under it that
   says what the choice does (`cityNote`). After a save the window stays and the focus is in the
-  empty field. `Edit weather` has no way to the city window: it shows one line,
+  empty field. `Edit weather` has no way to the city window: under its button it shows one line,
   `Weather for <name>. Change the city in Settings.` (`No city yet. Choose one in Settings.`).
 - **The picker.** From top to bottom: the chosen city (a row in a group named `Your city`, not a
   button), the field, and under it one of `Use my location` (while the field is empty), the
@@ -472,7 +473,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 - **Edit mode** (Edit grid, `aria-pressed`): tiles jiggle (not with reduced
   motion), links and weather tiles get a − badge (links: Delete link? confirm; weather:
   Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: the link window with its
-  steps, `docs/link-window.md`; weather: the line about the city, city label and size), and any tile can be dragged.
+  steps, `docs/link-window.md`; weather: the window with the live tile, size, alignment and city name, `docs/weather-window.md`), and any tile can be dragged.
   The whole window is the drop area: the pointer anywhere (side margins, above the
   grid, below the last row) targets the nearest allowed cell, `x` within the columns
   and the displayed row from 0 (nothing goes above the visible top) to `maxDropRow` (every row of the first screen, `viewportRows`; below
@@ -517,7 +518,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   feeds only the `.desktop` bottom padding and the root `scroll-padding-bottom`,
   never a layout input or storage. The action panel of edit mode and the strip above it
   (`#grid-bar`, `docs/tidy-up.md` decision 3) have the same kind of room, `--action-room`; a drag does not use it
-  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog with a footer (Edit weather, the confirms) that is taller than the window scrolls
+  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog with a footer (the confirms) that is taller than the window scrolls
   (`data-scrolls="true"`, kept by a `ResizeObserver` on the dialog and its form):
   only then the Cancel | Save footer is sticky (`bottom` is negative by the card
   padding because Chromium measures it from the content box), with an opaque panel
