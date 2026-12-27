@@ -6,7 +6,7 @@
 
 The product code of this spec starts after these runs are on `main`: the link window, the weather window, the confirmations and the movable windows (`docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`, `docs/movable-windows.md`). The first-run city run is on `main`.
 
-Open with Kier: Q1 (below). Everything else is decided.
+Nothing is open with Kier.
 
 Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`). No storage key or shape changes.
 
@@ -26,6 +26,7 @@ Every window of the product is one column, 360 px wide. On a desktop page the se
 | K6 | 2026-12-27 | The city window opened from a tile stays 360 px. |
 | K7 | 2026-12-27 | No confirmation becomes wide. |
 | K8 | 2026-12-27 | The preview of the first run: the weather as a 2×2 block, the links arranged around it by one rule, animated, the whole figure scaled down when there are many, so that everything fits. |
+| K9 | 2026-12-27 | The preview is made as the grid is today, so that the logic of the grid is not rebuilt. It replaces the 2×2 block and the rings of K8; of K8 stay the motion and the scaling. |
 
 Accepted frames (private notes): `superpowers/mockups/2026-12-27-adaptive-windows/`, `round2/` and `round3/`, for the layout. Where a frame and this text differ, the text holds.
 
@@ -97,31 +98,14 @@ In the narrow look there is no preview, and the first run is as today.
 
 **The preview** takes the whole height of the left column under the title. It is a picture: `inert`, `aria-hidden`, no request to any service. Its tiles are drawn with the 72 px cell and 8 px gap on every page and then scaled.
 
-- In the middle a 2×2 block of four tiles of 1×1: temperature top left, air quality top right, precipitation bottom left, UV bottom right. On step 1 each shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open.
-- On step 2 every marked starter is a tile of 1×1 around the block, in the order of marking. The starters marked from the start count in the order of the list; an unmarked one leaves the order, marked again it goes to its end; `Back` and coming again keep the order. It is also the order in which `Finish` writes the links (today it is the order of the list).
-- **The rule of places.** Cells are counted from the block, which fills columns 0-1 and rows 0-1. Around it lie rings. Ring 1 has twelve cells; its side cells are filled first, in this order: (-1,0), (2,1), (2,0), (-1,1), (0,-1), (1,2), (1,-1), (0,2). Its corners come after: (-1,-1), (2,2), (2,-1), (-1,2). Ring 2 follows only when ring 1 is full, by the same order of pairs: first the eight cells beside the two middle rows and columns, then the next eight outwards, then the four corners. The eight starters of the product fill the eight side cells.
-- **Fit.** The figure is scaled down, never up, so that at rest it keeps 12 px to the edge of the preview.
-- **Motion.** A marked link comes out from under the weather block to its place in 550 ms with a slight overshoot; an unmarked one goes back the same way; the others and the scale move to their new places in the same time. Only `transform` and `opacity` move. With reduced motion every change is at once. A press while something moves takes it from where it is.
+- It draws the island of `docs/post-onboarding-grid.md` (the table `ISLANDS` of `src/onboardingLayout.js`) for `k` links: the same cells, sizes and places of the weather tiles, the links and `Edit grid`, `Add`, `Settings`. On step 1 `k` is 0; on step 2 it is the number of marked starters, and the links stand in the order of the list, as `Finish` writes them.
+- A weather tile on step 1 shows its icon and name, no value. On step 2 it shows the value of the stored forecast when there is one, else as on step 1, and takes a forecast that arrives while the step is open.
+- **Fit.** The figure is scaled down, never up, so that at rest it keeps 12 px to the edge of the preview. The largest island is 5 × 5 cells.
+- **Motion.** When `k` changes, every tile that stays moves, and grows or shrinks, from its old cell to its new one in 550 ms with a slight overshoot; a new link appears from the middle of the figure, a removed one goes back there; the scale changes in the same time. The words and icons inside a tile are not stretched while it changes its size. With reduced motion every change is at once. A press while something moves takes it from where it is.
 
 ### 8. The grid after `Finish`
 
-The grid the first run writes is the figure of the preview, so that the preview tells the truth: the four weather tiles at 1×1 in the 2×2 block, the links at 1×1 in the cells of the rule above, and `Edit grid`, `Add`, `Settings` in a row of their own. This replaces the island table of `docs/post-onboarding-grid.md`, in the narrow and the wide look alike.
-
-In cells counted from the block (column 0, row 0 is temperature):
-
-- The row of the three is the first row under the lowest tile of the figure. They stand in columns 0, 1, 2 (`Edit grid`, `Add`, `Settings`): three cells cannot stand in the middle of two, the half goes to the right, as elsewhere.
-- `W` and `H` are those of the rectangle around the figure and that row. The island is not applied when `W` is more than the columns of the page, as today.
-- The stored cell of a tile is its cell here plus `dx = -floor(W / 2) - minX` and `dy = firstPlacementRow(rows, H) - minY`, where `minX`, `minY` are the leftmost column and the top row of the rectangle.
-
-| Links | Their cells, in order | Row of the three | `W × H` |
-|---|---|---|---|
-| 0 | none | 2 | 3 × 3 |
-| 1 | (-1,0) | 2 | 4 × 3 |
-| 3 | (-1,0), (2,1), (2,0) | 2 | 4 × 3 |
-| 6 | the above, (-1,1), (0,-1), (1,2) | 3 | 4 × 5 |
-| 8 | the above, (1,-1), (0,2) | 3 | 4 × 5 |
-
-Q1 decides whether this stays.
+It does not change: the island table, the order of the links and the rules of `docs/post-onboarding-grid.md` hold. The preview reads the same table and has no table of its own.
 
 ### 9. Moving a wide window
 
@@ -151,7 +135,7 @@ Every visible string exists already. New for a screen reader: nothing.
 | A write fails | the message above the button in the foot, the focus on the button, the draft whole |
 | Reading a file, a slow search, a refused position | as today, in the right column; the left column does not change |
 | No city | the city section and `Edit weather` as today; the preview of step 1 is the same with or without a city |
-| No starter marked | the preview shows the weather block alone; `Finish` works |
+| No starter marked | the preview shows the island of no links; `Finish` works |
 | Many bookmark folders, a long error | the right body scrolls, the foot stays |
 
 ## Amends
@@ -160,8 +144,7 @@ Every visible string exists already. New for a screen reader: nothing.
 |---|---|
 | `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the section tiles as a column, a step change fades the right column only |
 | `docs/link-window.md`, `docs/weather-window.md` | the stage of 176 px grows in the wide look |
-| `docs/first-run-city.md` | in the wide look the stepper stands in the right head row and there is a preview; the order of the starters |
-| `docs/post-onboarding-grid.md`, `docs/app-settings.md` decision 4 | the island table is replaced by decision 8, and with it the rule that `Settings` and `Add` stand in the lower right corner of the figure |
+| `docs/first-run-city.md` | in the wide look the stepper stands in the right head row and there is a preview |
 | `docs/movable-windows.md` | the readings of decision 9 |
 
 **Affected earlier scenarios.** Every E2E scenario that opens one of the wide windows on a page of 768×392 px or more, and every one of the island and the first run. The plan lists them by search and says for each: run it narrow, change it, or retire it.
@@ -223,17 +206,17 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 ### AS-WDW-11 First run, step 1
 - Given: a fresh profile, 1280×800.
-- Then: the preview shows four 1×1 weather tiles as a 2×2 block without values; the address bar keeps the focus; no request to Open-Meteo is made before `Continue`.
+- Then: the preview shows the island of no links, the weather tiles without values; the address bar keeps the focus; no request to Open-Meteo is made before `Continue`.
 
 ### AS-WDW-12 First run, the preview
 - Given: step 2.
 - When: 0, 1, 3 and 8 starters are marked, one is unmarked.
-- Then: each marked tile stands in the cell of the rule of places, the whole figure is inside the preview with 12 px to each edge; the already placed tiles keep their cells when one more is marked; a moving tile is seen between its places at half time; with reduced motion there is none. Twenty tiles fit by the same rule: unit test of the placement function, no product path.
+- Then: the preview is the island of that number of links, whole inside the preview with 12 px to each edge; a moving tile is seen between its places at half time; with reduced motion there is none.
 
 ### AS-WDW-13 The grid matches the preview
-- Given: a fresh profile; 0, 3 and 8 starters marked, at 1280×800 and at 500×800.
-- When: a city is chosen; the fifth starter is marked, then the first is unmarked and marked again; `Finish`.
-- Then: the cells are those of decision 8, every weather tile and link stands as in the preview, `meta.order` follows the order of marking. Without a city (`Skip`): `Set a city` stands in the temperature cell and the other three cells of the block are empty.
+- Given: a fresh profile with a chosen city; 0, 3 and 8 starters marked, at 1280×800.
+- When: `Finish`.
+- Then: every tile of the grid stands, relative to the others and at the same size, as in the preview. Without a city (`Skip`) the grid has `Set a city` in the place of the temperature, and the places of the other weather tiles are empty, as today.
 
 ### AS-WDW-14 Narrow is unchanged
 - Given: 500×800 and 320×600.
@@ -269,7 +252,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 ## Review focus
 
-- Scenarios: crossing the breakpoint during a running work and on a deeper step; the settings stack when it crosses; Q1.
+- Scenarios: crossing the breakpoint during a running work and on a deeper step; the settings stack when it crosses.
 - Visual: the current section tile; the right body of `Add link` without a scroll; the preview under the first-run title; the figure with one link.
 - Accessibility: the name of the dialog and of the right group; focus when a focused control disappears at the breakpoint; 32 px font stays narrow.
 
@@ -277,11 +260,9 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 
 1. A wide window is 440 px high also when its content is short: the columns stay calm between steps.
 2. A section tile does not announce the new section by itself (decision 10).
-3. The preview does not show `Edit grid`, `Add`, `Settings`, which the grid has under the figure.
-4. The preview does not show the size or colours a link will have after `Auto` works on it.
-5. A press on another section drops what the left one had not written, without a question, as the arrow back.
-6. Without a city the grid has one tile `Set a city` where the preview shows four.
-7. On the grid of the first run Tab meets the links above the block before the weather, and the weather as temperature, air quality, precipitation, UV (today: temperature, precipitation, air quality, UV).
+3. The preview does not show the size or colours a link will have after `Auto` works on it.
+4. A press on another section drops what the left one had not written, without a question, as the arrow back.
+5. Without a city the grid has one tile `Set a city` where the preview shows the weather tiles.
 
 ## Non-goals
 
@@ -300,9 +281,4 @@ Chosen by the author, not said by Kier.
 | R3 | No numbers in the preview before a forecast exists. | the frames show sample numbers; one branch |
 | R4 | The narrow first run has no preview. | a preview in 360 px would push the city field down |
 | R5 | A low page under 392 px gets the narrow window, not a lower wide one. | one number |
-| R6 | The links stand in the order of marking, so those already placed do not move. | one sort |
-| R7 | The body is parted by the lines of the shell; the soft fade of the frames is not taken. | one rule of the shell for all windows |
-
-## Open question
-
-**Q1. What grid does the first run make?** The preview is drawn as the figure of K8. Recommended and written above (decision 8): the grid after `Finish` is that figure, with `Edit grid`, `Add`, `Settings` in a row under it. It gives up what was confirmed for today's island: `Settings` and `Add` in the lower right corner. The other way: the grid keeps the island of today, and the preview is only a picture of the choice; then decision 8, AS-WDW-13 and accepted exception 3 go.
+| R6 | The body is parted by the lines of the shell; the soft fade of the frames is not taken. | one rule of the shell for all windows |
