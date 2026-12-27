@@ -266,10 +266,10 @@ Radius follows the role:
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-control` | `14px` | Inputs, icon-button, menu rows, the row groups and the starter tiles of a window, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
+| `--radius-control` | `14px` | Inputs, icon-button, menu rows, the row groups and the starter tiles of a window, the card of a picture file, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
 | `--radius-popover` | `20px` | Add menu |
 | `--radius-modal` | `28px` | Dialog cards and the window with steps |
-| `--radius-section-icon` | `10px` | The square under the icon of a section tile of the window, the icon of a starter tile; half of it, the tiles in the pictures of the theme |
+| `--radius-section-icon` | `10px` | The square under the icon of a section tile of the window, the icon of a starter tile, the thumbnail on the card of a picture file; `+2px`, a square of colour of the step `Color` of the link window (`+1px`, its fill); half of it, the tiles in the pictures of the theme |
 | `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, system, weather and hint tiles: one radius that follows the cell, the same for every tile size; the section tiles and the stage of the window take it too |
 | `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
 | `--radius-status-chip` | `20px` | Fixed page status line `.desktop-status` |
@@ -575,7 +575,7 @@ Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with 
 **The rule goes by the size the icon is created with** (`LARGE_ICON_MIN = 20`), not by the size CSS draws it at: an icon created at 20 px or
 more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
 tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph, and the eyes of the `On tile` chips and of the switch `Grid lines`), 12 and 14px (retry glyph,
-remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
+remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`), 28px (the globe of the tile on the stage of the link window while it has no address, `.link-globe`: created at 28px, so stroke `1.5`, muted; CSS draws it 32px at 1×2 and 40px at 2×2, as the icon of that size). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
 `scaling` is used twice, at 18px: on `Size for all…` in the panel and on `Change sizes` in its dialog.
 
 **The plus of the Add tile is moved by half a pixel.** Created at 20px the plus is two straight lines through the middle of a 24 box with a stroke of 1.25px, so each line's centre falls on the boundary between two pixel rows and, at device scale 1, no pixel is fully dark (the plus measured 9.6:1 against 14.76:1 for the curved gear of Settings). One rule, `.chrome-tile[data-widget-id="chrome:add"] .icon svg { transform: translate(0.5px, 0.5px) }`, puts the line on whole pixels; no other icon is moved and the stroke rule by creation size is unchanged (a heavier stroke token was decided in advance and was not needed).
@@ -802,7 +802,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 | Numbered lines (`.numbered-lines`), in `src/surfaces.css` | A block with an ordered list of what to do outside the page | `--soft-fill`, `--radius-control`, `--font-size-sm`, a `--control-edge` line |
 | Stage (`.tile-stage`, `.tile-stage__tile`) | **176px** high, one tile at its real size in the middle; another size takes **420ms**, none with reduced motion | `--radius-tile`, `--stage-image` over `--color-bg`, a 1px `--color-border` outline inside the box; `inert` and hidden from a screen reader |
 
-**The link window** adds parts of its own, in `src/newtab.css` (`docs/link-window.md`): the captions `.link-label`, with the reason for a dimmed control at their end; the squares of colours `.link-squares` (eight in a line, **6px** apart, a 1px `--color-border-control` edge; the chosen one has a `--color-text` edge, an inner ring and a check); the card of a picture file `.link-card`; the tile in both themes `.link-pair` (**176px** high, in the place of the stage); the circle of the colour in the row `Color`, `.link-dot` (**16px**). While it writes or waits for a file, a ring of **16px** (one turn in 900ms, still with reduced motion) stands before the words of the button.
+**The link window** adds parts of its own, in `src/newtab.css` (`docs/link-window.md`): the captions `.link-label`, with the reason for a dimmed control at their end; the squares of colours `.link-squares` (eight in a line, **6px** apart, each as wide as its column: about **34px** in a card of 360px, **25px** in a window of 320px; radius 12px, the fill 11px; a 1px `--color-border-control` edge; the chosen one has a `--color-text` edge, an inner ring and a check); the card of a picture file `.link-card` (**56px** high, 8px padding, `--color-fill-soft`, `--radius-control`; a thumbnail of **40px** with radius 10px on `--color-surface`, the picture in it 28px); the globe `.link-globe` in the place of the icon of a tile without an address ([Icons](#icons)); the tile in both themes `.link-pair` (**176px** high, in the place of the stage); the circle of the colour in the row `Color`, `.link-dot` (**16px**). While it writes or waits for a file, a ring of **16px** (one turn in 900ms, still with reduced motion) stands before the words of the button.
 
 **Work.** A working button has `aria-busy="true"` and the wait cursor; after **200ms** its text says what is done and it is dimmed (`data-working`), with its icon and its width kept. While the caller writes it puts `aria-busy="true"` on the window: then the wait cursor stands over the whole of it.
 

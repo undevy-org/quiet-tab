@@ -1673,7 +1673,8 @@ const linkFirstSample = (c) => ({
 const PICTURE_RULES = "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.";
 const PICTURE_STAYS = "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.";
 const PICTURE_MISSING = "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.";
-// The step Icon with `Picture`: nothing chosen (with a file that did not fit), a chosen file, a file that is not on this computer; and `Emoji`.
+const ICON_LINES = { favicon: "The site's own icon. If it has none, the first letter of the name.", letter: "The first letter of the name." };
+// The step Icon with `Site` or `Letter`: the line under the choice; with `Picture`: nothing chosen (with a file that did not fit), a chosen file, a file that is not on this computer; and `Emoji`.
 const linkIconSample = (c, state) => ({
   name: "icon",
   title: P("Icon"),
@@ -1704,9 +1705,11 @@ const linkIconSample = (c, state) => ({
       if (placeholder) node.setAttribute("placeholder", placeholder);
       return createWindowField({ label: P(text), input: node });
     };
-    const choice = createPictureChoice({ look: "icon", legend: P("Icon"), name: "link-icon", options: icons, value: state === "emoji" ? "emoji" : "custom" });
+    const choice = createPictureChoice({ look: "icon", legend: P("Icon"), name: "link-icon", options: icons, value: state === "emoji" || ICON_LINES[state] ? state : "custom" });
     body.append(linkStage(), choice);
-    if (state === "emoji") {
+    if (ICON_LINES[state]) {
+      body.append(hint("note", ICON_LINES[state]));
+    } else if (state === "emoji") {
       const field = input("Emoji", { value: "\u{1F680}" });
       body.append(field, hint("emoji", "Type or paste one emoji."));
     } else if (state === "file") {
@@ -1758,19 +1761,30 @@ const linkColorSample = (c) => ({
   name: "color",
   title: P("Color"),
   build({ body }) {
-    const name = "link-color"; // the fake page tells the groups of two cards apart
-    body.append(linkStage(), createRowChoice({
+    // One group for the rows and the squares, as in the product, so one mark; `writeCard` gives it a name of its own in each card and theme.
+    const name = "backgroundColorSource";
+    const marked = "#2e7d32";
+    // the tile of the stage has the marked colour, as in the product
+    const stage = linkStage();
+    const tile = linkFill(stage.querySelector(".favorite-tile"), marked);
+    tile.dataset.fill = "color";
+    body.append(stage, createRowChoice({
       legend: P("Color"),
       name,
-      value: "none",
+      value: marked,
       options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto"), note: P("From the site's icon") }, { value: "manual", text: P("Custom color"), open: () => {} }]
     }));
     const squares = createNode("div", "link-squares");
     for (const hex of ["#3366cc", "#2e7d32", "#aa3355"]) {
       const square = createNode("label", "link-square");
       const { hue, saturation } = tileFillChannels(hex);
-      const checked = hex === "#2e7d32" ? " checked" : "";
-      square.innerHTML = `<input type="radio" name="${name}" value="${hex}" aria-label="${hex}"${checked}><span class="link-dot link-square__fill" style="--tile-hue: ${hue}; --tile-saturation: ${saturation}"></span>${icon("check", { size: 16 })}`;
+      const input = createNode("input");
+      Object.assign(input, { type: "radio", name, value: hex, checked: hex === marked });
+      input.setAttribute("aria-label", hex);
+      const fill = createNode("span", "link-dot link-square__fill");
+      fill.style.setProperty("--tile-hue", String(hue));
+      fill.style.setProperty("--tile-saturation", String(saturation));
+      square.append(input, fill, createIconNode("check", { size: 16 }));
       squares.append(square);
     }
     body.append(createNode("div", "link-label", P("In your grid")), squares);
@@ -1813,8 +1827,10 @@ const linkCustomSample = (c, error) => ({
     value.setAttribute("value", error ? "blue-ish" : "#3366cc");
     if (error) value.setAttribute("aria-invalid", "true");
     label.htmlFor = value.id;
+    const copy = button("color-copy", "Copy color", "copy");
+    if (error) copy.setAttribute("aria-disabled", "true");
     const row = createNode("div", "link-color-row");
-    row.append(swatch, value, button("color-copy", "Copy color", "copy"), button("color-pick", "Pick a color from the screen", "pipette"));
+    row.append(swatch, value, copy, button("color-pick", "Pick a color from the screen", "pipette"));
     const line = error
       ? createNode("p", "window__note window__error link-hint link-color-error", P("Can't read this color. Use HEX, RGB or HSL."))
       : createNode("p", "window__note link-hint link-color-hint", P("Softened so the tile reads well in light and dark."));
@@ -1893,6 +1909,8 @@ function windows(c) {
     row(c, "Add link and Edit link", () => [
       linkCard("Add link", [linkFirstSample(c)]),
       linkCard("Add link while it writes", [linkFirstSample(c)], writing),
+      linkCard("Icon: Site", [linkFirstSample(c), linkIconSample(c, "favicon")]),
+      linkCard("Icon: Letter", [linkFirstSample(c), linkIconSample(c, "letter")]),
       linkCard("Icon: a picture, with a file that did not fit", [linkFirstSample(c), linkIconSample(c, "error")]),
       linkCard("Icon: a file being read", [linkFirstSample(c), linkIconSample(c, "reading")]),
       linkCard("Icon: a chosen file", [linkFirstSample(c), linkIconSample(c, "file")]),
