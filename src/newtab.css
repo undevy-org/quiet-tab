@@ -1651,7 +1651,8 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   display: none;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint {
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint,
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-file-error:not(:empty) {
   margin-top: 8px;
 }
 
@@ -1860,7 +1861,8 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   outline: none;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label + .segmented {
+/* Color value is a <label>, over the switch of its format; every other caption keeps its 6px. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > label.link-label + .segmented {
   margin-top: 8px;
 }
 

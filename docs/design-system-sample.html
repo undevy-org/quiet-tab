@@ -3444,7 +3444,9 @@ button.weather-tile {
   display: none;
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__body > .link-hint {
+[data-dialog="edit-link"]) .window__body > .link-hint,
+:is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .window__body > .link-file-error:not(:empty) {
   margin-top: 8px;
 }
 :is([data-dialog="add-link"],
@@ -3652,7 +3654,7 @@ button.weather-tile {
   outline: none;
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__body > .link-label + .segmented {
+[data-dialog="edit-link"]) .window__body > label.link-label + .segmented {
   margin-top: 8px;
 }
 :is([data-dialog="add-link"],
