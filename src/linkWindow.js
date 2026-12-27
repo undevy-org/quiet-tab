@@ -2,13 +2,19 @@
 // DOM only. The draft and its checks are linkDraft.js; what belongs to the page (the tile, storage, announcements) comes in as `deps`.
 import { tileFillChannels } from "./favoriteColor.js";
 import { getFavoriteLetter } from "./favoriteIcon.js";
+import { keepOneEmoji, toEmoji } from "./favoritesShared.js";
+import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
-import { createLinkDraft, draftFault, draftPayload, draftTile, sizeLimits } from "./linkDraft.js";
-import { createNode, createRowGroup, createTileStage, createWindowButton, createWindowField, createWindowShell, describeBy } from "./windowShell.js";
+import { createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, sizeLimits } from "./linkDraft.js";
+import { checkedEmoji, normalizeNullableImageUrl } from "./widgetsService.js";
+import {
+  createNode, createPictureChoice, createRowGroup, createTileStage, createWindowButton, createWindowField, createWindowShell, describeBy
+} from "./windowShell.js";
 
 const ADDRESS_PAUSE_MS = 300; // decision 2: the icon, the host and Auto follow the address after a pause
 const FORM_ID = "link-form";
 const ICON_NAMES = { favicon: "Site", letter: "Letter", emoji: "Emoji", custom: "Picture" };
+const ICON_LINES = { favicon: "The site's own icon. If it has none, the first letter of the name.", letter: "The first letter of the name." };
 const SIZES = [
   ["1x1", "1×1", null, "1×1, 1 wide, 1 high"],
   ["1x2", "1×2", null, "1×2, 1 wide, 2 high"],
@@ -26,9 +32,59 @@ export function createLinkWindow({ item, root, deps }) {
   let afterDraw = () => {}; // the first screen: its rows follow the tile
   let addressTimer = 0;
   let writing = false;
+  // A read of a file is part of the draft, not of the step: it goes on while the person is elsewhere.
+  const latest = createLatestRead();
+  let slowTimer = 0;
+  let reading = null; // null, "started" or "slow"
+  let fileError = "";
+  let errorScreen = null; // the screen whose line holds the error of a file
+  let iconView = null; // draws the step Icon, while it is shown
+  let openScreen = null; // the screen of the step on top
+  let pressed = false; // a button of the pointer is down
+  const listeners = new AbortController();
+  const capture = { capture: true, signal: listeners.signal };
+  window.addEventListener("pointerdown", () => { pressed = true; }, capture);
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => { pressed = false; }, capture);
 
   const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
   const currentTile = () => draftTile(draft, { autoColor, ...read });
+
+  // What a press does not move until it has ended: the click of the same press must find its button where it was.
+  function afterPress(run) {
+    if (!pressed) return run();
+    const done = new AbortController();
+    const end = () => {
+      done.abort();
+      setTimeout(run); // after the click of the same press
+    };
+    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, end, { capture: true, signal: done.signal });
+  }
+
+  // The error of a file that was read while the step was left: in the line of the screen that is open.
+  function showFileError(screen) {
+    if (!fileError || errorScreen === screen) return;
+    errorScreen = screen;
+    queueMicrotask(() => errorScreen === screen && screen.fail(fileError)); // the screen is in the page by then
+  }
+
+  function clearFileError() {
+    fileError = "";
+    errorScreen?.clear();
+    errorScreen = null;
+  }
+
+  function endRead() {
+    clearTimeout(slowTimer);
+    slowTimer = 0;
+    reading = null;
+  }
+
+  // Another icon, Remove picture and the close of the window: the read and its error go.
+  function dropRead() {
+    latest.drop();
+    endRead();
+    clearFileError();
+  }
 
   function createGlobe() {
     const globe = createNode("span", "link-globe");
@@ -41,13 +97,15 @@ export function createLinkWindow({ item, root, deps }) {
     // Without an address there is no site to take an icon from; a letter still needs a name (decision 2).
     const ownIcon = (link.iconMode === "emoji" && link.emoji) || (link.iconMode === "custom" && (link.iconUpload || link.customIconUrl));
     const globe = !link.address && (link.iconMode === "favicon" || (!ownIcon && !draft.label.trim()));
-    const key = JSON.stringify([link.iconMode, link.url, link.emoji, link.customIconUrl, link.iconUpload ?? null, globe]);
+    // `chosen`: the same mark is a letter until the file of it is here
+    const chosen = Boolean(draft.picture);
+    const key = JSON.stringify([link.iconMode, link.url, link.emoji, link.customIconUrl, link.iconUpload ?? null, chosen, globe]);
     const same = drawn?.key === key;
     if (same) link = Object.assign(drawn.link, link); // a picture that fails late takes its letter from the link it was made with
     const icon = same ? drawn.tile.firstElementChild : globe ? createGlobe() : undefined;
     if (icon?.classList.contains("favorite-letter")) icon.textContent = getFavoriteLetter(link);
     const size = { w: draft.w, h: draft.h };
-    const tile = deps.drawTile(link, size, icon);
+    const tile = deps.drawTile(link, size, icon, draft.picture);
     drawn = { tile, key, link };
     stage.show(tile, size);
     afterDraw();
@@ -71,10 +129,11 @@ export function createLinkWindow({ item, root, deps }) {
     title,
     build(screen) {
       const own = createTileStage();
+      openScreen = screen;
       screen.body.append(own);
       const hooks = build(screen);
       show(own);
-      return { ...hooks, update: () => { show(own); hooks.update?.(); } };
+      return { ...hooks, update: () => { openScreen = screen; show(own); hooks.update?.(); showFileError(screen); } };
     }
   });
 
@@ -127,7 +186,233 @@ export function createLinkWindow({ item, root, deps }) {
     return {};
   });
 
-  const iconStep = stepOf("icon", "Icon");
+  const iconStep = stepOf("icon", "Icon", (screen) => {
+    const { body } = screen;
+    const copy = deps.pictureCopy;
+    const current = currentTile();
+    const letter = current.label ? getFavoriteLetter(current) : "A";
+    const art = (name, text) => createNode("span", `link-art link-art--${name}`, text);
+    const choice = createPictureChoice({
+      look: "icon",
+      legend: "Icon",
+      name: "iconMode",
+      options: Object.entries(ICON_NAMES).map(([value, text]) => ({
+        value,
+        text,
+        picture: art(value, { favicon: letter, letter, emoji: "🚀", custom: "" }[value])
+      })),
+      value: draft.iconMode,
+      change(value) {
+        draft.iconMode = value;
+        dropRead(); // another icon stops a read
+        emojiField.setError("");
+        addressField.setError("");
+        read.iconUrl = draft.iconUrl;
+        draw();
+        paint();
+      }
+    });
+    const hint = (name, text = "") => {
+      const line = createNode("p", `link-hint link-hint--${name}`, text);
+      line.id = `link-hint-${name}`;
+      return line;
+    };
+    const textInput = (id, name, value) => {
+      const node = createNode("input");
+      Object.assign(node, { id, name, type: "text", value, autocomplete: "off", spellcheck: false });
+      return node;
+    };
+
+    const note = hint("note");
+    const emoji = textInput("link-emoji", "emoji", draft.emoji);
+    const emojiField = createWindowField({ label: "Emoji", input: emoji });
+    const emojiHint = hint("emoji", deps.emojiHint);
+    describeBy(emoji, emojiHint);
+    // One emoji stays in the field after every edit, once a composition is over (docs/emoji-icon.md decision 3).
+    const typed = (composing) => {
+      const kept = composing ? null : keepOneEmoji(emoji.value, emoji.selectionEnd);
+      if (kept && kept.value !== emoji.value) {
+        emoji.value = kept.value;
+        emoji.setSelectionRange(kept.caret, kept.caret);
+      }
+      draft.emoji = emoji.value;
+      emojiField.setError("");
+      draw();
+    };
+    emoji.addEventListener("input", (event) => typed(event.isComposing));
+    emoji.addEventListener("compositionend", () => typed(false));
+
+    const address = textInput("link-icon-url", "customIconUrl", draft.iconUrl);
+    Object.assign(address, { inputMode: "url", placeholder: "https://example.com/icon" });
+    const addressField = createWindowField({ label: "Picture address", input: address });
+    const fault = (check) => {
+      try {
+        check();
+        return "";
+      } catch (error) {
+        return error.message;
+      }
+    };
+    // The message of the value of a field, "" for one that reads; an empty field waits for Add.
+    const faults = new Map([
+      [address, () => (draft.iconUrl.trim() === "" ? "" : fault(() => normalizeNullableImageUrl(draft.iconUrl)))],
+      [emoji, () => {
+        const value = draft.emoji.trim();
+        return value === "" || value === draft.opened.emoji || toEmoji(value) !== null ? "" : fault(() => checkedEmoji(draft.emoji));
+      }]
+    ]);
+    address.addEventListener("input", () => {
+      draft.iconUrl = address.value;
+      addressField.setError("");
+    });
+    address.addEventListener("change", () => {
+      read.iconUrl = draft.iconUrl;
+      draw();
+      const left = address.value;
+      afterPress(() => {
+        // the press may have taken the field away, and a chosen file has no use for its address
+        if (!address.isConnected || draft.iconMode !== "custom" || draftPictureMark(draft) || address.value !== left) return;
+        const message = faults.get(address)();
+        if (!message) return;
+        clearFileError();
+        fileNote.textContent = "";
+        addressField.setError(message);
+      });
+    });
+    // Enter settles the value and goes one level back, or shows what is wrong with it (decision 12).
+    for (const [input, node] of [[emoji, emojiField], [address, addressField]]) {
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        const message = faults.get(input)();
+        if (!message) return shell.back();
+        if (input === address) {
+          read.iconUrl = draft.iconUrl;
+          draw();
+        }
+        node.setError(message);
+      });
+    }
+
+    const thumb = createNode("span", "link-card__thumb");
+    const fileName = createNode("span", "link-card__name");
+    const remove = createNode("button", "icon-button");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove picture");
+    remove.append(createIconNode("x"));
+    const card = createNode("div", "link-card");
+    card.append(thumb, fileName, remove);
+    const missingNote = hint("missing", copy.missing);
+    const file = createNode("input");
+    Object.assign(file, { type: "file", accept: "image/*", hidden: true });
+    const choose = createWindowButton(copy.choose, { icon: "upload", kind: "soft", press: () => file.click() });
+    const chooseText = choose.querySelector(".window-button__text");
+    const fileNote = createNode("p", "window__note window__error link-file-error");
+    fileNote.id = "link-file-error";
+    fileNote.setAttribute("role", "alert");
+    const rules = hint("rules", copy.rules);
+    // A stored mark: what happens here reaches the other computers.
+    const stays = hint("stays", draft.opened.iconUpload ? `${copy.stays} ${copy.elsewhere}` : copy.stays);
+
+    function paint() {
+      const mode = draft.iconMode;
+      const custom = mode === "custom";
+      const mark = custom ? draftPictureMark(draft) : null;
+      const picture = mark ? (draft.picture ?? deps.storedPicture(mark)) : null;
+      const missing = Boolean(mark) && !picture;
+      note.textContent = ICON_LINES[mode] ?? "";
+      note.hidden = !ICON_LINES[mode];
+      emojiField.hidden = emojiHint.hidden = mode !== "emoji";
+      addressField.hidden = !custom || Boolean(mark);
+      card.hidden = !mark;
+      missingNote.hidden = !missing;
+      choose.hidden = !custom || Boolean(picture);
+      rules.hidden = !custom || Boolean(mark);
+      // Shown with a file; and after a stored one was removed, for what it says about the other computers.
+      stays.hidden = !custom || !(picture || (draft.picture === null && draft.opened.iconUpload));
+      // not `busy` of the shell: the button takes another file while one is read, and the latest wins
+      choose.toggleAttribute("data-reading", reading !== null);
+      choose.toggleAttribute("data-working", reading === "slow");
+      chooseText.textContent = reading === "slow" ? copy.reading : copy.choose;
+      const shownError = custom ? fileError : "";
+      if (fileNote.textContent !== shownError) fileNote.textContent = shownError; // the same text again would be announced again
+      const about = missing ? [missingNote] : [rules, stays].filter((node) => !node.hidden);
+      describeBy(choose, ...(shownError ? [fileNote] : []), ...about);
+      describeBy(remove, missing ? missingNote : stays);
+      if (picture) {
+        if (thumb.firstElementChild?.getAttribute("src") !== picture.data) {
+          const image = createNode("img");
+          image.alt = "";
+          image.src = picture.data;
+          thumb.replaceChildren(image);
+        }
+      } else if (missing) thumb.replaceChildren(createNode("span", "favorite-letter", getFavoriteLetter(currentTile())));
+      fileName.textContent = picture ? picture.name : copy.missingName; // a file name is only ever text
+      fileName.title = fileName.textContent; // the line is cut with an ellipsis
+    }
+
+    file.addEventListener("change", () => {
+      const [picked] = file.files;
+      file.value = ""; // the same file can be chosen again
+      if (!picked) return;
+      clearFileError();
+      reading ??= "started";
+      slowTimer ||= setTimeout(() => {
+        reading = "slow";
+        iconView?.paint();
+      }, deps.slowReadMs);
+      paint();
+      latest.start(deps.readPicture(picked), {
+        done(picture) {
+          endRead();
+          draft.picture = picture;
+          draw();
+          iconView?.chosen();
+          deps.announce(`Picture chosen: ${picture.name}`);
+        },
+        fail(reason) {
+          endRead();
+          fileError = reason.message;
+          if (iconView) iconView.failed();
+          else showFileError(openScreen);
+        }
+      });
+    });
+    remove.addEventListener("click", () => {
+      dropRead();
+      draft.picture = null;
+      draw();
+      paint();
+      choose.focus();
+    });
+
+    body.append(choice, note, emojiField, emojiHint, addressField, card, missingNote, file, choose, fileNote, rules, stays);
+    iconView = {
+      paint,
+      chosen() {
+        // The focus moves only if the person has not gone elsewhere; the address field goes away with the choice.
+        const atRest = [choose, address, document.body, null].includes(document.activeElement);
+        addressField.setError("");
+        paint();
+        if (atRest) remove.focus();
+      },
+      failed() {
+        addressField.setError("");
+        paint();
+        fileNote.scrollIntoView({ block: "nearest" });
+      }
+    };
+    paint();
+    return {
+      // Leaving the step is leaving its fields.
+      leave() {
+        iconView = null;
+        read.iconUrl = draft.iconUrl;
+      }
+    };
+  });
+
   const colorStep = stepOf("color", "Color");
 
   function colorValue({ backgroundColorSource, backgroundColor }) {
@@ -216,6 +501,7 @@ export function createLinkWindow({ item, root, deps }) {
         event.preventDefault();
         if (writing) return;
         readAddress();
+        clearFileError();
         screen.clear();
         const found = draftFault(draft);
         if (found) return fault(found);
@@ -238,8 +524,9 @@ export function createLinkWindow({ item, root, deps }) {
       screen.body.append(own, fields.url, fields.label, rows, form);
       screen.foot.append(screen.lines, button);
       afterDraw = values;
+      openScreen = screen;
       show(own);
-      return { update: () => show(own) };
+      return { update: () => { openScreen = screen; show(own); showFileError(screen); } };
     }
   };
 
@@ -248,6 +535,8 @@ export function createLinkWindow({ item, root, deps }) {
     focus: () => shell.open(linkStep),
     dispose() {
       clearTimeout(addressTimer);
+      listeners.abort();
+      dropRead();
       shell.dispose();
     }
   };

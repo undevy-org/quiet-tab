@@ -3679,6 +3679,12 @@ function openLinkWindow(root, item) {
     root,
     deps: {
       drawTile: createStageTile,
+      pictureCopy: PICTURE_COPY,
+      slowReadMs: PICTURE_SLOW_READ_MS,
+      readPicture: (file) => readPicture(file, { loadImage: decodePicture, createCanvas: createBrowserCanvas }),
+      storedPicture: (mark) => iconPictures?.get(mark) ?? null,
+      emojiHint: emojiPickerHint(),
+      announce,
       segmented: createSegmentedControl,
       toggles: createToggleGroup,
       displayedSize,
@@ -3691,9 +3697,11 @@ function openLinkWindow(root, item) {
   desktopShell = linkWindow.shell;
 }
 
-// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out.
-function createStageTile(link, size, icon) {
-  const tile = createFavoriteTile(link, size, icon);
+// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out. `chosen`: a file read in the window, not
+// kept on this computer before the save.
+function createStageTile(link, size, icon, chosen) {
+  const sources = chosen ? { ...iconSources, getPicture: (mark) => (mark === chosen.fingerprint ? chosen : iconSources.getPicture(mark)) } : iconSources;
+  const tile = createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link));
   delete tile.dataset.widgetId;
   delete tile.dataset.favoriteId;
   delete tile.dataset.favoriteAction;

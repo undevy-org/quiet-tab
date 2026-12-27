@@ -1806,6 +1806,56 @@ const linkFirstSample = (c) => ({
     foot.append(createWindowButton(P("Add")));
   }
 });
+const PICTURE_RULES = "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.";
+const PICTURE_STAYS = "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.";
+const PICTURE_MISSING = "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.";
+// The step Icon with `Picture`: nothing chosen (with a file that did not fit), a chosen file, a file that is not on this computer; and `Emoji`.
+const linkIconSample = (c, state) => ({
+  name: "icon",
+  title: P("Icon"),
+  build({ body }) {
+    const art = (name, text = "") => createNode("span", `link-art link-art--${name}`, text);
+    const icons = [["favicon", P("Site"), art("favicon", "G")], ["letter", P("Letter"), art("letter", "G")], ["emoji", P("Emoji"), art("emoji", "\u{1F680}")], ["custom", P("Picture"), art("custom")]]
+      .map(([value, text, picture]) => ({ value, text, picture }));
+    const hint = (name, text) => createNode("p", `link-hint link-hint--${name}`, P(text));
+    const button = (text, reading) => {
+      const node = createWindowButton(P(text), { icon: "upload", kind: "soft" });
+      node.toggleAttribute("data-working", reading);
+      return node;
+    };
+    const card = (name, thumb) => {
+      const node = createNode("div", "link-card");
+      const picture = createNode("span", "link-card__thumb");
+      picture.append(thumb);
+      const remove = createNode("button", "icon-button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", P("Remove picture"));
+      remove.innerHTML = icon("x", { size: 18 });
+      node.append(picture, createNode("span", "link-card__name", name), remove);
+      return node;
+    };
+    const input = (text, { placeholder, ...attributes } = {}) => {
+      const node = createNode("input");
+      Object.assign(node, { id: c.id("link-field"), type: "text", ...attributes });
+      if (placeholder) node.setAttribute("placeholder", placeholder);
+      return createWindowField({ label: P(text), input: node });
+    };
+    const choice = createPictureChoice({ look: "icon", legend: P("Icon"), name: "link-icon", options: icons, value: state === "emoji" ? "emoji" : "custom" });
+    body.append(linkStage(), choice);
+    if (state === "emoji") {
+      const field = input("Emoji", { value: "\u{1F680}" });
+      body.append(field, hint("emoji", "Type or paste one emoji."));
+    } else if (state === "file") {
+      body.append(card("team-logo-final-v3-transparent-background.png", art("custom")), hint("stays", PICTURE_STAYS));
+    } else if (state === "missing") {
+      body.append(card(P("Not on this computer"), createNode("span", "favorite-letter", "G")), hint("missing", PICTURE_MISSING), button("Choose file\u2026", false));
+    } else {
+      const address = input("Picture address", { placeholder: "https://example.com/icon" });
+      const error = createNode("p", "window__note window__error link-file-error", state === "error" ? P("This picture looks empty. Choose another one.") : "");
+      body.append(address, button(state === "reading" ? "Reading the file\u2026" : "Choose file\u2026", state === "reading"), error, hint("rules", PICTURE_RULES));
+    }
+  }
+});
 const linkSizeSample = (c) => ({
   name: "size",
   title: P("Size and text"),
@@ -1895,6 +1945,11 @@ function windows(c) {
     ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
     row(c, "Add link and Edit link", () => [
       linkCard("Add link", [linkFirstSample(c)]),
+      linkCard("Icon: a picture, with a file that did not fit", [linkFirstSample(c), linkIconSample(c, "error")]),
+      linkCard("Icon: a file being read", [linkFirstSample(c), linkIconSample(c, "reading")]),
+      linkCard("Icon: a chosen file", [linkFirstSample(c), linkIconSample(c, "file")]),
+      linkCard("Icon: a file that is not on this computer", [linkFirstSample(c), linkIconSample(c, "missing")]),
+      linkCard("Icon: emoji", [linkFirstSample(c), linkIconSample(c, "emoji")]),
       linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>

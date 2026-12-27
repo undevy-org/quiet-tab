@@ -1601,3 +1601,117 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   border-radius: 50%;
   background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
 }
+
+/* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > [hidden] {
+  display: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint:not(:empty) {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--note:not(:empty) {
+  margin-top: 12px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--emoji:not(:empty) {
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-hint {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-whole);
+  text-wrap: pretty;
+}
+
+/* the pictures of the four choices: signs of the kind of icon, not the icon of this link */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--favicon {
+  background: var(--text);
+  color: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--letter {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--emoji {
+  font-size: 23px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--custom {
+  border-radius: calc(var(--radius-section-icon) * 0.8);
+  background: var(--picture-sample-image);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-section-icon);
+  background: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb img {
+  width: 28px;
+  height: 28px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--line-height-whole);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* no edge and no fill of its own at rest, as the clear button of a field */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button:is(:hover, :focus-visible) {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-file-error:empty {
+  margin-top: 0;
+}
+
+/* A file being read: the button still takes another one. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-reading] {
+  cursor: wait;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-working] > .icon {
+  display: none;
+}
