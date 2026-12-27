@@ -1905,6 +1905,13 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   }
 }
 
+/* The same page, City name of Edit weather: the eye is decoration, and with it the word would be cut. */
+@container (width < 7rem) {
+  [data-dialog="edit-weather"] .segmented__eye {
+    display: none;
+  }
+}
+
 /* A narrow page or a large font: a HEX value stays whole in the field. */
 @container (width < 13.5rem) {
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {

@@ -84,7 +84,7 @@ The window is a form: a line about the city and three rows of equal weight, with
    - "No city" is what the line of decision 6 says. When the stage shows a weather tile although no city is known (the stored city cannot be read), only `City name` is dimmed: the alignment is visible there.
    - If a group with the focus in it is dimmed from outside (the city went away), the focus goes to the marked size.
 
-5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. `Shown` is marked unless the tile has `showCity: false`.
+5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. On a page so narrow, or with a font so large, that the word would be cut with it (the inside of the window under 7rem: 297 px of page with a font of 32 px), the eye is not drawn. `Shown` is marked unless the tile has `showCity: false`.
 
 6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, as today (on the frame `Long` it has the country too: the text is right). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
@@ -161,7 +161,7 @@ Tab goes: Close, the size, `Alignment`, `City name`, `Save`, and round again; Sh
 
 Needed contrast: labels, reasons, the line and working choices 4.5:1; edges and focus rings 3:1. Measured on the real styles: labels, reasons and the line 6.5:1 in the light theme and 6.3:1 in the dark one. A dimmed choice has no needed contrast (a marked one has 4.6:1 and 5.9:1, the others 2.5:1 and 3.1:1). In forced colors the marked choice is filled with the colour of the system, the stage and the groups have edges.
 
-**Measured size** (the window built from the real shell and styles, not in the extension): at 1280×800 the card is 360 px wide and 575 px high at each of the four sizes, with and without a city; at 320 px 594 px with `Weather for Tbilisi…`, which takes two lines there, and 575 px without a city; with a text of 24 px 641 px at 1280 and 669 px at 320. At 1280×600 and 1280×520 the middle scrolls (401 and 321 px of it are seen); at 1280×520 there are 8 px over the error of a write and 16 px under it.
+**Measured size** (in the extension): at 1280×800 the card is 360 px wide and 573 px high at each of the four sizes, with and without a city; at 320 px 592 px with `Weather for Tbilisi…`, which takes two lines there, and 573 px without a city; with a text of 24 px 641 px at 1280 and 669 px at 320. At 1280×600 and 1280×520 the middle scrolls (401 and 321 px of it are seen); at 1280×520 there are 8 px over the error of a write and 16 px under it.
 
 ## Acceptance scenarios
 
@@ -306,6 +306,7 @@ About 40 files of the private E2E set open this window (found by reading; the li
 4. The line about the city changes the height of the window: a long name, or a narrow page, takes more lines. A choice in the window never does.
 5. A dimmed choice that is not marked has less than 3:1.
 6. For 300 ms after the window closes a press of the pointer on the grid does nothing, as after every window of the shell: it is the second press of a double click.
+7. On a page under 293 px with a font of 32 px the first or the last letter of `Size` and `Alignment` touches the round end of the switch by at most 1.2 px, as in the link window. Where the choices have no side padding (the inside of the window under 9rem) the bold word of the marked choice passes its thumb by at most 3 px: the exception of the `Icon` group for the same reason (`docs/emoji-icon.md` decision 1). Everywhere else the limit stays 2 px (`docs/visual-language-controls.md`, accepted exception 14).
 
 ## Non-goals
 

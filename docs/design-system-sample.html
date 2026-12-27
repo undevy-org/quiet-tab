@@ -3728,6 +3728,11 @@ button.weather-tile {
     padding-inline: 0;
   }
 }
+@container (width < 7rem) {
+  [data-dialog="edit-weather"] .segmented__eye {
+    display: none;
+  }
+}
 @container (width < 13.5rem) {
   :is([data-dialog="add-link"],
   [data-dialog="edit-link"]) .window__body > .link-color-row {
