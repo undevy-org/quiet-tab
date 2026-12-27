@@ -1794,25 +1794,6 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.doesNotMatch(stripCss(await surfaces()), /\.onboarding-wizard__(row|preview)/);
   });
 
-  // Task 5 Step 6 mutation table <-> test names below (docs/starter-rows-polish.md plan):
-  //   "SRP pin 1" = hover paints the surface only in (hover: hover), no transition   (old name: pin 5)
-  //   "SRP pin 2" = letter chip takes --soft-fill-strong on hover                    (old name: pin 5b)
-  //   "SRP pin 3" = unchecked row: no filter on the surface, favicon 0.4, letter 0.6 (old name: pin 6)
-  //   "SRP pin 4" = busy rows: disabled tokens and cursor wait                       (old name: pin 7)
-  //   "SRP pin 5" = forced colors: pills, Highlight, no filter                       (old name: pin 8)
-  //   "SRP pin 6" = off label --muted and the inset focus ring                       (old name: pin 9)
-  // Selectors of docs/starter-rows-polish.md; exact comparison, no substring matching.
-  const SURFACE = ".onboarding-wizard__starter-surface";
-  const INPUT = '.onboarding-wizard__starter input[type="checkbox"]';
-  const OFF = `${INPUT}:not(:checked) + ${SURFACE}`;
-  const HOVER = `${INPUT}:not(:disabled):hover + ${SURFACE}`;
-  const IMG_OFF = `${OFF} img.onboarding-wizard__starter-icon`;
-  // The pending chip rules of docs/favicon-letter-pending.md decision 1 (run 37): the pending favicon img is a chip with the letter's fill, pushed out of its box.
-  const PEND = '[data-icon-check="pending"]';
-  const ICON = "img.onboarding-wizard__starter-icon";
-  const CHIP_BASE = `${ICON}${PEND}`; // rule (1)
-  const CHIP_OFF = `${OFF} ${ICON}${PEND}`; // rule (2)
-  const CHIP_HOVER = `${HOVER} ${ICON}${PEND}`; // rule (3), inside @media (hover: hover)
   // Splits a selector list on commas. Limitation: a comma inside `:not(a, b)` would be split wrongly (no such selector exists today).
   const selectorList = (css) => cssRules(css).flatMap((r) => r.selector.split(",").map((s) => ({ selector: s.trim(), body: r.body })));
 
@@ -1852,7 +1833,6 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   });
 
   // ---- run 36 (docs/favicon-outline.md AS-FBO-06): the quiet outline of the favicon in the dark theme ----------------------------------------------------
-  const RING_IMG = "img.onboarding-wizard__starter-icon";
   // The layers of a box-shadow value, split on top-level commas (a comma inside rgb()/var() does not split).
   const shadowLayers = (value) => {
     const layers = [];
@@ -1906,7 +1886,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("FBO pin 4: no rule for the favicon img inside (hover: hover) or forced-colors blocks sets a box-shadow (the browser drops it in forced colors)", async () => {
     const css = await surfaces();
     const blocks = [...mediaBlocks(css, "@media (hover: hover)"), ...mediaBlocks(css, "@media (forced-colors: active)")];
-    const offenders = blocks.flatMap((b) => selectorList(b)).filter((r) => r.selector.includes(RING_IMG) && shadowOf(r.body) !== null).map((r) => r.selector);
+    const offenders = blocks.flatMap((b) => selectorList(b)).filter((r) => r.selector.includes(".starter-tile__icon") && shadowOf(r.body) !== null).map((r) => r.selector);
     assert.deepEqual(offenders, [], "no box-shadow for the favicon img in these blocks");
   });
 
@@ -1923,9 +1903,9 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
 
   it("ICB pin 3: no rule for the starter icon (except --letter) or an img sets a background inside any @media (forced-colors: active) block", async () => {
     const forced = mediaBlocks(await surfaces(), "@media (forced-colors: active)").flatMap((b) => cssRules(b));
-    const offenders = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => ((s.includes(".onboarding-wizard__starter-icon") && !s.includes("--letter")) || /\bimg\b/.test(s)) && /(?:^|[;\s])background(?:-color|-image)?:/.test(r.body)));
+    const offenders = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => ((s.includes(".starter-tile__icon") && !s.includes("--letter")) || /\bimg\b/.test(s)) && /(?:^|[;\s])background(?:-color|-image)?:/.test(r.body)));
     assert.deepEqual(offenders, [], "forced colors replace the backdrop; nothing is added there");
-    const adjust = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => (s.includes(".onboarding-wizard__starter-icon") || /\bimg\b/.test(s)) && /(?:^|[;\s])forced-color-adjust\s*:/.test(r.body)));
+    const adjust = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => (s.includes(".starter-tile__icon") || /\bimg\b/.test(s)) && /(?:^|[;\s])forced-color-adjust\s*:/.test(r.body)));
     assert.deepEqual(adjust, [], "forced-color-adjust must stay at its default for the starter icon and img (it would keep the dark backdrop)");
   });
 
@@ -1983,11 +1963,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   const pushOut = (body) => Number(body.match(/(?:^|[;\s])object-position:\s*(\d+)px\s+0(?:px)?;/)?.[1] ?? NaN);
 
   it("PLP pin 1: the specificity function reads the real selectors as expected", () => {
-    assert.deepEqual(specificity(RING_IMG), [0, 1, 1]);
-    assert.deepEqual(specificity(CHIP_BASE), [0, 2, 1]);
-    assert.deepEqual(specificity(IMG_OFF), [0, 5, 2]);
-    assert.deepEqual(specificity(CHIP_OFF), [0, 6, 2]);
-    assert.deepEqual(specificity(CHIP_HOVER), [0, 7, 2]);
+    assert.deepEqual(specificity(".favorite-icon"), [0, 1, 0]);
     assert.deepEqual(specificity('.favorite-icon[data-icon-check="pending"]'), [0, 2, 0]);
   });
 
@@ -4411,7 +4387,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.doesNotMatch(stripCssComments(await read("controls.css")), /\.button[^{}]*\{[^}]*transition/, "no transition on a button");
   });
 
-  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` except the locating rule (AS-VLC-03)", async () => {
+  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` (AS-VLC-03)", async () => {
     const controls = await rulesOf("controls.css");
     const disabled = controls.find((r) => r.selector === ".button:disabled");
     assert.ok(disabled, ".button:disabled");
@@ -4419,12 +4395,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
     const waiting = [...controls, ...(await rulesOf("surfaces.css")), ...(await rulesOf("newtab.css"))]
       .filter((r) => /(^|[\s,>])\.button\b[^,{]*:disabled/.test(r.selector) && /cursor:\s*wait/.test(r.body)).map((r) => r.selector);
-    const locatingRules = [
-      '.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled',
-      '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled'
-    ];
-    const selectors = waiting.flatMap((selector) => selector.split(/,\s*(?![^(]*\))/).map((x) => x.trim()));
-    assert.deepEqual(selectors.filter((selector) => !locatingRules.includes(selector)), [], "only the locating rules give a disabled button the busy cursor");
+    assert.deepEqual(waiting, [], "a busy window shows the cursor itself, over everything in it");
   });
 
   it("the busy container shows `cursor: wait` and takes the pointer events of its disabled controls: the windows of the shell and the desktop dialog (decision 7)", async () => {

@@ -50,7 +50,7 @@ describe("privacy documentation (AS-UL-22)", () => {
     // the requests go to the endpoints already listed and send nothing new; the Nominatim sentence is kept
     assert.match(section, /Open-Meteo endpoints listed under Data Sent/i);
     assert.match(section, /send nothing new/i);
-    assert.match(section, /A Nominatim request happens only when you activate \*\*use your location\*\*/i);
+    assert.match(section, /A Nominatim request happens only when you activate \*\*Use my location\*\*/);
     // the old, now false, sentence and the wording that the code does not keep stay out of the whole file
     assert.doesNotMatch(text, /happens only when a new tab opens with a stale cache and a chosen city, or when you explicitly change the city/i);
     assert.doesNotMatch(text, /nothing is scheduled on a timer/i, "the wording is polled or repeated on a timer (a return and online do schedule a request)");

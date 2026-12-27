@@ -26,8 +26,8 @@ tiles — nothing else.
 - Add, edit and delete links (address, name, icon, color) through small dialogs;
   new links start at 1×1 (links from bookmarks at 2×1) and can be resized when editing. In edit mode the Add
   tile also restores hidden weather tiles.
-- The Settings tile opens a settings window over the grid with three sections, each one step inside the same window:
-  Appearance (the theme: System, Light or Dark), Backup and import (export and import of the grid, import of bookmarks) and About (the version,
+- The Settings tile opens a settings window over the grid with four sections, each one step inside the same window:
+  Appearance (the theme: System, Light or Dark), City (the city of the weather tiles), Backup and import (export and import of the grid, import of bookmarks) and About (the version,
   the privacy policy, the source code and the source of the weather data). "Options" in the extension's menu opens a new tab
   with that window.
 - Exports your grid to one file (links, weather tiles, city and your pictures, not encrypted) and imports it back:
@@ -52,9 +52,9 @@ tiles — nothing else.
 5. Select the repository directory.
 6. Open a new tab.
 
-The first launch shows the default tiles (weather, Edit grid, Add, Settings) and asks you
-to set a city for the weather tiles in a small dialog (you can close it and set
-a city later with the "Set a city" tile or from a weather tile's edit dialog).
+The first launch opens a short first run over the grid: a city for the weather
+tiles (you can skip it), then a few starter links. You can set a city later with
+the "Set a city" tile, and change it in Settings, section City.
 
 ## Permissions And Privacy
 
@@ -73,8 +73,8 @@ The manifest requests only:
   reads no page, request or response content;
 - host access to Open-Meteo's forecast, air-quality, and geocoding
   endpoints to fetch weather for the city you choose, and to Nominatim
-  (OpenStreetMap) when you tap **use your location** to fill the city field
-  from the browser's position.
+  (OpenStreetMap) when you tap **Use my location** to find your city from the
+  browser's position.
 
 Links, the chosen weather city and the theme are stored in `chrome.storage.sync`,
 so they follow you to any other Chromium browser signed into the same Google
@@ -93,7 +93,7 @@ import a grid file that holds it.
 
 There is no remote content feed of any kind — no news, no analytics, no
 telemetry. See [Privacy](docs/privacy.md) for details. City names from
-**use your location** use [OpenStreetMap](https://www.openstreetmap.org/copyright)
+**Use my location** use [OpenStreetMap](https://www.openstreetmap.org/copyright)
 data via Nominatim.
 
 ## Development
@@ -115,7 +115,8 @@ manifest.json         Manifest V3 configuration
 src/newtab.html        New tab page markup
 src/newtab.css         Grid, tile and page chrome styles
 src/design-tokens.css  Design tokens; controls.css, surfaces.css and windows.css style overlays
-src/newtab.js          Renders the grid, dialogs, the steps of the settings window, tooltip layer and city modal
+src/newtab.js          Renders the grid, dialogs, the steps of the settings window, tooltip layer, city window and first run
+src/cityPicker.js      The city picker of the city window, the settings and the first run
 src/windowShell.js     The window with steps and the parts its screens are made of
 src/windows.css        Their look
 src/desktop*.js        Grid engine and pure UI state (edit mode, dialogs, drag)

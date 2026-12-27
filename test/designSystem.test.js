@@ -185,14 +185,13 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     assert.doesNotMatch(css, /--font-size-(?:xs|sm|md|title):\s*[\d.]+px/);
   });
 
-  it("no font size in design-tokens.css, controls.css or surfaces.css is in px, except the weather tile tokens and the starter icon letter", async () => {
+  it("no font size in design-tokens.css, controls.css or surfaces.css is in px, except the weather tile tokens", async () => {
     const px = [];
     for (const file of ["design-tokens.css", "controls.css", "surfaces.css"]) {
       for (const d of fontSizeDeclarations(await read(file))) {
         if (!usesPx(d.value)) continue;
         const weatherToken = file === "design-tokens.css" && /^--font-size-weather-/.test(d.property);
-        const starterLetter = file === "surfaces.css" && d.selector === ".onboarding-wizard__starter-icon--letter";
-        if (!weatherToken && !starterLetter) px.push(`${file}: ${d.selector} { ${d.property}: ${d.value} }`);
+        if (!weatherToken) px.push(`${file}: ${d.selector} { ${d.property}: ${d.value} }`);
       }
     }
     assert.deepEqual(px, [], "overlay text follows the browser font size");

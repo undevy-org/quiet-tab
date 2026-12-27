@@ -3043,7 +3043,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     return true;
   }
   watchDialogScrolls(root);
-  // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
+  // The first enabled control. In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
   // taller than the window opens at its title.
   // The sizes dialog opens on the marked option.
   const first = root.querySelector(dialog.kind === "confirm-size-for-all" ? '[name="size"]:checked' : "input:not(:disabled), button:not(:disabled)");

@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/first-run-city.md`** (run 86): decisions 1 and 2: the first screen of the settings has a fourth section, `City`, with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
+
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or request is added or changed.
