@@ -19,17 +19,29 @@ const WRITING_LOOK_MS = 200; // decision 10: as the shell's text of a working bu
 const FORM_ID = "link-form";
 const ICON_NAMES = { favicon: "Site", letter: "Letter", emoji: "Emoji", custom: "Picture" };
 const ICON_LINES = { favicon: "The site's own icon. If it has none, the first letter of the name.", letter: "The first letter of the name." };
-const SIZES = [
+export const SIZES = [
   ["1x1", "1×1", null, "1×1, 1 wide, 1 high"],
   ["1x2", "1×2", null, "1×2, 1 wide, 2 high"],
   ["2x1", "2×1", null, "2×1, 2 wide, 1 high"],
   ["2x2", "2×2", null, "2×2, 2 wide, 2 high"]
 ];
-const ALIGNMENTS = [["left", "Left"], ["center", "Center"], ["right", "Right"]];
+export const ALIGNMENTS = [["left", "Left"], ["center", "Center"], ["right", "Right"]];
 const FORMATS = [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]];
 const COPIED_MS = 1500;
 const PICK_FAILED = "Couldn't pick a color. Try again.";
 const COPY_FAILED = "Couldn't copy the color. Try again.";
+
+// A label of a group with room for the reason why it is dimmed; `room.dataset.longest` keeps the height of its longest one.
+export function createReasonLabel(id, text) {
+  const row = createNode("div", "link-label");
+  const name = createNode("span", null, text);
+  name.id = id;
+  const room = createNode("span", "link-label__why");
+  const why = createNode("span");
+  room.append(why);
+  row.append(name, room);
+  return { row, name, why, room };
+}
 
 export function createLinkWindow({ item, root, deps }) {
   const draft = createLinkDraft(item, item ? deps.displayedSize(item) : { w: 1, h: 1 });
@@ -267,23 +279,13 @@ export function createLinkWindow({ item, root, deps }) {
   const sizeStep = stepOf("size", "Size and text", ({ body }) => {
     const sizes = deps.segmented("size", SIZES, `${draft.w}x${draft.h}`);
     sizes.setAttribute("aria-label", "Size");
-    const label = (id, text) => {
-      const row = createNode("div", "link-label");
-      const name = createNode("span", null, text);
-      name.id = id;
-      const room = createNode("span", "link-label__why");
-      const why = createNode("span");
-      room.append(why);
-      row.append(name, room);
-      return { row, name, why, room };
-    };
-    const onTile = label("link-on-tile", "On tile");
+    const onTile = createReasonLabel("link-on-tile", "On tile");
     const chips = deps.toggles([
       ["showName", "Name", "Name on tile", draft.showName],
       ["showLink", "Link", "Link on tile", draft.showLink]
     ]);
     chips.setAttribute("aria-labelledby", onTile.name.id);
-    const alignment = label("link-alignment", "Alignment");
+    const alignment = createReasonLabel("link-alignment", "Alignment");
     const align = deps.segmented("textAlign", ALIGNMENTS, draft.textAlign);
     align.setAttribute("aria-labelledby", alignment.name.id);
 
