@@ -60,6 +60,7 @@ export function createLinkWindow({ item, root, deps }) {
   let errorScreen = null; // the screen whose line holds the error of a file
   let iconView = null; // draws the step Icon, while it is shown
   let openScreen = null; // the screen of the step on top
+  let depth = 0; // the steps open over the first screen when an error of a file last looked for its place
   // A button of the mouse is down. The events of the mouse, not of the pointer: a tap has its pointerup before the field is left.
   let pressed = false;
   const RELEASES = ["mouseup", "dragend", "contextmenu"];
@@ -124,6 +125,13 @@ export function createLinkWindow({ item, root, deps }) {
     errorScreen = screen;
     clearFirstScreen();
     queueMicrotask(() => errorScreen === screen && screen.fail(fileError)); // the screen is in the page by then
+  }
+
+  // Back brings it to the screen that is open now. The page updates every screen too (a change of the theme, a return to the tab): nothing moves then.
+  function fileErrorAfterBack(screen) {
+    if (shell.depth === depth) return;
+    depth = shell.depth;
+    showFileError(screen);
   }
 
   function clearFileError() {
@@ -227,10 +235,11 @@ export function createLinkWindow({ item, root, deps }) {
     build(screen) {
       const own = top();
       openScreen = screen;
+      depth = shell.depth;
       screen.body.append(own.node);
       const hooks = build(screen);
       show(own.stages);
-      return { ...hooks, update: () => { openScreen = screen; show(own.stages); hooks.update?.(); showFileError(screen); } };
+      return { ...hooks, update: () => { openScreen = screen; show(own.stages); hooks.update?.(); fileErrorAfterBack(screen); } };
     }
   });
 
@@ -443,8 +452,10 @@ export function createLinkWindow({ item, root, deps }) {
     file.addEventListener("change", () => {
       const [picked] = file.files;
       file.value = ""; // the same file can be chosen again
-      if (!picked) return;
+      // The window of the system may outlive the step: what is being written, or a closed window, takes no other file.
+      if (!picked || writing || listeners.signal.aborted) return;
       clearFileError();
+      addressField.setError("");
       reading ??= "started";
       slowTimer ||= setTimeout(() => {
         reading = "slow";
@@ -870,6 +881,7 @@ export function createLinkWindow({ item, root, deps }) {
         if (found) return fault(found);
         if (reading) {
           waiting ??= screen.busy(button, deps.pictureCopy.reading, { hold: false }); // fields and rows work
+          if (reading === "slow") deps.announce(deps.pictureCopy.reading); // else the timer of the choice says it
           return;
         }
         writing = true;
@@ -901,7 +913,7 @@ export function createLinkWindow({ item, root, deps }) {
       afterDraw = values;
       openScreen = screen;
       show(own.stages);
-      return { update: () => { openScreen = screen; show(own.stages); showFileError(screen); } };
+      return { update: () => { openScreen = screen; show(own.stages); fileErrorAfterBack(screen); } };
     }
   };
 
