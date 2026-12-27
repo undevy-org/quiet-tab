@@ -2927,7 +2927,10 @@ function activateAddTile() {
   menu.setAttribute("aria-label", "Add");
   menu.addEventListener("keydown", onAddMenuKeydown);
   menu.addEventListener("click", onAddMenuClick);
-  menu.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); }); // the focus stays on Add link
+  // The focus stays on an item: a press beside the items, or the second one of a double click on Add, does not take it.
+  menu.addEventListener("mousedown", (event) => {
+    if (event.detail > 1 || !event.target.closest('[role="menuitem"]')) event.preventDefault();
+  });
   addMenuRoot = menu;
   hideTooltip();
   document.body.appendChild(menu);

@@ -3437,7 +3437,7 @@ describe("Add menu restore guard source pins (run 57, docs/wizard-trap-add-dblcl
     assert.match(addLink, /openDesktopDialog\(\{ kind: "add-link" \}/);
     assert.doesNotMatch(addLink, /armPostCloseClickGuard/);
     assert.match(handler, /favoritesBusy\) return;\s*if \(event\.detail > 1\) return;\s*const action/);
-    assert.match(topLevelFunction(code, "activateAddTile"), /menu\.addEventListener\("mousedown", \(event\) => \{ if \(event\.detail > 1\) event\.preventDefault\(\); \}\);/);
+    assert.match(topLevelFunction(code, "activateAddTile"), /menu\.addEventListener\("mousedown", \(event\) => \{\s*if \(event\.detail > 1 \|\| !event\.target\.closest\('\[role="menuitem"\]'\)\) event\.preventDefault\(\);/);
   });
 
   it("AS-WTA-05: the outside-press part of the Add menu listener has no guard in it", async () => {
@@ -4389,7 +4389,7 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
   });
 });
 
-describe("the hoverable tooltip and the Add menu's second level (run 62, decisions 6 and 8)", () => {
+describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", () => {
   const tooltipPart = (code) => {
     const start = code.indexOf("const tooltipLayer = createNode");
     const end = code.indexOf("function createStatus(", start);

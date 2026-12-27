@@ -445,6 +445,7 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
 
 .add-menu__item {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
   box-sizing: border-box;
@@ -458,6 +459,11 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.add-menu__item > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .add-menu__item .icon {
