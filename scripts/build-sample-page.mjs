@@ -159,7 +159,8 @@ const STATE_TWINS = [
   [/:active(?![\w-])/g, "pressed"],
   [/:focus-visible(?![\w-])/g, "focus"],
   [/:focus-within(?![\w-])/g, "focus"],
-  [/:focus(?![\w-])/g, "focus"]
+  [/:focus(?![\w-])/g, "focus"],
+  [/:indeterminate(?![\w-])/g, "mixed"] // a page without a script cannot set it: there is no such attribute
 ];
 
 // Rules that the page leaves out, each with its reason. Matched against the whole selector list of a rule.
@@ -1625,22 +1626,68 @@ const backupSample = () => ({
   build({ body }) {
     body.append(createRowGroup([
       { text: P("Export grid"), note: P("Save your grid to a file"), open: () => {} },
-      { text: P("Import grid"), note: P("From a Quiet Tab file"), open: () => {} }
+      { text: P("Import grid"), note: P("From a Quiet Tab file"), open: () => {} },
+      { text: P("Import bookmarks"), note: P("From a browser's HTML file"), open: () => {} }
     ]));
   }
 });
-const fileSample = (name, title, text, label, glyph) => ({
+const fileSample = (name, title, text, label, glyph, lines = []) => ({
   name,
   title,
   build({ body }) {
     const about = createWindowText(text);
     const button = createWindowButton(label, { icon: glyph });
-    describeBy(button, about);
-    body.append(about, createWindowActions(button));
+    const list = createNode("ol", "numbered-lines");
+    list.append(...lines.map((line) => createNode("li", null, line)));
+    describeBy(button, about, ...list.children);
+    body.append(about, ...(lines.length ? [list] : []), createWindowActions(button));
   }
 });
 const exportSample = () => fileSample("export", P("Export grid"), P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."), P("Export grid"), "download");
 const importSample = () => fileSample("import", P("Import grid"), P("Choose a file made by Export grid. If your grid has links you added or edited, you'll see what the file holds first."), P("Choose file\u2026"), "upload");
+const bookmarksSample = () => fileSample("bookmarks", P("Import bookmarks"), P("Bookmarks come as an HTML file that a browser exports."), P("Choose file\u2026"), "upload",
+  [P("Open Bookmark manager in Chrome"), P("Click the three dots"), P("Choose Export bookmarks")]);
+// createFolderRow and foldersStep of src/newtab.js. A row: [name, the folder it is in, level, number, "" | "checked" | "mixed", state].
+const folderRowSample = ([name, inside, level, number, mark, state = ""]) => {
+  const row = createNode("label", "row folder-row");
+  row.style.setProperty("--level", level);
+  const box = createNode("input", "folder-row__input");
+  box.type = "checkbox";
+  box.checked = mark === "checked";
+  const states = [mark === "mixed" && "mixed", state === "focus" && "focus"].filter(Boolean).join(" ");
+  if (states) box.dataset.sampleState = states;
+  if (state) row.dataset.sampleState = state;
+  const words = createNode("span", "row__words", name);
+  if (inside) words.append(createNode("span", "sr-only", P(", in ${inside}", { inside })));
+  row.append(box, createNode("span", "folder-row__box"), words, createNode("span", "sr-only", ", "), createNode("span", "row__end", number));
+  return row;
+};
+const foldersSample = (rows, text) => ({
+  name: "bookmarks-choice",
+  title: P("Import bookmarks"),
+  build({ body, lines }) {
+    const file = createWindowText("bookmarks.html: 54 bookmarks in 5 folders.");
+    const about = createNode("p", "window__note", text());
+    about.setAttribute("role", "status");
+    const list = createNode("div", "row-group folder-list");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", P("Folders to add"));
+    list.append(...rows.map(folderRowSample));
+    describeBy(list, file, about);
+    const add = createWindowButton(P("Add"), { icon: "plus" });
+    add.disabled = rows.every(([, , , , mark]) => !mark);
+    const actions = createWindowActions(createWindowButton(P("Export current grid first"), { icon: "download", kind: "soft" }), add);
+    actions.dataset.stack = "";
+    body.append(file, list, about, lines, actions);
+  }
+});
+const folderSampleRows = (marks, states = []) => [
+  ["All bookmarks", "", 0], ["Bookmarks bar", "", 0], ["Work", "Bookmarks bar", 1], ["Clients", "Work", 2], ["Recipes", "", 0], ["Travel", "", 0]
+].map(([name, inside, level], i) => [i ? name : P(name), inside, level, marks[i][0], marks[i][1], states[i]]);
+const ALL_MARKED = [["54", "checked"], ["21", "checked"], ["15", "checked"], ["12", "checked"], ["19", "checked"], ["14", "checked"]];
+const SOME_MARKED = [["12 of 54", "mixed"], ["12 of 21", "mixed"], ["12 of 15", "mixed"], ["12", "checked"], ["19", ""], ["14", ""]];
+const NONE_MARKED = ALL_MARKED.map(([number]) => [number, ""]);
+const willAdd = (links) => () => `${P("${what} ${verb}.", { what: links, verb: P("will be added") })} ${P("There's no undo.")}`;
 const choiceSample = (mark) => ({
   name: "import-choice",
   title: P("Import grid"),
@@ -1738,6 +1785,10 @@ function windows(c) {
       card("Import grid with an error", [...under, importSample()], (shown) => shown.fail(P("This file is too big to be a Quiet Tab grid file."), shown.body.querySelector(".window-button"))),
       card("the choice: Add missing links", [...under, importSample(), choiceSample("add")]),
       card("the choice: Replace my grid", [...under, importSample(), choiceSample("replace")]),
+      card("Import bookmarks", [...under, bookmarksSample()]),
+      card("the folders: everything marked", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))]),
+      card("the folders: one marked, hover and focus on a row", [...under, bookmarksSample(), foldersSample(folderSampleRows(SOME_MARKED, ["", "", "focus", "", "hover"]), willAdd("12 links"))]),
+      card("the folders: none marked", [...under, bookmarksSample(), foldersSample(folderSampleRows(NONE_MARKED), () => P("Choose what to add."))]),
       card("a working button", [...under, exportSample()], work)
     ]),
     row(c, "Field", () => [

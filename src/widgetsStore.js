@@ -288,6 +288,11 @@ export function createWidgetsStore(
   return {
     assertWritable,
 
+    // Bytes of Chrome Sync that an import may fill: some are left for the edits after it (docs/bookmarks-import.md).
+    async getRoom() {
+      return 102400 - 3000 - (await storageArea.getBytesInUse(null));
+    },
+
     // Also the ids whose item cannot be read yet (getState leaves those out).
     async getOrder() {
       return (await readMeta(storageArea))?.order ?? [];

@@ -15,6 +15,8 @@ Related: `docs/icon-upload.md` (run №78, merged; checked against its code, see
 Visual reference: private notes, `superpowers/mockups/2026-12-25-grid-backup/`: `settings-*.png`, `import-*.png`, `replace-*.png`. Everything is built from existing components. Where a picture and this text differ, this text is right.
 
 > **Amended by `docs/window-shell.md`** (run 85): decisions 1, 3, 4, "Texts" and "Controls": export and import are steps of the settings window.
+>
+> **Amended by `docs/bookmarks-import.md`** (run 84): K6 and the first non-goal end: a browser's bookmarks file is imported too. A file is told by its content, not by the row that was pressed, and the filter of the system dialog names both kinds (decision 3).
 
 ## Problem
 
@@ -79,7 +81,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - While the file is being made, the two rows do nothing, the pressed one has `aria-busy="true"`, the wait cursor stands over both, and a second press makes no second file. Closing the window cancels the export: no download.
    - A grid that cannot be read, or was written by a newer version, is not exported: the usual message about it.
 
-3. **Choosing a file.** `Import grid…` opens the system dialog for one `.json` file. Closing it changes nothing. The file is read on the page and goes nowhere. An error stands under the section, and the settings window stays. *(Amended by `docs/window-shell.md`: the row and the step are named `Import grid`, without the three dots; the button `Choose file…` opens the dialog of the system, and an error stands under it.)*
+3. **Choosing a file.** `Import grid…` opens the system dialog for one `.json` file. Closing it changes nothing. The file is read on the page and goes nowhere. An error stands under the section, and the settings window stays. *(Amended by `docs/window-shell.md`: the row and the step are named `Import grid`, without the three dots; the button `Choose file…` opens the dialog of the system, and an error stands under it. Amended by `docs/bookmarks-import.md`: the dialog names `.json`, `.html`, `.htm` and `.zip`; a bookmarks file opens the folders to mark.)*
    - A starter grid is replaced at once: the settings window closes and the result is shown. "Starter" (Terms) is checked in the stored grid, not in the page.
    - Otherwise the settings window gives way to the window `Import grid`.
    - While the file and the storage are being read, the two rows do nothing, the pressed one has `aria-busy="true"` and the wait cursor stands over both. Closing the window meanwhile cancels the import, for a starter grid too: nothing is written and nothing opens.
@@ -474,7 +476,7 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 
 ## Non-goals
 
-- Importing a browser's bookmarks file or files of other extensions. No text mentions it.
+- Importing files of other extensions. No text mentions it. *(A browser's bookmarks file stood here until `docs/bookmarks-import.md`.)*
 - Automatic or scheduled backups, a cloud, a history of versions.
 - A password or encryption of the file.
 - Choosing single links of a file; merging names, looks or places of links that are already there; Undo of an import.
