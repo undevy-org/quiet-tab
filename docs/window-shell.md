@@ -10,6 +10,8 @@ Run №85 (`window-shell`), idea 18: the new look and structure of windows. The 
 
 Amends, in the same pull request as the code: `docs/app-settings.md` decisions 7 and 8, `docs/app-theme.md` decisions 1, 2, 4, 5 and 8, "Texts" and "Controls", `docs/grid-backup.md` decisions 1, 3, 4, "Texts" and "Controls", `docs/design-system.md`, `docs/architecture.md`. Each gets a line at the changed place that points here ("Amendments").
 
+> **Amended by `docs/bookmarks-import.md`** (run 84): `Backup and import` has a third row, `Import bookmarks`, with steps of its own; both import steps take a grid file and a bookmarks file; `header.window__head` has `role="presentation"`, so there is no landmark `banner` in the dialog.
+
 Visual reference: private notes, `superpowers/mockups/2026-12-26-settings-redesign/` (the accepted frames, `now/png/`) and `superpowers/mockups/2026-12-26-window-shell/` (`prototype.png`: this spec in the real extension). Where a picture and this text differ, this text is right.
 
 ## Problem
@@ -151,7 +153,7 @@ const step = {
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
 | `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
 
-**Markup.** `div.window[role=dialog][data-step]` > `header.window__head` (`button.window__back[aria-label=Back]` on inner levels,
+**Markup.** `div.window[role=dialog][data-step]` > `header.window__head[role=presentation]` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
 when empty). The title has the id that `aria-labelledby` of the card names, so the name of the window is the title of its step.
 
