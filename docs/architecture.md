@@ -16,8 +16,11 @@ saved to a file and read back (`docs/grid-backup.md`).
 
 | File | Responsibility |
 | --- | --- |
-| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the desktop dialogs (add link, edit link without a Delete button, delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer and the city modal, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js`, which works inside the card it is given (`icons.js` only builds icon nodes). |
+| `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the opening of Add link and Edit link (no Delete button there) with what their window needs from the page (`linkWindow.js`), the desktop dialogs (delete confirm, hide-weather confirm, reset-grid confirm, weather edit, the confirms of Tidy up and Size for all), the Add menu, the page status line, the shared tooltip layer, the city window, the first run and the saving of a picked city, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js` and `linkWindow.js`, which work inside the card they are given, and `cityPicker.js`, which works inside its own block (`icons.js` only builds icon nodes). |
+| `src/cityPicker.js` | The city picker (`docs/first-run-city.md`), one block in the city window, in the settings and in the first run: the row of the chosen city, the field with its suggestions and lines, `Use my location`, the keyboard, the roles and what a screen reader hears. It searches and looks up a position through `weatherApi.js`; it stores nothing, a pick goes to the caller. Also `cityLabel`, `suggestionParts`, `createSuggestion` and `cityNote` (the line under the block in the settings). |
 | `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
+| `src/linkWindow.js` | The window of Add link and Edit link (`docs/link-window.md`), in the shell of `windowShell.js`: the first screen with the live tile, the fields, three rows and the one button, the steps `Icon`, `Color`, `Custom color` and `Size and text`, the errors and where they are shown, the read of a chosen file, the wait and the write. DOM only: the tile, storage, announcements, the file reader and the screen picker are handed in by `newtab.js`. |
+| `src/linkDraft.js` | The draft of that window, pure: what is typed and chosen, the checks before a write (`draftFault`), what is sent to the service (`draftPayload`), the link to draw on the stage (`draftTile`), the squares of colours and their mark (`mergeSquares`, `colorMark`) and what a size cannot show (`sizeLimits`). No DOM, no storage, no requests. |
 | `src/desktopLayout.js` | Pure grid engine: grid metrics and the (always even) column count for a viewport width, grid validation (`isValidGrid` with signed `x` and `y`), the stored/displayed frames (columns: `originColumn`, `toStored`, `toDisplayed`; rows: `originRow`, `rowOffset`, `shiftRows`), the displayed layout (`displayLayout`, a stateless anchored repack of the stored grids for the current column count), placement rules (`canPlace`, `placeResized`, `placeNew` nearest to the center, `cellFromPoint`), the default block (`placeMissing`) and the first-placement rule (`firstPlacementRow`, `defaultBlockRows`). Also Tidy up (`docs/tidy-up.md`): the width of the block (`tidyWidth`), the packer (`packSizes`), the whole new layout (`tidyLayout`) and `isTidy`; both take an optional `size` that every link and weather tile (`isResizable`) gets (`docs/size-for-all.md`). |
 | `src/sizeForAll.js` | Pure, for the dialog of `Size for all…` (`docs/size-for-all.md`): the size marked at first (`commonSize`), the tiles of the picture (`sampleTiles`, at most 12) and the caption of a size (`sizeForAllText`). No DOM, no storage. |
 | `src/desktopUiState.js` | Pure UI state for edit mode, the Add menu, the open dialog and an active drag, the Escape layering (`escapeLayer`) and the tab-return re-read rules (`deskRefreshBlocker`: which layer is up; `deskRefreshDecision`: skip, pending, again or apply). Also the pure rules of run 59: `isSwapSecondPress` (with `ADD_MENU_DOUBLE_PRESS_MS` and `ADD_MENU_DOUBLE_PRESS_SLOP_PX`: the second press of a double click in the Add menu) and `healNotice` (`silent` or `reset`: whether a heal says `Your grid was reset in another tab.`). |
@@ -29,12 +32,13 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/favoriteIcon.js` | Chooses a favicon, custom image, the link's own picture, emoji or letter icon for a tile (`letter` takes the first grapheme of the name; a link whose own picture is not on this computer draws the letter). (The default-globe check on top of it lives in `defaultFavicon.js` and `newtab.js`; see `docs/favicon-globe-fallback.md`.) |
 | `src/defaultFavicon.js` | Tells Chrome's grey default `_favicon` globe from a real icon: pure exact-pixel comparison (`isDefaultFaviconPixels`), a per-page-load checker (one sentinel image, 2 s timeout, fail open) and an in-memory verdict cache. |
 | `src/favoriteColor.js` | Derives a tile's colour from its domain or a sampled icon, and `tileFillChannels(hex)`, the hue and saturation that `newtab.js` sets on a filled tile (the theme tokens pick the lightness). A colour is read from a link's favicon only while its colour source is `auto`. |
-| `src/colorValue.js` | Pure, for the row `Manual color` (`docs/manual-color.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor`, `gridColors` (the manual colours of the other links, at most 8) and `isLightColor` (which check mark is seen on a colour). |
+| `src/colorValue.js` | Pure, for the colour of the link window (`docs/manual-color.md`, `docs/link-window.md`): `readColor` (HEX, RGB or HSL text to `#rrggbb`, or `null`), `writeColor` and `gridColors` (the own colours of the other links, the most used first, at most 8 unless the caller asks for more). |
 | `src/iconPicture.js` | From a chosen file to a picture (`docs/icon-upload.md`): `redrawPicture` (the whole picture on a 128×128 canvas, a still WebP; refuses a file that is too large, unreadable or blank), `fingerprintOf` (the first 8 bytes of the SHA-256 of the file), `readPicture`, and `createLatestRead` (only the latest choice counts, one Add or Save waits for it). The image loader and the canvas are passed in. |
 | `src/gridFile.js` | Pure: the file of `Export grid` and `Import grid` (`docs/grid-backup.md`): its name, `writeGridFile`, `readGridFile` (checks everything, field lists per kind of tile) and `isStarterGrid` (a grid with nothing of the person's own is replaced without a question). |
+| `src/bookmarksFile.js` | Pure but for the browser's `DOMParser`, which is passed in: the bookmarks file of a browser (`docs/bookmarks-import.md`). `readBookmarks` (one pass over the tags of an untrusted file; the parser gets a flat list written by the module, no tag of the file), `folderRows` (the rows to mark with their numbers) and `chosenLinks` (the links of the marked folders, each address once). |
 | `src/iconPictureStore.js` | The pictures of links on this computer, one store per page over a passed storage area: `load` (into the memory of the page), `get`, `read` (from the storage, for export and import), `put` and `sweep` (removes every picture whose mark is not in the given set). |
 | `src/browserGeolocation.js` | Wraps `navigator.geolocation.getCurrentPosition` with a deadline race and maps failures to `BrowserLocationError` codes (`denied`, `unavailable`, `timeout`, `unsupported`). |
-| `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage` for the wizard and change-modal locate flow. |
+| `src/cityLocation.js` | Pure helpers: `roundCoordinate` (two decimals) and `locationErrorMessage`, the text of a failed `Use my location`, with its end for the first run and for the two other places. |
 | `src/weatherApi.js` | Calls Open-Meteo's forecast, air-quality, and geocoding endpoints, reverse-geocodes coordinates via Nominatim (`reverseGeocodeCoordinates`), normalizes responses, maps UV index and US AQI values to scale labels, and classifies failures (`details.kind`) into fixed user-facing texts via `weatherErrorMessage`. |
 | `src/weatherStore.js` | Validates, reads, and writes the chosen location and the forecast cache, and reads/writes the per-device city-prompt-dismissed flag. |
 | `src/cityPrompt.js` | Pure rules for whether the onboarding wizard may open on this page load (`onboardingWizardPossible` / `shouldShowOnboardingWizard`; no wizard over a grid with a link or with the synced mark). |
@@ -43,11 +47,11 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/theme.js` | The chosen theme (`docs/app-theme.md`): the format of the stored value (`parseTheme`), `applyTheme` (the attribute `data-theme` of `<html>`, without a fade) and `createTheme`: a choice, its copy, its saving half a second later, the comparison with Chrome Sync, the event of another tab, a failed saving. |
 | `src/themeBoot.js` | A classic script in the `<head>`, before the style sheets: reads the copy of the theme and sets `data-theme` before the first drawing. |
 | `src/onboardingLayout.js` | Pure: the island table per starter-link count (k = 0…8), `isFreshDesk(items)` and `islandPlacements({ k, linkIds, rows, columns })` for wizard Finish. |
-| `src/weatherService.js` | Serves a fresh cached forecast or fetches and caches a new one; resolves a typed city name to a location. |
+| `src/weatherService.js` | Serves a fresh cached forecast or fetches and caches a new one (`initialize`); stores a picked city and its forecast (`selectLocation`). |
 | `src/weatherShared.js` | Shared weather constants (the 30 minute cache rule, `WEATHER_CACHE_TTL_MS`). |
 | `src/weatherPresentation.js` | Formats readings and picks each tile's color tone. |
 | `src/weatherTiles.js` | Pure presentation of one weather tile (label, primary and secondary text, tone, description) for the loading, ready, stale and error states; for error and stale it also carries the retry phase (`ready`, `retrying`, `cooldown`) and the busy text. |
-| `src/weatherUiState.js` | Pure state for the city modal (closed, or open in onboarding or change mode), its live suggestion list, the weather retry sub-state (attempt in flight, earliest next attempt, outcome of a result), and `weatherRefreshDue` (when a returning tab refreshes the weather). Also `rememberOnline` and `onlineReplayDecision` (the memory of an `online` that arrived while a load or an attempt was in flight) and `cityFieldErrorAttributes` (what the city field says about its error slot). |
+| `src/weatherUiState.js` | Pure state of the weather tiles: the retry sub-state (attempt in flight, earliest next attempt, outcome of a result), `weatherRefreshDue` (when a returning tab refreshes the weather), `hasShownWeatherTile` and `weatherAppearanceDecision`, `rememberOnline` and `onlineReplayDecision` (the memory of an `online` that arrived while a load or an attempt was in flight). |
 | `src/icons.js` | Vendored, static SVG icon set. |
 | `src/mutationLock.js` | Serializes mutations with the Web Locks API, with a promise-chain fallback. |
 | `src/storeUtils.js` | Shared validation, cloning and value-equality (`isSameValue`) helpers. |
@@ -135,6 +139,17 @@ write the links in one `set` under the mutation lock; Replace takes the whole
 stored order, links still on their way included, and empties old keys with
 `null` in the same `set`, so Chrome takes it whole or not at all. Pictures
 follow; after the links are written nothing fails the import.
+
+### Bookmarks file
+
+`Import bookmarks` adds the links of the marked folders of a file that a browser
+exports (`docs/bookmarks-import.md`). It writes through the same path as `Add
+missing links`, with one more limit: a link is taken only while Chrome Sync has
+room for it and 3,000 bytes stay free. The room is counted when the folders open
+and again under the mutation lock, so the numbers told after the press are those
+of the write; the first links that fit are taken, in the order of the file. What
+a file is, its first 4,096 bytes say, in both import steps; each kind has a size
+limit of its own (64 MB, 12 MB) that is checked before the whole file is read.
 
 **Reading a grid.** An item whose other fields are valid but whose `grid` is
 missing, malformed or out of range is kept and shown "unplaced": the read drops
@@ -272,7 +287,7 @@ the forecast arrives. A 2-wide tile shows the primary and secondary values, a
 1. `initialize()` reads the location. With none set, no weather tile is drawn and
    the first shown metric's cell holds one "Set a city" hint tile (unless all four
    metrics are hidden); the other metrics' cells stay reserved. In normal mode the
-   hint opens the city modal; in edit mode it stands for its metric.
+   hint opens the city window; in edit mode it stands for its metric.
 2. If the cache belongs to the same location and is under 30 minutes old, it
    is shown without any network request (`isCacheFresh`: `0 <= now - fetchedAt < 30
    minutes`; a cache stamped in the future, the clock having moved back, is not fresh).
@@ -283,7 +298,7 @@ the forecast arrives. A 2-wide tile shows the primary and secondary values, a
    Failures are classified, never echoed: `weatherApi.js` tags each `WeatherApiError`
    with `details.kind` (`network`, `timeout`, `http`, `notFound`, `storage`, otherwise unknown) and
    wraps a rejected `fetch` as `network`; `weatherErrorMessage(error)` turns the kind
-   into a fixed calm text, so `result.error` and the city modal's error slot never
+   into a fixed calm text, so `result.error` and the city picker's lines never
    hold a browser or developer message. A rejected write of the city (`setLocation`) is
    wrapped by the service as kind `storage`: `Couldn't save your city. Try again in a moment.`
    The boot load runs under the same 15 s guard as the city change and the retry: a hung
@@ -293,21 +308,15 @@ the forecast arrives. A 2-wide tile shows the primary and secondary values, a
    tile reads `Last known: 21°.` (a ready tile: `Currently 21°.`). Before the cache is written, `initialize()`
    re-reads the stored city and skips the write when it is no longer the one the forecast was
    fetched for (no foreign cache). `docs/weather-reliability.md`.
-4. Setting a city, from the city modal, geocodes the typed name (Open-Meteo returns English place
-   names), stores the resolved location, and fetches a fresh forecast. **Use your location** (wizard
-   step 1 and change mode only) asks the browser for a position, rounds it, reverse-geocodes via
-   Nominatim, and fills the field through the same suggestion-choose path; nothing is stored until
-   Continue or Save. Choosing a
-   suggestion only fills the field; Save then stores that city without a geocoding
-   request (editing the text drops the choice, so Save geocodes it instead). The
-   modal is opened by the hint tile, by the weather edit dialog's city-field (a single
-   button in the City row showing the stored city and a `Change` / `Set a city` hint; change mode,
-   stacked over that dialog; in change mode the input is prefilled with the stored city, so Save
-   without editing re-selects it by its coordinates). The modal never opens by itself: first run
-   is the onboarding wizard. While a request runs the field and buttons are disabled; on
-   failure the modal stays open, keeps the typed text and shows the error. Save is
-   always visible and is disabled while the field is empty; Enter in an empty field
-   shows "Enter a city name" without a request.
+4. A city is set only by a pick in the city picker (`src/cityPicker.js`): a suggestion of the search
+   (Open-Meteo's geocoding returns English place names, with coordinates) or a found position.
+   **Use my location** asks the browser for a position, rounds it, reverse-geocodes it via Nominatim,
+   shows the city as a single suggestion and picks it. No typed name is geocoded on the way to storage.
+   The picker stands in three places (next section). In the city window and in the settings the pick
+   saves: the forecast is fetched first, then the city and the cache are written, so a failed forecast
+   leaves the old city. In the first run the pick only marks the city and `Continue` saves it, the city
+   first and then the forecast. A pick of the city that is stored already (the same coordinates, read
+   from storage at that moment) writes nothing and asks for no forecast.
 
 ### Weather requests need a shown tile
 
@@ -360,7 +369,7 @@ the one that ended; the memory is cleared in every outcome, a failing replay nev
 remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt is silent: it never writes `#desktop-status` and never calls
 `announce`, and a `ready` tile shows no busy state. `docs/tab-return-refresh.md`.
 
-### Onboarding wizard (first run) and city modal (change mode)
+### Onboarding wizard (first run), city window and city picker
 
 - **First-run rule.** The decision is taken once per page load, **before** the first
   grid render. `onboardingWizardPossible` checks the same gates as the old first-run
@@ -369,7 +378,10 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   false, no link in the stored order and `quietTabOnboardingComplete` not set in
   `chrome.storage.sync`. The flags of both areas come from one capped read (250 ms,
   `readOnboardingFlags`); a failed or late read means no wizard. When it
-  opens, `#onboarding-wizard` shows step 1 (city) then step 2 (starter links); Finish
+  opens, `#onboarding-wizard` shows step 1 (city) then step 2 (starter links) in a window of
+  `windowShell.js` without a close button, with a stepper of two marks over the title; step 2 is a
+  deeper step with its own `Back` button and no arrow. The starter links are tiles, each a native
+  checkbox. Finish
   writes `quietTabOnboardingWizardComplete` and never writes the weather dismissed flag.
   Reload or a new tab before completion reopens step 1 (no persisted step or checkbox
   draft), unless links or the synced mark have arrived meanwhile. Spec: `docs/onboarding-wizard.md`.
@@ -387,7 +399,8 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   is set, the status chip says `Your grid is here, synced by Chrome.` for 8 seconds (in a hidden
   tab from the moment it is shown) and focus that was in the wizard goes to the grid container.
   When another tab of this browser finished, the wizard closes without the message. `Continue`
-  makes the same check before it saves the city, and Finish makes it before it writes;
+  makes the same check before it saves the city (a grid can also arrive in the middle of a search,
+  a lookup or that save), and Finish makes it before it writes;
   `addFavorites` with `ownIds` asks once more under the mutation lock and writes nothing over a
   link that the wizard did not add. A weather request for the arrived city can start while the tab
   is hidden.
@@ -403,78 +416,63 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   never re-pack. CSS: `scroll-margin: 6px` on `.desktop-grid > [data-widget-id]` keeps a focused tile's ring
   in the window. Spec: `docs/post-onboarding-grid.md`. A grid that has links from
   elsewhere gets nothing (above).
-- **Veil and reveal.** While the wizard is open the desk uses the same veil/reveal as
-  `docs/first-run-empty-desk.md` (`showOnboardingWizard` / `hideOnboardingWizard`).
-- **Change-mode city modal.** Unchanged: `#city-modal` from the hint tile or weather
-  edit dialog; `quietTabWeatherPromptDismissed` is not written by the wizard.
-- **Dismissal (change mode only).** Backdrop clicks in the first 300 ms after opening
-  are ignored.
-- **Layout.** The dialog holds the city field with a clear button (shown while the
-  field has text and no request runs), then the error line, then the modal actions
-  row: Cancel and Save in change mode (50/50 with icons). The wizard step 1 footer is
-  Skip | Continue; step 2 is Back | Finish; while the wizard card scrolls the row of the step shown stays at the bottom edge of the card (`data-scrolls`, a `ResizeObserver`; the change-city window keeps its row in the flow), and an error shown in a card that scrolls is scrolled into view above it; so are the suggestions when drawn, the city field after a click and a starter row after it toggles (`docs/small-defects.md` decision 1). Change
-  mode has no "Current: …" line; the field is prefilled with the stored city (caret at
-  the end), first-run starts empty. Typing
-  two or more characters opens the suggestion list as an absolutely positioned
-  popover over the dialog, so the dialog does not move. When under 96px is free
-  below the input (measured as if the list were an overlay) the list is docked in
-  the dialog's flow instead and the dialog scrolls.
-- **Error line.** The error text lives in one `role="alert"` node inside a feedback
-  block with no reserved height: it is empty (height 0) at rest, so the buttons are
-  16px under the field, and an error adds 8px above and 16px below its text, so
-  the dialog grows when an error appears and shrinks when it goes (the field and the
-  buttons move; there is no `feedbackReserve`, `--city-feedback-reserve` or `compact`
-  state). `placePopover` runs again after an error is shown or cleared, and keeps only
-  the docked/overlay suggestion list logic. Editing
-  the field (typing, pasting, deleting) or pressing the clear button empties and hides
-  that node; nothing else clears it besides opening the modal and starting a request.
-- **Keyboard.** ArrowDown in the field moves into the list; ArrowDown/ArrowUp move
-  between suggestions and ArrowUp from the first returns to the field. Tab never
-  walks the suggestions (run 45): the options and the listbox are `tabindex="-1"`, so
-  Tab from the field goes clear, Cancel/Skip, Save/Continue whatever the number of
-  suggestions, and `tabTrapFocusables` leaves `role="option"` buttons out.
-- **Combobox semantics (run 45).** The city input is `role="combobox"`
-  (`aria-autocomplete="list"`, `aria-haspopup="listbox"`, `aria-controls=weather-city-suggestions`,
-  `aria-label="City"`) and `aria-expanded` always equals "the list has options"
-  (`renderSuggestionsList` writes it in both branches, so every close path keeps it in step).
-  The list is `div#weather-city-suggestions[role=listbox][aria-label="City suggestions"][tabindex=-1]`,
-  present (hidden by `:empty`) even with no options; each suggestion is a
-  `button[role=option][tabindex=-1]`. Real focus moves onto the options by the arrow keys
-  (no `aria-activedescendant`). Spec `docs/city-suggestion-list.md`.
-- **List focus rule.** The list closes only when focus leaves the field wrapper
-  (field, clear button and list), not when the window loses focus. A pointer press
-  inside the dialog (Save, Not now/Cancel) does not close it before the click is
-  delivered; it closes after the release. After choosing a suggestion, a click
-  with a pointer (not Enter/Space) on the backdrop, Not now/Cancel or Save within 350 ms is
-  ignored, so the second click of a double click cannot dismiss or submit.
-- **Background.** While open, the grid is `inert` (and, when stacked, the weather
-  edit dialog under it), so the modal is the only interactive region. While the
-  wizard or first-run overlay is open the desk is also veiled: `#favorites[data-veiled]` is
-  `visibility: hidden`, one screen high with no scroll, so no tile is painted,
-  hit-testable, focusable or in the accessibility tree (the tiles stay in the DOM);
-  the change-mode city modal never veils. On close, unless
-  reduced motion is on, `#favorites[data-reveal]` runs one `desk-reveal` fade
-  (opacity 0 to 1, 200 ms, ease-out), ended by the desk's own `animationend` with a
-  400 ms fallback timer.
-- **Focus.** In change mode focus moves to the city field at once; the wizard step 1
-  city field never takes focus by itself. Tab wraps inside the active step; while a
-  city request runs on step 1 every control is disabled. On wizard completion, focus
-  returns to the Edit grid tile when the wizard had focus; change-mode close returns
-  focus to the opener.
-- **Busy.** While a city request runs the modal ignores every closing gesture,
-  and Escape does nothing at all (it does not close the dialog behind it).
+- **The city window.** A desktop dialog of kind `city` (`.desktop-dialog[data-dialog="city"]`) on
+  the same shell as the settings, opened only by the `Set a city` tile: the title `City`, the close
+  button, the picker, no other buttons. The focus starts in the field. After a save it closes and
+  the focus goes to the weather tile that took the place of the hint. It never opens by itself and
+  never writes `quietTabWeatherPromptDismissed`.
+- **The section `City` of the settings** is a step with the same picker and a line under it that
+  says what the choice does (`cityNote`). After a save the window stays and the focus is in the
+  empty field. `Edit weather` has no way to the city window: it shows one line,
+  `Weather for <name>. Change the city in Settings.` (`No city yet. Choose one in Settings.`).
+- **The picker.** From top to bottom: the chosen city (a row in a group named `Your city`, not a
+  button), the field, and under it one of `Use my location` (while the field is empty), the
+  suggestions, or one line (`Searching…`, nothing found, no connection); then the error of an act.
+  Nothing opens over the window. A search starts from two characters, 250 ms after the last key,
+  asks for six cities at most, drops a late answer and ends after 15 s; Enter searches at once.
+  `docs/first-run-city.md`, decisions 1 to 4.
+- **Saving.** In the city window and in the settings the picked suggestion shows a ring and the
+  rest waits (`readOnly` and `aria-disabled`, nothing is natively `disabled`), but the window can be
+  left: the saving lives longer than its window (`storeCity` / `saveCity`, under a 15 s limit). Its
+  result then goes to the one message line of the grid once that line can be shown; a failure waits
+  for a free line, and a success that an open block shows is not repeated. A new pick replaces the
+  saving that runs, and so does `Replace my grid` from a grid file that has a city. Closing the tab
+  drops it. On step 1 `Continue` holds the window while it saves (`Saving…`).
+- **Keyboard and roles.** The field is a `combobox` (`aria-controls=city-picker-list`,
+  `aria-expanded` equal to "the list has options"), the list a `listbox` named `City suggestions`,
+  each suggestion a `button[role=option][tabindex=-1]`, so the list never adds a stop of Tab.
+  ArrowDown goes into the list, ArrowUp from the first option returns. Enter in the field takes the
+  first suggestion only when the list belongs to the typed text, otherwise it searches at once. The
+  suggestions stay when the focus goes elsewhere; a pick, clear, Escape and another text take them
+  away. A double click on a suggestion or on `Use my location` is one press.
+- **What a screen reader hears.** The outcome of a search is polite; an error of an act is an
+  alert; a saved city is told politely and once (`City set to <name>, <country>`).
+- **Dismissal and background.** The city window closes by the close button, Escape and the
+  backdrop, with the 300 ms guard of every dialog; the grid under it is `inert`. While the first
+  run is open the desk is also veiled: `#favorites[data-veiled]` is `visibility: hidden`, one screen
+  high with no scroll, so no tile is painted, hit-testable, focusable or in the accessibility tree
+  (the tiles stay in the DOM); the city window and the settings never veil. The desk uses the same
+  veil/reveal as `docs/first-run-empty-desk.md`: on close, unless reduced motion is on,
+  `#favorites[data-reveal]` runs one `desk-reveal` fade (opacity 0 to 1, 200 ms, ease-out), ended by
+  the desk's own `animationend` with a 400 ms fallback timer. On the first run Escape and the
+  backdrop press `Continue` when a city is marked, `Skip` when none is, and `Finish` on step 2.
+- **Focus.** The city window and the step `City` put the focus into the field; step 1 of the first
+  run takes no focus when it opens. On completion of the first run the focus goes to the Edit grid
+  tile when the wizard had it.
+- **Low windows and place** are those of the window with steps (`docs/window-shell.md`); the picker
+  adds only that new suggestions and the error of an act are scrolled into view.
 
 ## Desktop grid UI
 
 Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 only), exposed on the DOM as `data-w` / `data-h`.
 
-- **Normal mode.** A link tile opens its URL; the hint tile opens the city modal;
+- **Normal mode.** A link tile opens its URL; the hint tile opens the city window;
   Edit grid enters edit mode; Add opens the add-link dialog; Settings opens the
   settings window. A click on the background does nothing.
 - **Edit mode** (Edit grid, `aria-pressed`): tiles jiggle (not with reduced
   motion), links and weather tiles get a − badge (links: Delete link? confirm; weather:
-  Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: URL, name,
-  icon, color, size and the `On tile` switches for the name and the link; weather: city-field, city label and size), and any tile can be dragged.
+  Hide <metric>? confirm, `confirm-hide-weather`, Cancel focused, one write on Hide), a tap on a link or weather tile opens its edit dialog (link: the link window with its
+  steps, `docs/link-window.md`; weather: the line about the city, city label and size), and any tile can be dragged.
   The whole window is the drop area: the pointer anywhere (side margins, above the
   grid, below the last row) targets the nearest allowed cell, `x` within the columns
   and the displayed row from 0 (nothing goes above the visible top) to `maxDropRow` (every row of the first screen, `viewportRows`; below
@@ -505,12 +503,13 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   free block nearest to the center line, from the grid's top row down (focus returns to the Add tile after an
   add).
 - **Dialogs.** One at a time, `role="dialog"`, `aria-modal`, focus trapped, the
-  grid inert; a write failure inside a dialog is shown in its alert line; a failed
+  grid inert; a write failure inside a dialog is shown in its alert line (a window
+  with steps, such as Add link and Edit link, shows it in a line of its own); a failed
   drag, delete, hide, restore or reset is shown in the page status line (`role="alert"`,
   cleared by the next action or after 8 s; a persistent message, such as the ensure failure, has no 8 s timer) and nothing is persisted.
 - **Layers and the low window** (`docs/layers-low-window.md`). The page status
   chip (`#desktop-status`) is not painted while any modal layer is in the DOM (a
-  dialog, the city modal, the wizard): `body:has(.desktop-dialog, .city-modal)`
+  dialog or the first run): `body:has(.desktop-dialog, .onboarding-wizard)`
   makes it `opacity: 0; pointer-events: none`, so it stays in the accessibility
   tree and keeps its box. While it exists, `newtab.js` writes `--status-reserve`
   (its height plus the bottom offset, 0 when hidden) from a `ResizeObserver` and, at once, from
@@ -518,7 +517,7 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
   feeds only the `.desktop` bottom padding and the root `scroll-padding-bottom`,
   never a layout input or storage. The action panel of edit mode and the strip above it
   (`#grid-bar`, `docs/tidy-up.md` decision 3) have the same kind of room, `--action-room`; a drag does not use it
-  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog taller than the window scrolls
+  (the property is 0 on `.desktop` while a tile is dragged), and the chip stands above the panel. A dialog with a footer (Edit weather, the confirms) that is taller than the window scrolls
   (`data-scrolls="true"`, kept by a `ResizeObserver` on the dialog and its form):
   only then the Cancel | Save footer is sticky (`bottom` is negative by the card
   padding because Chromium measures it from the content box), with an opaque panel
@@ -536,18 +535,20 @@ Tiles take one of four footprints (1×1, 1×2, 2×1, 2×2; chrome tiles 1×1 onl
 - **DOM order and focus.** Tiles are in `(y, x)` order of the displayed layout,
   each − badge right after its tile; after a delete or hide focus moves to the next
   tile, else the previous, else Edit grid.
-- **Escape order** (one document handler): drag, tooltip, city suggestions, onboarding
-  wizard, city modal, dialog, Add menu, edit mode, layout-failure chip. In the
-  settings window the dialog layer goes one step back, and closes on the first
+- **Escape order** (one document handler): drag, tooltip, onboarding wizard, dialog, Add menu,
+  edit mode, layout-failure chip. Where a city picker is on the screen, one level comes first:
+  Escape clears its typed text and suggestions (not while it saves a pick or looks up a position).
+  In a window with steps the dialog layer then goes one step back, and closes on the first
   screen; a held key does one level only.
 
 ## Settings window and the second door
 
 The `Settings` tile (`chrome:settings`) opens a dialog of kind `settings` over the grid, in and outside edit mode. It is a window
 with steps (`src/windowShell.js`): a head (the title of the shown step, an arrow `Back` on every step but the first and a close
-button named `Close`) over the body of that step. The first screen holds three section tiles: `Appearance` (see Theme below),
-`Backup and import` with the steps `Export grid` and `Import grid` (see "Grid file"; a file that was read opens the choice as a
-next step, not a dialog of its own) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
+button named `Close`) over the body of that step. The first screen holds four section tiles: `Appearance` (see Theme below),
+`City` (the chosen city as its value, or `Not chosen`; its step is the city picker, see above),
+`Backup and import` with the steps `Export grid`, `Import grid` and `Import bookmarks` (see "Grid file" and "Bookmarks file"; a
+file that was read opens the choice as a next step, not a dialog of its own; both import steps take both kinds of file) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
 links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new tab. The steps are objects in
 `newtab.js` that the shell builds when they are opened; a step under a deeper one is kept with its nodes, scroll and focus.
 
@@ -593,7 +594,7 @@ edit mode or a drag, and every grid render. A render brings it back for a tile t
 `:focus-visible` (the text is the new node's); a tooltip that was open for the pointer, one closed by a window resize,
 one for a tile that another tab carried wholly out of the window, and one in edit mode or during a drag are not brought
 back (`docs/backlog-closeout.md` decisions 6 and 7). Its text, like
-the city modal's error and the status chip, is set with `text-wrap: pretty`, so no lone word ends it.
+the status chip and the lines of the first run and of the city block, is set with `text-wrap: pretty`, so no lone word ends it.
 
 ## Concurrency
 
@@ -603,7 +604,7 @@ with the Web Locks API using one extension-wide lock name. A promise-chain
 fallback provides deterministic behavior in environments without Web Locks
 and in Node.js tests.
 
-Apart from the open first-run wizard (see Onboarding wizard), an open tab never listens to changes of `chrome.storage` (a theme or a choice of the grid lines made in another tab comes by the `storage` event of `localStorage`, see Theme and Desktop grid UI); it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Edit grid is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the city modal, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Edit grid tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Edit grid; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without an Edit grid tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Edit grid tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Edit grid tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Edit grid tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
+Apart from the open first-run wizard (see Onboarding wizard), an open tab never listens to changes of `chrome.storage` (a theme or a choice of the grid lines made in another tab comes by the `storage` event of `localStorage`, see Theme and Desktop grid UI); it re-reads the grid once when it is shown again (`refreshDeskOnReturn`, `docs/tab-return-refresh.md`): the raw meta is inspected (a `newer` or `invalid` one leaves the tab as it is), `getState()` is read, and the pure `deskRefreshDecision` says what to do with the result: show it (an equal state draws nothing; the row offset is computed again only when the tiles are placed differently, a state without Edit grid is healed by `healClearedDesk` under the busy lock); drop it and wait while a layer is up (an open dialog, edit mode with a drag or the Add menu, the first-run wizard, a write in flight) or before the first render, the postponed re-read then starting one animation frame after the last layer is gone; or, when this tab's own state changed during the read, drop it and read once more. When its next mutation (Save, Delete, a drop) targets a link that another tab deleted, the service throws `LinkGoneError`; `runDesktopMutation` then re-reads storage without writing, redraws from it, closes the dialog, focuses the neighbouring tile and shows the message in the alert status (`recoverFromGoneLink`). If that re-read finds no Edit grid tile (another tab cleared the whole storage), the recovery heals the desk with `ensureWidgetsLayout` for the first screen of that moment, reads the state again and focuses Edit grid; a failing heal leaves the grid as it is until a reload (`docs/stale-tab-empty-state.md`). Since run 30 one helper (`healClearedDesk`) serves every write: a missing weather metric id also raises `LinkGoneError`, a state returned by any mutation without an Edit grid tile (Add link into a cleared storage) is healed, the heal always re-reads, a successful heal says `Your grid was reset in another tab.`, except this tab's own retry of an ensure that failed at load (the shown state has no Edit grid tile): that heal is silent and also hides a persistent ensure or `Reload` chip (`docs/backlog-closeout.md` decision 3), and a failed one shows a persistent message, leaves edit mode and focuses `#favorites` (`docs/stale-tab-recovery-followups.md`). A re-read that finds a healthy state (one with the Edit grid tile) hides the `Reload` chip of an earlier failed heal, also when nothing else on the grid differs, and says nothing in its place; a loud heal replaces it with the reset notice; in both a focus that was on `Reload` goes to the Edit grid tile without scrolling (`changeStatusKeepFocus`, `docs/small-defects.md` decision 6). The colour of a link sampled from its favicon is written by `writeAutoAccent` under the lock; when it answers `changed` (the link was deleted or changed elsewhere, or here while the favicon was awaited) a visible tab re-reads its grid exactly as on a return, so the other tab's choice appears, and a hidden tab leaves it to its own return (decision 4). The failure chip carries a Reload button and Escape (the lowest `escapeLayer` layer, `status`) dismisses it, the reset notice uses the neutral `desktop-status--info` tone, the first-run wizard heals after writing its starter links, and a heal drops a weather city the storage no longer has (`docs/stale-tab-closeout.md`).
 
 ## Stylesheets (new tab)
 
@@ -613,7 +614,7 @@ The new tab page loads CSS in dependency order from `src/newtab.html`:
 | --- | --- |
 | `design-tokens.css` | Color, typography, spacing, radius, shadow, and focus tokens (light/dark), including Phase 2 grid/page chrome tokens (`--radius-tile`, `--space-grid-*`, status chip, weather cell type). |
 | `controls.css` | Overlay controls: buttons, inputs, segmented groups (above 451 px each option lays its label out in the bold face in every state, so the group keeps its height whatever is chosen; `docs/layers-weather-polish.md` decision 12), add-menu rows, city field, and each control's own base focus style. |
-| `surfaces.css` | Dialog and modal shells, backdrops, popovers, and the focus rings scoped to `.desktop-dialog` / `.city-modal`. |
+| `surfaces.css` | Dialog cards, backdrops, the Add menu, the two-tone title, the busy cursor, the focus rings scoped to `.desktop-dialog`, the folder rows, the city picker, and the first run with its stepper and starter tiles. The parts of the window with steps are in `windows.css`, linked after it. |
 | `newtab.css` | Desktop grid, tiles, weather presentation, tooltip, page chrome (Phase 2: grid radii, shadows, spacing, and typography via tokens). |
 
 Public spec: [`docs/design-system.md`](design-system.md) (the visual language: every token in `design-tokens.css` in both themes, the vendored font Onest, tiles, the page glow and grain, icons, controls and surfaces, and the token-only rule for the other stylesheets).
@@ -662,6 +663,9 @@ nothing needs to be reconciled). Do not remove it from the repository.
   only written, on a press of Copy, and never read.
 - Images given by address are never sampled into a canvas, since arbitrary hosts
   rarely send CORS headers.
+- A picture given by address is requested from its host when the tile that
+  shows it is drawn: on the grid, and in Add link and Edit link for the preview,
+  before the link is saved (`docs/privacy.md`).
 - A file chosen as a link's picture is read on the page and sent nowhere (its
   redraw also goes into a grid file the person exports). It is
   loaded as an image from a `data:` URL (in an SVG no script runs and no outside
@@ -674,6 +678,6 @@ nothing needs to be reconciled). Do not remove it from the repository.
 - The extension has no content scripts, remote code, background worker, or
   broad host permissions; host access is Open-Meteo's three public endpoints and
   Nominatim (`nominatim.openstreetmap.org`) for reverse geocoding when the user
-  activates **use your location**. The `declarativeNetRequestWithHostAccess`
+  activates **Use my location**. The `declarativeNetRequestWithHostAccess`
   permission only lets one static rule set the identifying `User-Agent` header
   on requests to that host that the extension itself makes (see "Extension id").

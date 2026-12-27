@@ -53,3 +53,6 @@ function sameJson(a, b) {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameJson(a[key], b[key]));
 }
+
+// The size of a value as Chrome Sync counts it: UTF-8, and `<` and the two line separators take six bytes.
+export const bytesInSync = (value) => new TextEncoder().encode(JSON.stringify(value).replace(/[<\u2028\u2029]/g, "\\u0000")).length;

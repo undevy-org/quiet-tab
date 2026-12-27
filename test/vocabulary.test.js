@@ -326,12 +326,27 @@ const ALLOWED = {
   ],
   "class name": [
     "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-emoji", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
-    "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__row--custom-icon", "favorite-form__row--manual-color", "favorite-form__hint", "favorite-form__control-column", "favorite-form__control-column favorite-form__color-controls", "favorite-form__row--emoji", "favorite-form__emoji-hint", "favorite-form__footer", "favorite-input",
+    "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__footer", "favorite-input",
     "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],
-  id: ["favorite-form-row-label-", "favorite-form-color-hint-", "favorite-form-emoji-hint-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
+  id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
   "type value": ["favorite"],
-  "lock name": ["quiet-tab:widgets-mutation"]
+  "lock name": ["quiet-tab:widgets-mutation"],
+  // The bookmarks of a browser and the file it exports (docs/bookmarks-import.md), never a link, a tile or the grid. String by string: a new one is judged anew.
+  "browser's own": [
+    "This isn't a bookmarks file. Export your bookmarks from the browser as an HTML file and choose that.",
+    "There are no bookmarks in this file that can be added.",
+    "All bookmarks",
+    "Import bookmarks",
+    "Bookmarks come as an HTML file that a browser exports.",
+    "Open Bookmark manager in Chrome",
+    "Choose Export bookmarks",
+    "This is a ZIP archive. Open it and choose the file Bookmarks.html from it.",
+    "This file is too big to be a bookmarks file.",
+    "bookmark",
+    "bookmarks", // the name of the step
+    "bookmarks-choice" // the name of the step
+  ]
 };
 const ALLOWED_REASON = new Map();
 for (const [reason, literals] of Object.entries(ALLOWED)) for (const literal of literals) ALLOWED_REASON.set(literal, reason);

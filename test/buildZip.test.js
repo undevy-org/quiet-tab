@@ -21,6 +21,8 @@ describe("store package", () => {
     assert.equal(isPackedFile("src/newtab.js"), true);
     assert.equal(isPackedFile("rules/nominatim-user-agent.json"), true);
     assert.equal(isPackedFile("icons/icon128.png"), true);
+    assert.equal(isPackedFile("LICENSE"), true);
+    assert.equal(isPackedFile("THIRD_PARTY_LICENSES.md"), true);
     assert.equal(isPackedFile("icons/icon.svg"), false);
     assert.equal(isPackedFile("src/.DS_Store"), false);
     assert.equal(isPackedFile("test/buildZip.test.js"), false);
@@ -42,7 +44,7 @@ describe("store package", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "quiet-tab-zip-test-"));
     try {
       const { zipPath, files } = build(fileURLToPath(new URL("..", import.meta.url)), dir);
-      assert.equal(files.length, 54, "39 files before the font, plus five, plus onboardingSync.js, plus theme.js and themeBoot.js, plus sizeForAll.js, plus iconPicture.js and iconPictureStore.js, plus gridFile.js, plus colorValue.js, plus windowShell.js and windows.css");
+      assert.equal(files.length, 60, "39 files before the font, plus five, plus onboardingSync.js, plus theme.js and themeBoot.js, plus sizeForAll.js, plus iconPicture.js and iconPictureStore.js, plus gridFile.js, plus colorValue.js, plus windowShell.js and windows.css, plus bookmarksFile.js, plus cityPicker.js, plus linkDraft.js, plus linkWindow.js, plus LICENSE and THIRD_PARTY_LICENSES.md");
       assert.ok(fs.statSync(zipPath).size <= 400000, `the zip is ${fs.statSync(zipPath).size} bytes`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

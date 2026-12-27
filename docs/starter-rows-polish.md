@@ -4,6 +4,8 @@
 
 `implemented` — revision 4 (2026-10-13, after spec review rounds 1–4 and spec gate rounds 1–2 (`2026-10-13-9aaf0dd-spec-r2`)). Run №33 (`starter-rows-polish`). A follow-up of run 26 (`docs/onboarding-starter-rows.md`); run 32 (`favicon-globe-fallback`) is merged (`ab7b415`), both touched the step 2 row styles in `src/surfaces.css` and the E2E scenarios around them.
 
+> **Amended by `docs/first-run-city.md`** (run 86): the starter rows end: the starter links are tiles.
+
 **Data compatibility: not required** (no storage change).
 
 Related: `docs/onboarding-starter-rows.md` (decisions 3, 4, 5 and `## Accepted exceptions`), `docs/onboarding-wizard.md` (decision 5, step 2 and the progress pills), `src/surfaces.css`, `.private/e2e/lib/harness.mjs`.

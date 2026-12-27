@@ -3123,8 +3123,8 @@ describe("import of a grid file: replaceGrid, addMissing, restorePictures", () =
     const log = [];
     const sets = [];
     const fail = {};
-    const wrap = (name, area) => Object.fromEntries(["get", "set", "remove"].map((op) => [op, async (argument) => {
-      if (op !== "get") log.push(`${name}.${op}`);
+    const wrap = (name, area) => Object.fromEntries(["get", "getBytesInUse", "set", "remove"].map((op) => [op, async (argument) => {
+      if (!op.startsWith("get")) log.push(`${name}.${op}`);
       const refuse = fail[`${name}.${op}`];
       if (typeof refuse === "function" ? refuse(argument) : refuse) throw new Error(`${name}.${op} refused`);
       if (op === "set" && name === "sync") sets.push(argument);
@@ -3390,6 +3390,33 @@ describe("import of a grid file: replaceGrid, addMissing, restorePictures", () =
       const answer = await r.service.addMissing(file([link("a")]), COLS);
       assert.deepEqual([answer.missing, answer.here, r.log], [[], 1, []]);
       assert.equal(answer.state.items.length, 8);
+    });
+
+    it("with `counted` it stops at the first link for which Chrome Sync has no room, also when a shorter one follows", async () => {
+      const r = rig({ syncOptions: { quotaBytes: 102400 } });
+      await r.put([link("a"), ...system()]);
+      await r.sync.set({ filler: "x".repeat(102400 - 3000 - 3000 - (await r.sync.getBytesInUse(null))) });
+      const content = file([...Array.from({ length: 4 }, (_, i) => link(`f${i}`)), link("long", { url: `https://long.example/${"p".repeat(1900)}` }), link("short")]);
+      const answer = await r.service.addMissing({ ...content, counted: true }, COLS);
+      assert.deepEqual([answer.missing.map((item) => item.id), answer.over, answer.full], [["f0", "f1", "f2", "f3"], 2, true]);
+      const free = 102400 - (await r.sync.getBytesInUse(null));
+      assert.ok(free >= 3000 && free < 6000, String(free));
+    });
+
+    it("with `counted` the 200 links may end first, and that is said", async () => {
+      const r = rig();
+      await r.put([...Array.from({ length: 198 }, (_, i) => link(`g${i}`)), ...system().map((item) => ({ ...item, grid: { ...item.grid, y: 30 } }))]);
+      const answer = await r.service.addMissing({ ...file([link("x"), link("y"), link("z")]), counted: true }, COLS);
+      assert.deepEqual([answer.missing.map((item) => item.id), answer.over, answer.full], [["x", "y"], 1, false]);
+    });
+
+    it("without `counted`, as a grid file, the room is not asked for", async () => {
+      const r = rig();
+      await r.put([link("a"), ...system()]);
+      r.fail["sync.getBytesInUse"] = true;
+      const answer = await r.service.addMissing(file([link("b")]), COLS);
+      assert.deepEqual([answer.missing.length, answer.full], [1, false]);
+      await assert.rejects(r.service.addMissing({ ...file([link("c")]), counted: true }, COLS));
     });
 
     it("missingLinks counts without writing", () => {

@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: the row `Alignment` of the link windows stands in the step `Size and text`; at 1×1 it is dimmed and says why.
+
 Run №75 (`tile-text-align`), idea 1. The section "The rule of the stored alignment" is owned by this spec; `docs/size-for-all.md` (run №76) refers to it.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). One optional field is added to a link item and to a weather item; an item without it is valid.

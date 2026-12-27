@@ -1,6 +1,9 @@
 # Contributing
 
-Thanks for your interest in improving Quiet Tab.
+Quiet Tab does not accept code contributions, and its license ([LICENSE](LICENSE)) does not allow changed copies.
+Bug reports and ideas are welcome in [Issues](https://github.com/undevy-org/quiet-tab/issues).
+
+The rest of this file is the development notes of the project.
 
 ## Requirements
 
@@ -25,7 +28,7 @@ npm test       # node --test over test/*.test.js
 npm run check  # node --check over every file in src/
 ```
 
-Both must pass before opening a pull request.
+Both must pass before a release.
 
 ## Conventions
 
@@ -41,9 +44,3 @@ Both must pass before opening a pull request.
   weather API client (`weatherApi.js`), weather persistence
   (`weatherStore.js`), weather mutations (`weatherService.js`), UI
   (`newtab.js`).
-
-## Pull requests
-
-- Keep changes focused; one logical change per PR.
-- Add or update tests for behaviour changes.
-- Update `CHANGELOG.md` under `[Unreleased]`.

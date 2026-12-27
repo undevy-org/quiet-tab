@@ -4,11 +4,17 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/link-window.md`**: AS-WSH-23 ends for `Add link` and `Edit link`, which are windows of this shell now; rule 6 also keeps a visible error in view after a new size of the page.
+
+> **Amended by `docs/first-run-city.md`** (run 86): decisions 1 and 2: the first screen of the settings has a fourth section, `City`, with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
+
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or request is added or changed.
 
 Amends, in the same pull request as the code: `docs/app-settings.md` decisions 7 and 8, `docs/app-theme.md` decisions 1, 2, 4, 5 and 8, "Texts" and "Controls", `docs/grid-backup.md` decisions 1, 3, 4, "Texts" and "Controls", `docs/design-system.md`, `docs/architecture.md`. Each gets a line at the changed place that points here ("Amendments").
+
+> **Amended by `docs/bookmarks-import.md`** (run 84): `Backup and import` has a third row, `Import bookmarks`, with steps of its own; both import steps take a grid file and a bookmarks file; `header.window__head` has `role="presentation"`, so there is no landmark `banner` in the dialog.
 
 Visual reference: private notes, `superpowers/mockups/2026-12-26-settings-redesign/` (the accepted frames, `now/png/`) and `superpowers/mockups/2026-12-26-window-shell/` (`prototype.png`: this spec in the real extension). Where a picture and this text differ, this text is right.
 
@@ -151,7 +157,7 @@ const step = {
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
 | `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
 
-**Markup.** `div.window[role=dialog][data-step]` > `header.window__head` (`button.window__back[aria-label=Back]` on inner levels,
+**Markup.** `div.window[role=dialog][data-step]` > `header.window__head[role=presentation]` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
 when empty). The title has the id that `aria-labelledby` of the card names, so the name of the window is the title of its step.
 
@@ -177,7 +183,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
    scrolls, the body or the card. A new size of the page keeps the focused control in view if it was in view before; a scroll the person made
-   away from it stays theirs.
+   away from it stays theirs. The same holds for an error that the window shows (`.window__error`): one that was in view stays in view, by the
+   least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked
    out anew when the step changes, in or back; a resize of the page centres the window again.
@@ -261,6 +268,8 @@ The second sentence of `Import grid` promises the contents only where they are s
 | Row of a choice | its text, a radio button of the group `What to do with the file`; the group is described by the line about the file and the text under the rows. A row that opens a step (none in Settings): its text and `(Enter opens it)` | the whole width, from 48 px | the ring inside the row |
 | Buttons | their text; `aria-busy` while working | the whole width, from 44 px | the soft ring |
 
+A soft button that is pressed takes one more step of its fill, `--chip-fill-included-hover`, as `.button` does; a working one does not answer a press. The main and the red button keep the fill they have under the pointer.
+
 With `prefers-contrast: more` the arrow, the ×, the tiles, the groups and the soft button get the edge `--color-border-control`. In forced colors every control and group has an edge in a system colour, the focus is an outline, the chosen picture has the edge `Highlight` and keeps its check, and the pictures of the themes keep their own colours.
 
 ## Contrast
@@ -272,6 +281,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 | Text on the card; on a tile or row | 4.5 | 18.55; 15.31 | 14.18; 12.59 |
 | Muted text on the card; on a tile or row; the same under the pointer | 4.5 | 6.53; 5.39; 4.77 | 6.26; 5.56; 4.75 |
 | Error on the card | 4.5 | 6.54 | 7.18 |
+| Soft button while it is pressed (`--chip-fill-included-hover`) | 4.5 | 11.59 | 8.53 |
 | Main button, at rest; under the pointer | 4.5 | 18.55; 13.11 | 16.60; 13.05 |
 | Red button, at rest; under the pointer (`--danger-hover`) | 4.5 | 6.54; 7.60 | 8.41; 9.11 |
 | Focus ring on the card; on a row; on a row under the pointer | 3 | 4.10; 3.90; 3.76 | 5.94; 5.52; 4.96 |
@@ -522,3 +532,5 @@ Second pass and the review of the spec by the design lens: a step opens at its t
 After the run of AS-WSH-19 (2026-12-26), two clarifications: the border of rule 6 is 7.5rem and no longer 120px, because with a large font the control that has the focus was higher than the room left for the body; the section tiles and the stage take the radius of a tile of the grid, `--radius-tile`.
 
 After the checkpoint of the design review (2026-12-26), three additions: a new size of the page keeps the focused control in view unless the person scrolled away from it (rule 6); the gap of the choice by icons goes down to 4 in a large font, so that no name stands on the edge; in forced colors the chosen icon has a second line, not only another colour.
+
+With `docs/link-window.md` (2026-12-27): rule 6 also keeps a visible error in view after a new size of the page, in every window of the shell, the first run too.

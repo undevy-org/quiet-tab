@@ -65,6 +65,10 @@ describe("icons", () => {
     assert.equal(ICON_PATHS.download, '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>');
   });
 
+  it("has the search glyph of the city field (docs/first-run-city.md decision 1)", () => {
+    assert.equal(ICON_PATHS.search, '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
+  });
+
   // run 61, decision 5 (AS-VLG-15): the stroke is a CSS token, set by the class, never an attribute in the markup
   it("writes no stroke-width into the svg markup", async () => {
     const code = await readFile(new URL("../src/icons.js", import.meta.url), "utf8");
