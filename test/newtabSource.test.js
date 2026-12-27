@@ -630,6 +630,13 @@ describe("newtab city modal source", () => {
     assert.match(code, /function tabTrapFocusables\(trapRoot\)[\s\S]*node\.inert \|\| node\.hidden/);
   });
 
+  it("a pressed soft button of a window takes the next step of its fill, not while it works; the main and the red one keep theirs (docs/window-shell.md, Controls)", async () => {
+    const css = stripCssComments(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
+    const rules = [...css.matchAll(/([^{}]*\.window-button[^{}]*:active[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2].trim()]);
+    assert.deepEqual(rules, [[".window-button:active:not(:disabled, [data-working], .window-button--primary, .window-button--danger)", "background: var(--chip-fill-included-hover);"]]);
+    assert.ok(css.indexOf(".window-button:active") > css.indexOf(".window-button:hover:not(:disabled)"), "after the hover of the same strength");
+  });
+
   it("window controls get a transparent 2px outline only while focused, plus the soft ring", async () => {
     const css = stripCssComments(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
     assert.match(css, /\.window :is\(\.window-button, \.section-tile, \.row, \.icon-button\):focus-visible,\s*\.window \.choice:has\(:focus-visible\) \{[^}]*outline: 2px solid transparent;\s*outline-offset: 2px;\s*box-shadow: 0 0 0 2px var\(--panel\), 0 0 0 4px var\(--focus-overlay-ring\);/);

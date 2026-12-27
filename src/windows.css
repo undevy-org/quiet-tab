@@ -198,6 +198,7 @@
 }
 
 .window-button:hover:not(:disabled) { background: var(--soft-fill-strong); }
+.window-button:active:not(:disabled, [data-working], .window-button--primary, .window-button--danger) { background: var(--chip-fill-included-hover); }
 .window-button--primary { background: var(--primary); color: var(--primary-contrast); }
 .window-button--primary:hover:not(:disabled) { background: var(--primary-hover); }
 .window-button--danger { background: var(--danger); color: var(--primary-contrast); }

@@ -265,6 +265,8 @@ The second sentence of `Import grid` promises the contents only where they are s
 | Row of a choice | its text, a radio button of the group `What to do with the file`; the group is described by the line about the file and the text under the rows. A row that opens a step (none in Settings): its text and `(Enter opens it)` | the whole width, from 48 px | the ring inside the row |
 | Buttons | their text; `aria-busy` while working | the whole width, from 44 px | the soft ring |
 
+A soft button that is pressed takes one more step of its fill, `--chip-fill-included-hover`, as `.button` does; a working one does not answer a press. The main and the red button keep the fill they have under the pointer.
+
 With `prefers-contrast: more` the arrow, the ×, the tiles, the groups and the soft button get the edge `--color-border-control`. In forced colors every control and group has an edge in a system colour, the focus is an outline, the chosen picture has the edge `Highlight` and keeps its check, and the pictures of the themes keep their own colours.
 
 ## Contrast
@@ -276,6 +278,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 | Text on the card; on a tile or row | 4.5 | 18.55; 15.31 | 14.18; 12.59 |
 | Muted text on the card; on a tile or row; the same under the pointer | 4.5 | 6.53; 5.39; 4.77 | 6.26; 5.56; 4.75 |
 | Error on the card | 4.5 | 6.54 | 7.18 |
+| Soft button while it is pressed (`--chip-fill-included-hover`) | 4.5 | 11.59 | 8.53 |
 | Main button, at rest; under the pointer | 4.5 | 18.55; 13.11 | 16.60; 13.05 |
 | Red button, at rest; under the pointer (`--danger-hover`) | 4.5 | 6.54; 7.60 | 8.41; 9.11 |
 | Focus ring on the card; on a row; on a row under the pointer | 3 | 4.10; 3.90; 3.76 | 5.94; 5.52; 4.96 |

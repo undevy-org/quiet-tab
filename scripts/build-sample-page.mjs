@@ -1722,7 +1722,7 @@ function stageSample() {
   return stage;
 }
 function statedButtons() {
-  return ["", "hover", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
+  return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
     const button = createWindowButton(text, { kind });
     if (state === "disabled") button.disabled = true;
     else if (state) button.dataset.sampleState = state;
@@ -1805,7 +1805,7 @@ function windows(c) {
         group.children[3].children[0].set({ disabled: true });
         return [group];
       })]),
-      card("buttons: rest, hover, focus, disabled", [partStep(statedButtons)]),
+      card("buttons: rest, hover, pressed, focus, disabled", [partStep(statedButtons)]),
       card("focus on a section tile and a row, hover on a row", [partStep(() => {
         const tiles = createSectionTiles([{ name: P("Appearance"), value: P("Dark"), icon: "contrast" }, { name: P("About"), value: SAMPLE_VERSION, icon: "info" }]);
         const group = createRowGroup([{ text: P("Export grid"), open: () => {} }, { text: P("Import grid"), open: () => {} }]);
