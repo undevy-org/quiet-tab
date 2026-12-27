@@ -58,7 +58,7 @@ What the author decided. Each can be turned back at the cost named.
 - R6. No message says that the window has moved, neither on the page nor to a screen reader. The focus stays on the handle. Cost: who does not see the page is not told the result, but for them nothing has changed.
 - R7. A word of a title is never broken. Where one does not fit beside the buttons the title gets a line of its own under them; the handle stays, because on a narrow page it is the only way to move without dragging. It is a rule of the shell, for every window with its head, not only for those that move. Cost: such a window is one line higher; with the font of the browser at 16 px it happens nowhere.
 - R8. Titles whose words fit wrap beside the buttons, as today. The handle takes 36 px, so on a page narrower than 337 px `Backup and import`, and at 320 px `Import bookmarks` too, take two lines at 16 px instead of one. Cost of a line of its own for these too: at 320 px a gap over the title that nobody needs.
-- R9. A drag that makes a wide window narrow keeps the pointer on the head: the narrow window stands so that the pointer has the same share of its width as it had of the wide one, and the same distance from the top edge. Cost: the window jumps under the hand at the first 6 px.
+- R9. A drag that makes a wide window narrow keeps the pointer on the head: the narrow window stands so that the pointer has the same share of its width as it had of the wide one, and the same distance from the top edge where the limits of decision 6 allow it: a higher narrow window stands at the limit, keeps the share of the width and follows the pointer from there. Cost: the window jumps under the hand at the first 6 px.
 - R10. `Center` gives a moved window its wide look back, and so does a new opening. Nothing else does, also not a drag back to the middle: a look that flips at a place would flip under the hand. Cost: a person who dragged the window back keeps the narrow one until `Center`.
 
 ## Decisions
@@ -128,9 +128,10 @@ What the author decided. Each can be turned back at the cost named.
 12. **A wide window that is moved** (K10).
     - A window in the wide look takes the narrow look at the first move: the start of a drag (6 px), an arrow key that moves it, `Move left` or `Move right`. From then on it is a moved window like any other: 360 px wide, with every rule above.
     - The change of look is that of `docs/wide-windows.md` decision 2: the step, the draft and typed text, the marked choices, a running work and the focus are kept; a section of the settings is shown as the step with the arrow back to the tiles. Nothing is written and no request leaves.
-    - **Where it stands.** A drag: by R9. Arrows: its middle moves by the step from where the middle of the wide window was. `Move left` and `Move right`: 16 px from that side. The top edge stays, and goes up only as far as the narrow window needs to keep 16 px (rule 7 of the shell).
+    - **Where it stands.** A drag: by R9. Arrows: its middle moves by the step from where the middle of the wide window was. `Move left` and `Move right`: 16 px from that side. Whether an arrow has somewhere to go is counted with the narrow window, and no arrow moves the window the other way. The top edge stays, and goes up only as far as the narrow window needs to keep 16 px (rule 7 of the shell).
     - `Center`, a drag given up (Escape, `pointercancel`) from the middle, and a new opening give the wide look and its place back.
     - A new size of the page changes nothing about the look of a moved window. A window that was not moved follows the page, as `docs/wide-windows.md` says.
+    - The head of a wide window is the row of the title of the left column and the right head row with the name in it, with the empty places of both. Nothing else drags: not the section tiles, not the stage, not the rest of the left column.
     - A wide window always has room to move sideways or up (the wide look begins at 768 px of width), so it always has its handle.
 
 ## Texts
@@ -184,7 +185,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-02 Dragging
 - Given: `Edit link`, the focus in `Name` with the cursor in the middle of the text
-- When: the window is dragged by the title by +150, +40; then by the empty place beside the title; then by the handle
+- When: the window is dragged by the title by +150, +40; then by the empty place beside the title by −150, −40; then by the handle by +150, 0
 - Then: the window has moved by exactly the way of the pointer, the first two leave the focus and the cursor in `Name`, the third leaves it on the handle; no menu is open; the draft is whole; nothing is written
 - And: over the title, the empty places and the handle the cursor is `grab`, during the drag `grabbing`, over the close button and an item of the menu `pointer`
 - Verified by: E2E `dg-125`, g2
@@ -239,7 +240,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Verified by: E2E `dg-125`, g11
 
 ### AS-MVW-12 The page gets another size
-- Given: a window moved by +160, +192; another not moved
+- Given: the settings moved by +160, +192; another time not moved
 - When: the page goes from 760×800 to 700×800, 600×500, 320×300 and back to 760×800
 - Then: at each size the moved one is whole and at its distance from the middle or at the limit; at the end it is where it was; the one not moved is in the middle at each size, as on the base build
 - Verified by: E2E `dg-125`, g12
@@ -309,6 +310,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 ### AS-MVW-24 The other windows stay
 - When: the five confirmations and both steps of the first run are compared with the base build, at rest and after an attempt to drag the head
 - Then: not one pixel differs; there is no handle
+- And: on 1280×800 both steps of the wide first run are not dragged and have no handle
 - And: at 320 px with a font of 32 px no word of their titles is broken (R7); this is the one difference to the base build
 - Verified by: E2E `dg-125`, g24
 
@@ -326,13 +328,13 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 ### AS-MVW-28 A wide window becomes narrow
 - Given: 1280×800; the settings on `Appearance`, `Add link`, `Edit link` on `Color`, `Edit weather`, each opened anew for each way
 - When: it is moved by `Move left`, by `Move right`, by ArrowLeft
-- Then: it is 360 px wide; by the menu it stands 16 px from that side, by the arrow its middle is 16 px left of the middle of the page; the menu had three items; the step, the draft and the focus are as before the move; the settings show the step `Appearance` with its arrow back; nothing is written
+- Then: it is 360 px wide; before the move the handle stood against the left side of the close button in the right head row and the circle of Tab had it once, between the arrow back (or first of the right head row) and `Close`; by the menu it stands 16 px from that side, by the arrow its middle is 16 px left of the middle of the page; the menu had three items; the step, the draft and the focus are as before the move; the settings show the step `Appearance` with its arrow back; nothing is written
 - Verified by: E2E `dg-125`, g28; the look by the final design review
 
 ### AS-MVW-29 A drag from the wide look
 - Given: 1280×800, `Edit link` with a changed name, the focus in `Name`
 - When: it is dragged by the title of the left column, then, opened anew, by the empty place of the right head row, by 6 px and more
-- Then: it is narrow at the first 6 px, the pointer is on the head at the same share of the width and the same distance from the top (±1 px), and it follows the pointer from there; the draft, the focus and the cursor in the text are kept
+- Then: it is narrow at the first 6 px, the pointer has the same share of the width, and it follows the pointer from there; the same with `Edit weather`, where the distance from the top is kept too (±1 px); `Edit link`, higher than the room under its old top, stands at the lower limit; the draft, the focus and the cursor in the text are kept
 - Verified by: E2E `dg-125`, g29
 
 ### AS-MVW-30 The wide look comes back
