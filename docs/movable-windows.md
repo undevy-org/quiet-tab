@@ -6,7 +6,7 @@
 
 Run №90 (`movable-windows`), idea 7. A person moves a window aside to see the grid behind it. The mechanism lives in the shell of the windows; a window only says that it can be moved.
 
-**Four places are open until Kier answers** (questions of 2026-12-27): the ground behind a moved window (Q-78, decision 9), a press outside with unsaved changes, the marks of `Import bookmarks` among them (Q-79, decision 8), which windows move (Q-80, decision 1), the place of the handle (Q-81, decision 2). The text is written by the recommended answer, A, in each of them.
+Nothing is open: Kier answered Q-78 to Q-81 on 2026-12-27, all four as recommended (K6 to K9).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Nothing is stored: no field, no key, no version.
 
@@ -21,7 +21,7 @@ Run №90 (`movable-windows`), idea 7. A person moves a window aside to see the 
 | `docs/bookmarks-import.md` | "Controls": one more stop in the head; a press outside keeps the window while the marks on the folders are changed |
 | `docs/confirmations.md` | decision 9: that a press outside leaves the focus where it was holds always, not only while a window writes. AS-CNF-16 stays true |
 
-Visual reference: private notes, `superpowers/mockups/2026-12-27-movable-windows-questions/` (`pictures/Q-78-backdrop.png`, `pictures/Q-81-handle.png`, variant A of each; `pictures/Q-81-title-line.png`, the title under the buttons). They become the accepted frames with Kier's answer. Where a picture and this text differ, this text is right.
+Visual reference: private notes, `superpowers/mockups/2026-12-27-movable-windows-questions/` (`pictures/Q-78-backdrop.png`, `pictures/Q-81-handle.png`, variant A of each; `pictures/Q-81-title-line.png`, the title under the buttons). They are the accepted frames (Kier, 2026-12-27). Where a picture and this text differ, this text is right.
 
 ## Problem
 
@@ -37,10 +37,10 @@ Visual reference: private notes, `superpowers/mockups/2026-12-27-movable-windows
 | K3 | 2026-12-06 | The window is always whole inside the page. Where it has no room to move there is no handle. | decision 6 |
 | K4 | 2026-12-06 | There is a way without dragging: a handle with a menu, and the arrow keys. | decisions 4 and 5 |
 | K5 | 2026-12-26 | There is no live preview on the grid. | non-goals |
-| K6 | open, Q-78 | The ground behind a moved window stays as it is, 50 % dark everywhere. | decision 9 |
-| K7 | open, Q-79 | A press outside does nothing while the window has unsaved changes, as Kier decided on 2026-12-06, before the new windows. The close button and Escape close without a question. The same for changed marks in `Import bookmarks`: waits for Kier, asked together with Q-79. | decision 8 |
-| K8 | open, Q-80 | The settings with all steps, `Add link`, `Edit link`, `Edit weather` and the city window move. The five confirmations and the first run do not. | decision 1 |
-| K9 | open, Q-81 | The handle stands at the right, beside the close button. | decision 2 |
+| K6 | 2026-12-27, Q-78 | The ground behind a moved window stays as it is, 50 % dark everywhere. | decision 9 |
+| K7 | 2026-12-27, Q-79 | A press outside does nothing while the window has unsaved changes, as Kier decided on 2026-12-06 already, before the new windows. The close button and Escape close without a question. The same holds for changed marks in `Import bookmarks`. | decision 8 |
+| K8 | 2026-12-27, Q-80 | The settings with all steps, `Add link`, `Edit link`, `Edit weather` and the city window move. The five confirmations and the first run do not. | decision 1 |
+| K9 | 2026-12-27, Q-81 | The handle stands at the right, beside the close button. | decision 2 |
 
 ## Rulings
 
@@ -197,7 +197,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-07 The menu
 - When: the menu is opened by a press, Enter and Space, walked by Up, Down, Home and End, closed by Escape, Tab, Shift+Tab, a second press, a press in the window, a press outside, a resize
-- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); with the window at the lower limit the menu stands 6 px over the handle and is whole on the page; the window is open every time and has not moved; `aria-expanded` follows
+- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); the menu stands 6 px under the handle, and where there is no room below, 6 px over it (at 751×800 the settings at the lower limit, five items), both times whole on the page; the window is open every time and has not moved; `aria-expanded` follows
 - Verified by: E2E `dg-125`, g7
 
 ### AS-MVW-08 Moving by the menu
@@ -331,7 +331,7 @@ On a prototype: the mechanism of this spec put into the real shell and run in Ch
 | The head at 1280 and 320 px, first screen and step, against `main` | the arrow back, the title and the close button at the same places; handle at x 275 of 360 and 203 of 288, the close button at 311 and 239, all 36×36 |
 | Drag, limits, Escape, `pointercancel`, right button, 3 px, field, stage, close button, early drag | as decisions 3, 6 and 11 |
 | Arrows | 16 and 64 px; at 1280 px x from 460 to 904 at most, y down to 16 |
-| Menu at 1280, 752, 751, 500, 410, 392, 336, 320 px and at 600, 360, 300, 230 px height | the items of decision 5; whole on the page each time; at 230 px it stands over the lower edge of the window |
+| Menu at 1280, 752, 751, 500, 410, 392, 336, 320 px and at 600, 360, 300, 230 px height | the items of decision 5; whole on the page each time; at 230 px it stands over the lower edge of the window; at 751 and 500×800 with the settings at the lower limit it stands 6 px over the handle (286 to 518, the handle from 524), at 752 and 1280×800 under it |
 | Steps and resizes | y 508 → step 544 → back 508 → step 544; 652/454 → 324/208 at 700×500 → no handle at 320×300 → 652/454 |
 | Title room | 254 px on a first screen, 218 on a step at 1280; 182 and 146 at 320. `Backup and import` needs 163 px at 16 px, 204 at 20, 244 at 24 |
 | 16 titles, 1280×800, 336×640, 320×640, 320×300, font 16, 20, 24, 32 px | no broken word, nothing cut, no scroll sideways; under the buttons as in AS-MVW-21; the buttons at the height they have with a title of one line, the title 9.5 px (24 px) and 16 px (32 px) under them. At 40 px and 320 px `Appearance` is wider than a whole line and breaks |
