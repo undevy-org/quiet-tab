@@ -1213,3 +1213,20 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .folder-row__input:is(:checked, :indeterminate) + .folder-row__box { forced-color-adjust: none; border-color: Highlight; background: Highlight; }
   .folder-row__input:is(:checked, :indeterminate) + .folder-row__box::after { background: HighlightText; }
 }
+
+/* ---- the city picker (docs/first-run-city.md); its parts are those of windows.css, which is linked later */
+.city-picker > * + * { margin-top: 12px; }
+.city-picker > [hidden] + *,
+.city-picker__place > .window__note { margin: 0; }
+
+/* From the first letter until there is something to show: what is under it does not jump. */
+.city-picker__place[data-empty] { min-height: max(50px, 1lh + 18px); }
+
+.city-picker [hidden] { display: none; }
+.city-picker__place .row + .row { border-top: 1px solid var(--border); }
+.city-picker__place .row:first-child { border-start-start-radius: calc(var(--radius-control) - 1px); border-start-end-radius: calc(var(--radius-control) - 1px); }
+.city-picker__place .row:last-child { border-end-start-radius: calc(var(--radius-control) - 1px); border-end-end-radius: calc(var(--radius-control) - 1px); }
+
+/* The row that works is as bright as ever; the field and the other rows wait. */
+.city-picker[data-busy] > .window-field { opacity: var(--control-disabled-opacity); }
+.city-picker .row[data-working] { opacity: 1; cursor: wait; }

@@ -557,7 +557,7 @@ describe("searchCities", () => {
     const calls = [];
     const fetchImpl = async (url) => {
       calls.push(url);
-      return response({ results: [] });
+      return response({ results: [{ name: "Springfield", country: "United States", latitude: 39.78, longitude: -89.65 }] });
     };
 
     await searchCities("Spring", { fetchImpl });
@@ -566,12 +566,23 @@ describe("searchCities", () => {
     assert.equal(requestedUrl.searchParams.get("count"), "6");
   });
 
-  it("returns an empty array when no results are found", async () => {
-    const fetchImpl = async () => response({ results: [] });
+  it("says which city was not found, also when no result can be used", async () => {
+    for (const results of [[], undefined, [{ name: "No Coords", country: "Testland", latitude: "oops", longitude: 2.5 }]]) {
+      await assert.rejects(
+        () => searchCities(" Atlantis ", { fetchImpl: async () => response({ results }) }),
+        (error) => error.details.kind === "notFound" && weatherErrorMessage(error) === 'City "Atlantis" was not found'
+      );
+    }
+  });
 
-    const result = await searchCities("Nonexistent Place", { fetchImpl });
-
-    assert.deepEqual(result, []);
+  it("passes the signal of the caller on", async () => {
+    const calls = [];
+    const { signal } = new AbortController();
+    await searchCities("Spring", { signal, fetchImpl: async (url, init) => {
+      calls.push(init);
+      return response({ results: [{ name: "Springfield", country: "United States", latitude: 39.78, longitude: -89.65 }] });
+    } });
+    assert.deepEqual(calls, [{ signal }]);
   });
 
   it("filters out malformed individual results", async () => {
@@ -769,7 +780,7 @@ describe("reverseGeocodeCoordinates", () => {
     const calls = [];
     const fetchImpl = async (url) => {
       calls.push(url);
-      return response({ results: [] });
+      return response({ results: [{ name: "Springfield", country: "United States", latitude: 39.78, longitude: -89.65 }] });
     };
 
     await searchCities("Tbi", { fetchImpl });

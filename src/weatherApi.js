@@ -436,7 +436,7 @@ export async function reverseGeocodeCoordinates(lat, lon, { fetchImpl = globalTh
   };
 }
 
-export async function searchCities(query, { count = 6, fetchImpl = globalThis.fetch } = {}) {
+export async function searchCities(query, { count = 6, fetchImpl = globalThis.fetch, signal } = {}) {
   if (typeof query !== "string" || query.trim() === "") {
     throw new WeatherApiError("City search query must not be empty", { query });
   }
@@ -446,7 +446,7 @@ export async function searchCities(query, { count = 6, fetchImpl = globalThis.fe
   url.searchParams.set("count", String(count));
   url.searchParams.set("language", "en");
 
-  const response = await request(url.toString(), fetchImpl);
+  const response = await request(url.toString(), fetchImpl, signal && { signal });
 
   if (!response.ok) {
     throw new WeatherApiError(
@@ -458,7 +458,7 @@ export async function searchCities(query, { count = 6, fetchImpl = globalThis.fe
   const body = await parseJson(response, url.toString(), "Open-Meteo geocoding");
   const results = Array.isArray(body?.results) ? body.results : [];
 
-  return results
+  const cities = results
     .filter(
       (result) =>
         result &&
@@ -476,4 +476,8 @@ export async function searchCities(query, { count = 6, fetchImpl = globalThis.fe
       latitude: result.latitude,
       longitude: result.longitude
     }));
+  if (cities.length === 0) {
+    throw new WeatherApiError("No city was found", { kind: "notFound", name: query.trim() });
+  }
+  return cities;
 }

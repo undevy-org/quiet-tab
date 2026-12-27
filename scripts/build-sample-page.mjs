@@ -27,6 +27,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
 import { isLightColor } from "../src/colorValue.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
@@ -1448,7 +1449,7 @@ function tokenTables(c, tokens) {
 
 // What the builders touch of the DOM, and nothing more: a call that is not here throws, so a new one in windowShell.js stops the build.
 const REFLECTED = { id: "id", name: "name", type: "type", value: "value", href: "href", target: "target", rel: "rel", htmlFor: "for", ariaDisabled: "aria-disabled", ariaBusy: "aria-busy" };
-const BOOLEAN = ["checked", "disabled", "inert", "hidden"];
+const BOOLEAN = ["checked", "disabled", "inert", "hidden", "readOnly"];
 const dashed = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
 
 class FakeElement {
@@ -1528,8 +1529,8 @@ for (const [property, attribute] of Object.entries(REFLECTED)) {
 }
 for (const property of BOOLEAN) {
   Object.defineProperty(FakeElement.prototype, property, {
-    get() { return this.attrs.has(property); },
-    set(value) { this.toggleAttribute(property, value); }
+    get() { return this.attrs.has(property.toLowerCase()); },
+    set(value) { this.toggleAttribute(property.toLowerCase(), value); }
   });
 }
 
@@ -1537,7 +1538,7 @@ for (const property of BOOLEAN) {
 function withFakeDom(make) {
   const timers = [];
   const fake = {
-    document: { createElement: (tag) => new FakeElement(tag), activeElement: null },
+    document: { createElement: (tag) => new FakeElement(tag), activeElement: null, addEventListener() {} },
     window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
     ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
     Node: FakeElement,
@@ -1563,7 +1564,7 @@ function writeCard(c, root) {
   const names = new Map();
   const nameOf = (name) => names.get(name) ?? names.set(name, c.id(name)).get(name);
   const value = (node, key, text) => {
-    if (["id", "for", "aria-labelledby", "aria-describedby"].includes(key)) return text.split(" ").map((id) => ids.get(id) ?? id).join(" ");
+    if (["id", "for", "aria-labelledby", "aria-describedby", "aria-controls"].includes(key)) return text.split(" ").map((id) => ids.get(id) ?? id).join(" ");
     return key === "name" && node.type === "radio" ? nameOf(text) : text;
   };
   const write = (node) => {
@@ -1726,6 +1727,63 @@ function sampleField(c, { value = "", clear = false, error = "" } = {}) {
   if (error) field.setError(error);
   return field;
 }
+// The city picker (src/cityPicker.js) in the step `City` of the settings. Its answers come from the network, so a state with suggestions or a line gets them here.
+const BERLIN = { name: "Berlin", admin1: "Land Berlin", country: "Germany" };
+const CITIES = [BERLIN, { name: "Bern", admin1: "Canton of Bern", country: "Switzerland" }, { name: "Bergen", admin1: "Vestland", country: "Norway" }];
+const pickerSample = ({ city = { name: "Tbilisi", country: "Georgia" }, value = "", found = null, works = -1, line = "", failed = false, locating = false, error = "", state = "", saving = false } = {}) => ({
+  name: "city",
+  title: P("City"),
+  build(screen) {
+    const picker = createCityPicker(screen, { surface: "change", city, pick() {} });
+    const part = (name) => picker.node.querySelector(`.${name}`);
+    const [here, list, note] = part("city-picker__place").children;
+    const locate = here.children[0];
+    if (locating) picker.work(locate);
+    if (saving) picker.save(true);
+    if (value) picker.input.setAttribute("value", value);
+    part("window-field__clear").hidden = !value;
+    here.hidden = Boolean(value);
+    if (found) {
+      list.hidden = false;
+      list.append(...found.map((one, i) => createSuggestion(one, i === works)));
+      if (works >= 0) {
+        picker.node.toggleAttribute("data-busy", true);
+        for (const option of [...list.children, part("window-field__clear")]) option.ariaDisabled = "true";
+        list.children[works].toggleAttribute("data-working", true);
+      }
+    }
+    note.className = failed ? "window__note window__error" : "window__note";
+    note.textContent = line;
+    part("city-picker__place").toggleAttribute("data-empty", Boolean(value) && !found && !line);
+    if (state) (found ? list.children[1] : locate).dataset.sampleState = state;
+    screen.body.append(picker.node);
+    if (error) screen.fail(error, picker.input);
+    else if (!value && !locating && !saving) screen.body.append(createNode("p", "window__note", cityNote({ city, tiles: true })));
+  }
+});
+function cityPickerRow(c) {
+  const card = (label, options) => fig(c, label, windowCard(c, [settingsSample(), pickerSample(options)]));
+  const typed = { value: "Ber", found: CITIES };
+  return row(c, "City picker", () => [
+    card("a chosen city", {}),
+    card("no city", { city: null }),
+    card("hover on Use my location", { state: "hover" }),
+    card("focus on Use my location", { state: "focus" }),
+    card("the first letter: the place keeps its height", { value: "B" }),
+    card("searching", { value: "Ber", line: P("Searching\u2026") }),
+    card("suggestions", typed),
+    card("hover on a suggestion", { ...typed, state: "hover" }),
+    card("focus on a suggestion", { ...typed, state: "focus" }),
+    card("a picked suggestion is being saved", { ...typed, works: 0 }),
+    card("nothing found", { value: "Qwz", line: P("City \"${name}\" was not found", { name: "Qwz" }), failed: true }),
+    card("no connection", { value: "Ber", line: P("Can't reach the weather service. Check your connection and try again."), failed: true }),
+    card("finding a position", { locating: true }),
+    card("a position that failed", { error: `${P("Couldn't get your location.")} ${P("Search for a city instead.")}` }),
+    card("a saving that failed", { ...typed, error: P("Couldn't save your city. Try again in a moment.") }),
+    card("the first run saves the marked city", { saving: true })
+  ], { note: "One block in the city window, in the settings and in the first run. Nothing opens over the window: the suggestions stand in the place of Use my location." });
+}
+
 function stageSample() {
   const tile = createNode("div");
   tile.innerHTML = gridBox(linkTile({ label: "Example", domain: "example.com", w: 2, h: 1 }), { w: 2, h: 1 });
@@ -1796,6 +1854,7 @@ function windows(c) {
       card("field with a clear button", [partStep(() => [sampleField(c, { value: "Tbilisi", clear: true })])]),
       card("field with an error", [partStep(() => [sampleField(c, { error: P("Enter a city name") })])])
     ]),
+    cityPickerRow(c),
     row(c, "Choices, rows, buttons and the stage", () => [
       card("picture choice with icons", [partStep(() => [createPictureChoice({
         look: "icon", legend: P("Icon"), name: "icon", value: "letter",
