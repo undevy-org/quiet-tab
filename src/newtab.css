@@ -1548,6 +1548,11 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   margin: -4px 0 16px;
 }
 
+/* What stands under the name of a field starts on a whole pixel. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-field__label {
+  line-height: var(--line-height-whole);
+}
+
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label {
   display: flex;
   align-items: center; /* a reason in a smaller size must not make the line, and so the card, taller */
@@ -1875,12 +1880,15 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   background: var(--soft-fill-strong);
 }
 
-/* A narrow page or a large font: a HEX value stays whole in the field, a size in its segment. */
-@container (width < 13.5rem) {
+/* The narrowest page with the largest font: the names of the four sizes take the whole track. */
+@container (width < 9rem) {
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .segmented__option {
     padding-inline: 0;
   }
+}
 
+/* A narrow page or a large font: a HEX value stays whole in the field. */
+@container (width < 13.5rem) {
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
     gap: 4px;
   }

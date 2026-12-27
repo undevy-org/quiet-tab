@@ -3360,6 +3360,10 @@ button.weather-tile {
   margin: -4px 0 16px;
 }
 :is([data-dialog="add-link"],
+[data-dialog="edit-link"]) .window-field__label {
+  line-height: var(--line-height-whole);
+}
+:is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-label {
   display: flex;
   align-items: center;
@@ -3679,11 +3683,13 @@ button.weather-tile {
 [data-dialog="edit-link"]) .link-color-row > .color-button[data-sample-state~="hover"]:not([aria-disabled="true"]) {
   background: var(--soft-fill-strong);
 }
-@container (width < 13.5rem) {
+@container (width < 9rem) {
   :is([data-dialog="add-link"],
   [data-dialog="edit-link"]) .segmented__option {
     padding-inline: 0;
   }
+}
+@container (width < 13.5rem) {
   :is([data-dialog="add-link"],
   [data-dialog="edit-link"]) .window__body > .link-color-row {
     gap: 4px;
