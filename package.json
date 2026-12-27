@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "A quiet new tab: a grid of your links and local weather tiles, nothing else.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "engines": {
     "node": ">=20"
   },
