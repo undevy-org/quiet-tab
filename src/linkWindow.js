@@ -22,7 +22,8 @@ export function createLinkWindow({ item, root, deps }) {
   const read = { url: draft.url, iconUrl: draft.iconUrl }; // the addresses as last read, behind the typing
   const autoColor = draft.opened.source === "auto" ? draft.opened.backgroundColor : null;
   let stage = null; // the one of the shown step
-  let drawn = null; // { tile, key }: what stands on it, so that an icon is not made again while nothing it is made of changed
+  let drawn = null; // { tile, key, link }: what stands on it, so that an icon is not made again while nothing it is made of changed
+  let afterDraw = () => {}; // the first screen: its rows follow the tile
   let addressTimer = 0;
   let writing = false;
 
@@ -36,17 +37,20 @@ export function createLinkWindow({ item, root, deps }) {
   }
 
   function draw() {
-    const link = currentTile();
+    let link = currentTile();
     // Without an address there is no site to take an icon from; a letter still needs a name (decision 2).
     const ownIcon = (link.iconMode === "emoji" && link.emoji) || (link.iconMode === "custom" && (link.iconUpload || link.customIconUrl));
     const globe = !link.address && (link.iconMode === "favicon" || (!ownIcon && !draft.label.trim()));
     const key = JSON.stringify([link.iconMode, link.url, link.emoji, link.customIconUrl, link.iconUpload ?? null, globe]);
-    let icon = drawn?.key === key ? drawn.tile.firstElementChild : globe ? createGlobe() : undefined;
+    const same = drawn?.key === key;
+    if (same) link = Object.assign(drawn.link, link); // a picture that fails late takes its letter from the link it was made with
+    const icon = same ? drawn.tile.firstElementChild : globe ? createGlobe() : undefined;
     if (icon?.classList.contains("favorite-letter")) icon.textContent = getFavoriteLetter(link);
     const size = { w: draft.w, h: draft.h };
     const tile = deps.drawTile(link, size, icon);
-    drawn = { tile, key };
+    drawn = { tile, key, link };
     stage.show(tile, size);
+    afterDraw();
   }
 
   function show(next) {
@@ -126,15 +130,14 @@ export function createLinkWindow({ item, root, deps }) {
   const iconStep = stepOf("icon", "Icon");
   const colorStep = stepOf("color", "Color");
 
-  function colorValue() {
+  function colorValue({ backgroundColorSource, backgroundColor }) {
     const value = createNode("span", "row__value link-value");
     if (draft.source === "none") value.append("None");
     else {
-      const link = currentTile();
-      // Auto with no colour yet has no circle.
-      if (draft.source === "manual" || autoColor) {
+      // Auto without an address has no colour: no circle, as the tile.
+      if (backgroundColorSource !== "none") {
         const dot = createNode("span", "link-dot");
-        const { hue, saturation } = tileFillChannels(link.backgroundColor);
+        const { hue, saturation } = tileFillChannels(backgroundColor);
         dot.style.setProperty("--tile-hue", String(hue));
         dot.style.setProperty("--tile-saturation", String(saturation));
         value.append(dot);
@@ -180,9 +183,14 @@ export function createLinkWindow({ item, root, deps }) {
         { label: "Tile" }
       );
       const [iconRow, colorRow, sizeRow] = rows.querySelectorAll(".row");
+      let shown = "";
       const values = () => {
+        const { backgroundColorSource, backgroundColor } = currentTile();
+        const next = JSON.stringify([draft.iconMode, draft.source, backgroundColorSource, backgroundColor, draft.w, draft.h]);
+        if (next === shown) return; // a press on a row reads the address first: its nodes must stay for the click
+        shown = next;
         iconRow.set({ value: ICON_NAMES[draft.iconMode] });
-        colorRow.set({ value: colorValue() });
+        colorRow.set({ value: colorValue({ backgroundColorSource, backgroundColor }) });
         sizeRow.set({ value: `${draft.w}×${draft.h}` });
       };
 
@@ -214,10 +222,14 @@ export function createLinkWindow({ item, root, deps }) {
         writing = true;
         const done = screen.busy(button, item ? "Saving…" : "Adding…");
         root.setAttribute("aria-busy", "true");
-        const result = await deps.save({ ...draftPayload(draft), w: draft.w, h: draft.h });
-        writing = false;
-        done();
-        root.removeAttribute("aria-busy");
+        let result;
+        try {
+          result = await deps.save({ ...draftPayload(draft), w: draft.w, h: draft.h });
+        } finally {
+          writing = false;
+          done();
+          root.removeAttribute("aria-busy");
+        }
         if (result.ok) deps.onSaved(result.id);
         else if (result.gone) deps.onGone();
         else fault(result);
@@ -225,9 +237,9 @@ export function createLinkWindow({ item, root, deps }) {
 
       screen.body.append(own, fields.url, fields.label, rows, form);
       screen.foot.append(screen.lines, button);
-      values();
+      afterDraw = values;
       show(own);
-      return { update: () => { show(own); values(); } };
+      return { update: () => show(own) };
     }
   };
 
