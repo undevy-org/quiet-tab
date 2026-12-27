@@ -3062,6 +3062,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasShell = desktopShell !== null;
+  const tooltip = desktopUi.dialog?.kind === "city"; // Set a city says its name again after a close from the keyboard (docs/typography-copy.md decision 6)
   desktopShell?.dispose();
   desktopShell = null;
   desktopDialogScrollObserver?.disconnect();
@@ -3088,7 +3089,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     // Without the tile (an unreadable grid) the focus goes to the button of that screen; the tile, when there is one, takes it below.
     favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
   }
-  if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
+  if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal, tooltip });
   scheduleCityMessage();
   scheduleDeferredDeskRefresh();
 }
@@ -3372,14 +3373,14 @@ function endTidyStrip() {
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
 // Without options the plain focus() scrolls the target in, as before; `preventScroll` focuses without it, and `reveal` then scrolls by
 // the nearest edge (instant) only when the target is not at least ADDED_EDGE_MARGIN_PX inside the window and above the chip reserve.
-function focusWidgetTarget(targets, { preventScroll = false, reveal = false } = {}) {
+function focusWidgetTarget(targets, { preventScroll = false, reveal = false, tooltip = false } = {}) {
   for (const target of [targets].flat()) {
     if (!target) continue;
     const { id, badge } = typeof target === "string" ? { id: target, badge: false } : target;
     const selector = badge ? `[data-remove-for="${CSS.escape(id)}"]` : `.desktop-grid > [data-widget-id="${CSS.escape(id)}"]`;
     const node = favoritesRoot?.querySelector(selector);
     if (!(node instanceof HTMLElement) || node.matches(":disabled")) continue;
-    suppressTooltipOnFocus = true;
+    suppressTooltipOnFocus = !tooltip;
     try {
       if (preventScroll) node.focus({ preventScroll: true });
       else node.focus();
