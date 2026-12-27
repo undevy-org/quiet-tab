@@ -18,7 +18,7 @@ Amends, in the look, the place and the order of the controls; the rules of value
 |---|---|
 | `docs/manual-color.md` | decisions 1, 6, 7 and 8 (place of the error, the band `Light` / `Dark`, the circles and the name of their group); decision 5 only where Chrome has no `EyeDropper`: the field takes the room of the button, not the switch; decision 9: the next Escape goes one level back; Tab order, rulings R1 and R4 |
 | `docs/visual-language-foundation.md` | decision 6: the row `Color` with three options and its hint under `Auto`, and the row `Manual color`, are the steps `Color` and `Custom color` |
-| `docs/icon-upload.md` | decisions 1 and 2 (the row is a step; a read lives longer than the step), the names `Custom` and `Picture`; decision 3: the error of a file also goes with another error of the window |
+| `docs/icon-upload.md` | decisions 1 and 2 (the row is a step; a read lives longer than the step; `Choose file…` has no `aria-busy` while a file is read: the shell holds presses on such a button, and another file is accepted then; the state is told by the text `Reading the file…` and the status line), the names `Custom` and `Picture`; decision 3: the error of a file also goes with another error of the window |
 | `docs/emoji-icon.md` | decisions 1, 2 and 4 (the rows are a step) |
 | `docs/tile-text-options.md`, `docs/tile-text-align.md` | the rows `On tile` and `Alignment` of the link windows (dimmed with a reason) |
 | `docs/link-dialog-validation.md`, `docs/small-defects.md` decision 5 | the place of an error, when it goes, which step it opens |
@@ -98,13 +98,13 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - Exactly one of them is marked: `None`, `Auto`, a square, or `Custom color`. An own colour that gives a tile the same fill as a square marks that square; any other own colour marks the row `Custom color`.
    - The rows and the squares are one choice (radio buttons with one `name`) in two named groups, `Color` and `In your grid`: one Tab stop, arrows move and choose through both. `Custom color` is an option that opens a step (P1): a press or Enter marks it and opens the step, an arrow or Space only marks it. So arrows never open a step. For a screen reader its name ends with `(Enter opens it)`, which the shell adds.
    - The mark is worked out when the step is shown (opened, or after Back), not while a person moves in it: `Custom color` reached by an arrow keeps its mark there even when its colour equals a square.
-   - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, a picture by address, which is never sampled, and `Picture` with nothing chosen).
+   - The line under `Auto` says where the colour comes from: `From the site's icon` (`Site`), `From the emoji`, `From the picture` (a file, also one that is not on this computer), `From the site's address` (`Letter`, a picture by address, which is never sampled, `Emoji` whose field holds no emoji, and `Picture` with nothing chosen).
    - The colour of `Auto` is worked out for the draft by the function that does it after a save today, so the stage shows it before the save. A link that opens on `Auto` shows its stored colour, and the colour is worked out again only when the address, the icon, the emoji or the picture changes; a link that opens on `None` or on an own colour has it worked out when `Auto` is chosen. While the draft draws the missing picture (`Picture`, the stored one, no new file, not removed), `Auto` is the stored colour whatever else changes, as it stays stored after the save today (`docs/icon-upload.md` decision 9). With another icon, after `Remove picture` or with a new file it is worked out as for any link. Until the answer the tile has the colour of the domain; only the answer for the latest draft counts. After the save the colour is read again and stored as today.
-   - **`Auto` without an address.** With `Site`, `Letter` and a picture by address the colour comes from the site, so while the address is empty or does not read there is none: the tile looks as with `None`, the row on the first screen says `Auto` without a circle, `Auto` stays marked. The colour comes with the address. An emoji and a file give their colour without an address; where they give none, the same holds.
+   - **`Auto` without an address.** With `Site` and with everything that takes its colour from the site's address the colour comes from the site, so while the address is empty or does not read there is none: the tile looks as with `None`, the row on the first screen says `Auto` without a circle, `Auto` stays marked. The colour comes with the address. An emoji and a file give their colour without an address; where they give none, the same holds.
    - A square shows the colour **as a tile gets it** in the theme of the page, not the bright one. The list and its order are those of `docs/manual-color.md` decision 7. Two colours that give the same fill in both themes are one square, the more used one; the same fill means the same hue and saturation, or no saturation in both (greys). Such colours are joined first and the first 8 squares are taken after that. A press on a square, by Space too, takes that colour, also when it is marked already.
    - Nothing here says that a colour is softened: the squares and the tile show it.
 
-6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on and there is one (the one on the tile now, also while an answer is awaited), else `#24292f`. Back keeps it. An own colour is the stored one and any that was typed, picked or taken from a square here; the colour the window put in by this rule is not one, so passing `Custom color` by arrows leaves nothing behind: marked again, it is worked out again.
+6. **Into `Custom color`.** Marking `Custom color`, with the step or without it, chooses an own colour at once, so the tile and the pair show what is being changed: the last own colour of this link if it has one, else the colour of `Auto` if that is on and there is one (the one on the tile now, also while an answer is awaited), else `#24292f`. Back keeps it. An own colour is the stored one and any that was typed, picked, chosen in Chrome's window or taken from a square here; the colour the window put in by this rule is not one, so passing `Custom color` by arrows leaves nothing behind: marked again, it is worked out again.
 
 7. **The step `Custom color`.** From top to bottom: a pair of stages, the label `Color value`, the switch `HEX` / `RGB` / `HSL`, the row of the value, the line of a hint or an error (K5, `Q-65-tabs-top.png`).
    - **The pair** has the height of the stage and takes its place: the left half is the light theme, the right half the dark one, each with the tile of the draft at its own size, on the page colour of that theme. It is the same in both themes of the page. The two halves replace the band `Light` / `Dark`; they need no words.
@@ -237,7 +237,8 @@ Tab goes through the window in the order of the contract: the head, the body fro
 | Square | its HEX value in the group `In your grid` | 34×34 px in a card of 360 px, 25×25 px at 320 px, 6 px between |
 | Square of Chrome's window | `Open the color window` | 40×40 px, at the left of the field |
 | Copy, picker | `Copy color`, `Pick a color from the screen` | 40×40 px |
-| Sizes, chips, alignment | as today | 40 px high |
+| Sizes, alignment, `HEX` / `RGB` / `HSL` | as today | the switch 40 px high, an option in it 38 px |
+| Chips | as today | 40 px high |
 
 Focus rings, edges and forced colors of the shared parts are those of the contract: the main button takes only the ring, Back and Close take the ring and a fill, a chosen choice tile has a second line in forced colors. Parts of this run: a square has a 1 px edge (`--border-control`), a 2 px edge in the text colour and a check mark when it is marked, the ring outside with a gap of 2 px; in forced colors squares and halves keep their colours and take edges and rings from the system. Needed contrast: edges, marks and rings 3:1, text 4.5:1. A check mark on a square is measured on the lightest and the darkest fill of both themes.
 
@@ -323,8 +324,8 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-14 Into Custom color and back
-- When: the step is opened from `None`, from `Auto`, from `Auto` without an address, from a square and with an earlier own colour; Back at once. In another window arrows go from `None` through `Auto` to `Custom color`, back to `Auto`, and to `Custom color` again.
-- Then: the colour is the one of decision 6, already on the tiles; after Back the row `Custom color` (or the equal square) is marked and the first screen shows `Custom`. After the arrows the colour is the one of `Auto`, not `#24292f`.
+- When: the step is opened from `None`, from `Auto`, from `Auto` without an address, from a square and with an earlier own colour; Back at once. In another window, for a link with an address: the step is opened from `None`, Back, `Auto` is chosen, and the step is opened again.
+- Then: the colour is the one of decision 6, already on the tiles; after Back the row `Custom color` (or the equal square) is marked and the first screen shows `Custom`. The second time the colour is the one of `Auto`, not `#24292f`.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-15 The pair
@@ -373,13 +374,13 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 
 ### AS-LNW-23 Keyboard only
 - When: a link is added with all steps by keyboard; the full circle of Tab and of Shift+Tab is walked on every screen, from the first and from the last stop, for every marked choice of `Icon` and `Color`, for the four sizes with `Name` on and off, for the three alignments and for `HEX`, `RGB` and `HSL`.
-- Then: the stops are those of "Controls" and dimmed ones are left out; every stop has the name and the size of "Controls" (±0.5 px) and a ring of 3:1; Enter and Escape do what decision 12 says; the picker takes the first Escape; a held Escape closes one level.
+- Then: the stops are those of "Controls" and dimmed ones are left out; every stop has a name and a ring of 3:1; those listed in "Controls" have the name and the size given there (±0.5 px; for rows, not less); Enter and Escape do what decision 12 says; the picker takes the first Escape; a held Escape closes one level.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-24 Narrow, low, large text
-- And: the window open at 1280 px is narrowed to 360 px and widened again, on the first screen and on `Custom color`: the tiles have the size of the grid's cell each time, and the draft is as it was.
 - Given: windows 500×800, 320×800, 1280×600, 320×560; text of 24 px; every screen, `Picture` with a file as the highest one.
 - Then: nothing is cut at the sides and nothing scrolls sideways; head and button stay in view while the middle is at least 7.5rem high; a shown error is in view, or the control in focus is whole where both do not fit; the error of `Custom color` is not under the foot; between the error of a write and the button there are 16 px (±0.5), above it 12 px (±0.5) to the rows when the middle does not scroll and 8 px (±0.5) to the edge of the middle when it does; the names of the choice tiles are whole inside their edges, in as many rows as P7 gives (in forced colors a text of 24 px gives three and one in a card of 360 px too); at 1280×600 the top edge of the card is 16 px from the page on every screen, and a change between `Picture` with a file and `Letter` on the step `Icon` leaves the top edge and the choice tiles at their pixels; in the window of 500 px (a card of 360 px) the colour field shows the longest value whole with the usual text.
+- And: the window open at 1280 px is narrowed to 360 px and widened again, on the first screen and on `Custom color`: the tiles have the size of the grid's cell each time, and the draft is as it was.
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-25 Contrast and forced colors
@@ -416,7 +417,7 @@ At least 52 of 121 files of the private E2E set (listed by reading them, not by 
 3. The bright colour of a square is not shown, only its HEX for assistive technology: the tile never has the bright one.
 4. Closing throws the draft away without a question, also after many changes and by a press outside the window, as today.
 5. Two squares can look alike in one theme if they differ in the other.
-6. In a window narrower than about 380 px the longest RGB and HSL values are cut: at 360 px the field `Color value` has about 118 px for its text, `hsl(220, 100%, 100%)` needs 137 px. In a window of 320 px the field `Color value` has about 78 px for its text: every HEX value is whole (up to 65 px), a long RGB or HSL value is cut and scrolls in the field, more than today (the room there is 124 px now); with a text of 24 px a HEX value is cut too. Copy takes all of it.
+6. In a window narrower than about 380 px the longest RGB and HSL values are cut: at 360 px the field `Color value` has about 118 px for its text, `hsl(220, 100%, 100%)` needs 137 px. In a window of 320 px the field `Color value` has about 78 px for its text: every HEX value is whole (up to 65 px), a long RGB or HSL value is cut and scrolls in the field, more than today (the room there is 124 px now); with a text of 24 px a HEX value is whole there too, with one of 32 px it is cut. Copy takes all of it.
 
 ## Non-goals
 
@@ -424,7 +425,7 @@ At least 52 of 121 files of the private E2E set (listed by reading them, not by 
 - New fields of a link, a colour panel of our own, a history of colours, an editor of pictures.
 - A question before closing; a draft that is kept after closing.
 - The write of the `Auto` colour together with the link.
-- Changes of `src/windowShell.js` and `src/windows.css`.
+- Changes of `src/windows.css`, and of `src/windowShell.js` beyond one rule for every window: an error that was in sight stays in sight after a resize (`docs/window-shell.md`, rule 6).
 
 ## Documents that change with the code
 
@@ -432,4 +433,4 @@ At least 52 of 121 files of the private E2E set (listed by reading them, not by 
 
 ## Changes after the review of 2026-12-27
 
-Reconciliation with run №84 and the review of stage 1. By finding: I1 (AS-LNW-24), I2 (decision 2, AS-LNW-03 and 08), I3 (decision 5, AS-LNW-13), m1 to m8 (decisions 2, 4, 5, 6 and 9, AS-LNW-10, 12, 16 and 17, "Amends", accepted exception 1); from the reconciliation: AS-LNW-27, the order of joining and cutting the squares, `docs/window-shell.md` in "Amends". From the second review: N1 and N7 (decision 9), N2 to N6 (AS-LNW-03, 10, 12, 16 and 24). From the lens of the spec gate: L0-01 (decision 8, R2), L0-02 (AS-LNW-16, "Amends"), L0-03 to L0-07, L0-09, L0-10 (decisions 2, 5, 6, 7, 8 and 12, "States", AS-LNW-04, 07, 14, 16, 19, 21, 23 and 24).
+Reconciliation with run №84 and the review of stage 1. By finding: I1 (AS-LNW-24), I2 (decision 2, AS-LNW-03 and 08), I3 (decision 5, AS-LNW-13), m1 to m8 (decisions 2, 4, 5, 6 and 9, AS-LNW-10, 12, 16 and 17, "Amends", accepted exception 1); from the reconciliation: AS-LNW-27, the order of joining and cutting the squares, `docs/window-shell.md` in "Amends". From the second review: N1 and N7 (decision 9), N2 to N6 (AS-LNW-03, 10, 12, 16 and 24). From the lens of the spec gate: L0-01 (decision 8, R2), L0-02 (AS-LNW-16, "Amends"), L0-03 to L0-07, L0-09, L0-10 (decisions 2, 5, 6, 7, 8 and 12, "States", AS-LNW-04, 07, 14, 16, 19, 21, 23 and 24). From the second round: N8 to N11, L0-11 and L0-12 (decisions 5 and 6, "Controls", AS-LNW-14, 23 and 24).

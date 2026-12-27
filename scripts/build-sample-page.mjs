@@ -757,7 +757,7 @@ function fields(c) {
       fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
     ]),
     row(c, "Form row", () => [
-      fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label">${esc(P("Link"))}</span>${textInput({ value: P("https://example.com"), aria: P("Link") })}</div></div>`))
+      fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%">${formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id }))}</div>`))
     ])
   ].join("");
 }

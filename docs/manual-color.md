@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: decisions 1, 6, 7 and 8: the colour is set in the steps `Color` and `Custom color`; the error of a value stands in the place of the hint, a pair of tiles in both themes replaces the band `Light` / `Dark`, and squares in the step `Color`, a group named `In your grid`, replace the circles. Decision 5 without `EyeDropper`: the field takes the room of the button. Decision 9: the next Escape goes one level back. The Tab order and rulings R1 and R4 end.
+
 Run №81 (`manual-color`), idea 12. The row `Manual color` of Add link and Edit link gets a swatch filled to its edge, a field with the value, a Copy button, a switch HEX / RGB / HSL, a screen picker, a preview of the tile colour in both themes and the manual colours already used in the grid.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. A link keeps `backgroundColor`, `backgroundColorSource` and the optional `manualColor`, six-digit HEX as now.
