@@ -35,7 +35,7 @@ QUIET BY DESIGN
 PRIVATE
 • No analytics, no tracking, no background activity.
 • Weather comes from Open-Meteo; "Use my location" asks OpenStreetMap Nominatim once for the city name.
-• Open source (MIT): https://github.com/undevy-org/quiet-tab
+• The source code is public, anyone can check it: https://github.com/undevy-org/quiet-tab
 
 ## Category
 
