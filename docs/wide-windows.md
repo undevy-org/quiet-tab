@@ -4,7 +4,9 @@
 
 `draft`
 
-The product code of this spec starts after these runs are on `main`: the link window, the weather window, the confirmations and the movable windows (`docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`, `docs/movable-windows.md`). The first-run city run is on `main`.
+The product code of this spec starts after these runs are on `main`: the link window, the weather window and the confirmations (`docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`). The first-run city run is on `main`.
+
+Moving a window aside (`docs/movable-windows.md`) comes after this spec and builds on it (Kier, 2026-12-27). This run adds no handle, no drag and no menu.
 
 Nothing is open with Kier.
 
@@ -27,6 +29,7 @@ Every window of the product is one column, 360 px wide. On a desktop page the se
 | K7 | 2026-12-27 | No confirmation becomes wide. |
 | K8 | 2026-12-27 | The preview of the first run: the weather as a 2×2 block, the links arranged around it by one rule, animated, the whole figure scaled down when there are many, so that everything fits. |
 | K9 | 2026-12-27 | The preview is made as the grid is today, so that the logic of the grid is not rebuilt. It replaces the 2×2 block and the rings of K8; of K8 stay the motion and the scaling. |
+| K10 | 2026-12-27 | A press on another section of the wide settings drops the changed marks on folders without a question, as the arrow back does. |
 
 Accepted frames (private notes): `superpowers/mockups/2026-12-27-adaptive-windows/`, `round2/` and `round3/`, for the layout. Where a frame and this text differ, the text holds.
 
@@ -38,12 +41,12 @@ Accepted frames (private notes): `superpowers/mockups/2026-12-27-adaptive-window
 |---|---|
 | the settings with all their steps | the city window (title `City`) |
 | `Add link`, `Edit link` with their steps | `Delete link?`, `Hide …?`, `Tidy up the grid?`, `Size for all tiles`, `Reset grid?` |
-| `Edit weather` | the `Add` menu, the handle menu, every message on the grid |
+| `Edit weather` | the `Add` menu, every message on the grid |
 | the first run | |
 
 ### 2. When a window is wide
 
-A wide window is shown when the page matches `(min-width: 48em) and (min-height: 24.5em)`: 768×392 px at the usual font size of the browser. Otherwise the window is the narrow one, exactly as it is today. The units are `em`, so a large browser font keeps the narrow window on a page that would not hold the wide one.
+A wide window is shown when the page matches `(min-width: 48em) and (min-height: 24.5em)`: 768×392 px at the usual font size of the browser. The shell holds the answer in one place, `root.dataset.look` (`wide` or `narrow`): every rule of the wide look hangs on it, not on a media query of its own. Otherwise the window is the narrow one, exactly as it is today. The units are `em`, so a large browser font keeps the narrow window on a page that would not hold the wide one.
 
 The page may cross this line while a window is open (a resize, a zoom). The window changes its look and keeps: the step, the draft and the typed text, the marked choices, a running work, and the focus on the same control. If that control is not there in the new look (a section tile, decision 4), the focus goes to the default control of the step.
 
@@ -57,7 +60,7 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 | Between the columns | 20 |
 | Right column | the rest (324): a head row, the body, the foot |
 
-The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the handle of `docs/movable-windows.md`, the close button.
+The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end.
 
 The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
@@ -107,15 +110,13 @@ In the narrow look there is no preview, and the first run is as today.
 
 It does not change: the island table, the order of the links and the rules of `docs/post-onboarding-grid.md` hold. The preview reads the same table and has no table of its own.
 
-### 9. Moving a wide window
+### 9. What moving builds on
 
-`docs/movable-windows.md` holds, with these readings for a window of width `W` (360 or 720):
+`docs/movable-windows.md` comes after this run and gives the narrow look to a window that a person moves. It needs from this run, and only this:
 
-- The first run is not moved and has no handle, wide or narrow.
-- `Move up` and `Move down` stand in the menu when the page is narrower than `2 × W + 32` px (R1 there says 752 px for 360).
-- Dragging starts from either head row: the title of the left column, the head row of the right column, and the empty places between.
-- A move is kept through steps. When the window crosses the breakpoint it keeps its distance from the middle and is pulled inside the page, as for any new size.
-- The city window moves as today.
+- one switch of the look, `root.dataset.look`, that another rule of the shell can hold at `narrow` on a page that would hold the wide window;
+- the change of look keeps what decision 2 lists, whatever causes it, not only a new size of the page;
+- two head rows in the wide look, the close button at the right end of the right one.
 
 ### 10. Keyboard and screen readers
 
@@ -145,7 +146,6 @@ Every visible string exists already. New for a screen reader: nothing.
 | `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the section tiles as a column, a step change fades the right column only |
 | `docs/link-window.md`, `docs/weather-window.md` | the stage of 176 px grows in the wide look |
 | `docs/first-run-city.md` | in the wide look the stepper stands in the right head row and there is a preview |
-| `docs/movable-windows.md` | the readings of decision 9 |
 
 **Affected earlier scenarios.** Every E2E scenario that opens one of the wide windows on a page of 768×392 px or more, and every one of the island and the first run. The plan lists them by search and says for each: run it narrow, change it, or retire it.
 
@@ -231,12 +231,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 ### AS-WDW-16 Keyboard round
 - Given: 1280×800, the settings on `Appearance`, then `Edit link`.
 - When: a full round of Tab and a full round of Shift+Tab.
-- Then: the order of decision 10, the focus never leaves the window, the handle and the close button are in it once.
-
-### AS-WDW-17 Moving
-- Given: the settings at 800×600, 768×600 and 1600×900.
-- When: the handle menu is opened and the window is dragged by each head row.
-- Then: at 800 and 768 px the menu has all five items (at 768 there are exactly 16 px at each side); at 1600 px only the three sideways items; the window stays whole on the page.
+- Then: the order of decision 10, the focus never leaves the window, the close button is in it once.
 
 ### AS-WDW-18 A low wide page
 - Given: 1280×400 px; the folders of an import with 40 folders, and `Edit link` with a write error.
@@ -261,7 +256,7 @@ Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mj
 1. A wide window is 440 px high also when its content is short: the columns stay calm between steps.
 2. A section tile does not announce the new section by itself (decision 10).
 3. The preview does not show the size or colours a link will have after `Auto` works on it.
-4. A press on another section drops what the left one had not written, without a question, as the arrow back.
+4. A press on another section drops what the left one had not written, without a question, as the arrow back (K10).
 5. Without a city the grid has one tile `Set a city` where the preview shows the weather tiles.
 
 ## Non-goals
