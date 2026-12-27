@@ -1174,7 +1174,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   }
 }
 
-/* Retry: an error or stale tile in normal mode is one native button; the corner glyph says "press to try again".
+/* Retry: an error or stale tile in normal mode is one native button; on a stale one the corner glyph says "press to try again".
    The glyph is a direct child of the tile (never of .weather-tile__values, which clips) and takes no space from the content. */
 .weather-tile--retry {
   cursor: pointer;
@@ -1210,8 +1210,53 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   height: 14px;
 }
 
-.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
+.weather-tile--retry[data-retry="cooldown"] :is(.weather-tile__retry, .weather-tile__again) {
   opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
+}
+
+/* A tile without data (docs/confirmations.md decision 12): Retry in the place of the value; the ring stands over it, and its box keeps the size. */
+.weather-tile__again {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.weather-tile__again .icon {
+  flex: none;
+}
+
+.weather-tile[data-w="1"][data-h="1"] .weather-tile__again {
+  height: 22px;
+  margin-top: 3px;
+}
+
+.weather-tile[data-w="1"][data-h="2"] .weather-tile__again {
+  flex-direction: column;
+  align-items: var(--align-side, center);
+  gap: 4px;
+  font-size: 12px;
+}
+
+.weather-tile[data-w="2"][data-h="2"] .weather-tile__again {
+  height: 32px;
+  font-size: 15px;
+}
+
+.weather-tile--retry[data-retry="retrying"] .weather-tile__again > :not(.wait-ring) {
+  visibility: hidden;
+}
+
+.weather-tile__again > .wait-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 /* The waiting ring (docs/visual-language-moments.md decision 3): the conic image cut to a ring by the radial mask (both names, as the grain's), one turn in 1.6 s, endless. The phase of every ring

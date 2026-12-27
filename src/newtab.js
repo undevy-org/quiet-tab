@@ -1478,11 +1478,21 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   tile.appendChild(glyph);
 
   const values = createNode("div", "weather-tile__values");
-  // No value (the first load, an error tile that retries): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
-  const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
-  if (model.primary === null) primary.appendChild(createWaitRing());
-  else primary.textContent = model.primary;
-  values.appendChild(primary);
+  if (retryable && !model.stale) {
+    // Nothing to show: Retry in the place of the value. While it tries again the ring stands over it and the box keeps its size, so nothing moves (docs/confirmations.md decision 12).
+    const again = createNode("span", "weather-tile__again");
+    const parts = [createIconNode("refresh", { size: size === "square" ? 20 : 16 })];
+    if (size !== "square") parts[size === "wide" ? "unshift" : "push"](createNode("span", null, "Retry"));
+    if (model.busy) parts.push(createWaitRing());
+    again.append(...parts);
+    values.appendChild(again);
+  } else {
+    // No value (the first load): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
+    const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
+    if (model.primary === null) primary.appendChild(createWaitRing());
+    else primary.textContent = model.primary;
+    values.appendChild(primary);
+  }
   if (model.secondary) values.appendChild(createNode("span", "weather-tile__secondary", model.secondary));
   tile.appendChild(values);
   const cityName = view?.location?.name;
@@ -1494,12 +1504,10 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   tile.setAttribute("aria-describedby", description.id);
   tile.dataset.tooltipTrigger = "";
   tile.appendChild(description);
-  if (retryable) {
-    if (model.busy) {
-      // An attempt is running. A tile with values shows the ring in the corner, in the box of the glyph it replaces; an error tile has its ring in the place of the value and
-      // nothing in the corner (docs/visual-language-moments.md decision 3). Edit mode is not retryable: its corner stays empty.
-      if (model.primary !== null) tile.appendChild(createWaitRing("corner"));
-    } else {
+  if (retryable && model.stale) {
+    // The corner of a tile with old values: the ring while an attempt runs, in the box of the glyph it replaces. Edit mode is not retryable: its corner stays empty.
+    if (model.busy) tile.appendChild(createWaitRing("corner"));
+    else {
       // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
       const retryGlyph = createNode("span", "weather-tile__retry");
       retryGlyph.setAttribute("aria-hidden", "true");

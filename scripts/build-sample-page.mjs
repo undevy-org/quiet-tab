@@ -578,13 +578,17 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const toneName = tone ?? model.tone;
   const descId = c.id(`weather-desc-${metric}`);
   const glyph = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="${metric}">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
-  // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
-  const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
+  // No value: the waiting ring stands in its place while the page loads (docs/visual-language-moments.md decision 3), Retry on a tile without data (docs/confirmations.md decision 12).
+  const ring = `<span class="wait-ring" aria-hidden="true"></span>`;
+  const word = `<span>${esc(P("Retry"))}</span>`;
+  const sign = icon("refresh", { size: w === 1 && h === 1 ? 20 : 16 });
+  const again = `<span class="weather-tile__again">${w === 2 ? word + sign : h === 2 ? sign + word : sign}${model.busy ? ring : ""}</span>`;
+  const primary = retryable && !model.stale ? again : model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait">${ring}</span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
   // the city line follows the product (createWeatherMetricTile): a tall tile whose result names a city shows it, an error tile included; a loading tile has no result yet, so no city
   const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : "";
-  // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
-  const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
+  // The corner of a stale tile (it keeps its values): the ring while it retries, otherwise the refresh glyph.
+  const retryGlyph = !retryable || !model.stale ? "" : model.busy ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
   return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${alignAttr(align)}${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
@@ -977,6 +981,7 @@ function tiles(c) {
   );
   out.push(
     row(c, "Weather: the retry glyph at every size", () => [
+      fig(c, "error in edit mode", wt({ result: "error", edit: true })),
       fig(c, "2\u00d71 error", wt({ result: "error" }, 2, 1)),
       fig(c, "1\u00d72 error", wt({ result: "error" }, 1, 2)),
       fig(c, "2\u00d72 error", wt({ result: "error" }, 2, 2)),
