@@ -1026,10 +1026,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(shell, /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(!\["city", "settings"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(!desktopShell\) guardDialogPresses\(root\);/); // the shell guards its own steps
-    assert.match(open, /if \(dialog\.kind === "confirm-size-for-all" \|\| desktopShell\) \{[\s\S]*?guardDialogPresses\(root\);/);
-    // the labels of the size options too (docs/size-for-all.md decision 3); the rows of the theme are guarded by the shell (docs/window-shell.md)
-    assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \[role=radiogroup\] label"\)/);
+    assert.match(open, /if \(desktopShell\) ignoreSecondClick\(backdrop\);/); // the shell guards its own steps
+    // the labels of the options too (docs/size-for-all.md decision 3, docs/window-shell.md)
+    assert.match(shell, /early\(event\) && event\.target\.closest\("button, a\[href\], label, input"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
   });
 
@@ -3236,15 +3235,15 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.doesNotMatch(body, /picture:/);
   });
 
-  it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing (the shell for this window, guardDialogPresses for the old ones), every close arms the post-close guard", async () => {
+  it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing (the shell, for every confirmation), every close arms the post-close guard", async () => {
     const src = await code();
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
-    const guard = topLevelFunction(src, "guardDialogPresses");
-    assert.match(guard, /event\.detail > 0 && Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS/);
-    assert.match(guard, /event\.detail > 1/);
-    assert.match(guard, /addEventListener\("click", \(event\) => \{\s*if \(guarded\(event\)\) \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
-    assert.match(guard, /addEventListener\("mousedown", \(event\) => \{\s*if \(guarded\(event\)\) event\.preventDefault\(\);/);
-    assert.match(topLevelFunction(src, "openDesktopDialog"), /if \(!desktopShell\) guardDialogPresses\(root\);/);
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /event\.detail > 0 && Date\.now\(\) - changedAt < PRESS_GUARD_MS/);
+    assert.match(shell, /const PRESS_GUARD_MS = 300;/);
+    assert.match(shell, /event\.detail > 1 &&/);
+    assert.match(shell, /addEventListener\("mousedown", \(event\) => \(early\(event\) \|\| heldAt\(event\.target\)\) && event\.preventDefault\(\), captured\);/);
+    assert.match(topLevelFunction(src, "openConfirm"), /createConfirmWindow\(root, confirm, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy \}\);\s*desktopShell = shell;/);
     const close = topLevelFunction(src, "closeDesktopDialog");
     assert.match(close, /if \(wasShell\) \{\s*armPostCloseClickGuard\(\);[\s\S]*?favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
     // the close button, Escape and the backdrop all end in closeDesktopDialog, and so does the catch of resetGrid
@@ -4220,7 +4219,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
   it("a confirmation sets aria-busy while it writes, through the look of the link window; Edit weather does not disable a button for a write", async () => {
     const code = await source();
     assert.match(await readFile(new URL("../src/confirmWindows.js", import.meta.url), "utf8"), /const end = startWriting\(root, screen, button, working\);/);
-    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 1, "one place of newtab.js sets it on a dialog: the tidy (run 69)");
+    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 0, "no other place sets it on a dialog");
   });
 
   it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {

@@ -1042,8 +1042,8 @@ function tiles(c) {
   return out.join("");
 }
 
-// The dialog of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, four captions in one place.
-function sizeForAllDialog(c, marked) {
+// The parts of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, the words of the sizes, four captions in one place.
+function sizeForAllParts(c, marked) {
   const link = (domain, label, x, w, h) => ({ id: domain, type: "favorite", label, domain, showName: true, showLink: true, grid: { x, y: 0, w, h } });
   const items = [link("example.com", "Example", -5, 2, 1), link("example.org", "Archive", -3, 2, 1), link("example.net", "Notes", -1, 1, 1), { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 0, y: 0, w: 2, h: 1 } }];
   const [w, h] = [Number(marked[0]), Number(marked[2])];
@@ -1052,21 +1052,29 @@ function sizeForAllDialog(c, marked) {
     const tile = item.type === "favorite" ? linkTile({ ...item, w, h }) : weatherTile(c, { metric: "temperature", w, h });
     return tile.replace("--x:0;--y:0;", `--x:${(i % perRow) * w};--y:${Math.floor(i / perRow) * h};`).replace(/ data-(?:widget-id|favorite-id|favorite-action|tooltip-trigger)(?:="[^"]*")?/g, "");
   });
-  const texts = sizeOptions().map(([value]) => {
+  const stage = createNode("div", "size-stage");
+  stage.inert = true;
+  stage.setAttribute("aria-hidden", "true");
+  stage.style.setProperty("--stage-columns", Math.min(pictureTiles.length, perRow) * w);
+  stage.style.setProperty("--stage-rows", Math.ceil(pictureTiles.length / perRow) * h);
+  stage.innerHTML = pictureTiles.join("");
+  const sizes = createNode("div");
+  sizes.innerHTML = segmented(c, "size", sizeOptions().map(([value, text, , name]) => [value, text, null, name]), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
+  const texts = createNode("div", "size-for-all__texts");
+  texts.append(...sizeOptions().map(([value]) => {
     const { name, text } = sizeForAllText(items, { w: Number(value[0]), h: Number(value[2]) }, { columns: 14, rows: 9, city: true });
-    return `<p class="desktop-dialog__body size-for-all__text" data-size="${value}"${value === marked ? ` id="${c.id("size-for-all-text")}"` : " data-off"}>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</p>`;
-  });
-  const titleId = c.id("desktop-dialog-title");
-  const describedBy = texts.join("").match(/id="([^"]+)"/)[1];
-  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(pictureTiles.length, perRow) * w};--stage-rows:${Math.ceil(pictureTiles.length / perRow) * h}">${pictureTiles.join("")}</div>`;
-  const sizes = segmented(c, "size", sizeOptions(), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
-  return cellBox(72, dialogStage(`<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${describedBy}" data-dialog="confirm-size-for-all">${plainTitle("desktop-dialog__title", P("Size for all tiles"), { id: titleId })}${stage}${sizes}<div class="size-for-all__texts">${texts.join("")}</div>${footer(cancelButton(), button(P("Change sizes"), { variant: "button--primary", iconName: "scaling" }))}</div>`));
+    const caption = createWindowText("");
+    caption.className += " size-for-all__text";
+    caption.append(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
+    if (value !== marked) caption.dataset.off = "";
+    return caption;
+  }));
+  return [stage, sizes, texts];
 }
 
 function dialogs(c) {
   return [
     row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
-    row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
     row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(editWeatherDialog(c).replace(/ data-dialog=/, ' data-scrolls="true"$&')))]),
     row(c, "First run", () => [
       fig(c, "step 1: no city", wizardStage(wizard(c, 1))),
@@ -1602,6 +1610,7 @@ const tidySample = () => confirmSample(P("Tidy up the grid?"), P("Tidy up"), fal
   createWindowText(P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.")),
   createWindowText(P("The grid changes on all your devices. You will have about 10 seconds to undo it."))
 ]);
+const sizeSample = (c, marked) => confirmSample(P("Size for all tiles"), P("Change sizes"), false, () => sizeForAllParts(c, marked));
 const resetSample = () => confirmSample(P("Reset grid?"), P("Reset grid"), true, () => [createWindowText(P("Your links and their pictures will be removed."))]);
 function statedButtons() {
   return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
@@ -1846,7 +1855,7 @@ const linkCustomSample = (c, error) => ({
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
-  const confirmCard = (kind, label, step, after) => fig(c, label, windowCard(c, [step], after, { dialog: kind }));
+  const confirmCard = (kind, label, step, after) => fig(c, label, cellBox(72, windowCard(c, [step], after, { dialog: kind })));
   // As src/linkWindow.js marks a write that has lasted 200ms.
   const writing = (shown, root, flush, words = P("Adding\u2026")) => {
     shown.busy(shown.foot.querySelector(".window-button"), words);
@@ -1934,6 +1943,8 @@ function windows(c) {
       confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
       confirmCard("confirm-tidy", "Tidy up the grid?", tidySample()),
       confirmCard("confirm-tidy", "Tidy up the grid? while it writes", tidySample(), (shown, root, flush) => writing(shown, root, flush, P("Tidying up\u2026"))),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d71 marked", sizeSample(c, "2x1")),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),
       confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>

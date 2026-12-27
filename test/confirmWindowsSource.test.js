@@ -17,7 +17,7 @@ describe("the confirmation windows source", () => {
   it("is described by its texts and opens on the close button", async () => {
     const code = await read();
     assert.match(code, /describeBy\(root, \.\.\.texts\);/);
-    assert.match(code, /focus: \(\) => root\.querySelector\("\.window__close"\)/);
+    assert.match(code, /focus = \(\) => root\.querySelector\("\.window__close"\)/);
   });
 
   it("ends the look of a write whatever happens, except for a window that stays held", async () => {

@@ -62,8 +62,8 @@ export function createGridPair(read) {
 // ---- the window ----
 
 // `picture`: a node or null. `parts`: what stands under it; `texts`: those of them that describe the window.
-// `sync`: what follows the page (the size, the theme), before anything is measured. `run`: the write; true from it means that the window stays held (the page reloads).
-export function createConfirmWindow(root, { title, picture = null, parts, texts = parts, action, words: [word, working], danger = false, sync = () => {}, run }, { onClose, isBusy }) {
+// `focus`: the control the window opens on, the close button by default. `sync`: what follows the page (the size, the theme), before anything is measured. `run`: the write; true from it means that the window stays held (the page reloads).
+export function createConfirmWindow(root, { title, picture = null, parts, texts = parts, action, words: [word, working], danger = false, focus = () => root.querySelector(".window__close"), sync = () => {}, run }, { onClose, isBusy }) {
   const listeners = new AbortController();
   let screen = null;
 
@@ -108,7 +108,7 @@ export function createConfirmWindow(root, { title, picture = null, parts, texts 
       root.querySelector(".window__title").textContent = title;
       root.append(screen.body, screen.foot);
       fit();
-      return { focus: () => root.querySelector(".window__close"), leave: () => listeners.abort() };
+      return { focus, leave: () => listeners.abort() };
     }
   };
   return { shell, step };

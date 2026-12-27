@@ -327,7 +327,7 @@ const ALLOWED = {
   "class name": [
     "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-emoji", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
     "favorite-form", "favorite-form__row", "favorite-form__row-label", "favorite-form__footer", "favorite-input",
-    "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
+    "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
   ],
   id: ["favorite-form-row-label-", "desktop-dialog-title", "desktop-dialog-error-"],
   "type value": ["favorite"],

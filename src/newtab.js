@@ -739,7 +739,7 @@ const SIZE_OPTIONS = [
   ["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"]
 ];
 
-// Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) shared by Edit weather and Size for all.
+// Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) of Edit weather.
 function createSizeControl({ w, h }) {
   return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
 }
@@ -1633,7 +1633,7 @@ function revealAddedTile(id) {
 
 const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css); the wizard's layout keeps 6px of room above its row so that the whole-pixel rounding of scrollTop never leaves less than these 5
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
-const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
+const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens
 let desktopDialogRoot = null;
 let desktopShell = null; // of the open window, if its kind has one
 let linkWindow = null; // the open Add link or Edit link window (docs/link-window.md)
@@ -2322,27 +2322,31 @@ function buildDialogContent(root, dialog) {
       });
     }
     case "confirm-size-for-all": {
-      title.textContent = "Size for all tiles";
       const texts = createNode("div", "size-for-all__texts");
       for (const [value] of SIZE_OPTIONS) {
-        const text = createNode("p", "desktop-dialog__body");
+        const text = createWindowText("");
         text.classList.add("size-for-all__text");
         text.dataset.size = value;
         texts.append(text);
       }
-      const change = createIconButton("button button--primary", "Change sizes", "scaling");
-      change.type = "button";
-      change.dataset.dialogAction = "size-for-all";
-      change.addEventListener("click", () => void confirmTidy(readSize(root.querySelector('[name="size"]:checked').value)));
       const stage = createNode("div", "size-stage"); // only a picture (docs/size-for-all.md decision 4)
       stage.inert = true;
       stage.setAttribute("aria-hidden", "true");
-      const sizes = createSizeControl(commonSize(widgetsState.items, currentColumns()));
+      const { w, h } = commonSize(widgetsState.items, currentColumns());
+      const sizes = createSegmentedControl("size", SIZE_OPTIONS.map(([value, text, , name]) => [value, text, null, name]), `${w}x${h}`);
       sizes.setAttribute("aria-label", "Size");
-      root.append(title, stage, sizes, texts, createDialogFooter(createDialogCancel(), change));
-      root.addEventListener("change", () => syncSizeForAllDialog(root, true));
-      syncSizeForAllDialog(root);
-      break;
+      sizes.addEventListener("change", () => syncSizeForAllDialog(root, true));
+      const marked = () => sizes.querySelector(":checked");
+      return openConfirm(root, {
+        title: "Size for all tiles",
+        parts: [stage, sizes, texts],
+        texts: [], // the caption of the marked size, see syncSizeForAllDialog
+        action: "size-for-all",
+        words: ["Change sizes", "Changing\u2026"],
+        focus: marked,
+        sync: () => syncSizeForAllDialog(root),
+        run: () => confirmTidy(readSize(marked().value))
+      });
     }
     case "city":
     case "settings":
@@ -2489,11 +2493,8 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-size-for-all" || desktopShell) {
-    // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
-    if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
-    ignoreSecondClick(backdrop);
-  }
+  // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener can land on the backdrop; the shell guards its own steps
+  if (desktopShell) ignoreSecondClick(backdrop);
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
   // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched. The same while a window writes (docs/confirmations.md decision 9).
@@ -2519,11 +2520,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     return true;
   }
   watchDialogScrolls(root);
-  // The first enabled control. In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
-  // taller than the window opens at its title.
-  // The sizes dialog opens on the marked option.
-  const first = root.querySelector(dialog.kind === "confirm-size-for-all" ? '[name="size"]:checked' : "input:not(:disabled), button:not(:disabled)");
-  first?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
+  root.querySelector("input:not(:disabled), button:not(:disabled)")?.focus();
   return true;
 }
 
@@ -2572,26 +2569,6 @@ function quietUnreadableAlert() {
   const message = favoritesRoot?.querySelector(":scope > .grid-unreadable > p");
   message?.removeAttribute("role");
   message?.removeAttribute("aria-live");
-}
-
-// A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
-// centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
-// 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
-function guardDialogPresses(root) {
-  const guarded = (event) =>
-    (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
-    event.target instanceof Element &&
-    event.target.closest("button, a[href], [role=radiogroup] label") !== null;
-  root.addEventListener("click", (event) => {
-    if (guarded(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }, true);
-  root.addEventListener("mousedown", (event) => {
-    if (guarded(event)) event.preventDefault();
-  }, true);
 }
 
 // The Reset grid confirm (docs/unreadable-grid-reset.md decision 6): the one removal, then a reload on any result, which runs the normal first load. A
@@ -2681,7 +2658,7 @@ function syncSizeStage(stage, size, columns) {
   const view = weatherService ? effectiveWeatherResult() : undefined;
   const noCity = view?.status === "no-location"; // as the grid
   const tiles = sampleTiles(widgetsState.items, columns, !noCity)
-    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item) : createWeatherMetricTile(item, size, view)])
+    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false)])
     .filter(([, fresh]) => fresh);
   const shown = tiles.map(([item, fresh]) => item.id + fresh.className).join();
   if (stage.dataset.tiles !== shown) stage.replaceChildren(); // a narrower window reads the grid in another order
@@ -2704,8 +2681,7 @@ function syncSizeStage(stage, size, columns) {
 }
 
 // The dialog of `Size for all…` (docs/size-for-all.md decisions 3 to 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
-function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
-  if (root?.dataset.dialog !== "confirm-size-for-all") return;
+function syncSizeForAllDialog(root, spoken = false) {
   const marked = root.querySelector('[name="size"]:checked');
   const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
   const change = root.querySelector('[data-dialog-action="size-for-all"]');
@@ -2722,7 +2698,7 @@ function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
     }
     node.id = "size-for-all-text";
     root.setAttribute("aria-describedby", node.id);
-    change.disabled = same;
+    if (!favoritesBusy) change.disabled = same; // a button that works keeps the focus
     if (spoken && told) announce(told);
   }
   if (held && change.disabled) marked.focus({ preventScroll: true }); // docs/size-for-all.md decision 3
@@ -2751,8 +2727,6 @@ function pressTidy() {
 // `size`: the one of `Size for all…`; without it the tiles keep theirs.
 async function confirmTidy(size = null) {
   if (favoritesBusy) return;
-  desktopDialogRoot.setAttribute("aria-busy", "true");
-  if (size) desktopDialogRoot.querySelector('[role="radiogroup"]').inert = true; // no other choice during the write
   let result = null;
   const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
   const ok = await runDesktopMutation(async (columns) => {
@@ -3770,7 +3744,6 @@ function restoreKeyboardTooltip(id) {
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
-  syncSizeForAllDialog();
   followDialogErrorOnResize();
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
