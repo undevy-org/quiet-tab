@@ -132,7 +132,7 @@ K6 to K9 are answers to the recommended variants: "everything by the recommendat
    - The main buttons are dark. Yellow leaves the first run.
    - Everything `docs/new-device-onboarding.md` says about a grid that arrives holds on both steps, also in the middle of a search, a lookup and a save.
 
-9. **The starter tiles (K2)** are native checkboxes, the whole tile being the target. Eight tiles stand on a ground with the look of the stage of the shell, four in a row, 92 px high, with the icon of the site (30 px, the letter when there is none) and the name, 12 px (the frames have 11, which is no size of the system).
+9. **The starter tiles (K2)** are native checkboxes, the whole tile being the target. Eight tiles stand on a ground with the look of the stage of the shell, four in a row, 92 px high, with the icon of the site (30 px, the letter when there is none) and the name, 12 px (the frames have 11, which is no size of the system). In the dark theme the icon of a marked tile keeps the quiet ring of `docs/favicon-outline.md`; the others have none.
    - Marked: the white ground of a tile, an edge of 2 px in the text color, a round check on the corner. Not marked: a dashed edge, a muted name. Under the pointer the dashed edge gets the text color.
    - The state is told by the ground, the edge and the check, never by color alone.
    - Quick presses on several tiles all count.

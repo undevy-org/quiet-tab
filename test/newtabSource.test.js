@@ -1862,11 +1862,11 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(decl(dark), ["#46413a"], "dark value");
   });
 
-  it("FBO pin 2: the favicon of a starter has the 1 px ring from the token, and the letter and the pending place have none", async () => {
+  it("FBO pin 2: the favicon of a marked starter has the 1 px ring from the token, and the letter and the pending place have none", async () => {
     const all = cssRules(await surfaces());
-    assert.match(all.find((r) => r.selector === ".starter-tile__icon").body, /box-shadow:\s*0 0 0 1px var\(--icon-outline\);/);
+    assert.match(all.find((r) => r.selector === ":where(.starter-tile:has(:checked)) .starter-tile__icon").body, /box-shadow:\s*0 0 0 1px var\(--icon-outline\);/);
     const shadowed = all.filter((r) => r.selector.includes(".starter-tile__icon") && /box-shadow/.test(r.body));
-    assert.equal(shadowed.length, 2, "the base rule and the one that drops the ring");
+    assert.equal(shadowed.length, 2, "the rule of a marked tile and the one that drops the ring");
     assert.match(shadowed[1].body, /box-shadow:\s*none;/);
   });
 

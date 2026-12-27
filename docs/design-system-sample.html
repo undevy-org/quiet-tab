@@ -1580,8 +1580,10 @@ a)[data-sample-state~="focus"] {
   height: 30px;
   border-radius: var(--radius-section-icon);
   background: var(--icon-backdrop);
-  box-shadow: 0 0 0 1px var(--icon-outline);
   object-fit: contain;
+}
+:where(.starter-tile:has(:checked)) .starter-tile__icon {
+  box-shadow: 0 0 0 1px var(--icon-outline);
 }
 .starter-tile__icon:is(span,
 [data-icon-check="pending"]) {

@@ -100,7 +100,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--chip-fill-included-hover` | The third step: fill of an included `On tile` chip under the pointer and of a pressed secondary button: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
 | `--icon-backdrop` | Backdrop under a favicon in the starter tiles: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
-| `--icon-outline` | A quiet 1 px ring around the favicon in the starter tiles: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
+| `--icon-outline` | A quiet 1 px ring around the favicon in the starter tiles, marked tiles only: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
 | `--focus-ring` | Solid focus outline on grid tiles (3:1 or more, WCAG 1.4.11) |
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |

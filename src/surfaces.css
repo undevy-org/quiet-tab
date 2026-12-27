@@ -667,9 +667,10 @@
   height: 30px;
   border-radius: var(--radius-section-icon);
   background: var(--icon-backdrop);
-  box-shadow: 0 0 0 1px var(--icon-outline);
   object-fit: contain;
 }
+/* docs/favicon-outline.md decision 2: only on a marked tile */
+:where(.starter-tile:has(:checked)) .starter-tile__icon { box-shadow: 0 0 0 1px var(--icon-outline); }
 
 /* The letter, and the place of the favicon while it is not known which of the two it will be (docs/favicon-letter-pending.md): the picture is out of the box. */
 .starter-tile__icon:is(span, [data-icon-check="pending"]) { border-radius: 50%; background: var(--soft-fill-strong); box-shadow: none; object-position: 100px 0; }
