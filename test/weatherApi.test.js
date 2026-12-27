@@ -5,7 +5,6 @@ import {
   WeatherApiError,
   fetchAirQuality,
   fetchWeather,
-  geocodeCity,
   reverseGeocodeCoordinates,
   searchCities,
   summarizeHourlyForecast,
@@ -442,82 +441,6 @@ describe("fetchAirQuality", () => {
   });
 });
 
-describe("geocodeCity", () => {
-  it("resolves the first search result to a location", async () => {
-    const calls = [];
-    const fetchImpl = async (url) => {
-      calls.push(url);
-      return response({
-        results: [
-          { name: "Springfield", country: "United States", latitude: 39.78, longitude: -89.65 },
-          { name: "Springfield Gardens", country: "United States", latitude: 40.66, longitude: -73.76 }
-        ]
-      });
-    };
-
-    const result = await geocodeCity("Springfield", { fetchImpl });
-    const requestedUrl = new URL(calls[0]);
-
-    assert.equal(
-      requestedUrl.origin + requestedUrl.pathname,
-      "https://geocoding-api.open-meteo.com/v1/search"
-    );
-    assert.equal(requestedUrl.searchParams.get("name"), "Springfield");
-    assert.equal(requestedUrl.searchParams.get("count"), "1");
-    assert.equal(requestedUrl.searchParams.get("language"), "en");
-    assert.deepEqual(result, {
-      name: "Springfield",
-      country: "United States",
-      latitude: 39.78,
-      longitude: -89.65
-    });
-  });
-
-  it("throws WeatherApiError when no results are found", async () => {
-    const fetchImpl = async () => response({ results: [] });
-
-    await assert.rejects(
-      () => geocodeCity("Nonexistent Place", { fetchImpl }),
-      (error) => error instanceof WeatherApiError
-    );
-  });
-
-  it("throws WeatherApiError for an empty city name", async () => {
-    const fetchImpl = async () => {
-      throw new Error("fetchImpl should not be called for an empty name");
-    };
-
-    await assert.rejects(
-      () => geocodeCity("   ", { fetchImpl }),
-      (error) => error instanceof WeatherApiError
-    );
-  });
-
-  it("throws WeatherApiError on non-200 responses", async () => {
-    const fetchImpl = async () => response({}, { ok: false, status: 429 });
-
-    await assert.rejects(
-      () => geocodeCity("Springfield", { fetchImpl }),
-      (error) => error instanceof WeatherApiError && error.message.includes("429")
-    );
-  });
-
-  it("throws WeatherApiError when the response body is not valid JSON", async () => {
-    const fetchImpl = async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        throw new SyntaxError("Unexpected token in JSON");
-      }
-    });
-
-    await assert.rejects(
-      () => geocodeCity("Springfield", { fetchImpl }),
-      (error) => error instanceof WeatherApiError
-    );
-  });
-});
-
 describe("searchCities", () => {
   it("requests multiple candidates and returns them as location objects", async () => {
     const calls = [];
@@ -660,6 +583,21 @@ describe("searchCities", () => {
     await assert.rejects(
       () => searchCities("Spring", { fetchImpl }),
       (error) => error instanceof WeatherApiError && error.message.includes("429")
+    );
+  });
+
+  it("throws WeatherApiError when the response body is not valid JSON", async () => {
+    const fetchImpl = async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        throw new SyntaxError("Unexpected token in JSON");
+      }
+    });
+
+    await assert.rejects(
+      () => searchCities("Spring", { fetchImpl }),
+      (error) => error instanceof WeatherApiError
     );
   });
 });
@@ -826,7 +764,6 @@ describe("network failures and user-facing error text", () => {
   const calls = {
     fetchWeather: (fetchImpl) => fetchWeather({ latitude: 41.7, longitude: 44.8, fetchImpl }),
     fetchAirQuality: (fetchImpl) => fetchAirQuality({ latitude: 41.7, longitude: 44.8, fetchImpl }),
-    geocodeCity: (fetchImpl) => geocodeCity("Tbilisi", { fetchImpl }),
     searchCities: (fetchImpl) => searchCities("Tbi", { fetchImpl })
   };
 
@@ -849,11 +786,11 @@ describe("network failures and user-facing error text", () => {
 
   it("marks non-2xx responses as http and a missing city as notFound", async () => {
     await assert.rejects(
-      () => geocodeCity("Tbilisi", { fetchImpl: async () => response({}, { ok: false, status: 503 }) }),
+      () => searchCities("Tbilisi", { fetchImpl: async () => response({}, { ok: false, status: 503 }) }),
       (error) => error.details.kind === "http" && error.message.includes("503")
     );
     await assert.rejects(
-      () => geocodeCity("Atlantis", { fetchImpl: async () => response({ results: [] }) }),
+      () => searchCities("Atlantis", { fetchImpl: async () => response({ results: [] }) }),
       (error) => error.details.kind === "notFound" && error.details.name === "Atlantis"
     );
   });

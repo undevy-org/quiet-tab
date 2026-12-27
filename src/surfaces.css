@@ -1,106 +1,5 @@
-.weather-form__suggestions {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + var(--surface-popover-gap));
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--surface-popover-padding);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: var(--control-border-width) solid var(--border);
-  border-radius: var(--radius-popover);
-  background: var(--panel);
-  box-shadow: var(--shadow-popover);
-}
-
-.weather-form__suggestions:empty {
-  display: none;
-}
-
-/* Low window: no room to overlay, so the list joins the dialog's flow and the dialog scrolls. */
-.weather-form__suggestions--docked {
-  position: static;
-  margin-top: var(--surface-popover-gap);
-  max-height: none;
-  box-shadow: none;
-}
-
-/* City modal: above the grid and the tooltip layer (60); raised above a desktop dialog when stacked (below). No transitions. */
-.city-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--viewport-margin);
-}
-
-.city-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  background: var(--surface-backdrop);
-}
-
-.city-modal__dialog {
-  position: relative;
-  box-sizing: border-box;
-  width: min(var(--surface-modal-max-width), calc(100vw - 2 * var(--viewport-margin)));
-  padding: var(--surface-modal-padding);
-  border: var(--control-border-width) solid var(--border);
-  border-radius: var(--radius-modal);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-modal);
-}
-
-/* Every card stands on whole pixels at any window size, or its texts and icons drift apart by up to a pixel (docs/visual-style-fill.md decision 13): the free
-   space of the flex box is halved, so the card takes its place by an offset and a shift, both rounded. The lines of its texts are whole too, or what stands
-   under a title is on a fraction again; a control keeps its own line height. */
-@supports (top: round(down, 50%, 1px)) {
-  .city-modal {
-    align-items: flex-start;
-    justify-content: flex-start;
-  }
-
-  .city-modal__dialog {
-    top: round(down, 50%, 1px);
-    left: round(down, 50%, 1px);
-    transform: translate(round(-50%, 1px), round(-50%, 1px));
-  }
-}
-
-:is(.city-modal, .desktop-dialog) :is(h2, p) {
+.desktop-dialog :is(h2, p) {
   line-height: var(--line-height-whole);
-}
-
-/* Set by placePopover when the list is docked or the dialog alone does not fit the viewport (never in plain overlay mode, where the
-   popover has to extend past the dialog's bottom edge). */
-.city-modal__dialog--scroll {
-  max-height: calc(100vh - 2 * var(--viewport-margin));
-  overflow-y: auto;
-}
-
-.city-modal__actions {
-  display: flex;
-  gap: var(--form-footer-gap);
-  margin-top: var(--modal-actions-margin-top);
-}
-
-.city-modal__actions .button {
-  flex: 1;
-  min-width: 0; /* the wizard's footers are this selector too (docs/backlog-closeout.md decision 8) */
-  min-height: var(--control-height);
-  justify-content: center;
-  gap: var(--form-footer-gap);
-}
-
-.city-modal__title {
-  margin: 0 0 var(--title-margin-bottom);
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
 }
 
 /* The two tones of the title of the Delete dialog (docs/visual-style-fill.md decision 8), both at the size of the heading.
@@ -121,74 +20,11 @@
 }
 
 /* The title and the paragraph right under it (the subtitle) are one group (docs/title-group-spacing.md decision 1): closer to each other than to what follows. */
-:is(.city-modal, .desktop-dialog) h2:has(+ p) {
+.desktop-dialog h2:has(+ p) {
   margin-bottom: var(--title-group-gap);
 }
 
-.city-modal__description {
-  margin: 0 0 var(--title-group-margin-bottom);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
-/* Row 204 (docs/visual-language-controls.md decision 11): the link and the character after it ("." or ",") never part, so a line never holds that character
-   alone or starts with it. The link keeps its own wrapping and is held 0.3em (the character is 0.27em wide) narrower than the line, so the character
-   always has room beside the last line of the link and the dialog does not scroll sideways. */
-.city-location-group {
-  white-space: nowrap;
-}
-
-.city-location-group .city-location-link {
-  white-space: normal;
-  max-width: calc(100% - 0.3em);
-}
-
-.city-location-link {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  min-height: auto;
-  text-decoration: underline;
-  font-weight: var(--font-weight-control);
-}
-
-.city-location-link:disabled {
-  opacity: var(--control-disabled-opacity);
-}
-
-.city-location-link[aria-disabled="true"] {
-  text-decoration: none;
-  cursor: default;
-}
-
-/* Padding with an equal negative margin: the ring sits clear of the text and the text does not move. 1px padding + the 2px ring
-   reach 3px beyond the text, less than the space before the link, so the ring never covers the neighbouring word (run 45, decision 7). */
-.city-location-link:focus-visible {
-  padding: 0 1px;
-  margin: 0 -1px;
-  border-radius: var(--radius-control);
-  background: var(--soft-fill-strong);
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
-}
-
-/* A press on a disabled control dispatches no mousedown to the page in some browsers: with pointer-events none the press
-   lands on the container in every browser, whose mousedown is cancelled (keepFocusWhileBusy), so the focus stays on the title.
-   The container shows the busy cursor instead (the disabled controls would have shown their own). */
-.city-modal__dialog[aria-busy="true"],
-.onboarding-wizard [aria-busy="true"] {
-  cursor: wait;
-}
-
-.city-modal__dialog[aria-busy="true"] :disabled,
-.onboarding-wizard [aria-busy="true"] :disabled {
-  pointer-events: none;
-}
-
-/* The same for a desktop dialog while it works (the Reset grid dialog sets aria-busy while it removes). */
+/* A desktop dialog while it works (the Reset grid dialog sets aria-busy while it removes). */
 .desktop-dialog[aria-busy="true"] {
   cursor: wait;
 }
@@ -202,363 +38,8 @@
   cursor: wait;
 }
 
-/* While the location answer is awaited the dialog is not aria-busy (its link must stay usable), but Save and Cancel are disabled: they keep the busy cursor. */
-.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled,
-.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled {
-  cursor: wait;
-}
-
-/* The title takes the focus while a city request runs (tabindex -1): the ring of the dialog, not the system blue. */
-.city-modal__title:focus-visible,
-.onboarding-wizard__step-title:focus-visible {
-  outline: 2px solid transparent; /* forced colors turn this into a visible indicator */
-  border-radius: var(--radius-control);
-  box-shadow: 0 0 0 2px var(--focus-ring); /* solid: a target that takes focus programmatically (run 46, decision 9) */
-}
-
-.city-modal .status--full {
-  display: block;
-  -webkit-line-clamp: unset;
-  line-clamp: unset;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-wrap: pretty; /* no lone word at the end of the error (docs/layers-weather-polish.md decision 8) */
-}
-
-/* No reserved room: the slot is empty (height 0) until an error shows; the card then grows (accepted). The 16px to the actions
-   comes from --modal-actions-margin-top, the 8px above the error from the error rule below. */
-.city-modal__feedback {
-  margin: 0;
-  padding: 0;
-}
-
-.city-modal__feedback .status--error {
-  margin: 8px 0 0;
-}
-
-/* The rule above must not defeat [hidden] on the empty error slot. */
-.city-modal .status--full[hidden] {
-  display: none;
-}
-
-/* Keeps the focus ring whole when keyboard focus scrolls the suggestion list or the dialog: the browser then puts the
-   focused box exactly on the scrollport edge and the ring is clipped. The widest ring is the forced-colors outline,
-   2px + 2px offset = 4px; one more pixel absorbs Chrome's integer scroll offsets. A literal, not a token. On the resting
-   state because the scroll happens at the moment of focus; it draws nothing. */
-.city-modal :is(button, input, .weather-form__suggestion) {
-  scroll-margin: 5px;
-}
-
-/* Only while focused: a resting control must have no outline at all, or forced colors would draw a permanent frame
-   around every control and the focused one would no longer stand out. */
-.city-modal :is(button, input, .weather-form__suggestion):focus-visible {
-  outline: 2px solid transparent; /* forced colors turn this into a visible indicator */
-  outline-offset: 2px;
-}
-
-/* Forced colors: the outline hugs the link's padded box so it stays inside the space before the link. After the shared rule above:
-   equal specificity (0,3,0), order decides. */
-.city-modal .city-location-link:focus-visible {
-  outline-offset: 0;
-}
-
-/* A focused text field keeps its fill and its line: the ring alone says it (docs/visual-style-fill.md decision 10). */
-.city-modal .favorite-input:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
-}
-
-.city-modal .button:focus-visible,
-.city-modal .icon-button:focus-visible {
-  background: var(--soft-fill-strong);
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
-}
-
-.city-modal .button--primary:focus-visible {
-  background: var(--primary);
-}
-
-/* The wizard's accent button keeps its fill when focused, as the primary one does; the ring is the shared one above. */
-.city-modal .button--accent:focus-visible {
-  background: var(--color-accent);
-}
-
-.city-modal .weather-form__suggestion:focus-visible {
-  background: var(--soft-fill-strong);
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
-}
-
-/* The change-mode city modal stacked over the weather edit dialog (z-index 101). */
-.city-modal.city-modal--stacked {
-  z-index: 102;
-}
-
-/* First-run onboarding wizard reuses the city modal shell (docs/onboarding-wizard.md). */
-.onboarding-wizard.city-modal {
-  z-index: 100;
-}
-
-.onboarding-wizard__progress {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 16px;
-}
-
-.onboarding-wizard__pill {
-  flex: 1;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--soft-fill);
-}
-
-.onboarding-wizard__pill--active {
-  background: var(--color-accent); /* the yellow strip of the first run (docs/visual-language-moments.md decision 4; 1.54:1 on the light card is Accepted exception 1) */
-}
-
-.onboarding-wizard__step-title {
-  margin: 0 0 var(--title-margin-bottom);
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-title); /* explicit token: the heading's weight must not come from the browser default of h2 */
-}
-
-.onboarding-wizard__step-description {
-  margin: 0 0 var(--title-group-margin-bottom);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
-/* The third line of the group: the distance of the subtitle to the field moves below this line. */
-.onboarding-wizard__sync-note {
-  margin: calc(var(--title-group-gap) - var(--title-group-margin-bottom)) 0 var(--title-group-margin-bottom);
-  color: var(--muted);
-  font-size: var(--font-size-xs);
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-}
-
-/* A low window has no room for it: the city field would start under the buttons. */
-@media (max-height: 23em), (max-height: 288px) {
-  .onboarding-wizard__sync-note {
-    display: none;
-  }
-}
-
-/* Locked list = keyboard stop, from which the arrows scroll the list (one column) or the card (two). The ring is an outline outside the list's box. A locked row does not look busy. scroll-margin keeps the
-   ring whole when focus scrolls the card: forced-colors outline 2px + 2px offset = 4px, plus one pixel for Chrome's integer scroll offsets
-   (a literal, as in the city modal's rule); on the resting state because the scroll happens at the moment of focus. */
-.onboarding-wizard__starters[data-starters-locked="true"] {
-  cursor: default;
-  scroll-margin: 5px;
-}
-
-.onboarding-wizard__starters[data-starters-locked="true"]:focus-visible {
-  outline: 2px solid var(--focus-ring); /* the solid token: the translucent overlay ring measured 1.6:1 over the white rows */
-  outline-offset: 0;
-  border-radius: var(--radius-control);
-}
-
-/* The starter links (docs/visual-style-fill.md decision 9): rows of 48 px with 8 px between them. One column shows 4.5 rows and scrolls, so the row cut in half
-   says that there are more; two columns show all eight and have no scroll of their own. */
-.onboarding-wizard__starters {
-  --starter-row: 48px;
-  --starter-gap: 8px;
-  display: grid;
-  gap: var(--starter-gap);
-  max-height: calc(var(--starter-row) * 4.5 + var(--starter-gap) * 4);
-  overflow-y: auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The step is the container whose width decides the columns. `em` is the step's own font, so a large browser font keeps one column; the px term keeps the longest
-   label whole at a small one (half of 280 px holds the icon, the check, the paddings and `ChatGPT`). */
-.onboarding-wizard__step[data-onboarding-step="2"] {
-  container-type: inline-size;
-}
-
-@container (min-width: 20em) and (min-width: 280px) {
-  .onboarding-wizard__starters {
-    grid-template-columns: 1fr 1fr;
-    max-height: none;
-    overflow: visible;
-  }
-}
-
-.onboarding-wizard__step > .status--error {
-  margin: 8px 0 0;
-}
-
-/* docs/small-defects.md decision 1: the button row of the step shown (Skip | Continue, Back | Finish) stays at the bottom edge of a wizard card that
-   scrolls, the recipe of `.desktop-dialog .favorite-form__footer` above. Only the wizard: the change-city window (`#city-modal`) has no `.onboarding-wizard`
-   and keeps its own row. The card's bottom padding and the 16px gap above the buttons move into the row (an equal negative margin and padding-top keep the
-   layout height: a card that fits is laid out exactly as before). Chromium measures a sticky offset from the container's content box, hence the negative
-   `bottom`. `scroll-padding-bottom` is the row's full box (gap + control + card padding), so a control that takes the focus is never left under it. */
-.onboarding-wizard .city-modal__dialog {
-  scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));
-}
-
-/* The first-run wizard stands on the bright wallpaper (docs/visual-language-moments.md decision 1): no dark veil over it, a card with no edge and a light warm
-   shadow. Only this window: every other dialog keeps the black 50 % and its border. With more contrast the veil and the edge come back, because the wallpaper
-   is off there and the card needs both against the plain page. Forced colors drop the shadow and force the border to CanvasText. */
-.onboarding-wizard .city-modal__backdrop {
-  background: transparent;
-}
-
-.onboarding-wizard .city-modal__dialog {
-  border-color: transparent;
-  box-shadow: var(--shadow-moment);
-}
-
-@media (prefers-contrast: more) {
-  .onboarding-wizard .city-modal__backdrop {
-    background: var(--surface-backdrop);
-  }
-
-  .onboarding-wizard .city-modal__dialog {
-    border-color: var(--border);
-    box-shadow: var(--shadow-modal);
-  }
-}
-
-.onboarding-wizard .city-modal__actions {
-  margin-top: 0;
-  margin-bottom: calc(-1 * var(--surface-modal-padding));
-  padding-top: var(--modal-actions-margin-top);
-  padding-bottom: var(--surface-modal-padding);
-}
-
-/* `data-scrolls` is kept on the card by a ResizeObserver (newtab.js watchWizardScrolls). Only a scrolling card gets the sticky layer, the opaque panel and the
-   1px divider (a real border, it survives forced colors); the suggestion list (z-index 2) stays above the row. The scroll class is needed too: a list over a
-   card that does not scroll makes `data-scrolls` true, and a sticky offset is measured without the card's transform, so the row would climb over the field. */
-.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions {
-  position: sticky;
-  bottom: calc(-1 * var(--surface-modal-padding));
-  z-index: 1;
-  padding-top: calc(var(--modal-actions-margin-top) - 1px);
-  border-top: 1px solid var(--border);
-  background: var(--panel);
-}
-
-/* A shown error keeps 6px above the divider even at the end of the scroll: the spec wants at least 5px, and scrollTop is rounded to whole pixels, so a 5px reserve
-   measured 4.62 to 4.92px. The 6px come out of the row's padding-top (16px - 7px, the 1px divider is in the row's own padding already), so the error stays 16px above
-   the buttons (the rule of `.desktop-dialog__error`). Step 2 holds its error as the row's previous sibling; step 1 holds it in `.city-modal__feedback`. */
-.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden]) {
-  margin-bottom: 6px;
-}
-
-.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions,
-.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__feedback:has(> .status--error:not([hidden])) + .city-modal__actions {
-  padding-top: calc(var(--modal-actions-margin-top) - 7px);
-}
-
-.onboarding-wizard__starter {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: var(--starter-row);
-  cursor: pointer;
-}
-
-/* The native checkbox is the hit target and the only focusable element of the row; the visible ring and check are drawn
-   by the sibling surface. */
-.onboarding-wizard__starter input[type="checkbox"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-/* The shared .city-modal focus rule leaves a transparent 2px outline on inputs (a visible one under forced colors);
-   the surface ring is the only indicator of this row. */
-.onboarding-wizard__starter input[type="checkbox"]:focus-visible {
-  outline: none;
-}
-
-.onboarding-wizard__starter-surface {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-  padding: 0 10px;
-  border: var(--control-border-width) solid var(--control-edge);
-  border-radius: var(--radius-wizard-row);
-  background: var(--soft-fill);
-  pointer-events: none;
-}
-
-.onboarding-wizard__starter-icon {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  object-fit: contain;
-}
-
-/* The favicon sits on --icon-backdrop (a light square in the dark theme). Not repeated in the hover block: the hover fill is painted
-   on the row surface and the icon keeps its own backdrop. Not in forced-colors: the dark-theme backdrop becomes Canvas there and
-   forced-color-adjust stays at its default, so nothing keeps it. The 1 px --icon-outline ring on this rule follows the same logic: it is
-   not repeated in hover and the browser drops it in forced colors. */
-img.onboarding-wizard__starter-icon {
-  background: var(--icon-backdrop);
-  box-shadow: 0 0 0 1px var(--icon-outline);
-}
-
-.onboarding-wizard__starter-icon--letter {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1; /* the inherited 17.4px put the letter 1.5px above the middle */
-  background: var(--wizard-chip-fill);
-}
-
-/* The favicon while the default-icon check runs is the neutral chip of the letter it may become: the letter's fill, no backdrop and no ring, and its
-   content pushed out of the box so the globe is never painted (docs/favicon-letter-pending.md decision 1). No `visibility`: the first-run veil hides
-   the desk and the image inherits it. It outranks the base `img` rule above. The unchecked and hover variants below follow the
-   letter's own rules (0.6, the --wizard-chip-fill tokens) so that chip -> letter changes only the glyph. */
-img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
-  background: var(--wizard-chip-fill);
-  box-shadow: none;
-  object-position: 100px 0;
-}
-
-.onboarding-wizard__starter-label {
-  flex: 1;
-  min-width: 0;
-  color: var(--text);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.onboarding-wizard__starter-check {
-  box-sizing: border-box;
-  position: relative;
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  border: var(--control-border-width) solid var(--border-control);
-  border-radius: 6px;
-  background: var(--panel);
-}
-
-.onboarding-wizard__starter input[type="checkbox"]:checked + .onboarding-wizard__starter-surface .onboarding-wizard__starter-check {
-  border-color: var(--primary);
-  background: var(--primary);
-}
-
 /* Check glyph uses --primary-contrast (data-URL fill cannot reference theme tokens). */
-.folder-row__input:checked + .folder-row__box::after,
-.onboarding-wizard__starter input[type="checkbox"]:checked + .onboarding-wizard__starter-surface .onboarding-wizard__starter-check::after {
+.folder-row__input:checked + .folder-row__box::after {
   content: "";
   position: absolute;
   inset: -1px;
@@ -567,103 +48,6 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
     center / 14px 14px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M6.2 11.2 3.4 8.4l1.4-1.4 1.4 1.4 4.4-4.4 1.4 1.4z'/%3E%3C/svg%3E")
     center / 14px 14px no-repeat;
-}
-
-/* An unchecked row reads "off" with the same fill as a checked one (docs/visual-style-fill.md decision 9): only the icon is greyed and
-   faded; the muted label and the empty check carry the rest. The favicon fades to 0.4, the letter to 0.6 (the letter is
-   the row's identity glyph and must stay >= 3:1 against its chip, docs/starter-rows-polish.md decision 2). The favicon's
-   --icon-outline ring is dropped too (box-shadow: none below). */
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface img.onboarding-wizard__starter-icon,
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter {
-  filter: grayscale(1);
-}
-
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface img.onboarding-wizard__starter-icon {
-  opacity: 0.4;
-  box-shadow: none;
-}
-
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter {
-  opacity: 0.6;
-}
-
-/* The pending chip is the letter in an unchecked row: 0.6, not the favicon's 0.4 (it outranks the unchecked img rule above). */
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
-  opacity: 0.6;
-}
-
-.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface .onboarding-wizard__starter-label {
-  color: var(--muted);
-}
-
-/* Hover response only on a pointer that can hover; keyed on the enabled input (the real hit target, the surface has
-   pointer-events: none, and label:hover is also true over a disabled input). Only the fill changes, so the inset focus
-   ring stays visible; the letter chip is one step from the row at rest and stays one step from it here. An unchecked letter is
-   already at opacity 0.6 here, so the stronger chip fill shows through that fade. */
-@media (hover: hover) {
-  .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface {
-    background: var(--soft-fill-strong);
-  }
-
-  .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter {
-    background: var(--wizard-chip-fill-hover);
-  }
-
-  /* The pending chip takes the letter's hover fill (it outranks the chip's own base rule). */
-  .onboarding-wizard__starter input[type="checkbox"]:not(:disabled):hover + .onboarding-wizard__starter-surface img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
-    background: var(--wizard-chip-fill-hover);
-  }
-}
-
-/* Busy (Finish is writing, the boxes are disabled): the disabled box takes no pointer events, so the row under the pointer carries the busy cursor. */
-.onboarding-wizard [aria-busy="true"] .onboarding-wizard__starter {
-  cursor: wait;
-}
-
-/* Disabled rows are muted by the design-system disabled tokens. The opacity is on the surface, so the focus ring is dimmed with it;
-   a disabled row cannot take focus, so the dimmed ring never shows. */
-.onboarding-wizard__starter input[type="checkbox"]:disabled + .onboarding-wizard__starter-surface {
-  opacity: var(--control-disabled-opacity);
-}
-
-/* Locked rows (the links are already written, docs/onboarding-wizard-polish.md): dimmed like the busy rows, but nothing is loading. */
-.onboarding-wizard__starters[data-starters-locked="true"] input[type="checkbox"]:disabled {
-  cursor: default;
-}
-
-/* Inside the surface: the list scrolls (overflow-y: auto) and would clip a ring outside a full-width row. */
-.onboarding-wizard__starter input[type="checkbox"]:focus-visible + .onboarding-wizard__starter-surface {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
-}
-
-@media (forced-colors: active) {
-  .onboarding-wizard__starter-check {
-    border: 1px solid CanvasText;
-  }
-
-  .onboarding-wizard__starter input[type="checkbox"]:checked + .onboarding-wizard__starter-surface .onboarding-wizard__starter-check {
-    border-color: CanvasText;
-    background: Highlight;
-  }
-
-  .onboarding-wizard__starter input[type="checkbox"]:checked + .onboarding-wizard__starter-surface .onboarding-wizard__starter-check::after {
-    background: HighlightText;
-  }
-
-  .onboarding-wizard__starter input[type="checkbox"]:focus-visible + .onboarding-wizard__starter-surface {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-    box-shadow: none;
-  }
-
-  /* The pills have no fill contrast under forced colors: a border keeps them visible, Highlight marks the active ones. */
-  .onboarding-wizard__pill {
-    border: 1px solid CanvasText;
-  }
-
-  .onboarding-wizard__pill--active {
-    background: Highlight;
-  }
 }
 
 /* Desktop dialogs (add / edit / confirm): a fixed card over a backdrop, above the grid and the status line, below the
@@ -675,19 +59,13 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   background: var(--surface-backdrop);
 }
 
-/* Decision 3 of docs/layers-low-window.md: the card under a stacked city modal is not painted (inert is set on a
-   .desktop-dialog only by showCityModal when it stacks and cleared by hideCityModal); it stays in the DOM with its values. */
-.desktop-dialog[inert] {
-  visibility: hidden;
-}
-
 .desktop-dialog {
   position: fixed;
   z-index: 101;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  /* The same centre on whole pixels, see the rule of .city-modal__dialog; Chrome before 125 has no round() and keeps the three lines above. */
+  /* The same centre on whole pixels, or its texts and icons drift apart by up to a pixel (docs/visual-style-fill.md decision 13); Chrome before 125 has no round() and keeps the three lines above. */
   top: round(down, 50%, 1px);
   left: round(down, 50%, 1px);
   transform: translate(round(-50%, 1px), round(-50%, 1px));
@@ -792,7 +170,6 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   .desktop-dialog .favorite-form__row > .segmented,
   .desktop-dialog .favorite-form__row > .chip-group,
   .desktop-dialog .favorite-form__row > .favorite-input,
-  .desktop-dialog .favorite-form__row > .city-field,
   .desktop-dialog .favorite-form__control-column {
     flex: 1 1 100%;
   }
@@ -935,63 +312,11 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
   font-size: var(--font-size-md);
 }
 
-/* City-field (Edit weather, City row): a filled button of a field's size that shows the city and, with one, a chevron in a 36 px slot at its end (docs/visual-style-fill.md
-   decisions 6 and 7: a hint of what the whole field does, so it changes with the field). `Change` is read out only. */
-.city-field {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  box-sizing: border-box;
-  min-height: var(--control-height);
-  padding: 0 2px 0 var(--control-padding-x);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius-control);
-  background: var(--soft-fill);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  gap: 8px;
-}
-
-.city-field:hover:not(:disabled) {
-  background: var(--soft-fill-strong);
-}
-
-.city-field:disabled {
-  cursor: default;
-  opacity: var(--control-disabled-opacity);
-}
-
-.city-field > [data-weather-dialog-city] {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.city-field > [data-weather-dialog-city][data-empty] {
+/* The line about the city in Edit weather. */
+.city-line {
+  margin: 0;
   color: var(--muted);
-}
-
-.city-field__chevron {
-  width: 36px;
-  height: 36px;
-  color: var(--muted);
-}
-
-.city-field:hover:not(:disabled) .city-field__chevron {
-  color: var(--text);
-}
-
-.city-field > [data-empty] ~ .city-field__chevron {
-  display: none;
-}
-
-.desktop-dialog .city-field:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+  overflow-wrap: anywhere;
 }
 
 /* Forced colors drop the thumb's fill, ring and shadow, which would leave the selected segment marked by weight alone
@@ -1042,9 +367,7 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
    keep the ordinary arc. */
 @supports (corner-shape: squircle) {
   .desktop-dialog,
-  .city-modal__dialog,
-  .add-menu,
-  .weather-form__suggestions {
+  .add-menu {
     corner-shape: squircle;
   }
 }
@@ -1229,4 +552,158 @@ img.onboarding-wizard__starter-icon[data-icon-check="pending"] {
 
 /* The row that works is as bright as ever; the field and the other rows wait. */
 .city-picker[data-busy] > .window-field { opacity: var(--control-disabled-opacity); }
-.city-picker .row[data-working] { opacity: 1; cursor: wait; }
+.city-picker .row[data-working],
+.window[aria-busy="true"] .city-picker .row { cursor: wait; }
+.city-picker .row[data-working] { opacity: 1; }
+
+/* ---- the first run (docs/first-run-city.md decision 8), on the bright wallpaper: no veil over it, a card with no edge and a light warm shadow
+   (docs/visual-language-moments.md decision 1). With more contrast the wallpaper is off, so the veil and the edge are back. */
+.onboarding-wizard {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.onboarding-wizard__backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.onboarding-wizard > .window.window {
+  border-color: transparent;
+  box-shadow: var(--shadow-moment);
+}
+
+@media (prefers-contrast: more) {
+  .onboarding-wizard__backdrop { background: var(--surface-backdrop); }
+  .onboarding-wizard > .window.window { border-color: var(--border); box-shadow: var(--shadow-modal); }
+}
+
+.onboarding-wizard__progress {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: var(--surface-modal-padding) var(--surface-modal-padding) 0;
+}
+
+.onboarding-wizard__pill {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--soft-fill);
+}
+
+.onboarding-wizard__pill:first-child,
+.onboarding-wizard[data-onboarding-step="2"] .onboarding-wizard__pill { background: var(--text); }
+
+.onboarding-wizard .window__head { padding-top: 16px; }
+
+/* The field, as in the dialogs: the card is not one. */
+.onboarding-wizard .favorite-input:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
+}
+
+/* The buttons beside the one that works, and the tiles, at the moment its text changes. */
+.onboarding-wizard :has(> .window-button[data-working]) > .window-button,
+.onboarding-wizard:has(.window-button[data-working]) .starter-tile { opacity: var(--control-disabled-opacity); }
+
+/* ---- the starter tiles (its decision 9) */
+.window[data-scrolls="false"] .starter-text { margin-top: -16px; } /* 4 px under the title; under the line of a head that stays, the shell's distance */
+.window__body > .starter-text + .starter-tiles { margin-top: 20px; }
+.starter-text { font-size: var(--font-size-sm); }
+
+/* Four in a row at the usual font size at any width of the window, three or two when a name in a large font needs the room. */
+.starter-tiles {
+  --starter-tile: 3.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--starter-tile), 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-tile);
+  background: var(--stage-image), var(--color-bg);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+.starter-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 92px;
+  border: 1px dashed var(--tile-edge);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  text-align: center;
+  cursor: pointer;
+}
+
+.starter-tile:has(:checked) {
+  border: 2px solid var(--text);
+  background: var(--color-surface-tile);
+  color: var(--text);
+  box-shadow: var(--shadow-tile);
+}
+
+.starter-tile:has(:disabled) { opacity: var(--control-disabled-opacity); cursor: default; }
+
+@media (hover: hover) {
+  .starter-tile:hover:not(:has(:disabled)) { border-color: var(--text); }
+}
+
+/* The native checkbox covers the tile and takes the press and the focus. */
+.starter-tile__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.starter-tile__name { max-width: 100%; overflow-wrap: anywhere; }
+
+.starter-tile__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-section-icon);
+  background: var(--icon-backdrop);
+  box-shadow: 0 0 0 1px var(--icon-outline);
+  object-fit: contain;
+}
+
+/* The letter, and the place of the favicon while it is not known which of the two it will be (docs/favicon-letter-pending.md): the picture is out of the box. */
+.starter-tile__icon:is(span, [data-icon-check="pending"]) { border-radius: 50%; background: var(--soft-fill-strong); box-shadow: none; object-position: 100px 0; }
+.starter-tile__icon--letter { display: grid; place-items: center; color: var(--text); font-size: var(--font-size-sm); line-height: 1; }
+
+.starter-tile__check {
+  position: absolute;
+  top: -6px; /* 4 px over the outer edge */
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--panel);
+  pointer-events: none;
+}
+
+.starter-tile:not(:has(:checked)) > .starter-tile__check { display: none; }
+
+.starter-tile:has(:focus-visible),
+.starter-tiles:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+@media (width <= 360px) {
+  .starter-tiles { --starter-tile: 3.2rem; gap: 8px; padding: 8px; }
+  .starter-tile { font-size: 0.625rem; }
+}
+
+@media (forced-colors: active) {
+  .onboarding-wizard__pill { border: 1px solid CanvasText; }
+  .onboarding-wizard__pill:first-child,
+  .onboarding-wizard[data-onboarding-step="2"] .onboarding-wizard__pill { background: Highlight; }
+  .starter-tile { border-color: CanvasText; }
+  .starter-tile:has(:checked) { border-color: Highlight; }
+  .starter-tile__check { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

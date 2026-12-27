@@ -3,8 +3,6 @@
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
 import { MAX_FAVORITE_WIDGETS } from "./widgetsShared.js";
 
-export const ONBOARDING_STEP2_GUARD_MS = 300;
-
 export const ONBOARDING_FINISH_ERRORS = {
   batch: "Couldn't add links. Try again.",
   flag: "Couldn't save setup. Try again.",
@@ -33,14 +31,6 @@ export function checkedStarterInputs(checks) {
     selected.push(input);
   }
   return selected;
-}
-
-export function step2GuardActive(enteredAt, now = performance.now()) {
-  return enteredAt > 0 && now - enteredAt < ONBOARDING_STEP2_GUARD_MS;
-}
-
-export function progressPillCount(step) {
-  return step >= 2 ? 2 : 1;
 }
 
 /** Maps addFavorites failure to step-2 inline copy (AS-OB-19 vs AS-OB-28). */

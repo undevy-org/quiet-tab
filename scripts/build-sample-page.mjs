@@ -15,8 +15,8 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, createCityLocationDescription, createCityForm, buildDialogContent,
-// buildOnboardingWizard, buildOnboardingStep2, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
+// createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, buildDialogContent,
+// buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
 // step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
@@ -502,8 +502,6 @@ const colorHint = () => P("Softened so the tile reads well in light and dark.");
 // Containers that give a control the ancestor its focus rule needs, without floating
 
 const inDialog = (inner) => `<div class="desktop-dialog sample-ctx" role="group" aria-label="Dialog card">${inner}</div>`;
-const inCityCard = (inner) => `<div class="city-modal sample-ctx"><div class="city-modal__dialog">${inner}</div></div>`;
-const inCityBare = (inner) => `<div class="city-modal sample-ctx sample-ctx--bare">${inner}</div>`;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Tiles (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge)
@@ -731,11 +729,9 @@ function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } 
 
 function editWeatherDialog(c) {
   const titleId = c.id("desktop-dialog-title");
-  const valueId = c.id("city-field-value");
-  const hintId = c.id("city-field-hint");
-  const cityRow = formRow(c, P("City"), (labelId) => `<button type="button" class="city-field" data-weather-action="open-city-modal" aria-labelledby="${labelId} ${valueId} ${hintId}"><span data-weather-dialog-city id="${valueId}">Tbilisi, Georgia</span><span class="city-field__hint sr-only" id="${hintId}">${esc(P("Change"))}</span>${icon("chevronRight", { className: "city-field__chevron" })}</button>`);
+  const cityLine = `<p class="city-line" data-weather-dialog-city>${esc(P("Weather for ${name}. Change the city in Settings.", { name: "Tbilisi" }))}</p>`;
   const rows = [
-    cityRow,
+    cityLine,
     formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
     formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
     formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
@@ -743,61 +739,70 @@ function editWeatherDialog(c) {
   return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="edit-weather"><h2 class="desktop-dialog__title" id="${titleId}">${esc(metricName("temperature"))}</h2><form class="favorite-form" data-weather-size-form novalidate>${rows.join("")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), button(P("Save"), { variant: "button--primary", iconName: "check", disabled: true, type: "submit" }))}</form></div>`;
 }
 
-// The city form (createCityForm): the field, the clear button, the suggestion list, the error slot and the actions.
-function cityForm(c, { mode, value = "", suggestions = [], error = "", rowState = {}, docked = false, inputState = "", buttonState = "", primaryState = "" }) {
-  const inputId = c.id("weather-city-input");
-  const listId = c.id("weather-city-suggestions");
-  const errorId = c.id("weather-city-error");
-  const open = suggestions.length > 0;
-  const rows = suggestions.map((text, i) => `<button type="button" class="weather-form__suggestion" role="option" tabindex="-1" data-weather-action="select-city"${S(rowState[i] ?? "")}>${esc(text)}</button>`).join("");
-  // The form is shared by the wizard's step 1 and the Change city window: Continue is the yellow button of the wizard, Save stays black (docs/visual-language-moments.md decision 4).
-  const submit = (label, iconName, variant) => button(label, { variant, iconName, disabled: value === "", type: "submit", state: primaryState });
-  const actions =
-    mode === "onboarding"
-      ? `<div class="city-modal__actions">${button(P("Skip"), { iconName: "x", state: buttonState })}${submit(P("Continue"), "arrowRight", "button--accent")}</div>`
-      : `<div class="city-modal__actions">${button(P("Cancel"), { iconName: "x", state: buttonState })}${submit(P("Save"), "check", "button--primary")}</div>`;
-  const input = `<input class="favorite-input" name="city" type="text" id="${inputId}" placeholder="${esc(P("Search for a city"))}" aria-label="${esc(P("City"))}" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="${listId}" aria-expanded="${open}"${value ? ` value="${esc(value)}"` : ""}${error ? ` aria-describedby="${errorId}" aria-invalid="true"` : ""}${S(inputState)}>`;
-  const clear = `<button type="button" class="icon-button weather-form__clear" aria-label="${esc(P("Clear city"))}"${value ? "" : " hidden"}>${icon("x")}</button>`;
-  const list = `<div class="weather-form__suggestions${docked ? " weather-form__suggestions--docked" : ""}" id="${listId}" role="listbox" aria-label="${esc(P("City suggestions"))}" tabindex="-1">${rows}</div>`;
-  return `<form class="weather-form" data-weather-form="city" novalidate><div class="weather-form__field">${input}${clear}${list}</div><div class="city-modal__feedback"><p class="status status--error status--full" id="${errorId}" role="alert" data-city-modal-error${error ? "" : " hidden"}>${esc(error)}</p></div>${actions}</form>`;
-}
-
-function cityDescription(variant, { state = "" } = {}) {
-  const onboarding = variant === "onboarding";
-  const cls = onboarding ? "onboarding-wizard__step-description" : "city-modal__description";
-  const link = `<button type="button" class="city-location-link" data-weather-action="use-location"${S(state)}>${esc(P("use your location"))}</button>`;
-  return `<p class="${cls}"><span data-city-location-words>${esc(onboarding ? P("Enter a city, ") : P("Search for a city or "))}</span><span class="city-location-group">${link}<span data-city-location-words>${onboarding ? "," : "."}</span></span><span data-city-location-words>${onboarding ? esc(P(" or skip for now.")) : ""}</span><span class="sr-only" data-city-location-status role="status"></span></p>`;
-}
-
-// The city modal (createCityModal): stacked adds the class of the window that opens over the Edit weather dialog; docked is the low window (the list in the flow, the card scrolls).
-function cityModal(c, { docked = false, stacked = false, titleState = "", list = true } = {}) {
-  const titleId = c.id("city-modal-title");
-  const suggestions = list ? ["Tbilisi, Georgia", "Tbilisi, Tbilisi, Georgia", "Tbilisskaya, Krasnodar Krai, Russia"] : [];
-  const card = `city-modal__dialog${docked ? " city-modal__dialog--scroll" : ""}`;
-  return `<div class="city-modal${stacked ? " city-modal--stacked" : ""}" data-mode="change"><div class="city-modal__backdrop"></div><div class="${card}" role="dialog" aria-modal="true" aria-labelledby="${titleId}"><h2 class="city-modal__title" id="${titleId}" tabindex="-1"${S(titleState)}>${esc(P("Change city"))}</h2>${cityDescription("change")}${cityForm(c, { mode: "change", value: "Tbi", suggestions, docked, inputState: "focus" })}</div></div>`;
-}
-
-const starterRows = () => ONBOARDING_STARTER_LINKS.slice(0, 3).map((row, i) => ({ row, checked: i < 2 }));
-
-function starterRow({ row, checked, state = "", disabled = false }) {
-  const letter = getFavoriteLetter({ label: row.label, domain: row.domain });
-  return `<li><label class="onboarding-wizard__starter"><input type="checkbox"${A({ checked, disabled })} aria-label="${esc(P("Add ${label} to your grid", { label: row.label }))}"${S(state)}><span class="onboarding-wizard__starter-surface"><span class="onboarding-wizard__starter-icon onboarding-wizard__starter-icon--letter" aria-hidden="true">${esc(letter)}</span><span class="onboarding-wizard__starter-label">${esc(row.label)}</span><span class="onboarding-wizard__starter-check" aria-hidden="true"></span></span></label></li>`;
-}
-
-const wizardProgress = (step) =>
-  `<div class="onboarding-wizard__progress" role="img" aria-label="${esc(P("Step ${n} of 2", { n: step }))}"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill${step === 2 ? " onboarding-wizard__pill--active" : ""}"></span></div>`;
-
-function wizard(c, step, { titleState = "", value = "" } = {}) {
-  const t1 = c.id("onboarding-step1-title");
-  const t2 = c.id("onboarding-step2-title");
-  let body;
-  if (step === 1) {
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="1">${plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { id: t1, tabindex: true, state: titleState })}${cityDescription("onboarding")}<p class="onboarding-wizard__sync-note">${esc(P("Already use Quiet Tab? Your grid will appear when Chrome syncs it."))}</p>${cityForm(c, { mode: "onboarding", value })}</div>`;
-  } else {
-    const rows = starterRows().map((s) => starterRow(s)).join("");
-    body = `<div class="onboarding-wizard__step" data-onboarding-step="2">${plainTitle("onboarding-wizard__step-title", P("Add starter links"), { id: t2, state: titleState })}<p class="onboarding-wizard__step-description">${esc(P("Keep the ones you want on your grid."))}</p><ul class="onboarding-wizard__starters">${rows}</ul><p class="status status--error status--full" role="alert" data-onboarding-finish-error hidden></p><div class="city-modal__actions">${button(P("Back"), { iconName: "arrowLeft" })}${button(P("Finish"), { variant: "button--accent", iconName: "check" })}</div></div>`;
+// The first run (buildOnboardingWizard, cityWizardStep, startersStep): the window shell with the stepper over the title and no cross.
+const startersSample = ({ locked = false, states = {} } = {}) => ({
+  name: "starters",
+  title: P("Add starter links"),
+  back: false,
+  build(screen) {
+    const tiles = createNode("div", "starter-tiles");
+    tiles.setAttribute("role", "group");
+    tiles.setAttribute("aria-label", P("Starter links"));
+    tiles.append(...ONBOARDING_STARTER_LINKS.map((entry, i) => {
+      const tile = createNode("label", "starter-tile");
+      const box = createNode("input", "starter-tile__input");
+      box.type = "checkbox";
+      box.checked = entry.defaultChecked === true;
+      box.disabled = locked;
+      box.setAttribute("aria-label", P("Add ${label} to your grid", { label: entry.label }));
+      if (states[i]) (states[i] === "focus" ? box : tile).dataset.sampleState = states[i];
+      const picture = createNode("span", "starter-tile__icon starter-tile__icon--letter", getFavoriteLetter({ label: entry.label, domain: entry.domain }));
+      picture.setAttribute("aria-hidden", "true");
+      const check = createNode("span", "starter-tile__check");
+      check.append(createIconNode("check", { size: 12 }));
+      tile.append(box, picture, createNode("span", "starter-tile__name", entry.label), check);
+      return tile;
+    }));
+    const back = createWindowButton(P("Back"), { kind: "secondary" });
+    if (locked) {
+      tiles.dataset.startersLocked = "true";
+      tiles.tabIndex = 0;
+      if (states.group) tiles.dataset.sampleState = states.group;
+      back.disabled = true;
+    }
+    screen.body.append(createNode("p", "window__text starter-text", P("Keep the ones you want on your grid.")), tiles);
+    screen.foot.append(createWindowActions(back, createWindowButton(P("Finish"))));
   }
-  return `<div class="onboarding-wizard city-modal" id="${c.id("onboarding-wizard")}"><div class="city-modal__backdrop"></div><div class="city-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="${step === 1 ? t1 : t2}">${wizardProgress(step)}${body}</div></div>`;
+});
+const cityWizardSample = (options) => {
+  const picker = pickerSample({ city: null, surface: "onboarding", note: false, ...options });
+  return {
+    ...picker,
+    title: P("Where should we show weather?"),
+    build(screen) {
+      picker.build(screen);
+      screen.body.append(createNode("p", "window__note sync-note", P("Already use Quiet Tab? Your grid will appear when Chrome syncs it.")));
+      const next = createWindowButton(P("Continue"));
+      next.disabled = !options?.city;
+      screen.foot.append(createWindowActions(createWindowButton(P("Skip"), { kind: "secondary" }), next));
+    }
+  };
+};
+function wizard(c, step, options = {}, after = () => {}) {
+  const progress = () => {
+    const node = createNode("div", "onboarding-wizard__progress");
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", P("Step ${step} of 2", { step }));
+    node.append(createNode("span", "onboarding-wizard__pill"), createNode("span", "onboarding-wizard__pill"));
+    return node;
+  };
+  const shown = (screen, root, flush) => {
+    root.dataset.scrolls = "false"; // the shell measures it in the product
+    if (options.locked) screen.fail(P("Couldn't save setup. Try again."), screen.foot.querySelector(".window-button--primary"));
+    after(screen, root, flush);
+  };
+  const card = windowCard(c, [step === 1 ? cityWizardSample(options) : startersSample(options)], shown, { close: false, above: progress });
+  return `<div class="onboarding-wizard" data-onboarding-step="${step}"><div class="onboarding-wizard__backdrop"></div>${card}</div>`;
 }
 
 // ===========================================================================================================================
@@ -807,8 +812,7 @@ function buttons(c) {
   const variants = [
     ["Secondary", "", P("Cancel"), "x"],
     ["Primary", "button--primary", P("Save"), "check"],
-    ["Danger", "button--danger", P("Delete"), "trash2"],
-    ["Accent", "button--accent", P("Continue"), "arrowRight"]
+    ["Danger", "button--danger", P("Delete"), "trash2"]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -819,15 +823,8 @@ function buttons(c) {
   );
   rows.push(
     row(c, "Focus in a dialog (soft fill and 2px ring)", () =>
-      variants.filter(([title]) => title !== "Accent").map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
-    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page. The accent button stands only in the first-run wizard, a city window: its focus is in the row below." })
-  );
-  rows.push(
-    row(c, "Focus in the city window (the primary keeps its fill)", () => [
-      fig(c, "secondary focus", inCityCard(button(P("Cancel"), { iconName: "x", state: "focus" }))),
-      fig(c, "primary focus", inCityCard(button(P("Save"), { variant: "button--primary", iconName: "check", state: "focus" }))),
-      fig(c, "accent focus", inCityCard(button(P("Continue"), { variant: "button--accent", iconName: "arrowRight", state: "focus" })))
-    ])
+      variants.map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
+    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page." })
   );
   return rows.join("");
 }
@@ -840,24 +837,17 @@ function fields(c) {
       fig(c, "focus", textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" }))
     ]),
     row(c, "Text field (in a dialog and in the city window)", () => [
-      fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" }))),
-      fig(c, "focus in the city window", inCityCard(textInput({ value: "Tbilisi", aria: P("City"), state: "focus" })))
+      fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" })))
     ]),
     row(c, "Error under a field and the hint line", () => [
       fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
-      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a city name"))}</p>`),
+      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`),
       fig(c, "hint", `<p class="favorite-form__hint" style="display:block">${esc(colorHint())}</p>`)
     ]),
     row(c, "Form row", () => [
       fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label">${esc(P("Link"))}</span>${textInput({ value: P("https://example.com"), aria: P("Link") })}</div></div>`))
     ])
   ].join("");
-}
-
-function iconButtons(c) {
-  // The clear button stands inside its field (position: absolute against .weather-form__field).
-  const clear = (state) => inCityCard(`<div class="weather-form__field">${textInput({ value: "Tbilisi", aria: P("City") })}<button type="button" class="icon-button weather-form__clear"${A({ "aria-label": P("Clear city") })}${S(state)}>${icon("x")}</button></div>`);
-  return row(c, "Clear button of the city field", () => [fig(c, "rest", clear("")), fig(c, "hover", clear("hover")), fig(c, "focus", clear("focus"))]);
 }
 
 function colorInput(c) {
@@ -956,10 +946,7 @@ function titles(c) {
   return row(c, "Titles", () => [
     fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
     fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
-    fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2))),
-    fig(c, "wizard step", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?")))),
-    fig(c, "city window title: focus", inCityCard(`<h2 class="city-modal__title" tabindex="-1" data-sample-state="focus">${esc(P("Change city"))}</h2>`)),
-    fig(c, "wizard step title: focus", inCityCard(plainTitle("onboarding-wizard__step-title", P("Where should we show weather?"), { tabindex: true, state: "focus" })))
+    fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2)))
   ]);
 }
 
@@ -984,42 +971,6 @@ function addMenu(c) {
     fig(c, "rest", stage({})),
     fig(c, "item hover", stage({ 0: "hover" })),
     fig(c, "item focus", stage({ 0: "focus" }))
-  ]);
-}
-
-function cityFields(c) {
-  const field = (value, empty, opts = {}) => {
-    const v = c.id("city-field-value");
-    const h = c.id("city-field-hint");
-    const l = c.id("row-label");
-    return `<span class="favorite-form__row-label sr-only" id="${l}">${esc(P("City"))}</span><button type="button" class="city-field" data-weather-action="open-city-modal"${A({ disabled: opts.disabled })}${S(opts.state)} aria-labelledby="${l} ${v} ${h}"><span data-weather-dialog-city id="${v}"${empty ? " data-empty" : ""}>${esc(value)}</span>${empty ? `<span class="city-field__hint sr-only" id="${h}" hidden></span>` : `<span class="city-field__hint sr-only" id="${h}">${esc(P("Change"))}</span>`}${icon("chevronRight", { className: "city-field__chevron" })}</button>`;
-  };
-  return row(c, "City field (the City row of Edit weather)", () => [
-    fig(c, "rest", inDialog(field("Tbilisi, Georgia", false))),
-    fig(c, "no city", inDialog(field(P("Set a city"), true))),
-    fig(c, "focus", inDialog(field("Tbilisi, Georgia", false, { state: "focus" }))),
-    fig(c, "disabled", inDialog(field("Tbilisi, Georgia", false, { disabled: true })))
-  ]);
-}
-
-function suggestions(c) {
-  const names = ["Tbilisi, Georgia", "Tbilisi, Tbilisi, Georgia", "Tbilisskaya, Russia"];
-  const list = (rowState) =>
-    `<div class="sample-list"><div class="weather-form__suggestions" role="listbox" aria-label="${esc(P("City suggestions"))}" tabindex="-1">${names.map((t, i) => `<button type="button" class="weather-form__suggestion" role="option" tabindex="-1"${S(rowState[i] ?? "")}>${esc(t)}</button>`).join("")}</div></div>`;
-  return row(c, "Suggestion rows of the city search", () => [
-    fig(c, "rest", inCityBare(list({}))),
-    fig(c, "hover", inCityBare(list({ 1: "hover" }))),
-    fig(c, "pressed", inCityBare(list({ 1: "pressed" }))),
-    fig(c, "focus", inCityBare(list({ 1: "focus" })))
-  ]);
-}
-
-function locationLink(c) {
-  const link = (opts = {}) => `<p class="city-modal__description"><span data-city-location-words>${esc(P("Search for a city or "))}</span><span class="city-location-group"><button type="button" class="city-location-link" data-weather-action="use-location"${opts.aria ? ' aria-disabled="true"' : ""}${S(opts.state)}>${esc(P("use your location"))}</button><span data-city-location-words>.</span></span></p>`;
-  return row(c, "Description with the location link", () => [
-    fig(c, "rest", inCityCard(link())),
-    fig(c, "focus", inCityCard(link({ state: "focus" }))),
-    fig(c, "waiting for the answer", inCityCard(link({ aria: true })))
   ]);
 }
 
@@ -1248,7 +1199,6 @@ function dialogs(c) {
     action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
   });
   const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
-  const stacked = `<div class="sample-stage sample-stage--dialog sample-stage--stacked"><div class="desktop-backdrop"></div>${editWeatherDialog(c)}${cityModal(c, { stacked: true })}</div>`;
   return [
     row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
     row(c, "The Picture row (Icon: Custom)", () => [
@@ -1269,7 +1219,7 @@ function dialogs(c) {
       fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
       fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
     ]),
-    row(c, "Dialog card: Edit weather (a city field row)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
+    row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
     row(c, "Confirm dialogs (title, body, footer)", () => [
       fig(c, "Delete (danger)", dialogStage(del)),
       fig(c, "Hide (primary)", dialogStage(hide)),
@@ -1278,51 +1228,31 @@ function dialogs(c) {
     ]),
     row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
     row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
-    row(c, "Change city window (city modal)", () => [
-      fig(c, "suggestions open over the card", `<div class="sample-stage sample-stage--modal sample-stage--list">${cityModal(c)}</div>`),
-      fig(c, "low window: the list docked, the card scrolls", `<div class="sample-stage sample-stage--modal sample-stage--scroll">${cityModal(c, { docked: true })}</div>`),
-      fig(c, "stacked over the Edit weather dialog", stacked)
-    ]),
-    row(c, "Focus in the city window", () => [
-      fig(c, "title", `<div class="sample-stage sample-stage--modal">${cityModal(c, { titleState: "focus", list: false })}</div>`),
-      fig(c, "field, Cancel and Save", `<div class="sample-stage sample-stage--modal">${cityFocusCard(c)}</div>`)
-    ]),
-    row(c, "First-run wizard", () => [
-      fig(c, "step 1: city", `<div class="sample-stage sample-stage--modal">${wizard(c, 1)}</div>`),
-      fig(c, "step 1: city chosen (Continue on)", `<div class="sample-stage sample-stage--modal">${wizard(c, 1, { value: "Tbilisi, Georgia" })}</div>`),
-      fig(c, "step 1: title in focus", `<div class="sample-stage sample-stage--modal">${wizard(c, 1, { titleState: "focus" })}</div>`),
-      fig(c, "step 2: starter links", `<div class="sample-stage sample-stage--modal">${wizard(c, 2)}</div>`)
+    row(c, "First run", () => [
+      fig(c, "step 1: no city", wizardStage(wizard(c, 1))),
+      fig(c, "step 1: suggestions", wizardStage(wizard(c, 1, { value: "Ber", found: CITIES }))),
+      fig(c, "step 1: a marked city", wizardStage(wizard(c, 1, { city: BERLIN }))),
+      fig(c, "step 1: the marked city is being saved", wizardStage(wizard(c, 1, { city: BERLIN, saving: true }, (shown, root, flush) => {
+        shown.busy(shown.foot.querySelector(".window-button--primary"), P("Saving\u2026"));
+        flush();
+      }))),
+      fig(c, "step 2: starter links", wizardStage(wizard(c, 2))),
+      fig(c, "step 2: the links are written, the setup is not", wizardStage(wizard(c, 2, { locked: true })))
     ])
   ].join("");
 }
 
-// The city card with the focus on the field (then the same card with the focus on Cancel and Save would be three more cards: the rows above show those two buttons alone).
-function cityFocusCard(c) {
-  const titleId = c.id("city-modal-title");
-  return `<div class="city-modal" data-mode="change"><div class="city-modal__backdrop"></div><div class="city-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}"><h2 class="city-modal__title" id="${titleId}" tabindex="-1">${esc(P("Change city"))}</h2>${cityDescription("change")}${cityForm(c, { mode: "change", value: "Tbilisi", inputState: "focus" })}</div></div>`;
-}
+const wizardStage = (inner) => `<div class="sample-stage sample-stage--modal">${inner}</div>`;
 
 function starters(c) {
-  const list = (items, attrs = "") => `<ul class="onboarding-wizard__starters sample-starters"${attrs}>${items.map((i) => starterRow(i)).join("")}</ul>`;
-  const [first, , third] = starterRows();
-  return [
-    row(c, "Starter rows of the first-run wizard", () => [
-      fig(c, "checked", list([{ ...first, checked: true }])),
-      fig(c, "unchecked", list([{ ...third, checked: false }])),
-      fig(c, "hover (unchecked)", list([{ ...third, checked: false, state: "hover" }])),
-      fig(c, "hover (checked)", list([{ ...first, checked: true, state: "hover" }])),
-      fig(c, "focus", list([{ ...first, checked: true, state: "focus" }])),
-      fig(c, "disabled (busy)", list([{ ...first, checked: true, disabled: true }]))
-    ]),
-    row(c, "Locked starter list (the links are already written)", () => [
-      fig(c, "locked, rest", list([{ ...first, checked: true, disabled: true }, { ...third, checked: false, disabled: true }], ' data-starters-locked="true" tabindex="0"')),
-      fig(c, "locked, focus on the list", list([{ ...first, checked: true, disabled: true }, { ...third, checked: false, disabled: true }], ' data-starters-locked="true" tabindex="0" data-sample-state="focus"'))
-    ]),
-    row(c, "Progress pills of the first-run wizard", () => [
-      fig(c, "step 1", `<div class="onboarding-wizard__progress sample-pills"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill"></span></div>`),
-      fig(c, "step 2", `<div class="onboarding-wizard__progress sample-pills"><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span><span class="onboarding-wizard__pill onboarding-wizard__pill--active"></span></div>`)
-    ])
-  ].join("");
+  const card = (label, options) => fig(c, label, wizardStage(wizard(c, 2, options)));
+  return row(c, "Starter tiles", () => [
+    card("rest: three are marked", {}),
+    card("hover on a marked and on an unmarked tile", { states: { 0: "hover", 3: "hover" } }),
+    card("focus on a marked tile", { states: { 0: "focus" } }),
+    card("focus on an unmarked tile", { states: { 3: "focus" } }),
+    card("locked, focus on the group", { locked: true, states: { group: "focus" } })
+  ]);
 }
 
 function iconsSection(c) {
@@ -1355,7 +1285,7 @@ function typography(c) {
 }
 
 function radiiAndShadows(c) {
-  const radii = ["--radius-control", "--radius-popover", "--radius-modal", "--radius-tile", "--radius-drop-highlight", "--radius-status-chip", "--radius-pill", "--radius-wizard-row"];
+  const radii = ["--radius-control", "--radius-popover", "--radius-modal", "--radius-tile", "--radius-drop-highlight", "--radius-status-chip", "--radius-pill"];
   const shadows = ["--shadow-tile-near", "--shadow-tile-far", "--shadow-tile", "--shadow-thumb", "--shadow-tooltip", "--shadow-popover", "--shadow-status", "--shadow-modal"];
   return [
     row(c, "Radius by role", () => radii.map((t) => fig(c, t, `<div class="sample-box" style="border-radius:var(${t})"></div>`))),
@@ -1579,12 +1509,12 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}) {
+function windowCard(c, steps, after = () => {}, { close = true, above = () => null } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
-    const shell = createWindowShell(root, { onClose() {} });
+    const shell = createWindowShell(root, { onClose() {}, close, above: above() });
     let shown = null;
     for (const step of steps) {
       shell.open({ ...step, build: (screen) => ((shown = screen), step.build(screen), { focus: () => null }) });
@@ -1730,11 +1660,11 @@ function sampleField(c, { value = "", clear = false, error = "" } = {}) {
 // The city picker (src/cityPicker.js) in the step `City` of the settings. Its answers come from the network, so a state with suggestions or a line gets them here.
 const BERLIN = { name: "Berlin", admin1: "Land Berlin", country: "Germany" };
 const CITIES = [BERLIN, { name: "Bern", admin1: "Canton of Bern", country: "Switzerland" }, { name: "Bergen", admin1: "Vestland", country: "Norway" }];
-const pickerSample = ({ city = { name: "Tbilisi", country: "Georgia" }, value = "", found = null, works = -1, line = "", failed = false, locating = false, error = "", state = "", saving = false } = {}) => ({
+const pickerSample = ({ city = { name: "Tbilisi", country: "Georgia" }, value = "", found = null, works = -1, line = "", failed = false, locating = false, error = "", state = "", saving = false, surface = "change", note: withNote = true } = {}) => ({
   name: "city",
   title: P("City"),
   build(screen) {
-    const picker = createCityPicker(screen, { surface: "change", city, pick() {} });
+    const picker = createCityPicker(screen, { surface, city, pick() {} });
     const part = (name) => picker.node.querySelector(`.${name}`);
     const [here, list, note] = part("city-picker__place").children;
     const locate = here.children[0];
@@ -1758,7 +1688,7 @@ const pickerSample = ({ city = { name: "Tbilisi", country: "Georgia" }, value = 
     if (state) (found ? list.children[1] : locate).dataset.sampleState = state;
     screen.body.append(picker.node);
     if (error) screen.fail(error, picker.input);
-    else if (!value && !locating && !saving) screen.body.append(createNode("p", "window__note", cityNote({ city, tiles: true })));
+    else if (withNote && !value && !locating && !saving) screen.body.append(createNode("p", "window__note", cityNote({ city, tiles: true })));
   }
 });
 function cityPickerRow(c) {
@@ -1780,7 +1710,7 @@ function cityPickerRow(c) {
     card("finding a position", { locating: true }),
     card("a position that failed", { error: `${P("Couldn't get your location.")} ${P("Search for a city instead.")}` }),
     card("a saving that failed", { ...typed, error: P("Couldn't save your city. Try again in a moment.") }),
-    card("the first run saves the marked city", { saving: true })
+    fig(c, "the first run saves the marked city", windowCard(c, [settingsSample(), pickerSample({ saving: true })], (shown, root, flush) => flush()))
   ], { note: "One block in the city window, in the settings and in the first run. Nothing opens over the window: the suggestions stand in the place of Use my location." });
 }
 
@@ -1852,7 +1782,7 @@ function windows(c) {
     row(c, "Field", () => [
       card("field at rest", [partStep(() => [sampleField(c)])]),
       card("field with a clear button", [partStep(() => [sampleField(c, { value: "Tbilisi", clear: true })])]),
-      card("field with an error", [partStep(() => [sampleField(c, { error: P("Enter a city name") })])])
+      card("field with an error", [partStep(() => [sampleField(c, { error: P("Couldn't save your city. Try again in a moment.") })])])
     ]),
     cityPickerRow(c),
     row(c, "Choices, rows, buttons and the stage", () => [
@@ -1922,22 +1852,12 @@ const SAMPLE_CSS = `
 .sample-theme .desktop[data-edit="true"] .desktop-grid > [data-widget-id] { animation: none !important; }
 .sample-theme .wait-ring { animation-play-state: paused; }
 .sample-ctx { position: relative !important; inset: auto !important; top: auto !important; left: auto !important; transform: none !important; z-index: auto !important; display: block; width: auto; max-height: none; }
-.sample-ctx.city-modal { padding: 0; }
 .sample-ctx.desktop-dialog { box-sizing: border-box; min-width: min(320px, 100%); max-width: 100%; }
-.sample-ctx.city-modal > .city-modal__dialog { top: auto; left: auto; transform: none; width: min(var(--surface-modal-max-width), 100%); }
-.sample-ctx--bare { background: transparent; }
-.sample-ctx--bare .weather-form__suggestions { position: static; width: 280px; }
-.sample-list { padding: 0; }
 .sample-stage { position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; width: 100%; max-width: 100%; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
 .sample-stage--dialog { display: grid; place-items: center; padding: 24px 16px; min-width: min(468px, 100%); }
 .sample-stage--dialog .desktop-backdrop { position: absolute; }
 .sample-stage--dialog .desktop-dialog { position: relative; top: auto; left: auto; transform: none; max-height: none; }
-.sample-stage--modal .city-modal { position: relative; inset: auto; align-items: center; justify-content: center; }
-.sample-stage--modal .city-modal__dialog { top: auto; left: auto; transform: none; }
-.sample-stage--list .city-modal { padding-bottom: 96px; }
-.sample-stage--scroll .city-modal__dialog--scroll { max-height: 360px; }
-.sample-stage--stacked { min-height: 420px; }
-.sample-stage--stacked .city-modal { position: absolute; inset: 0; }
+.sample-theme .onboarding-wizard { position: relative; display: grid; place-items: center; padding: 24px 16px; }
 .sample-desk { box-sizing: border-box; width: 360px; max-width: 100%; padding: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
 .sample-desk .grid-unreadable { min-height: 180px; }
 .sample-stage--modal { min-width: min(468px, 100%); }
@@ -1950,8 +1870,6 @@ const SAMPLE_CSS = `
 .sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
 .sample-fig .grid-bar { position: static; }
-.sample-starters { width: 340px; }
-.sample-pills { width: 200px; margin: 0; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .sample-box--shadow { border-color: transparent; }
 .sample-swatch { display: block; width: 32px; height: 20px; border: 1px solid var(--color-border-control); border-radius: 4px; }
@@ -1973,7 +1891,7 @@ const SAMPLE_CSS = `
 .sample-screen { position: relative; isolation: isolate; overflow: hidden; container-type: size; width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg); }
 .sample-screen::before, .sample-screen::after, .sample-screen__wall::before, .sample-screen__wall::after { position: absolute; }
 .sample-screen__wall { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.sample-screen > .city-modal { position: absolute; inset: 0; padding: 0; }
+.sample-theme .sample-screen > .onboarding-wizard { position: absolute; padding: 0; }
 .sample-screen .grid-unreadable { position: absolute; inset: 0; min-height: 0; }
 .sample-corner { position: absolute; }
 .sample-corner .desktop { min-height: 0; padding: 0; }
@@ -1996,26 +1914,22 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
-    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>, <code>.button--accent</code> (the first-run wizard only: Continue and Finish). Capsules, 40px.", () => buttons(c)],
+    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>, <code>.favorite-form__hint</code>.", () => fields(c)],
-    ["icon-button", "Icon button", "<code>.icon-button</code>.", () => iconButtons(c)],
     ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
     ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
-    ["city-field", "City field", "<code>.city-field</code>.", () => cityFields(c)],
-    ["suggestions", "Suggestion rows", "<code>.weather-form__suggestion</code> in <code>.weather-form__suggestions</code>.", () => suggestions(c)],
-    ["location", "Location link", "<code>.city-location-group</code>, <code>.city-location-link</code>.", () => locationLink(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],
     ["grid-actions", "Action panel", "<code>.grid-actions</code> in <code>.grid-bar</code>: edit mode only, in the middle, 16px above the bottom edge of the window.", () => actionPanel(c)],
     ["grid-unreadable", "Unreadable grid", "<code>.grid-unreadable</code>: one line and one button where the grid would be.", () => unreadableGrid(c)],
     ["tile", "Tiles", "Link, weather, the three system tiles and the hint tile, on the real grid rules: rest, hover, keyboard focus and edit mode.", () => tiles(c)],
-    ["wizard", "First-run wizard parts", "<code>.onboarding-wizard__starter</code>, <code>.onboarding-wizard__pill</code>.", () => starters(c)],
+    ["wizard", "Starter tiles of the first run", "<code>.starter-tiles</code>, <code>.starter-tile</code>.", () => starters(c)],
     ["window", "Window with steps and its parts", "<code>.window</code> with <code>.window__head</code>, <code>.window__body</code> and <code>.window__foot</code>, made by the builders of <code>src/windowShell.js</code>; here the cards stand in the flow of the page.", () => windows(c)],
-    ["dialog", "Dialogs and windows", "<code>.desktop-dialog</code>, <code>.city-modal__dialog</code>, <code>.desktop-backdrop</code>.", () => dialogs(c)]
+    ["dialog", "Dialogs and windows", "<code>.desktop-dialog</code>, <code>.desktop-backdrop</code>, <code>.onboarding-wizard</code>.", () => dialogs(c)]
   ];
   const body = sections
     .map(([id, title, note, make]) => {

@@ -8,7 +8,7 @@ import { createNode, createWindowField, describeBy } from "./windowShell.js";
 
 const SEARCH_LETTERS = 2;
 const SEARCH_DELAY_MS = 250; // after the last key
-const SEARCHING_MS = 200; // a quick answer does not flash its text
+const SEARCHING_MS = 200; // a quick answer does not flash its text or its ring
 const SEARCH_LIMIT_MS = 15000;
 const LOOKUP_LIMIT_MS = 8000;
 const RING_PX = 8; // the room for the outline, as in the shell
@@ -115,6 +115,7 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
   let lookup = null;
   let working = null; // the row that works: `locate` or a suggestion
   let saving = false; // the first run saves the marked city
+  let savingTimer = 0;
   let appeared = false; // suggestions have just come: they are brought into view once the window has its new height
 
   function drawChosen() {
@@ -310,6 +311,8 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     if (!working) next?.focus();
   });
   locate.addEventListener("click", useMyLocation);
+  // A press on a control that waits does not take the focus.
+  node.addEventListener("mousedown", (event) => event.target.closest("[aria-disabled=true]") && event.preventDefault());
 
   const setCity = (next) => {
     city = next;
@@ -357,13 +360,19 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
       typed();
       told.textContent = text;
     },
-    // The first run saves the marked city: its row has the ring, the rest waits.
+    // The first run saves the marked city: its row has the ring and the rest waits, at the moment the button says so. The shell holds the window from the start.
     save(on) {
-      saving = on;
-      drawChosen();
-      drawState();
+      clearTimeout(savingTimer);
+      const draw = () => {
+        saving = on;
+        drawChosen();
+        drawState();
+      };
+      if (on) savingTimer = setTimeout(draw, SEARCHING_MS);
+      else if (saving) draw();
     },
     destroy() {
+      clearTimeout(savingTimer);
       rest();
       sizes.disconnect();
     }

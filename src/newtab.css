@@ -130,7 +130,7 @@ html[data-page-moment] body::after {
   --action-room: 0px;
 }
 
-/* First run (docs/first-run-empty-desk.md): while the first-run city modal is open the desk is veiled. Nothing is painted,
+/* First run (docs/first-run-empty-desk.md): while the first run is open the desk is veiled. Nothing is painted,
    hit-testable, focusable or in the accessibility tree; one screen high and no scroll, so a long desk leaves no empty page
    under the modal. Then one soft fade brings the desk back (none with reduced motion). */
 .desktop[data-veiled="true"] {
@@ -374,11 +374,11 @@ button.weather-tile {
   display: none;
 }
 
-/* docs/layers-low-window.md decisions 1 and 11: while any modal layer is in the DOM (a desktop dialog, the city modal in
-   either mode, the wizard, which is a .city-modal) the chip is not painted. Derived from the DOM, so no path can leave it
+/* docs/layers-low-window.md decisions 1 and 11: while any modal layer is in the DOM (a desktop dialog, the first run)
+   the chip is not painted. Derived from the DOM, so no path can leave it
    wrong. Instant, no transition; opacity and pointer-events keep it in the accessibility tree and keep its layout box
    (the reserve does not move); the z-index stays 50, never above a backdrop. */
-body:has(.desktop-dialog, .city-modal) #desktop-status {
+body:has(.desktop-dialog, .onboarding-wizard) #desktop-status {
   opacity: 0;
   pointer-events: none;
 }
@@ -429,7 +429,7 @@ body:has(.desktop-grid[data-dragging="true"]) .grid-bar > * {
 }
 
 /* The strip is not painted under a dialog or the city window either (docs/tidy-up.md decision 10); the bar is inert then. */
-body:has(.desktop-dialog, .city-modal) .grid-strip {
+body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   opacity: 0;
 }
 
@@ -774,7 +774,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 /* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the circle colour `--letter-circle`: the domain colour
    on a neutral tile, `--letter-fill` on a filled one, and the radius of `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
    (docs/favicon-letter-pending.md, docs/favicon-globe-fallback.md). No `visibility` here on purpose: the first-run veil hides the desk with
-   `visibility: hidden` and the image must inherit it. The onboarding starter icon has its own rules in surfaces.css. */
+   `visibility: hidden` and the image must inherit it. The icon of a starter tile has its own rules in surfaces.css. */
 .favorite-icon[data-icon-check="pending"] {
   background: var(--letter-circle, var(--letter-fill));
   border-radius: 50%;

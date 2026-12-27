@@ -2,7 +2,6 @@ import {
   WeatherApiError,
   fetchAirQuality as defaultFetchAirQuality,
   fetchWeather as defaultFetchWeather,
-  geocodeCity as defaultGeocodeCity,
   weatherErrorMessage
 } from "./weatherApi.js";
 import { WEATHER_CACHE_TTL_MS } from "./weatherShared.js";
@@ -23,7 +22,6 @@ export function createWeatherService({
   cacheStore,
   fetchWeather = defaultFetchWeather,
   fetchAirQuality = defaultFetchAirQuality,
-  geocodeCity = defaultGeocodeCity,
   now = () => Date.now()
 }) {
   async function fetchAndCache(location, isStale) {
@@ -93,8 +91,9 @@ export function createWeatherService({
   // The guarantee is "no write after the attempt is known to be stale" (timeout, newer attempt, teardown): the stale check
   // happens once, after the fetch. The window between isStale() and setLocation/setCache is accepted
   // (docs/city-modal-focus-copy.md, Accepted exceptions).
-  async function persistAfterForecast(resolvedLocation, isStale) {
+  async function persistAfterForecast(resolvedLocation, { isStale, beforeSave }) {
     const reading = await fetchReading(resolvedLocation);
+    await beforeSave?.();
 
     assertCurrent(isStale);
 
@@ -113,12 +112,13 @@ export function createWeatherService({
 
   function resolvePersist(resolvedLocation, options) {
     if (options && options.persist === "after-forecast") {
-      return persistAfterForecast(resolvedLocation, options.isStale);
+      return persistAfterForecast(resolvedLocation, options);
     }
     return persistAndFetch(resolvedLocation, options);
   }
 
-  // `beforeSave` (the first-run wizard, docs/new-device-onboarding.md decision 6) is awaited once the city is known; a stale attempt saves nothing.
+  // `beforeSave` (the first-run wizard, docs/new-device-onboarding.md decision 6; above, a grid file that is being written) is awaited right before
+  // the city is saved; a stale attempt saves nothing.
   async function persistAndFetch(resolvedLocation, { isStale, beforeSave } = {}) {
     await beforeSave?.();
     assertCurrent(isStale);
@@ -167,11 +167,6 @@ export function createWeatherService({
         }
         return { status: "error", location, data: null, error: weatherErrorMessage(error) };
       }
-    },
-
-    async setCity(name, options) {
-      const resolved = await geocodeCity(name);
-      return resolvePersist(resolved, options);
     },
 
     async selectLocation(location, options) {
