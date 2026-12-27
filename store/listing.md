@@ -21,7 +21,7 @@ YOUR LINKS, YOUR LAYOUT
 LOCAL WEATHER AS TILES
 • Temperature, chance of rain, air quality and UV index for the city you choose.
 • Each weather tile can be resized, moved or hidden, just like a link.
-• Type a city or use your location once. Weather is fetched only while the new tab page is open.
+• Type a city or press Use my location. Weather is fetched only while the new tab page is open.
 
 QUIET BY DESIGN
 • A short first-run wizard: pick a city, add a few starter links, done.
@@ -34,7 +34,7 @@ QUIET BY DESIGN
 
 PRIVATE
 • No analytics, no tracking, no background activity.
-• Weather comes from Open-Meteo; "use your location" asks OpenStreetMap Nominatim once for the city name.
+• Weather comes from Open-Meteo; "Use my location" asks OpenStreetMap Nominatim once for the city name.
 • Open source (MIT): https://github.com/undevy-org/quiet-tab
 
 ## Category

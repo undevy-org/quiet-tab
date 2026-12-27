@@ -38,6 +38,16 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- One way to choose a city, in three places (`docs/first-run-city.md`): the city window of the `Set a city` tile, the new
+  section `City` of the settings and step 1 of the first run. You pick a suggestion or press `Use my location`; nothing
+  opens over the window. Where an entry below names the city window, the city field or the link `use your location`,
+  this is how it looks now.
+  - In the city window and in the settings one press saves. You can leave the window while it saves; a message on the grid
+    then says how it ended. In the first run a pick only marks the city, and `Continue` saves it.
+  - The city is changed in the settings. `Edit weather` names the city in one line and no longer opens the city window.
+  - A search that finds nothing or cannot reach the service now says so.
+- The first run looks like the other windows: the starter links are tiles that you switch on and off, four in a row, and
+  `Continue` and `Finish` are no longer yellow.
 - The settings window is now one window with steps (`docs/window-shell.md`): the first screen has three section tiles,
   `Appearance`, `Backup and import` and `About`, and each opens inside the same window, with an arrow back and Escape
   leading one step back. The theme is chosen by three pictures; export, import and the choice of what to do with a file are
@@ -367,6 +377,8 @@ weather are tiles in four sizes that you place yourself.
 
 ### Removed
 
+- The old city window with its popover list, `Save` and `Cancel`, the city field of `Edit weather` and the rows with check
+  boxes of the first run (`docs/first-run-city.md`). A city is no longer looked up by a typed name at the moment of saving.
 - The "Current: …" line in the Change city window, the extra space kept under the city
   field for an error, and the Delete button in the Edit link dialog (links are still
   deleted with − in edit mode).
@@ -378,6 +390,8 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- The city field on step 1 of the first run has the same focus ring as the fields of the other windows
+  (`docs/first-run-city.md`).
 - Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own
   cell or, if you have put something there, to the nearest free one. Until they come they count towards the limit of 200 links, so a nearly full grid can refuse
   a new link while fewer than 200 are on the screen (`docs/late-links.md`). E2E: `dg-107-late-links.mjs`.

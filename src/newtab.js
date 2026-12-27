@@ -45,6 +45,7 @@ import {
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
 import { createTheme } from "./theme.js";
+import { cityLabel, cityNote, createCityPicker } from "./cityPicker.js";
 import { commonSize, sampleTiles, sizeForAllText } from "./sizeForAll.js";
 import { createWidgetsService, missingLinks } from "./widgetsService.js";
 import {
@@ -59,18 +60,14 @@ import {
 } from "./widgetsStore.js";
 import { placeTooltip, tooltipPassesThrough } from "./widgetsLayout.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, SYNC_WRITE_ERROR, weatherMetricKey } from "./widgetsShared.js";
-import { getBrowserPosition, BrowserLocationError } from "./browserGeolocation.js";
-import { locationErrorMessage, roundCoordinate } from "./cityLocation.js";
-import { reverseGeocodeCoordinates, searchCities, WeatherApiError, weatherErrorMessage } from "./weatherApi.js";
+import { WeatherApiError, weatherErrorMessage } from "./weatherApi.js";
 import { createWeatherService } from "./weatherService.js";
 import { onboardingWizardPossible, shouldShowOnboardingWizard } from "./cityPrompt.js";
 import {
   ONBOARDING_FINISH_ERRORS,
   checkedStarterInputs,
   defaultStarterChecks,
-  onboardingFinishErrorForAddFailure,
-  progressPillCount,
-  step2GuardActive
+  onboardingFinishErrorForAddFailure
 } from "./onboardingWizard.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
 import { ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags } from "./onboardingStore.js";
@@ -78,21 +75,12 @@ import { ARRIVAL_RECHECK_MS, ARRIVAL_WAIT_MS, arrivalDecision, hasLinks, snapsho
 import { createWeatherCacheStore, createWeatherLocationStore, createWeatherPromptStore } from "./weatherStore.js";
 import { describeWeatherMetric } from "./weatherTiles.js";
 import {
-  cityFieldErrorAttributes,
-  cityModalMode,
-  citySuggestions,
-  closeCityModal as closeCityModalState,
   createInitialWeatherUiState,
   finishWeatherRetry,
   hasShownWeatherTile,
-  hideSuggestions,
-  isCityModalOpen,
-  isSuggestionsOpen,
   onlineReplayDecision,
-  openCityModal as openCityModalState,
   rememberOnline,
   resetWeatherRetry,
-  showSuggestions,
   startWeatherRetry,
   weatherAppearanceDecision,
   weatherRefreshDue,
@@ -132,21 +120,25 @@ function writeStatusReserve(height) {
 // Page-level status line (role="alert"), text only. It clears after 8 s or at the next action. `persist` skips the
 // 8 s clear (the ensure failure: an Edit grid, Add or Settings tile may be missing, so its explanation stays until the next action).
 // `tone: "info"` is the neutral look (a reset notice); every other call is the danger look, set on each call so it never sticks.
+// `quiet`: the text has been told already, so with it the chip is no alert (docs/first-run-city.md decision 11).
 // docs/layers-weather-polish.md decision 2: a non-empty text writes the reserve at once (a forced layout), so a caller that reveals something right
 // after showing the chip reads the reserve of the chip it shows; the observer below writes the same value one tick later. The hide path writes
 // nothing here: keepHoldAcrossChipRelease runs first and reads the reserve of the shown chip.
-function showDesktopStatus(text, { persist = false, tone = "error" } = {}) {
+function showDesktopStatus(text, { persist = false, tone = "error", quiet = false } = {}) {
   if (!desktopStatus) return;
   if (text === "" && !desktopStatus.hidden) keepHoldAcrossChipRelease();
   if (text !== "") endTidyStrip(); // the chip and the strip are never shown together (docs/tidy-up.md decision 10)
   clearTimeout(desktopStatusTimer);
   layoutFailureChipShown = false;
   desktopStatus.classList.toggle("desktop-status--info", tone === "info");
+  if (quiet) desktopStatus.removeAttribute("role");
+  else desktopStatus.setAttribute("role", "alert");
   desktopStatus.textContent = text;
   desktopStatus.hidden = text === ""; // the only place the chip is hidden: keepHoldAcrossChipRelease depends on the call above
   desktopStatusPersistent = persist && text !== "";
   if (text !== "") writeStatusReserve(desktopStatus.getBoundingClientRect().height); // the observer's border-box height, so both writes agree to the pixel (offsetHeight rounds)
   if (text !== "" && !persist) desktopStatusTimer = setTimeout(() => showDesktopStatus(""), DESKTOP_STATUS_MS);
+  if (text === "") scheduleCityMessage();
 }
 
 const ensureFailureShown = () => desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE;
@@ -161,9 +153,11 @@ if (desktopStatus && typeof ResizeObserver === "function") {
 // Polite live region for outcomes that have no visible change at the focused element.
 // The region is cleared at once and the text is set on the next frame (timer fallback for a hidden tab), so an identical
 // string is a fresh mutation and is read again. A later call replaces the pending text; announce("") only clears.
+// `inWindow`: the line of the window that is open when the text is set, because what is outside of a modal window may not be read; without one, the page's.
 const ANNOUNCE_FALLBACK_MS = 50;
 let announcePending = null; // { frame, timer } of the text waiting for its frame
-function announce(text) {
+let announceLine = desktopLive;
+function announce(text, { inWindow = false } = {}) {
   if (!desktopLive) return;
   const cancelPending = () => {
     if (!announcePending) return;
@@ -172,13 +166,14 @@ function announce(text) {
     announcePending = null;
   };
   cancelPending();
-  desktopLive.textContent = "";
+  announceLine.textContent = "";
   if (text === "") return;
   const pending = { frame: 0, timer: 0 };
   const setText = () => {
     if (announcePending !== pending) return;
     cancelPending();
-    desktopLive.textContent = text;
+    announceLine = (inWindow && desktopDialogRoot?.querySelector("[data-live]")) || desktopLive;
+    announceLine.textContent = text;
   };
   pending.frame = requestAnimationFrame(setText);
   pending.timer = setTimeout(setText, ANNOUNCE_FALLBACK_MS);
@@ -416,29 +411,13 @@ let weatherAppearanceQueued = false;
 let widgetsEnsureFailed = false;
 let widgetsNewer = false;
 let widgetsUnreadable = false; // the meta is unreadable (docs/unreadable-grid-reset.md): the page shows the screen with Reset grid and does nothing else
-let activeCityForm = null; // { cancelPending, renderSuggestions, refresh, place, focusField, caretToEnd, dispose, choose, chosen, recentlyChosen } of the mounted city form
 let weatherUi = createInitialWeatherUiState();
-let weatherBusy = false;
-let weatherFormGeneration = 0;
-// The city modal (present in the DOM only while open) and what it needs across renders.
-let cityModalRoot = null;
-let cityModalOpener = null; // selector of the control that opened it, looked up again at close time
-let cityModalHintMetricId = null; // data-metric-id of the hint tile that opened it (the hint is gone once the first city is set)
-let cityAttempt = null; // { stale } of the newest changeCity attempt
-let cityModalError = "";
-let cityModalErrorInvalid = false; // the message is about the typed value (the empty submit, a city that was not found): aria-invalid; docs/backlog-closeout.md decision 13
-let locationStatusNode = null;
-let locating = false;
-let locationAbortController = null;
-let locationStatusFrame = 0;
-let locationReverseTimer = 0;
-const LOCATION_LINK_LABEL = "use your location";
-const LOCATION_BUSY_LABEL = "Finding your location\u2026";
-const LOCATION_REVERSE_TIMEOUT_MS = 8000;
-let cityModalOpenedAt = 0;
-let cityModalHadFocus = false; // D14: focus was inside the modal at some point since it opened
-const CITY_MODAL_BACKDROP_GUARD_MS = 300;
-// The second click of a double click on a button of the wizard or the city modal arrives after the node is gone (or the step has
+let cityAttempt = null; // { stale } of the newest saving of a city
+let cityPicker = null; // the block of the open window, while its step has one
+let cityHold = null; // a grid file with a city is being written: a saving waits for its end
+let cityMessage = null; // { text, failed } of a finished saving, until the grid can show it
+let cityMessageTimer = 0;
+// The second click of a double click on a button of the wizard or of a window arrives after the node is gone (or the step has
 // switched) and lands on the tile or row under it (docs/onboarding-wizard-polish.md decision 1). A pointer click (detail > 0) in this window after the close is swallowed;
 // keyboard activation (detail 0) is not guarded.
 const POST_CLOSE_CLICK_GUARD_MS = 300;
@@ -490,6 +469,7 @@ function effectiveWeatherResult() {
   return null;
 }
 const currentLocation = () => weatherResult?.location ?? weatherLocation;
+const knownCity = () => (weatherLocationError ? null : currentLocation());
 
 function createFavoriteLetterNode(item, source) {
   const span = createNode("span", "favorite-letter", getFavoriteLetter(item));
@@ -1497,16 +1477,6 @@ const HIDE_COPY = {
 };
 const METRIC_GLYPHS = { temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" };
 
-const POPOVER_MAX_HEIGHT = 240;
-const POPOVER_MIN_FREE = 96;
-const POPOVER_GAP = 6;
-const VIEWPORT_MARGIN = 16;
-
-// The stored city as the user reads it: `name, country`, or just `name` when the country is empty (admin1 is not stored).
-function cityDisplayLabel(location) {
-  return [location.name, location.country].filter((part) => part).join(", ");
-}
-
 // The two-tone title of the Delete dialog, the only one (docs/visual-style-fill.md decision 8): `heading` keeps its id, classes and tabindex and holds the dark lead,
 // one space and the grey tail on its own line, so its textContent is `text`. Strings go through text nodes only.
 function createTwoToneTitle(heading, text, leadWords) {
@@ -1515,842 +1485,26 @@ function createTwoToneTitle(heading, text, leadWords) {
   return heading;
 }
 
-function createCityLocationDescription(variant) {
-  const onboarding = variant === "onboarding";
-  const paragraph = createNode(
-    "p",
-    onboarding ? "onboarding-wizard__step-description" : "city-modal__description",
-    ""
-  );
-  const link = document.createElement("button");
-  link.type = "button";
-  link.className = "city-location-link";
-  link.dataset.weatherAction = "use-location";
-  link.textContent = "use your location";
-  const status = createNode("span", "sr-only", "");
-  status.dataset.cityLocationStatus = "";
-  status.setAttribute("role", "status");
-  locationStatusNode = status;
-  // The words around the link are nodes of their own: while the position is looked up they are hidden (they leave the
-  // accessibility tree) and the link alone is the line (syncLocationLink).
-  const beforeText = createNode("span", null, onboarding ? "Enter a city, " : "Search for a city or ");
-  // The first character after the link (the "." or the ",") shares a no-break group with the link, so a line never starts with it or holds it alone
-  // (docs/visual-language-controls.md decision 11); the rest of the sentence is a node of its own.
-  const leadText = createNode("span", null, onboarding ? "," : ".");
-  const group = createNode("span", "city-location-group", "");
-  group.append(link, leadText);
-  const afterText = createNode("span", null, onboarding ? " or skip for now." : "");
-  beforeText.dataset.cityLocationWords = leadText.dataset.cityLocationWords = afterText.dataset.cityLocationWords = "";
-  paragraph.append(beforeText, group, afterText, status);
-  return paragraph;
-}
-
-// The city field and its error slot (docs/backlog-closeout.md decision 13): while the slot shows a message the field is described by it, and invalid when the
-// message is about the typed value. One function writes both attributes; the form build, syncCityModal and clearCityError call it.
-const CITY_ERROR_ID = "weather-city-error"; // one city form exists at a time
-function applyCityFieldError(input, errorNode) {
-  const { describedBy, invalid } = cityFieldErrorAttributes(cityModalError, cityModalErrorInvalid);
-  if (describedBy) input.setAttribute("aria-describedby", errorNode.id);
-  else input.removeAttribute("aria-describedby");
-  if (invalid) input.setAttribute("aria-invalid", "true");
-  else input.removeAttribute("aria-invalid");
-}
-
-function createCityForm(mode, location) {
-  weatherFormGeneration += 1;
-  const formGeneration = weatherFormGeneration;
-  weatherUi = hideSuggestions(weatherUi);
-
-  const form = createNode("form", "weather-form");
-  form.dataset.weatherForm = "city";
-  form.noValidate = true;
-
-  const field = createNode("div", "weather-form__field");
-
-  const input = createNode("input", "favorite-input");
-  input.name = "city";
-  input.type = "text";
-  input.id = "weather-city-input";
-  input.placeholder = "Search for a city";
-  input.setAttribute("aria-label", "City");
-  input.setAttribute("role", "combobox");
-  input.setAttribute("aria-autocomplete", "list");
-  input.setAttribute("aria-haspopup", "listbox");
-  input.setAttribute("aria-controls", "weather-city-suggestions");
-  input.setAttribute("aria-expanded", "false"); // kept equal to isSuggestionsOpen by renderSuggestionsList
-  const storedCity = (mode === "change" || mode === "onboarding") && location ? location : null;
-  input.value = storedCity ? cityDisplayLabel(storedCity) : "";
-  input.autocomplete = "off";
-  input.disabled = weatherBusy;
-
-  const clear = createNode("button", "icon-button weather-form__clear");
-  clear.type = "button";
-  clear.dataset.cityModalClear = "";
-  clear.setAttribute("aria-label", "Clear city");
-  clear.appendChild(createIconNode("x"));
-  clear.hidden = true;
-
-  const suggestionsList = createNode("div", "weather-form__suggestions");
-  suggestionsList.id = "weather-city-suggestions";
-  suggestionsList.setAttribute("role", "listbox");
-  suggestionsList.setAttribute("aria-label", "City suggestions");
-  // tabindex -1 on the listbox itself: a scrollable container whose options are all tabindex -1 is otherwise a Tab stop in Chromium.
-  suggestionsList.setAttribute("tabindex", "-1");
-  field.append(input, clear, suggestionsList);
-
-  const errorNode = createNode("p", "status status--error status--full", cityModalError);
-  errorNode.dataset.cityModalError = "";
-  errorNode.id = CITY_ERROR_ID;
-  errorNode.setAttribute("role", "alert");
-  errorNode.hidden = cityModalError === "";
-  applyCityFieldError(input, errorNode);
-
-  const actions = createNode("div", "city-modal__actions");
-  let submitButton = null;
-  if (mode === "onboarding") {
-    const skip = createIconButton("button", "Skip", "x");
-    skip.type = "button";
-    skip.dataset.onboardingAction = "skip";
-    skip.disabled = weatherBusy;
-    submitButton = createIconButton("button button--accent", "Continue", "arrowRight");
-    submitButton.type = "submit";
-    actions.append(skip, submitButton);
-  } else {
-    const dismiss = createIconButton("button", "Cancel", "x");
-    dismiss.type = "button";
-    dismiss.dataset.cityModalAction = "cancel";
-    dismiss.disabled = weatherBusy;
-    submitButton = createIconButton("button button--primary", "Save", "check");
-    submitButton.type = "submit";
-    actions.append(dismiss, submitButton);
-  }
-
-  // No reserved room: the slot is empty (height 0) until an error shows; the dialog may grow then.
-  const feedback = createNode("div", "city-modal__feedback");
-  feedback.append(errorNode);
-
-  form.append(field, feedback, actions);
-
-  // Save needs text; Clear needs text and no running request.
-  function refresh() {
-    const empty = input.value.trim() === "";
-    if (submitButton) submitButton.disabled = weatherBusy || empty;
-    clear.hidden = weatherBusy || input.value === "";
-    clear.disabled = weatherBusy;
-  }
-
-  // Overlay popover while there is room below the input; otherwise docked in the dialog's flow with a scrolling dialog.
-  // The free space is measured as if the popover were an overlay: the docked class and the scroll cap are dropped for the
-  // measurement (layout is flushed, nothing is painted in between), so the result depends neither on the current mode nor on the
-  // dialog's scroll position and the mode cannot flip back and forth. It is measured from the INPUT's bottom edge, not from
-  // the field wrapper, because the wrapper contains the list while it is docked. A dialog that does not fit the viewport on
-  // its own (a very low window, large zoom) scrolls in every mode, also before the first suggestion appears.
-  function placePopover() {
-    const dialog = field.closest(".city-modal__dialog");
-    if (!dialog) return;
-    const scrollTop = dialog.scrollTop;
-    suggestionsList.classList.remove("weather-form__suggestions--docked");
-    dialog.classList.remove("city-modal__dialog--scroll");
-    const free = window.innerHeight - input.getBoundingClientRect().bottom - POPOVER_GAP - VIEWPORT_MARGIN;
-    const tooTall = dialog.getBoundingClientRect().height > window.innerHeight - 2 * VIEWPORT_MARGIN;
-    const docked = free < POPOVER_MIN_FREE;
-    suggestionsList.classList.toggle("weather-form__suggestions--docked", docked);
-    dialog.classList.toggle("city-modal__dialog--scroll", docked || tooTall);
-    suggestionsList.style.maxHeight = docked ? "" : `${Math.min(POPOVER_MAX_HEIGHT, free)}px`;
-    dialog.scrollTop = scrollTop;
-  }
-
-  function renderSuggestionsList() {
-    suggestionsList.replaceChildren();
-
-    if (!isSuggestionsOpen(weatherUi)) {
-      input.setAttribute("aria-expanded", "false");
-      placePopover();
-      return;
-    }
-    input.setAttribute("aria-expanded", "true");
-
-    for (const suggestion of citySuggestions(weatherUi)) {
-      const labelParts = [suggestion.name, suggestion.admin1, suggestion.country].filter((part) => part);
-      const label = labelParts.join(", ");
-      const button = createNode("button", "weather-form__suggestion", label);
-      button.type = "button";
-      button.setAttribute("role", "option");
-      button.setAttribute("tabindex", "-1"); // arrow-only: Tab never walks the options
-      button.dataset.weatherAction = "select-city";
-      button.dataset.cityName = suggestion.name;
-      button.dataset.cityCountry = suggestion.country;
-      button.dataset.cityLatitude = String(suggestion.latitude);
-      button.dataset.cityLongitude = String(suggestion.longitude);
-      suggestionsList.appendChild(button);
-    }
-    placePopover();
-    revealWizardList(input);
-  }
-
-  renderSuggestionsList();
-  const onResize = placePopover;
-  window.addEventListener("resize", onResize);
-
-  suggestionsList.addEventListener("mousedown", (event) => {
-    event.preventDefault(); // the field keeps focus, so the item never gets focusin
-    // A press on an item cancels the pending request: a late response must never replace the list under the pressed item
-    // (the click would be lost or land on another item). The click then chooses the item; later typing gets suggestions again.
-    if (event.target instanceof Element && event.target.closest(".weather-form__suggestion")) cancelPendingSuggestionRequest();
-  });
-
-  let debounceTimer = null;
-  let abortController = null;
-
-  function cancelPendingSuggestionRequest() {
-    if (debounceTimer !== null) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
-
-    if (abortController) {
-      abortController.abort();
-      abortController = null;
-    }
-  }
-
-  input.addEventListener("input", () => {
-    const query = input.value.trim();
-
-    cancelPendingSuggestionRequest();
-    refresh();
-
-    if (query.length < 2) {
-      weatherUi = hideSuggestions(weatherUi);
-      renderSuggestionsList();
-      return;
-    }
-
-    debounceTimer = setTimeout(() => {
-      abortController = new AbortController();
-      const { signal } = abortController;
-
-      void (async () => {
-        let results = null;
-
-        try {
-          results = await searchCities(query, {
-            fetchImpl: (url) => globalThis.fetch(url, { signal })
-          });
-        } catch {
-          results = null;
-        }
-
-        if (signal.aborted || formGeneration !== weatherFormGeneration || weatherBusy || suggestionsList.contains(document.activeElement)) {
-          return;
-        }
-
-        weatherUi =
-          results && results.length > 0
-            ? showSuggestions(weatherUi, results)
-            : hideSuggestions(weatherUi);
-        renderSuggestionsList();
-      })();
-    }, 250);
-  });
-
-  // The stored city counts as chosen while its label is untouched: Save without editing re-selects it (no geocoding).
-  let chosenCity = storedCity
-    ? { name: storedCity.name, country: storedCity.country, latitude: storedCity.latitude, longitude: storedCity.longitude, label: input.value }
-    : null;
-  let chosenAt = -Infinity; // performance.now() of the last choose()
-  let pressing = false; // a pointer press that began inside the dialog and has not been released yet
-
-  function closeList() {
-    cancelPendingSuggestionRequest();
-    weatherUi = hideSuggestions(weatherUi);
-    renderSuggestionsList();
-  }
-
-  function closeListIfFocusLeft() {
-    if (formGeneration !== weatherFormGeneration || !document.hasFocus()) return;
-    if (field.contains(document.activeElement)) return;
-    closeList();
-  }
-
-  // A pointer press inside the dialog (Save, Not now/Cancel, the dialog body) must not close the list before the click is
-  // delivered: in docked mode the buttons would move between press and release and the click would be lost. The list closes
-  // after the release instead (setTimeout 0 runs after the click event).
-  const onPointerDown = (event) => {
-    if (event.button !== 0) return; // a right click opens a context menu and may never deliver a pointerup
-    pressing = event.target instanceof Element && Boolean(event.target.closest(".city-modal__dialog"));
-  };
-  const onWindowBlur = () => {
-    pressing = false; // a press interrupted by leaving the window never gets its pointerup
-  };
-  const onPointerUp = () => {
-    if (!pressing) return;
-    pressing = false;
-    setTimeout(closeListIfFocusLeft, 0);
-  };
-  document.addEventListener("pointerdown", onPointerDown, true);
-  document.addEventListener("pointerup", onPointerUp, true);
-  document.addEventListener("pointercancel", onPointerUp, true);
-  window.addEventListener("blur", onWindowBlur);
-
-  // Window focus loss does nothing. Moving focus to something outside the field wrapper cancels the debounce and the request
-  // in flight at once (list open or not) and closes the list, unless a pointer press inside the dialog is still going on.
-  field.addEventListener("focusout", (event) => {
-    if (event.relatedTarget instanceof Node && field.contains(event.relatedTarget)) return;
-    if (!document.hasFocus()) return;
-    cancelPendingSuggestionRequest();
-    if (pressing) return;
-    setTimeout(closeListIfFocusLeft, 0);
-  });
-
-  // Focus entering the list (ArrowDown, Tab, a click on an item) cancels the pending request too: a response must never
-  // replace the list under a focused item.
-  suggestionsList.addEventListener("focusin", cancelPendingSuggestionRequest);
-
-  // The error describes the last attempt; once the name changes it no longer describes the field. Only the slot is emptied,
-  // the same node keeps role="alert", so the next failure is a fresh empty -> text change.
-  function clearCityError() {
-    cityModalError = "";
-    cityModalErrorInvalid = false;
-    errorNode.textContent = "";
-    errorNode.hidden = true;
-    applyCityFieldError(input, errorNode);
-    placePopover();
-  }
-
-  input.addEventListener("input", () => {
-    chosenCity = null; // editing drops the remembered choice
-    clearCityError();
-    if (locationStatusNode) locationStatusNode.textContent = "";
-    revealWizardControl(input); // after the error is cleared (its slot changes the layout), so the two do not fight
-  });
-
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.isComposing && !weatherBusy && input.value.trim() === "") {
-      event.preventDefault(); // a disabled Save blocks the implicit submit, so the field reports the empty case itself
-      cityModalError = "Enter a city name";
-      cityModalErrorInvalid = true;
-      syncCityModal();
-      if (onboardingWizardRoot) showWizardError(); // the field keeps the focus; the change-city window is left alone
-      return;
-    }
-    if (event.key === "ArrowDown" && isSuggestionsOpen(weatherUi) && !weatherBusy) {
-      event.preventDefault();
-      cancelPendingSuggestionRequest();
-      suggestionsList.querySelector("button")?.focus();
-    }
-  });
-
-  suggestionsList.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
-    const items = [...suggestionsList.querySelectorAll("button")];
-    const at = items.indexOf(document.activeElement);
-    if (event.key === "ArrowDown") items[at + 1]?.focus();
-    else if (at <= 0) input.focus();
-    else items[at - 1]?.focus();
-  });
-
-  clear.addEventListener("click", () => {
-    input.value = "";
-    chosenCity = null;
-    clearCityError();
-    closeList();
-    refresh();
-    input.focus();
-  });
-
-  refresh();
-  activeCityForm = {
-    cancelPending: cancelPendingSuggestionRequest,
-    renderSuggestions: renderSuggestionsList,
-    refresh,
-    place: placePopover,
-    focusField: () => input.focus(),
-    caretToEnd: () => input.setSelectionRange(input.value.length, input.value.length),
-    dispose: () => {
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("pointerup", onPointerUp, true);
-      document.removeEventListener("pointercancel", onPointerUp, true);
-      window.removeEventListener("blur", onWindowBlur);
-    },
-    choose(city) {
-      closeList(); // cancels the debounce and the in-flight request; late responses are ignored (signal aborted)
-      input.value = city.label;
-      chosenCity = { name: city.name, country: city.country, latitude: city.latitude, longitude: city.longitude, label: city.label };
-      chosenAt = performance.now();
-      refresh();
-      input.focus();
-    },
-    chosen: () => (chosenCity && chosenCity.label === input.value ? chosenCity : null),
-    recentlyChosen: () => performance.now() - chosenAt < 350
-  };
-  return form;
-}
-
-function buildCityModal(mode, location) {
-  const root = createNode("div", "city-modal");
-  root.id = "city-modal";
-  const backdrop = createNode("div", "city-modal__backdrop");
-  backdrop.dataset.cityModalBackdrop = "";
-  const dialog = createNode("div", "city-modal__dialog");
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "true");
-  dialog.setAttribute("aria-labelledby", "city-modal-title");
-
-  const title = createNode("h2", "city-modal__title", location ? "Change city" : "Set a city");
-  title.id = "city-modal-title";
-  title.tabIndex = -1; // takes the focus while a request runs (rescueFocusToTitle)
-  dialog.appendChild(title);
-  dialog.appendChild(createCityLocationDescription(mode));
-
-  dialog.appendChild(createCityForm(mode, location));
-  root.append(backdrop, dialog);
-  return root;
-}
-
-// Disables the controls while a city request runs and mirrors the error slot; never rebuilds the form.
-function cityFormHostRoot() {
-  return cityModalRoot ?? onboardingWizardRoot;
-}
-
-function cancelLocationStatusFrame() {
-  if (locationStatusFrame) {
-    cancelAnimationFrame(locationStatusFrame);
-    locationStatusFrame = 0;
-  }
-}
-
-function clearLocationStatus() {
-  cancelLocationStatusFrame();
-  if (locationStatusNode) locationStatusNode.textContent = "";
-}
-
-function abortLocationLookup() {
-  clearTimeout(locationReverseTimer);
-  locationReverseTimer = 0;
-  locationAbortController?.abort();
-  locationAbortController = null;
-}
-
-function teardownLocationLookup() {
-  abortLocationLookup();
-  if (!locating) return;
-  locating = false;
-  weatherBusy = false;
-  clearLocationStatus();
-  releaseDescriptionHeight(); // by the node itself: the form may already be gone, then syncLocationLink below has no host
-  const host = cityFormHostRoot();
-  if (host) syncLocationLink(host); // brings the words back (its own release is then a no-op)
-}
-
-function focusLocationLink() {
-  const link = cityFormHostRoot()?.querySelector('[data-weather-action="use-location"]');
-  if (link instanceof HTMLElement) link.focus();
-}
-
-// A refused or failed `use your location`: the focus returns to the link, then the wizard's card scrolls to the error (the change-city window is left alone).
-function focusLocationLinkAfterError() {
-  focusLocationLink();
-  if (onboardingWizardRoot) showWizardError();
-}
-
-// The paragraph whose height is pinned while locating; released through the node itself, wherever the form went.
-let pinnedDescription = null;
-function releaseDescriptionHeight() {
-  if (pinnedDescription) pinnedDescription.style.minHeight = "";
-  pinnedDescription = null;
-}
-
-function syncLocationLink(host) {
-  const link = host.querySelector('[data-weather-action="use-location"]');
-  if (!(link instanceof HTMLButtonElement)) return;
-  // While locating, the whole description line is the status: only the link (inactive, keeps focus) is shown. The line keeps
-  // the height it had just before the switch so the field below does not jump; the height is released on every exit.
-  const paragraph = link.closest("p");
-  if (locating) {
-    if (paragraph && !pinnedDescription && paragraph.offsetHeight > 0) {
-      pinnedDescription = paragraph;
-      paragraph.style.minHeight = `${paragraph.offsetHeight}px`;
-    }
-    link.textContent = LOCATION_BUSY_LABEL;
-    link.setAttribute("aria-disabled", "true");
-  } else {
-    link.textContent = LOCATION_LINK_LABEL;
-    link.removeAttribute("aria-disabled");
-    releaseDescriptionHeight();
-  }
-  for (const words of paragraph?.querySelectorAll("[data-city-location-words]") ?? []) words.hidden = locating;
-}
-
-function syncCityModalUi() {
-  if (onboardingWizardRoot) syncOnboardingWizardUi();
-  else syncCityModal();
-}
-
-async function useMyLocation(variant) {
-  if (weatherBusy || locating || !weatherService) return;
-  const attemptGeneration = weatherFormGeneration;
-
-  weatherBusy = true;
-  locating = true;
-  cityModalError = "";
-  clearLocationStatus();
-  activeCityForm?.cancelPending();
-  weatherUi = hideSuggestions(weatherUi);
-  activeCityForm?.renderSuggestions();
-
-  syncCityModalUi();
-
-  cancelLocationStatusFrame();
-  locationStatusFrame = requestAnimationFrame(() => {
-    locationStatusFrame = 0;
-    if (!locating || attemptGeneration !== weatherFormGeneration || !locationStatusNode) return;
-    locationStatusNode.textContent = LOCATION_BUSY_LABEL;
-  });
-
-  const stillValid = () => locating && attemptGeneration === weatherFormGeneration;
-
-  const finishAttempt = () => {
-    locating = false;
-    weatherBusy = false;
-    abortLocationLookup();
-    clearLocationStatus();
-    syncCityModalUi();
-  };
-
-  try {
-    let position;
-    try {
-      position = await getBrowserPosition();
-    } catch (error) {
-      if (!stillValid()) return;
-      const code = error instanceof BrowserLocationError ? error.code : "unavailable";
-      cityModalError = locationErrorMessage(variant, { source: "position", code });
-      cityModalErrorInvalid = false;
-      finishAttempt();
-      focusLocationLinkAfterError();
-      return;
-    }
-    if (!stillValid()) return;
-
-    const latitude = roundCoordinate(position.latitude);
-    const longitude = roundCoordinate(position.longitude);
-
-    let city;
-    try {
-      locationAbortController = new AbortController();
-      const { signal } = locationAbortController;
-      locationReverseTimer = setTimeout(
-        () => locationAbortController?.abort(),
-        LOCATION_REVERSE_TIMEOUT_MS
-      );
-      city = await reverseGeocodeCoordinates(latitude, longitude, { signal });
-    } catch (error) {
-      if (!stillValid()) return;
-      const kind = error instanceof WeatherApiError ? error.details?.kind : "unknown";
-      cityModalError = locationErrorMessage(variant, { source: "reverse", kind });
-      cityModalErrorInvalid = false;
-      finishAttempt();
-      focusLocationLinkAfterError();
-      return;
-    }
-    if (!stillValid()) return;
-
-    finishAttempt();
-    if (attemptGeneration !== weatherFormGeneration) return;
-
-    try {
-      const label = cityDisplayLabel({ name: city.name, country: city.country });
-      activeCityForm?.choose({
-        name: city.name,
-        country: city.country,
-        latitude: city.latitude,
-        longitude: city.longitude,
-        label
-      });
-      activeCityForm?.caretToEnd();
-      if (locationStatusNode) locationStatusNode.textContent = `Location found: ${label}`;
-    } catch {
-      if (attemptGeneration !== weatherFormGeneration) return;
-      cityModalError = locationErrorMessage(variant, { source: "position", code: "unavailable" });
-      cityModalErrorInvalid = false;
-      syncCityModalUi();
-      focusLocationLinkAfterError();
-    }
-  } finally {
-    clearTimeout(locationReverseTimer);
-    locationReverseTimer = 0;
-    if (attemptGeneration === weatherFormGeneration && locating) {
-      locating = false;
-      weatherBusy = false;
-      abortLocationLookup();
-      clearLocationStatus();
-      syncCityModalUi();
-    }
-  }
-}
-
-// While a city request runs the controls are disabled: when the focus is on body, outside `root` or on a disabled control,
-// the (tabindex -1) title takes it, so the focus never drops to body.
-function rescueFocusToTitle(root, titleSelector) {
-  const title = root.querySelector(titleSelector);
-  const active = document.activeElement;
-  const focusLost =
-    !active ||
-    active === document.body ||
-    !root.contains(active) ||
-    (active instanceof HTMLElement && active.matches("input, button") && active.disabled);
-  if (title instanceof HTMLElement && focusLost) title.focus();
-}
-
-function syncCityModal() {
-  const host = cityFormHostRoot();
-  if (!host) return;
-  for (const control of host.querySelectorAll("input, button")) {
-    if (control.dataset.weatherAction === "select-city") continue;
-    const isLocateLink = control.dataset.weatherAction === "use-location";
-    control.disabled = weatherBusy && !(locating && isLocateLink);
-  }
-  syncLocationLink(host);
-  activeCityForm?.refresh();
-  if (!onboardingWizardRoot) {
-    host.querySelector('[role="dialog"]')?.setAttribute("aria-busy", String(weatherBusy && !locating));
-  }
-  if (weatherBusy && !locating && onboardingWizardRoot && onboardingStep === 1) {
-    rescueFocusToTitle(onboardingWizardRoot, "#onboarding-step1-title");
-  }
-  if (weatherBusy && !locating && cityModalRoot && !onboardingWizardRoot) {
-    rescueFocusToTitle(cityModalRoot, "#city-modal-title"); // change mode: the disabled controls must not leave the focus on body
-  }
-  const errorNode = host.querySelector("[data-city-modal-error]");
-  if (errorNode) {
-    errorNode.textContent = cityModalError;
-    errorNode.hidden = cityModalError === "";
-    const cityInput = host.querySelector(CITY_INPUT_SELECTOR);
-    if (cityInput) applyCityFieldError(cityInput, errorNode);
-  }
-  activeCityForm?.place();
-}
-
-// While a city request runs a press on the backdrop or on empty dialog space would move the focus to body (the controls are
-// disabled): its default is cancelled, so the focus stays where the busy rescue put it (the title).
-function keepFocusWhileBusy(event) {
-  // A press on the background while the position is looked up is cancelled too: the link (aria-disabled, never `disabled`)
-  // keeps the focus and is itself excluded below, so pressing it still works as a plain focus.
-  // The same busy states that set aria-busy on the dialog (and so the pointer-events rule in surfaces.css).
-  if (!weatherBusy && !(favoritesBusy && onboardingStep === 2 && onboardingWizardRoot)) return;
-  const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest("input:not(:disabled), button:not(:disabled)")) return;
-  event.preventDefault();
-}
-
-// One listener per event on the modal root (backdrop, dismiss button, suggestions, submit).
-function attachCityModalListeners(root) {
-  root.addEventListener("mousedown", keepFocusWhileBusy);
-  root.addEventListener("focusin", () => {
-    cityModalHadFocus = true;
-  });
-
-  root.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    const locateLink = target.closest('[data-weather-action="use-location"]');
-    if (locateLink instanceof HTMLElement) {
-      if (locateLink.getAttribute("aria-disabled") === "true" || weatherBusy && !locating) return;
-      void useMyLocation("change");
-      return;
-    }
-    if (weatherBusy) return;
-    // The second click of a double click on an item lands on what was under the popover: the backdrop or a covered button
-    // (for Save the submit is cancelled too). A keyboard activation (detail 0) is never such a click: Enter on Save saves.
-    if (
-      event.detail > 0 &&
-      activeCityForm?.recentlyChosen() &&
-      (target.matches("[data-city-modal-backdrop]") || target.closest('[data-city-modal-action], button[type="submit"]'))
-    ) {
-      event.preventDefault();
-      return;
-    }
-    // A drag from the field that ends over the backdrop targets the modal root, not the backdrop: ignored.
-    if (target.matches("[data-city-modal-backdrop]")) {
-      if (performance.now() - cityModalOpenedAt >= CITY_MODAL_BACKDROP_GUARD_MS) hideCityModal();
-      return;
-    }
-    if (target.closest("[data-city-modal-action]")) {
-      hideCityModal();
-      return;
-    }
-    const suggestion = target.closest('[data-weather-action="select-city"]');
-    if (suggestion instanceof HTMLElement) {
-      activeCityForm?.choose({
-        name: suggestion.dataset.cityName,
-        country: suggestion.dataset.cityCountry ?? "",
-        latitude: Number(suggestion.dataset.cityLatitude),
-        longitude: Number(suggestion.dataset.cityLongitude),
-        label: suggestion.textContent
-      });
-      return;
-    }
-  });
-
-  root.addEventListener("submit", (event) => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.dataset.weatherForm !== "city") return;
-    event.preventDefault();
-    if (weatherBusy || !weatherService) return;
-    if (locationStatusNode) locationStatusNode.textContent = "";
-    const cityName = String(new FormData(form).get("city") ?? "").trim();
-    if (!cityName) {
-      cityModalError = "Enter a city name";
-      cityModalErrorInvalid = true;
-      syncCityModal();
-      form.querySelector(CITY_INPUT_SELECTOR)?.focus();
-      return;
-    }
-    if (isUnchangedCitySave(activeCityForm?.chosen() ?? null, cityName)) {
-      hideCityModal(); // exactly Cancel: nothing is written or requested
-      return;
-    }
-    const picked = activeCityForm?.chosen();
-    if (picked) {
-      changeCity((isStale) => weatherService.selectLocation({
-        name: picked.name, country: picked.country, latitude: picked.latitude, longitude: picked.longitude
-      }, { persist: "after-forecast", isStale }));
-      return;
-    }
-    changeCity((isStale) => weatherService.setCity(cityName, { persist: "after-forecast", isStale }));
-  });
-}
-
-let cityModalShownThisLoad = false; // the automatic prompt never reopens a modal that was already shown this page load
 let onboardingWizardShownThisLoad = false;
 let onboardingWizardRoot = null;
 let onboardingWizardHadFocus = false;
-let onboardingWizardOpenedAt = 0;
-let onboardingStep = 1;
-let onboardingStep2EnteredAt = 0;
+let wizardShell = null;
+let wizardWorks = null; // ends the work that holds the wizard
+let wizardStepAt = 0; // when it was opened or its step was changed
 /** @type {boolean[]} */
 let onboardingStarterChecks = defaultStarterChecks();
-let onboardingFinishError = "";
 // True only after a successful addFavorites call with at least one link (a retry after a flag-write failure must not add the links again);
 // a zero-link Finish never sets it, its call is an idempotent layout no-op the second time.
 let onboardingStartersCommitted = false;
 let onboardingFlagWriteFailedOnce = false;
-
-function showCityModal(mode, openerSelector) {
-  // One modal at a time; the only stacking is the change-mode city modal over the weather edit dialog (spec § Weather
-  // edit modal). The first-run modal never opens over a desktop dialog.
-  const overWeatherDialog = mode === "change" && desktopDialogRoot !== null && desktopUi.dialog?.kind === "edit-weather";
-  if (
-    cityModalRoot ||
-    onboardingWizardRoot ||
-    (desktopDialogRoot && !overWeatherDialog) ||
-    isCityModalOpen(weatherUi) ||
-    !weatherService ||
-    !document.body
-  )
-    return false;
-  cityModalError = "";
-  clearPostCloseClickGuard();
-  let root = null;
-  try {
-    root = buildCityModal(mode, weatherLocationError ? null : currentLocation());
-    attachCityModalListeners(root); // before any focus() so the focusin below is seen
-    document.body.appendChild(root);
-  } catch (error) {
-    // Nothing half-open: a failed build must not leave the UI state "open" and block every later open.
-    root?.remove();
-    activeCityForm?.dispose?.(); // the form's document and window listeners must not outlive it
-    activeCityForm = null;
-    throw error;
-  }
-  cityModalRoot = root;
-  activeCityForm?.place();
-  cityModalShownThisLoad = true;
-  weatherUi = openCityModalState(weatherUi, mode);
-  cityModalOpener = openerSelector;
-  cityModalHintMetricId =
-    openerSelector === HINT_TILE_SELECTOR ? (favoritesRoot?.querySelector(HINT_TILE_SELECTOR)?.dataset.metricId ?? null) : null;
-  cityModalHadFocus = false;
-  cityModalOpenedAt = performance.now();
-  hideTooltip();
-  closeAddMenu();
-  if (favoritesRoot) favoritesRoot.inert = true;
-  gridBar.inert = true;
-  if (overWeatherDialog) {
-    desktopDialogRoot.inert = true; // the dialog under the city modal is not interactive until the city modal closes
-    cityModalRoot.classList.add("city-modal--stacked");
-  }
-  if (mode === "change") cityModalRoot.querySelector(CITY_INPUT_SELECTOR)?.focus(); // first-run never steals focus
-  if (mode === "change") activeCityForm?.caretToEnd(); // the prefilled text is not selected
-  return true;
-}
 
 // A request still running when the code tears its layer down must not persist or leave the busy state behind: its finally block no longer owns it.
 function cancelCityAttempt() {
   if (!cityAttempt) return false;
   cityAttempt.stale = true;
   cityAttempt = null;
-  weatherBusy = false;
   weatherChanging = false;
   return true;
-}
-
-function hideCityModal() {
-  if (!cityModalRoot) return;
-  const mode = cityModalMode(weatherUi);
-  const attemptCancelled = cancelCityAttempt();
-  teardownLocationLookup();
-  activeCityForm?.cancelPending();
-  activeCityForm?.dispose?.();
-  activeCityForm = null;
-  weatherFormGeneration += 1; // late suggestion responses are ignored
-  cityModalRoot.remove();
-  cityModalRoot = null;
-  armPostCloseClickGuard();
-  revealDesk(); // before focus is restored: Edit grid must be visible when applyPendingFocus runs
-  weatherUi = closeCityModalState(weatherUi);
-  cityModalError = "";
-  cityModalHadFocus = false;
-  if (desktopDialogRoot) {
-    // Stacked over the weather dialog: the grid stays inert under the dialog, the dialog becomes interactive again.
-    desktopDialogRoot.inert = false;
-    syncWeatherDialogCity();
-  } else if (favoritesRoot) favoritesRoot.inert = false;
-  gridBar.inert = Boolean(desktopDialogRoot);
-  if (attemptCancelled) renderFavorites();
-  if (mode === "change") {
-    pendingFocus = [cityModalOpener, EDIT_TILE_SELECTOR].filter(Boolean);
-    applyPendingFocus();
-  }
-  cityModalOpener = null;
-  cityModalHintMetricId = null;
-  scheduleDeferredDeskRefresh();
-}
-
-// Success of a change-mode city request: the caller, not hideCityModal, picks the focus target and speaks.
-// From the hint tile the hint is gone by now: focus goes to the tile of the hint's metric (Edit grid when it has none).
-function finishCityChange() {
-  if (!cityModalRoot) return;
-  if (cityModalHintMetricId && cityModalOpener === HINT_TILE_SELECTOR) {
-    cityModalOpener = `[data-widget-id="${CSS.escape(cityModalHintMetricId)}"]`;
-  }
-  hideCityModal();
-  const location = currentLocation();
-  if (location) announce(`City set to ${cityDisplayLabel(location)}`);
-}
-
-// Save without a change is Cancel: a chosen city with the stored coordinates, or (no choice) the stored label as text.
-// Spec decision 2: this is not a repeat request; Retry on an error tile is the only way to re-request the forecast.
-// Coordinates are compared as they are stored (a suggestion is stored unrounded, "use your location" is rounded by
-// roundCoordinate before it becomes the choice, so both sides share one rounding).
-function isUnchangedCitySave(picked, cityName) {
-  const stored = weatherLocationError ? null : currentLocation();
-  if (!stored) return false;
-  if (picked) return picked.latitude === stored.latitude && picked.longitude === stored.longitude;
-  return cityName === cityDisplayLabel(stored);
 }
 
 // Reveal (docs/first-run-empty-desk.md, decision 4): the veil goes away, and unless motion is reduced the whole desk fades in
@@ -2393,7 +1547,7 @@ function promptLiveState() {
 
 // The one decision point of the page load, taken before the first grid render (docs/onboarding-wizard.md decision 1).
 function maybeShowOnboardingWizard(flags) {
-  if (openedAsOptions || onboardingWizardRoot || cityModalRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
+  if (openedAsOptions || onboardingWizardRoot || desktopDialogRoot || onboardingWizardShownThisLoad) return;
   const show = shouldShowOnboardingWizard({
     ...promptLiveState(),
     ...flags,
@@ -2402,114 +1556,107 @@ function maybeShowOnboardingWizard(flags) {
   if (show) showOnboardingWizard();
 }
 
-// Locked rows leave the tab order: the list itself becomes the keyboard stop that scrolls them (named, or axe flags it).
-function setStartersLocked(list, locked) {
-  if (locked) {
-    list.dataset.startersLocked = "true";
-    list.setAttribute("tabindex", "0");
-    list.setAttribute("aria-label", "Starter links");
-  } else {
-    delete list.dataset.startersLocked;
-    list.removeAttribute("tabindex");
-    list.removeAttribute("aria-label");
+const wizardFresh = () => performance.now() - wizardStepAt < DIALOG_BACKDROP_GUARD_MS;
+
+// The stepper over the title and the state for the styles: called when a step comes or goes.
+function syncWizardStep() {
+  wizardStepAt = performance.now();
+  const step = String(wizardShell.depth + 1);
+  onboardingWizardRoot.dataset.onboardingStep = step;
+  onboardingWizardRoot.querySelector(".onboarding-wizard__progress").setAttribute("aria-label", `Step ${step} of 2`);
+}
+
+// `Saving…` and `Adding…`: the button works, nothing else does.
+function holdWizard(screen, button, text) {
+  const card = onboardingWizardRoot.querySelector('[role="dialog"]');
+  const others = [...card.querySelectorAll(".window__foot button, .starter-tile__input")].filter((control) => control !== button);
+  screen.clear();
+  const end = screen.busy(button, text);
+  card.setAttribute("aria-busy", "true");
+  for (const control of others) control.ariaDisabled = "true"; // not `disabled`: one of them may have the focus
+  wizardWorks = () => {
+    wizardWorks = null;
+    end();
+    for (const control of others) control.ariaDisabled = null;
+    card.removeAttribute("aria-busy");
+  };
+}
+
+function createWizardButton(action, text, options) {
+  const button = createWindowButton(text, options);
+  button.dataset.onboardingAction = action;
+  return button;
+}
+
+let wizardCityStep = null; // { screen, next } of step 1
+const cityWizardStep = {
+  name: "city",
+  title: "Where should we show weather?",
+  build(screen) {
+    const next = createWizardButton("continue", "Continue", { press: () => void continueWizard() });
+    const picker = createCityPicker(screen, {
+      surface: "onboarding",
+      city: knownCity(),
+      enter: () => cityPicker.city && void continueWizard(),
+      pick(city) {
+        const inBlock = cityPicker.node.contains(document.activeElement);
+        cityPicker.accept(city, `${cityLabel(city)}, chosen`);
+        if (inBlock) next.focus({ preventScroll: true });
+      },
+      change: () => (next.disabled = !cityPicker?.city)
+    });
+    cityPicker = picker;
+    next.disabled = !picker.city;
+    wizardCityStep = { screen, next };
+    screen.body.append(picker.node, createNode("p", "window__note sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it."));
+    screen.foot.append(createWindowActions(createWizardButton("skip", "Skip", { kind: "secondary", press: showStarters }), next));
+    let opened = false;
+    return {
+      focus() {
+        if (opened) return picker.input;
+        opened = true;
+        return null; // the address bar keeps it
+      },
+      leave() {
+        cityPicker = null;
+        picker.destroy();
+      }
+    };
   }
+};
+
+function showStarters() {
+  cityPicker.rest();
+  const active = document.activeElement;
+  wizardShell.open(startersStep, { from: onboardingWizardRoot.contains(active) ? active : null });
+  syncWizardStep();
 }
 
-function syncOnboardingWizardUi() {
-  if (!onboardingWizardRoot) return;
-  const dialog = onboardingWizardRoot.querySelector('[role="dialog"]');
-  const pills = onboardingWizardRoot.querySelectorAll(".onboarding-wizard__pill");
-  const activeCount = progressPillCount(onboardingStep);
-  pills.forEach((pill, index) => {
-    pill.classList.toggle("onboarding-wizard__pill--active", index < activeCount);
-  });
-  onboardingWizardRoot.dataset.onboardingStep = String(onboardingStep);
-  const step1 = onboardingWizardRoot.querySelector('[data-onboarding-step="1"]');
-  const step2 = onboardingWizardRoot.querySelector('[data-onboarding-step="2"]');
-  if (step1 && step2) {
-    const onStep1 = onboardingStep === 1;
-    step1.hidden = !onStep1;
-    step2.hidden = onStep1;
-    step1.inert = !onStep1;
-    step2.inert = onStep1;
-    dialog?.setAttribute("aria-labelledby", onStep1 ? "onboarding-step1-title" : "onboarding-step2-title");
-  }
-  const finishError = onboardingWizardRoot.querySelector("[data-onboarding-finish-error]");
-  if (finishError) {
-    finishError.textContent = onboardingFinishError;
-    finishError.hidden = onboardingFinishError === "";
-  }
-  syncCityModal();
-  const finishBusy = favoritesBusy && onboardingStep === 2;
-  const finishBtn = onboardingWizardRoot.querySelector('[data-onboarding-action="finish"]');
-  if (finishBtn instanceof HTMLButtonElement) finishBtn.disabled = finishBusy;
-  const backBtn = onboardingWizardRoot.querySelector('[data-onboarding-action="back"]');
-  if (backBtn instanceof HTMLButtonElement) backBtn.disabled = finishBusy;
-  // Once the links are written (a later Finish only writes the flag) the rows are locked: a new check would be lost silently.
-  onboardingWizardRoot.querySelectorAll('[data-onboarding-step="2"] input[type="checkbox"]').forEach((box) => {
-    if (box instanceof HTMLInputElement) box.disabled = finishBusy || onboardingStartersCommitted;
-  });
-  const list = onboardingWizardRoot.querySelector(".onboarding-wizard__starters");
-  if (list instanceof HTMLElement) {
-    // Only a committed write locks the list. While Finish is busy but nothing is committed yet, the rows are merely disabled for
-    // the moment and the list keeps no tab stop (decided: a stop that would vanish after the write is worse than none).
-    setStartersLocked(list, onboardingStartersCommitted);
-  }
-  onboardingWizardRoot.querySelector(".onboarding-wizard__progress")?.setAttribute("aria-label", `Step ${progressPillCount(onboardingStep)} of 2`);
-  if (dialog) dialog.setAttribute("aria-busy", String((weatherBusy && !locating) || finishBusy));
-  syncWizardScrolls(); // after the step swap and the card's scroll class (syncCityModal placed the list): the row is pinned exactly while the card scrolls
-}
-
-function onboardingBackdropAllowed() {
-  return performance.now() - onboardingWizardOpenedAt >= CITY_MODAL_BACKDROP_GUARD_MS;
-}
-
-function onboardingStep2ActionsAllowed() {
-  return onboardingStep !== 2 || !step2GuardActive(onboardingStep2EnteredAt);
-}
-
-function goToOnboardingStep2() {
-  onboardingStep = 2;
-  onboardingStep2EnteredAt = performance.now();
-  armPostCloseClickGuard(); // the second click of a double click on Skip/Continue lands on the row under the button
-  if (!onboardingStartersCommitted) onboardingFinishError = ""; // locked rows keep their explanation
-  syncOnboardingWizardUi();
-  resetWizardScroll(); // a change of step starts at the top, then the focus goes where it goes
-  // a disabled row cannot take focus: with every row locked the focus goes to Finish
-  const firstBox = onboardingWizardRoot?.querySelector('[data-onboarding-step="2"] input[type="checkbox"]:not(:disabled)');
-  (firstBox ?? onboardingWizardRoot?.querySelector('[data-onboarding-action="finish"]'))?.focus();
-  if (onboardingFinishError) showWizardError(); // step 2 opens with the error that locked rows keep: it is the only explanation on the step (Ruling 11)
-}
-
-function resetWizardScroll() {
-  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
-  if (card) card.scrollTop = 0;
-}
-
-function goToOnboardingStep1({ focusTitle = false } = {}) {
-  onboardingStep = 1;
-  armPostCloseClickGuard(); // the second click of a double click on Back lands on Skip, which sits at the same place
-  if (!onboardingStartersCommitted) onboardingFinishError = "";
-  syncOnboardingWizardUi();
-  resetWizardScroll();
-  if (focusTitle) {
-    const title = onboardingWizardRoot?.querySelector("#onboarding-step1-title");
-    if (title instanceof HTMLElement) {
-      title.tabIndex = -1;
-      title.focus();
-    }
-  }
+// The marked city is stored, then its forecast is asked for (docs/first-run-city.md decision 8).
+async function continueWizard() {
+  if (wizardWorks) return;
+  const picker = cityPicker;
+  const { screen, next } = wizardCityStep;
+  picker.rest();
+  holdWizard(screen, next, "Saving\u2026");
+  picker.save(true);
+  const done = await storeCity(picker.city, { beforeSave: checkArrival }); // not over the city of a grid that is arriving (docs/new-device-onboarding.md decision 6)
+  if (!done) return; // the wizard is gone
+  picker.save(false);
+  wizardWorks();
+  if (done.failure) picker.fail(weatherErrorMessage(done.failure), onboardingWizardRoot.contains(document.activeElement) ? document.activeElement : picker.input);
+  else showStarters();
 }
 
 function createOnboardingStarterIcon(row) {
   const letter = getFavoriteLetter({ label: row.label, domain: row.domain });
   const fallback = () => {
-    const span = createNode("span", "onboarding-wizard__starter-icon onboarding-wizard__starter-icon--letter", letter);
-    span.setAttribute("aria-hidden", "true"); // the row's visible label and the checkbox name carry the link
+    const span = createNode("span", "starter-tile__icon starter-tile__icon--letter", letter);
+    span.setAttribute("aria-hidden", "true"); // the checkbox has the name
     return span;
   };
   if (!faviconBaseUrl) return fallback();
-  const icon = createNode("img", "onboarding-wizard__starter-icon");
+  const icon = createNode("img", "starter-tile__icon");
   const url = getFaviconUrl({ baseUrl: faviconBaseUrl, pageUrl: row.url, size: FAVICON_SIZE });
   icon.alt = "";
   icon.addEventListener("error", () => icon.replaceWith(fallback()));
@@ -2519,176 +1666,78 @@ function createOnboardingStarterIcon(row) {
   return icon;
 }
 
-function buildOnboardingStep2() {
-  const panel = createNode("div", "onboarding-wizard__step");
-  panel.dataset.onboardingStep = "2";
-  const title = createNode("h2", "onboarding-wizard__step-title", "Add starter links");
-  title.id = "onboarding-step2-title";
-  title.dataset.onboardingStepTitle = "";
-  const description = createNode("p", "onboarding-wizard__step-description", "Keep the ones you want on your grid.");
-  const list = createNode("ul", "onboarding-wizard__starters");
-  for (let i = 0; i < ONBOARDING_STARTER_LINKS.length; i += 1) {
-    const row = ONBOARDING_STARTER_LINKS[i];
-    const item = createNode("li");
-    const label = createNode("label", "onboarding-wizard__starter");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = onboardingStarterChecks[i] === true;
-    box.dataset.onboardingStarterIndex = String(i);
-    box.setAttribute("aria-label", `Add ${row.label} to your grid`);
-    const surface = createNode("span", "onboarding-wizard__starter-surface");
-    const check = createNode("span", "onboarding-wizard__starter-check");
-    check.setAttribute("aria-hidden", "true");
-    surface.append(createOnboardingStarterIcon(row), createNode("span", "onboarding-wizard__starter-label", row.label), check);
-    label.append(box, surface);
-    item.appendChild(label);
-    list.appendChild(item);
+let wizardStartersStep = null; // { screen, back, finish, tiles } of step 2
+const startersStep = {
+  name: "starters",
+  title: "Add starter links",
+  back: false,
+  build(screen) {
+    const tiles = createNode("div", "starter-tiles");
+    tiles.setAttribute("role", "group");
+    tiles.setAttribute("aria-label", "Starter links");
+    tiles.append(...ONBOARDING_STARTER_LINKS.map((row, index) => {
+      const tile = createNode("label", "starter-tile");
+      const box = createNode("input", "starter-tile__input");
+      box.type = "checkbox";
+      box.checked = onboardingStarterChecks[index];
+      box.dataset.onboardingStarterIndex = String(index);
+      box.setAttribute("aria-label", `Add ${row.label} to your grid`);
+      box.addEventListener("change", () => {
+        onboardingStarterChecks[index] = box.checked;
+        screen.clear();
+        tile.scrollIntoView({ block: "nearest" }); // one that an edge of the window cut is whole after its press (docs/small-defects.md decision 1)
+      });
+      const check = createNode("span", "starter-tile__check");
+      check.append(createIconNode("check", { size: 12 }));
+      tile.append(box, createOnboardingStarterIcon(row), createNode("span", "starter-tile__name", row.label), check);
+      return tile;
+    }));
+    const back = createWizardButton("back", "Back", { kind: "secondary", press: () => wizardShell.back() && syncWizardStep() });
+    const finish = createWizardButton("finish", "Finish", { press: () => void finishOnboardingWizard() });
+    screen.body.append(createNode("p", "window__text starter-text", "Keep the ones you want on your grid."), tiles);
+    screen.foot.append(createWindowActions(back, finish));
+    wizardStartersStep = { screen, back, finish, tiles };
   }
-  const finishError = createNode("p", "status status--error status--full", onboardingFinishError);
-  finishError.dataset.onboardingFinishError = "";
-  finishError.setAttribute("role", "alert");
-  finishError.hidden = onboardingFinishError === "";
-  const actions = createNode("div", "city-modal__actions");
-  const back = createIconButton("button", "Back", "arrowLeft");
-  back.type = "button";
-  back.dataset.onboardingAction = "back";
-  const finish = createIconButton("button button--accent", "Finish", "check");
-  finish.type = "button";
-  finish.dataset.onboardingAction = "finish";
-  actions.append(back, finish);
-  panel.append(title, description, list, finishError, actions);
-  return panel;
+};
+
+// The links are written and the mark of the finished first run is not: a new mark would be lost silently. The group is the stop of Tab from which the arrows scroll.
+function lockStarters() {
+  const { back, tiles } = wizardStartersStep;
+  tiles.dataset.startersLocked = "true";
+  tiles.tabIndex = 0;
+  back.disabled = true;
+  for (const box of tiles.querySelectorAll("input")) box.disabled = true;
+}
+
+// Escape and the backdrop press the main button of the step (docs/first-run-city.md decision 8).
+function pressWizard() {
+  if (wizardShell.depth) void finishOnboardingWizard();
+  else if (cityPicker.city) void continueWizard();
+  else showStarters();
 }
 
 function buildOnboardingWizard() {
-  const root = createNode("div", "onboarding-wizard city-modal");
+  const root = createNode("div", "onboarding-wizard");
   root.id = "onboarding-wizard";
-  const backdrop = createNode("div", "city-modal__backdrop");
+  const backdrop = createNode("div", "onboarding-wizard__backdrop");
   backdrop.dataset.onboardingBackdrop = "";
-  const dialog = createNode("div", "city-modal__dialog");
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "true");
-  dialog.setAttribute("aria-labelledby", "onboarding-step1-title");
+  backdrop.addEventListener("mousedown", (event) => event.preventDefault()); // the focus stays where it is
+  backdrop.addEventListener("click", (event) => {
+    if (event.detail < 2 && !wizardFresh() && !wizardWorks) pressWizard();
+  });
+  const card = createNode("div");
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-labelledby", "onboarding-wizard-title");
   const progress = createNode("div", "onboarding-wizard__progress");
-  progress.setAttribute("role", "img"); // the pills are decoration; the step is named for assistive technology only
-  progress.setAttribute("aria-label", "Step 1 of 2");
-  progress.append(createNode("span", "onboarding-wizard__pill onboarding-wizard__pill--active"), createNode("span", "onboarding-wizard__pill"));
-  const step1 = createNode("div", "onboarding-wizard__step");
-  step1.dataset.onboardingStep = "1";
-  const title1 = createNode("h2", "onboarding-wizard__step-title", "Where should we show weather?");
-  title1.id = "onboarding-step1-title";
-  title1.dataset.onboardingStepTitle = "";
-  title1.tabIndex = -1;
-  const description1 = createCityLocationDescription("onboarding");
-  const syncNote = createNode("p", "onboarding-wizard__sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it.");
-  step1.append(title1, description1, createCityForm("onboarding", weatherLocationError ? null : currentLocation()));
-  step1.lastChild.prepend(syncNote); // in the form: its pinned row rises no higher than its top
-  const step2 = buildOnboardingStep2();
-  dialog.append(progress, step1, step2);
-  root.append(backdrop, dialog);
-  return root;
-}
-
-function attachOnboardingWizardListeners(root) {
-  root.addEventListener("mousedown", keepFocusWhileBusy);
+  progress.setAttribute("role", "img"); // the marks are decoration
+  progress.append(createNode("span", "onboarding-wizard__pill"), createNode("span", "onboarding-wizard__pill"));
+  root.append(backdrop, card);
   root.addEventListener("focusin", () => {
     onboardingWizardHadFocus = true;
   });
-  root.addEventListener("change", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return;
-    const index = Number(target.dataset.onboardingStarterIndex);
-    if (!Number.isInteger(index)) return;
-    onboardingStarterChecks[index] = target.checked;
-    if (onboardingFinishError) {
-      onboardingFinishError = "";
-      syncOnboardingWizardUi();
-    }
-    revealWizardControl(target); // measured after the Finish error has left the layout; click and Space both end here
-  });
-  root.addEventListener("click", (event) => {
-    const focus = document.activeElement; // a click that leaves the focus on the city field brings it into view (a row does it in its change, Ruling 12)
-    if (event.detail > 0 && focus instanceof HTMLInputElement && focus.matches(CITY_INPUT_SELECTOR)) revealWizardControl(focus);
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
-    if (
-      event.detail > 0 &&
-      activeCityForm?.recentlyChosen() &&
-      (target.matches("[data-onboarding-backdrop]") || target.closest('[data-onboarding-action], button[type="submit"]'))
-    ) {
-      event.preventDefault();
-      return;
-    }
-    if (target.closest('[data-onboarding-action="finish"]')) {
-      if (!onboardingStep2ActionsAllowed() || favoritesBusy) return;
-      void finishOnboardingWizard();
-      return;
-    }
-    if (target.closest('[data-onboarding-action="back"]')) {
-      if (!onboardingStep2ActionsAllowed() || favoritesBusy) return;
-      goToOnboardingStep1({ focusTitle: true });
-      return;
-    }
-    if (target.closest('[data-onboarding-action="skip"]')) {
-      if (onboardingStep !== 1 || weatherBusy) return;
-      goToOnboardingStep2();
-      return;
-    }
-    if (target.matches("[data-onboarding-backdrop]")) {
-      if (!onboardingBackdropAllowed() || weatherBusy || favoritesBusy) return;
-      if (!onboardingStep2ActionsAllowed()) return;
-      if (onboardingStep === 1) goToOnboardingStep2();
-      else void finishOnboardingWizard();
-      return;
-    }
-    const locateLink = target.closest('[data-weather-action="use-location"]');
-    if (locateLink instanceof HTMLElement) {
-      if (locateLink.getAttribute("aria-disabled") === "true" || weatherBusy && !locating) return;
-      void useMyLocation("onboarding");
-      return;
-    }
-    if (weatherBusy) return;
-    const suggestion = target.closest('[data-weather-action="select-city"]');
-    if (suggestion instanceof HTMLElement) {
-      activeCityForm?.choose({
-        name: suggestion.dataset.cityName,
-        country: suggestion.dataset.cityCountry ?? "",
-        latitude: Number(suggestion.dataset.cityLatitude),
-        longitude: Number(suggestion.dataset.cityLongitude),
-        label: suggestion.textContent
-      });
-    }
-  });
-  root.addEventListener("submit", (event) => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.dataset.weatherForm !== "city" || onboardingStep !== 1) return;
-    event.preventDefault();
-    if (weatherBusy || !weatherService) return;
-    if (locationStatusNode) locationStatusNode.textContent = "";
-    const cityName = String(new FormData(form).get("city") ?? "").trim();
-    if (!cityName) {
-      cityModalError = "Enter a city name";
-      cityModalErrorInvalid = true;
-      syncCityModal();
-      form.querySelector(CITY_INPUT_SELECTOR)?.focus();
-      showWizardError();
-      return;
-    }
-    const picked = activeCityForm?.chosen();
-    if (picked) {
-      changeCity(
-        (isStale) =>
-          weatherService.selectLocation(
-            { name: picked.name, country: picked.country, latitude: picked.latitude, longitude: picked.longitude },
-            { isStale, beforeSave: checkArrival }
-          ),
-        { onSuccess: goToOnboardingStep2 }
-      );
-      return;
-    }
-    // checkArrival: not over the city of a grid that is arriving (docs/new-device-onboarding.md decision 6)
-    changeCity((isStale) => weatherService.setCity(cityName, { isStale, beforeSave: checkArrival }), { onSuccess: goToOnboardingStep2 });
-  });
+  wizardShell = createWindowShell(card, { close: false, above: progress });
+  return root;
 }
 
 // `arrived`: the shown grid is another device's, and the next key of a person who was typing must not press a tile.
@@ -2696,25 +1745,14 @@ function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   if (!onboardingWizardRoot) return;
   const focusWasInside = onboardingWizardHadFocus || onboardingWizardRoot.contains(document.activeElement);
   syncStorageArea.onChanged?.removeListener(onSyncChanged);
-  teardownLocationLookup();
-  activeCityForm?.cancelPending();
-  activeCityForm?.dispose?.();
-  activeCityForm = null;
-  weatherFormGeneration += 1;
-  wizardScrollObserver?.disconnect();
-  wizardScrollObserver = null;
+  wizardShell.dispose();
+  wizardShell = wizardWorks = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
   arrivalWake?.();
   armPostCloseClickGuard();
-  onboardingStep = 1;
-  onboardingStep2EnteredAt = 0;
-  onboardingStarterChecks = defaultStarterChecks();
-  onboardingFinishError = "";
   onboardingWizardHadFocus = false;
   revealDesk();
-  weatherUi = closeCityModalState(weatherUi);
-  cityModalError = "";
   if (favoritesRoot) favoritesRoot.inert = false;
   if (arrived) {
     if (focusWasInside) focusGridContainer({ ring: false });
@@ -2740,16 +1778,6 @@ function showWizardHealOutcome() {
   } else {
     showDesktopStatus(LAYOUT_RESET_MESSAGE, { tone: "info" });
   }
-}
-
-// After a failed Finish the buttons come back enabled: put the focus back on Finish (it was lost when the pressed button was disabled for
-// the request; the alert text announces the failure) unless the person already moved it inside the wizard (backlog 77).
-function restoreWizardFocusAfterFinishError() {
-  const finish = onboardingWizardRoot?.querySelector('[data-onboarding-action="finish"]');
-  if (!(finish instanceof HTMLButtonElement) || finish.disabled) return;
-  const active = document.activeElement;
-  if (active && active !== document.body && onboardingWizardRoot.contains(active)) return;
-  finish.focus();
 }
 
 // The one Finish widgets call, also for zero links: on a fresh desk that fits it lays the system tiles and the new links out as the
@@ -2795,12 +1823,14 @@ async function layOutFinishIsland(inputs) {
 
 // The wizard stays with the error; no check ran while Finish was writing, so one runs now.
 function showFinishError(text) {
-  onboardingFinishError = text;
+  const { screen, finish } = wizardStartersStep;
+  const locked = onboardingStartersCommitted;
+  if (locked) lockStarters();
   setFavoritesBusy(false);
-  syncOnboardingWizardUi();
+  wizardWorks();
   renderFavorites();
-  restoreWizardFocusAfterFinishError();
-  showWizardError();
+  screen.fail(text, finish);
+  if (locked || !onboardingWizardRoot.contains(document.activeElement)) finish.focus();
   arrivalHeld = false;
   void checkArrival();
 }
@@ -2828,16 +1858,10 @@ function closeOnboardingWizard(options) {
 
 // Finish on step 2: the check for an arrived grid, the one widgets call, the completion flag, the close.
 async function finishOnboardingWizard() {
-  if (!onboardingWizardRoot || onboardingStep !== 2 || favoritesBusy) return;
-  onboardingFinishError = "";
-  const checks = onboardingWizardRoot.querySelectorAll('[data-onboarding-step="2"] input[type="checkbox"]');
-  for (let i = 0; i < checks.length; i += 1) {
-    const box = checks[i];
-    if (box instanceof HTMLInputElement) onboardingStarterChecks[i] = box.checked;
-  }
+  if (!wizardShell?.depth || favoritesBusy) return;
   const inputs = checkedStarterInputs(onboardingStarterChecks);
   startFavoritesAction({ render: false });
-  syncOnboardingWizardUi();
+  holdWizard(wizardStartersStep.screen, wizardStartersStep.finish, "Adding\u2026");
   try {
     if ((await checkArrival()) === "gone") return;
     arrivalHeld = true;
@@ -2906,13 +1930,16 @@ function takeStoredDesk({ metaKind, itemIds, state, city }) {
   clearEnsureChipOnHealthyRead(state);
   widgetsState = state;
   rowOffsetStale = true;
-  if (!isSameValue(city, weatherLocation)) {
-    forgetWeather();
-    weatherLocation = city;
-    weatherTileShown = false;
-    weatherOpenLoadStarted = false;
-  }
+  if (!isSameValue(city, weatherLocation)) takeStoredCity(city);
   return true;
+}
+
+// Another city than this tab showed is stored: its weather loads as at open, after the next render.
+function takeStoredCity(city) {
+  forgetWeather();
+  weatherLocation = city;
+  weatherTileShown = false;
+  weatherOpenLoadStarted = false;
 }
 
 const onSyncChanged = () => {
@@ -2991,42 +2018,26 @@ function showArrivalMessage() {
 }
 
 function showOnboardingWizard() {
-  if (onboardingWizardRoot || cityModalRoot || desktopDialogRoot || !document.body) return false;
+  if (onboardingWizardRoot || desktopDialogRoot || !document.body) return false;
   onboardingWizardShownThisLoad = true;
-  onboardingStep = 1;
-  onboardingStep2EnteredAt = 0;
   onboardingStarterChecks = defaultStarterChecks();
-  onboardingFinishError = "";
   onboardingStartersCommitted = false;
   onboardingFlagWriteFailedOnce = false;
   onboardingOwnIds = [];
   arrivalHeld = false;
   arrivalCreatedAt = widgetsState?.createdAt ?? null;
-  cityModalError = "";
   clearPostCloseClickGuard();
-  let root = null;
-  try {
-    root = buildOnboardingWizard();
-    attachOnboardingWizardListeners(root);
-    document.body.appendChild(root);
-  } catch (error) {
-    root?.remove();
-    activeCityForm?.dispose?.();
-    activeCityForm = null;
-    throw error;
-  }
+  const root = buildOnboardingWizard();
+  document.body.append(root);
   onboardingWizardRoot = root;
   syncPageMoment();
   if (favoritesRoot) favoritesRoot.dataset.veiled = "true";
-  activeCityForm?.place();
-  weatherUi = openCityModalState(weatherUi, "onboarding");
   onboardingWizardHadFocus = false;
-  onboardingWizardOpenedAt = performance.now();
   hideTooltip();
   closeAddMenu();
   if (favoritesRoot) favoritesRoot.inert = true;
-  syncOnboardingWizardUi();
-  watchWizardScrolls(root);
+  wizardShell.open(cityWizardStep);
+  syncWizardStep();
   syncStorageArea.onChanged?.addListener(onSyncChanged);
   void checkArrival();
   return true;
@@ -3128,6 +2139,7 @@ function createCityHintTile(cell, item) {
   button.dataset.widgetId = "weather:hint";
   button.dataset.metricId = item.id;
   button.setAttribute("aria-label", "Set a city");
+  button.addEventListener("keydown", ignoreHeldEnter);
   if (cell.w === 2) button.textContent = "Set a city";
   else if (cell.h === 2) button.append(createIconNode("mapPin", { size: 18 }), createNode("span", "city-hint-tile__text", "Set a city"));
   else button.appendChild(createIconNode("mapPin"));
@@ -3158,7 +2170,7 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  // The Enter that pressed a button of the closing window, still held, does not open the settings.
+  // The Enter that pressed a button of the closing window, still held, does not open it again.
   if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
@@ -3238,7 +2250,6 @@ let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog
 
 const itemById = (id) => widgetsState?.items.find((item) => item.id === id) ?? null;
 const metricName = (id) => METRIC_LABELS[weatherMetricKey(id)];
-const WEATHER_DIALOG_CITY_SELECTOR = '[data-dialog="edit-weather"] [data-weather-action="open-city-modal"]';
 
 function createDialogFooter(...buttons) {
   const footer = createNode("div", "favorite-form__footer");
@@ -3287,13 +2298,81 @@ const settingsStep = {
   title: "Settings",
   build({ body }) {
     const version = appVersion();
+    const cityName = () => knownCity()?.name ?? "Not chosen";
     const tiles = createSectionTiles([
       { name: "Appearance", value: themeName(), icon: "contrast", open: () => desktopShell.open(appearanceStep) },
-      { name: "Backup and import", value: "Export, import", icon: "download", open: () => desktopShell.open(backupStep) },
+      { name: "City", value: cityName(), icon: "mapPin", open: () => desktopShell.open(cityStep) },
+      { name: "Backup and import", value: "Export, import", icon: "download", wide: true, open: () => desktopShell.open(backupStep) },
       { name: "About", value: version ? `Version ${version}` : "", icon: "info", wide: true, open: () => desktopShell.open(aboutStep) }
     ]);
     body.append(tiles);
-    return { update: () => tiles.setValue("Appearance", themeName()) };
+    return {
+      update() {
+        tiles.setValue("Appearance", themeName());
+        tiles.setValue("City", cityName());
+        if (desktopShell.step === "settings") dropShownCity();
+      }
+    };
+  }
+};
+
+// The block of the city as a step. `saved(picker, city, changed)`: a pick is stored; `changed` is false for the city this tab showed already.
+function buildCityStep(screen, { saved, change }) {
+  const picker = createCityPicker(screen, {
+    surface: "change",
+    city: knownCity(),
+    pick: (city, option) => void saveCity(city, option, picker, (stored, changed) => saved(picker, stored, changed)),
+    change
+  });
+  cityPicker = picker;
+  screen.body.append(picker.node);
+  return {
+    focus: () => picker.input,
+    update() {
+      picker.setCity(knownCity());
+      dropShownCity();
+    },
+    leave() {
+      cityPicker = null;
+      picker.destroy();
+    }
+  };
+}
+
+const cityWindowStep = {
+  name: "city",
+  title: "City",
+  build: (screen) => buildCityStep(screen, { saved: () => closeDesktopDialog() })
+};
+
+const cityStep = {
+  name: "city",
+  title: "City",
+  build(screen) {
+    let changed = false;
+    const note = createNode("p", "window__note city-note");
+    const sync = () => {
+      if (!cityPicker) return; // it is being built
+      note.hidden = !cityPicker.idle;
+      note.textContent = cityNote({ city: cityPicker.city, tiles: widgetsUnreadable || widgetsNewer ? null : weatherTileShownNow(), changed });
+    };
+    const step = buildCityStep(screen, {
+      change: sync,
+      saved(picker, city, isNew) {
+        changed ||= isNew;
+        const inBlock = document.activeElement === document.body || picker.node.contains(document.activeElement);
+        picker.accept(city);
+        if (inBlock) picker.input.focus({ preventScroll: true });
+      }
+    });
+    screen.body.append(note);
+    sync();
+    const { update } = step;
+    step.update = () => {
+      update();
+      sync();
+    };
+    return step;
   }
 };
 
@@ -3501,7 +2580,9 @@ async function importGrid(screen, content, replace, button) {
     ok = await runDesktopMutation(async (columns) => {
       let done;
       try {
-        done = replace ? await widgetsService.replaceGrid(content) : await widgetsService.addMissing(content, { columns });
+        const write = replace ? widgetsService.replaceGrid(content) : widgetsService.addMissing(content, { columns });
+        if (replace && content.city) cityHold = write.then(dropCityChange, () => {}); // the later act wins, whichever ends first (docs/first-run-city.md decision 6)
+        done = await write;
       } catch (error) {
         throw new Error(ownMessage(error, GRID_READ_ERROR));
       }
@@ -3905,6 +2986,7 @@ function buildDialogContent(root, dialog) {
       syncSizeForAllDialog(root);
       break;
     }
+    case "city":
     case "settings":
       desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
       break;
@@ -3926,19 +3008,8 @@ function buildDialogContent(root, dialog) {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
       title.textContent = metricName(item.id);
-      // City row: the city change commits on its own in the city modal, stacked on top of this dialog.
-      const cityField = createNode("button", "city-field");
-      cityField.type = "button";
-      cityField.dataset.weatherAction = "open-city-modal";
-      const cityValue = createNode("span", null);
-      cityValue.dataset.weatherDialogCity = "";
-      cityValue.id = `city-field-value-${formRowIdSeq}`;
-      const cityHint = createNode("span", "city-field__hint sr-only", "Change"); // read out only: on screen the chevron says it
-      cityHint.id = `city-field-hint-${formRowIdSeq}`;
-      cityField.append(cityValue, cityHint, createIconNode("chevronRight", { className: "city-field__chevron" }));
-      cityField.addEventListener("click", () => {
-        if (!weatherBusy && !favoritesBusy) showCityModal("change", WEATHER_DIALOG_CITY_SELECTOR);
-      });
+      const cityLine = createNode("p", "city-line");
+      cityLine.dataset.weatherDialogCity = "";
 
       const form = createNode("form", "favorite-form");
       form.dataset.weatherSizeForm = "";
@@ -3975,7 +3046,7 @@ function buildDialogContent(root, dialog) {
         });
       });
       form.append(
-        createFormRow("City", cityField),
+        cityLine,
         createFormRow("City label", createSegmentedControl("cityLabel", [["shown", "Shown"], ["hidden", "Hidden"]], initialLabel)),
         createFormRow("Size", createSizeControl(size)),
         createTextAlignRow(item),
@@ -3991,27 +3062,19 @@ function buildDialogContent(root, dialog) {
   }
 }
 
-// The weather dialog's city row follows the stored city (it changes under the dialog through the stacked city modal).
+// The line about the city in Edit weather names the city this tab knows (docs/first-run-city.md decision 7).
 function syncWeatherDialogCity(root = desktopDialogRoot) {
-  if (root?.dataset.dialog !== "edit-weather") return;
-  const location = weatherLocationError ? null : currentLocation();
-  const field = root.querySelector('[data-weather-action="open-city-modal"]');
-  const label = location ? cityDisplayLabel(location) : "";
-  const value = root.querySelector("[data-weather-dialog-city]");
-  const hint = field.querySelector(".city-field__hint");
-  const text = label || "Set a city"; // no city: one muted line, no separate hint
-  // The name is the row label plus the visible parts (single spaces, no commas); a hidden hint is left out.
-  const labelledby = [field.dataset.rowLabelId, value.id, label ? hint.id : null].filter(Boolean).join(" ");
-  // An attempt calls this whether or not the city changed (decision 4): a row that already says it is not written, so nothing is mutated and a screen
-  // reader is not told the row again.
-  if (value.textContent === text && hint.hidden === !label && value.hasAttribute("data-empty") === !label && field.getAttribute("aria-labelledby") === labelledby && (field.getAttribute("title") ?? "") === label && field.disabled === !weatherService) return;
-  value.textContent = text;
-  value.toggleAttribute("data-empty", !label);
-  hint.hidden = !label;
-  field.setAttribute("aria-labelledby", labelledby);
-  if (label) field.title = label; // the full label whenever a city is stored; the accessible name comes from aria-labelledby
-  else field.removeAttribute("title");
-  field.disabled = !weatherService;
+  const line = root?.querySelector("[data-weather-dialog-city]");
+  if (!line) return;
+  const city = knownCity();
+  const text = city ? `Weather for ${city.name}. Change the city in Settings.` : "No city yet. Choose one in Settings.";
+  if (line.textContent !== text) line.textContent = text;
+}
+
+// This tab has learned of a city, or of none: an open window follows.
+function syncCityShown() {
+  syncWeatherDialogCity();
+  desktopShell?.update();
 }
 
 // Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
@@ -4032,88 +3095,6 @@ function watchDialogScrolls(root) {
   for (const content of root.querySelectorAll("form")) desktopDialogScrollObserver.observe(content);
 }
 
-// decision 1: `data-scrolls` on the wizard's card, kept by a ResizeObserver on the card and both steps; taken down when the wizard closes.
-let wizardScrollObserver = null;
-function syncWizardScrolls() {
-  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
-  if (card) syncDialogScrolls(card);
-}
-function watchWizardScrolls(root) {
-  wizardScrollObserver?.disconnect();
-  wizardScrollObserver = null;
-  const card = root.querySelector(".city-modal__dialog");
-  if (!card) return;
-  syncDialogScrolls(card);
-  if (typeof ResizeObserver !== "function") return;
-  wizardScrollObserver = new ResizeObserver(() => syncDialogScrolls(card));
-  wizardScrollObserver.observe(card);
-  for (const step of card.querySelectorAll("[data-onboarding-step]")) wizardScrollObserver.observe(step);
-}
-
-// The card, the step shown, its error slot (shown or not) and its row of buttons (the footer).
-function wizardStepParts() {
-  const card = onboardingWizardRoot?.querySelector(".city-modal__dialog");
-  const step = onboardingWizardRoot?.querySelector("[data-onboarding-step]:not([hidden])");
-  if (!card || !step) return null;
-  return { card, step, slot: step.querySelector("[data-onboarding-finish-error], [data-city-modal-error]"), footer: step.querySelector(".city-modal__actions") };
-}
-
-// The focused control above the row of buttons (the row's own buttons are no target), else null.
-function wizardFocusTarget({ card, footer }) {
-  const active = document.activeElement;
-  return active instanceof HTMLElement && card.contains(active) && !footer?.contains(active) ? active : null;
-}
-
-// decision 1: the focused city field or starter row ends whole between the card's top edge and the pinned row, by the least amount; of a row its own list cuts, the part the list
-// shows counts. Only a card that scrolls; never from a resize or a press (Ruling 12).
-function revealWizardControl(control) {
-  const parts = wizardStepParts();
-  if (!parts?.footer || !parts.card.classList.contains("city-modal__dialog--scroll") || !parts.step.contains(control)) return;
-  syncWizardScrolls();
-  const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
-  const list = control.closest(".onboarding-wizard__starters");
-  const cut = list ? dialogEdges(list, null) : { portTop: -Infinity, portBottom: Infinity };
-  const box = control.getBoundingClientRect();
-  const top = Math.max(box.top, cut.portTop);
-  const bottom = Math.min(box.bottom, cut.portBottom);
-  if (bottom > footerTop + 0.01) parts.card.scrollTop += Math.ceil(bottom - footerTop);
-  else if (top < portTop - 0.01) parts.card.scrollTop -= Math.ceil(portTop - top);
-}
-
-// decision 1: the suggestions just drawn. A first one not whole above the row scrolls the card to the end of the last suggestion at the row (the list's padding may stay under it,
-// so the card does not end its scroll) or the field 5px below the card's top edge, whichever comes first. A whole first one moves nothing.
-function revealWizardList(field) {
-  const parts = wizardStepParts();
-  const items = parts?.step.querySelectorAll(".weather-form__suggestion");
-  if (!items?.length || !parts.footer || document.activeElement !== field || !parts.card.classList.contains("city-modal__dialog--scroll")) return;
-  syncWizardScrolls();
-  const { portTop, footerTop } = dialogEdges(parts.card, parts.footer);
-  if (items[0].getBoundingClientRect().bottom <= footerTop + 0.01) return;
-  const end = Math.ceil(items[items.length - 1].getBoundingClientRect().bottom - footerTop);
-  parts.card.scrollTop += Math.max(0, Math.min(end, Math.floor(field.getBoundingClientRect().top - portTop - DIALOG_SCROLL_MARGIN_PX)));
-}
-
-// Brings the error of the step shown into view as a dialog error is (`scrollDialogErrorIntoView`, the step's row is the footer): at once, by the least amount, 5px above the row.
-// Called after the focus has gone where it goes; an error already whole moves nothing.
-function showWizardError() {
-  const parts = wizardStepParts();
-  if (!parts?.slot || parts.slot.hidden) return;
-  scrollDialogErrorIntoView(parts.card, parts.slot, wizardFocusTarget(parts), { footer: parts.footer, keepFirstLine: true, stayIfInView: true });
-}
-
-// A resize or zoom that puts the shown error under the row scrolls to it.
-function followWizardOnResize() {
-  if (!onboardingWizardRoot) return;
-  activeCityForm?.place(); // the card's scroll class follows the window in its own resize listener, which runs after this one
-  syncWizardScrolls();
-  const parts = wizardStepParts();
-  if (!parts?.footer) return;
-  const { card, slot, footer } = parts;
-  if (!slot || slot.hidden) return; // no error shown: nothing to follow
-  if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= dialogEdges(card, footer).footerTop) return;
-  showWizardError();
-}
-
 // The second click of a double click on a backdrop does not close; its press does not take the focus either.
 function ignoreSecondClick(backdrop) {
   backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
@@ -4122,10 +3103,10 @@ function ignoreSecondClick(backdrop) {
 
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
 function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
-  if (!favoritesRoot || desktopDialogRoot || cityModalRoot) return false;
+  if (!favoritesRoot || desktopDialogRoot) return false;
   closeAddMenu();
-  // docs/app-settings.md decision 7: the settings window leaves the message of a failed start in place
-  if (dialog.kind !== "settings" || !ensureFailureShown()) showDesktopStatus("");
+  // docs/app-settings.md decision 7: the settings window and the city window leave the message of a failed start in place
+  if (!["city", "settings"].includes(dialog.kind) || !ensureFailureShown()) showDesktopStatus("");
   desktopDialogOpener = opener ?? null;
   desktopUi = openDialog(desktopUi, dialog);
   const root = createNode("div", "desktop-dialog");
@@ -4140,6 +3121,10 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     desktopDialogOpener = null;
     throw error;
   }
+  const live = createNode("p", "sr-only"); // for `announce`: it is in the window before its text
+  live.dataset.live = "";
+  live.setAttribute("role", "status");
+  root.prepend(live);
   if (dialog.kind === "confirm-reset-grid") {
     guardDialogPresses(root);
     quietUnreadableAlert();
@@ -4149,12 +3134,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || dialog.kind === "settings") {
+  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || desktopShell) {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
     ignoreSecondClick(backdrop);
   }
-  if (linkWindow) ignoreSecondClick(backdrop); // the same for the tile or Add that opened the link window
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
   // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
@@ -4176,11 +3160,11 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   document.body.append(backdrop, root);
   if (desktopShell) {
     if (linkWindow) linkWindow.focus();
-    else desktopShell.open(settingsStep); // it puts the focus itself
+    else desktopShell.open(dialog.kind === "city" ? cityWindowStep : settingsStep); // it puts the focus itself
     return true;
   }
   watchDialogScrolls(root);
-  // The first enabled control (a disabled city-field is skipped). In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
+  // The first enabled control. In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
   // taller than the window opens at its title.
   // The sizes dialog opens on the marked option.
   const first = root.querySelector(dialog.kind === "confirm-size-for-all" ? '[name="size"]:checked' : "input:not(:disabled), button:not(:disabled)");
@@ -4195,14 +3179,15 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 // remove the target: Save, Delete, Hide, a gone-link recovery) also brings the target in by the nearest edge when it is not safely inside.
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   colorPick?.abort();
-  const fallback = desktopUi.dialog?.id ?? null;
+  const fallback = [desktopUi.dialog?.id ?? null, desktopUi.dialog?.kind === "city" ? EDIT_TILE_ID : null]; // the metric of Set a city may be gone by the save (docs/city-modal-focus-copy.md decision 1)
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
-  const wasSettings = desktopUi.dialog?.kind === "settings";
-  if (linkWindow) linkWindow.dispose();
+  const wasShell = desktopShell !== null;
+  const tooltip = desktopUi.dialog?.kind === "city"; // Set a city says its name again after a close from the keyboard (docs/typography-copy.md decision 6)
+  if (linkWindow) linkWindow.dispose(); // its shell too
   else desktopShell?.dispose();
-  linkWindow = null;
   desktopShell = null;
+  linkWindow = null;
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -4221,13 +3206,14 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
     armPostCloseClickGuard();
     panelButton.focus({ preventScroll: true });
   }
-  if (wasSettings) {
+  if (wasShell) {
     armPostCloseClickGuard();
     if (openedAsOptions && location.search) history.replaceState(history.state, "", location.pathname); // a reload does not open the window again
     // Without the tile (an unreadable grid) the focus goes to the button of that screen; the tile, when there is one, takes it below.
     favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
   }
-  if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal });
+  if (restoreFocusTo) focusWidgetTarget([restoreFocusTo, fallback].flat(), { preventScroll: true, reveal, tooltip });
+  scheduleCityMessage();
   scheduleDeferredDeskRefresh();
 }
 
@@ -4474,7 +3460,7 @@ async function undoTidy() {
 
 // The time stands still while the pointer or the focus is on the strip, or it is not painted; 10 full seconds start again after that.
 function tickTidyStrip() {
-  const rests = desktopUi.drag || desktopDialogRoot || cityModalRoot || gridStrip.matches(":hover, :focus-within");
+  const rests = desktopUi.drag || desktopDialogRoot || gridStrip.matches(":hover, :focus-within");
   if (rests) tidyStrip.until = performance.now() + TIDY_STRIP_MS;
   if (performance.now() >= tidyStrip.until) endTidyStrip();
   else tidyStrip.timer = setTimeout(tickTidyStrip, 200);
@@ -4498,6 +3484,7 @@ function endTidyStrip() {
   const { button, timer } = tidyStrip;
   clearTimeout(timer);
   tidyStrip = null;
+  scheduleCityMessage();
   const hadFocus = gridStrip.contains(document.activeElement);
   gridStrip.replaceChildren();
   writeActionRoom();
@@ -4509,14 +3496,14 @@ function endTidyStrip() {
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
 // Without options the plain focus() scrolls the target in, as before; `preventScroll` focuses without it, and `reveal` then scrolls by
 // the nearest edge (instant) only when the target is not at least ADDED_EDGE_MARGIN_PX inside the window and above the chip reserve.
-function focusWidgetTarget(targets, { preventScroll = false, reveal = false } = {}) {
+function focusWidgetTarget(targets, { preventScroll = false, reveal = false, tooltip = false } = {}) {
   for (const target of [targets].flat()) {
     if (!target) continue;
     const { id, badge } = typeof target === "string" ? { id: target, badge: false } : target;
     const selector = badge ? `[data-remove-for="${CSS.escape(id)}"]` : `.desktop-grid > [data-widget-id="${CSS.escape(id)}"]`;
     const node = favoritesRoot?.querySelector(selector);
     if (!(node instanceof HTMLElement) || node.matches(":disabled")) continue;
-    suppressTooltipOnFocus = true;
+    suppressTooltipOnFocus = !tooltip;
     try {
       if (preventScroll) node.focus({ preventScroll: true });
       else node.focus();
@@ -4655,6 +3642,7 @@ function focusMenuItem(index) {
   if (items.length > 0) items[((index % items.length) + items.length) % items.length].focus();
 }
 
+const MENU_GAP_PX = 6;
 // Anchored to the Add tile: below it, or above when there is no room below; kept inside the viewport horizontally.
 function placeAddMenu() {
   const anchor = favoritesRoot?.querySelector(ADD_TILE_SELECTOR);
@@ -4662,8 +3650,8 @@ function placeAddMenu() {
   const a = anchor.getBoundingClientRect();
   const m = addMenuRoot.getBoundingClientRect();
   const margin = 8;
-  const above = a.top - POPOVER_GAP - m.height;
-  const below = a.bottom + POPOVER_GAP;
+  const above = a.top - MENU_GAP_PX - m.height;
+  const below = a.bottom + MENU_GAP_PX;
   const top = below + m.height > window.innerHeight - margin && above >= margin ? above : below;
   const left = Math.max(margin, Math.min(a.left, document.documentElement.clientWidth - m.width - margin));
   addMenuRoot.style.left = `${left + window.scrollX}px`;
@@ -5071,7 +4059,7 @@ function currentDeskDecision(startedFrom) {
     hasState: Boolean(widgetsService) && widgetsState !== null,
     locked: widgetsNewer,
     drawn: renderedColumns > 0,
-    blocker: deskRefreshBlocker(desktopUi, { cityModal: Boolean(cityModalRoot), onboardingWizard: Boolean(onboardingWizardRoot), busy: favoritesBusy, dragSettling }),
+    blocker: deskRefreshBlocker(desktopUi, { onboardingWizard: Boolean(onboardingWizardRoot), busy: favoritesBusy, dragSettling }),
     startedFrom,
     current: widgetsState
   });
@@ -5493,7 +4481,6 @@ window.addEventListener("resize", () => {
   syncTidyDialog();
   syncSizeForAllDialog();
   followDialogErrorOnResize();
-  followWizardOnResize();
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (!widgetsState || widgetsNewer || renderedColumns === 0) return; // nothing is rendered yet: the first render (after the first-run decision) lays the grid out
@@ -5550,7 +4537,7 @@ const dragGridOf = () => favoritesRoot?.querySelector(".desktop-grid") ?? null;
 
 function beginPointerDrag(event, tile) {
   if (!desktopUi.editMode || event.button !== 0 || !event.isPrimary || dragSession || dropReturnTimer) return;
-  if (favoritesBusy || desktopDialogRoot || cityModalRoot || onboardingWizardRoot || !widgetsState) return;
+  if (favoritesBusy || desktopDialogRoot || onboardingWizardRoot || !widgetsState) return;
   const grid = dragGridOf();
   if (!grid || tile.parentElement !== grid) return;
   hideTooltip();
@@ -5854,17 +4841,6 @@ function tabTrapFocusables(trapRoot) {
     }
     return true;
   });
-  if (controls.length === 0 && weatherBusy) {
-    // Busy with every control disabled: the title (tabindex -1) is the one tab stop.
-    const titleSelector =
-      trapRoot === onboardingWizardRoot && onboardingStep === 1
-        ? "#onboarding-step1-title"
-        : trapRoot === cityModalRoot
-          ? "#city-modal-title"
-          : null;
-    const title = titleSelector ? trapRoot.querySelector(titleSelector) : null;
-    if (title instanceof HTMLElement) return [title];
-  }
   // A radio group is one stop, its marked radio; a group with none marked stays whole.
   return controls.filter((el) => el.type !== "radio" || el.checked || !controls.some((other) => other.name === el.name && other.checked));
 }
@@ -5918,6 +4894,7 @@ function renderFavorites() {
 }
 function setFavoritesBusy(nextBusy) {
   favoritesBusy = nextBusy;
+  if (!nextBusy) scheduleCityMessage();
 }
 
 function startFavoritesAction({ render = true } = {}) {
@@ -5936,6 +4913,16 @@ function finishFavoritesAction(generation, applyResult) {
 
   applyResult();
   renderFavorites();
+}
+
+async function readStoredCity() {
+  if (!weatherLocationStore) return;
+  try {
+    weatherLocation = await weatherLocationStore.getLocation();
+  } catch (error) {
+    weatherLocationError = weatherErrorMessage(error);
+  }
+  weatherLocationKnown = true;
 }
 
 if (favoritesRoot) {
@@ -5960,12 +4947,14 @@ if (favoritesRoot) {
     if (metaKind === "newer") {
       widgetsNewer = true;
       renderFavorites();
+      await readStoredCity(); // the settings show it
       return;
     }
     // An unreadable meta shows the screen and nothing else is done: no write, no first read, no weather, no wizard (the same shape as the lock above).
     if (metaKind === "invalid") {
       widgetsUnreadable = true;
       renderFavorites();
+      await readStoredCity();
       return;
     }
 
@@ -5983,6 +4972,7 @@ if (favoritesRoot) {
     if (ensuredInvalid) {
       widgetsUnreadable = true;
       renderFavorites();
+      await readStoredCity();
       return;
     }
 
@@ -5994,14 +4984,7 @@ if (favoritesRoot) {
       return;
     }
 
-    if (weatherLocationStore) {
-      try {
-        weatherLocation = await weatherLocationStore.getLocation();
-      } catch (error) {
-        weatherLocationError = weatherErrorMessage(error);
-      }
-      weatherLocationKnown = true;
-    }
+    await readStoredCity();
 
     // One decision point, before the first render: no tile is painted before the wizard when it opens (docs/onboarding-wizard.md).
     // The flags are read only when every other input already allows the wizard; an exception here means no wizard and no veil.
@@ -6070,7 +5053,7 @@ if (favoritesRoot) {
     const action = target.dataset.favoriteAction;
 
     if (action === "set-city") {
-      if (!weatherBusy) showCityModal("change", HINT_TILE_SELECTOR);
+      openDesktopDialog({ kind: "city", id: target.dataset.metricId }, { opener: { id: "weather:hint", badge: false } });
     } else if (action === "retry-weather") {
       void retryWeather();
     } else if (action === "open") {
@@ -6159,7 +5142,7 @@ if (favoritesRoot) {
     true
   );
 
-  // One Escape handler, topmost layer first: tooltip, city suggestions, city modal.
+  // One Escape handler, topmost layer first.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") {
       return;
@@ -6173,9 +5156,7 @@ if (favoritesRoot) {
     }
     const layer = escapeLayer(desktopUi, {
       tooltip: !tooltipLayer.hidden,
-      citySuggestions: isSuggestionsOpen(weatherUi) && Boolean(onboardingWizardRoot ?? cityModalRoot),
       onboardingWizard: Boolean(onboardingWizardRoot),
-      cityModal: Boolean(cityModalRoot),
       status: layoutFailureChipShown
     });
     if (layer === "drag") {
@@ -6185,26 +5166,12 @@ if (favoritesRoot) {
     }
     if (layer === "tooltip") {
       hideTooltipIfVisible();
-    } else if (layer === "citySuggestions") {
-      activeCityForm?.cancelPending();
-      weatherUi = hideSuggestions(weatherUi);
-      activeCityForm?.renderSuggestions();
-      activeCityForm?.focusField();
     } else if (layer === "onboardingWizard") {
-      if (event.repeat) return;
-      if (weatherBusy || favoritesBusy) return;
-      if (onboardingStep === 1) {
-        goToOnboardingStep2();
-        return;
-      }
-      if (!onboardingStep2ActionsAllowed()) return;
-      void finishOnboardingWizard();
-    } else if (layer === "cityModal") {
-      // While a city request runs Escape does nothing at all (I1).
-      if (!weatherBusy) hideCityModal();
+      if (event.repeat || wizardWorks || (wizardShell.depth && wizardFresh())) return;
+      if (wizardShell.depth || !cityPicker.escape()) pressWizard();
     } else if (layer === "dialog") {
       if (desktopShell) {
-        if (!event.repeat) desktopShell.escape(); // one level for one press
+        if (!event.repeat && !cityPicker?.escape()) desktopShell.escape(); // one level for one press
       } else if (!favoritesBusy) closeDesktopDialog();
     } else if (layer === "menu") {
       closeAddMenu({ focusAdd: true });
@@ -6217,7 +5184,7 @@ if (favoritesRoot) {
 
   // Tab inside the open modal wraps; from body or outside it enters the modal (I3).
   document.addEventListener("keydown", (event) => {
-    const trapRoot = onboardingWizardRoot ?? cityModalRoot ?? desktopDialogRoot;
+    const trapRoot = onboardingWizardRoot ?? desktopDialogRoot;
     if (event.key !== "Tab" || !trapRoot) return;
     const controls = tabTrapFocusables(trapRoot);
     if (controls.length === 0) {
@@ -6240,7 +5207,6 @@ if (favoritesRoot) {
   });
 }
 
-const CITY_INPUT_SELECTOR = 'input[name="city"]';
 const HINT_TILE_SELECTOR = '[data-widget-id="weather:hint"]';
 
 // The displayed items: an unreadable or newer grid draws none (renderDesktop), so it has no shown weather tile.
@@ -6318,7 +5284,7 @@ async function startWeather() {
   if (result.location) {
     weatherLocation = result.location;
     weatherLocationError = "";
-    syncWeatherDialogCity(); // an open Edit weather dialog follows the city this load applied (decision 4)
+    syncCityShown(); // an open window follows the city this load applied (decision 4)
   }
   renderFavorites();
   replayRememberedOnline(generation);
@@ -6386,7 +5352,7 @@ async function retryWeather({ automatic = false, ignorePause = false } = {}) {
     weatherLocationError = "";
     clearTimeout(weatherRetryTimer);
     if (!automatic && !desktopStatusPersistent) showDesktopStatus(""); // a failure text of an earlier attempt would now contradict the hint tile
-    syncWeatherDialogCity(); // an open Edit weather dialog follows the city that is gone (decision 4)
+    syncCityShown(); // an open window follows the city that is gone (decision 4)
     weatherOnlineMemory = null; // the memory is cleared in every outcome that is still current; after this one nothing is due
     renderFavorites();
     const active = document.activeElement;
@@ -6408,7 +5374,7 @@ async function retryWeather({ automatic = false, ignorePause = false } = {}) {
     }
   }
   if (!failed) weatherLocationError = "";
-  if (replaced) syncWeatherDialogCity(); // an open Edit weather dialog follows the city this attempt applied (decision 4)
+  if (replaced) syncCityShown(); // an open window follows the city this attempt applied (decision 4)
   if (!silentStart || replaced) renderFavorites(); // a ready tile that an attempt did not change is not redrawn
 
   if (failed) {
@@ -6481,58 +5447,109 @@ function withTimeout(promise) {
   });
 }
 
-function changeCity(run, { onSuccess = null } = {}) {
-  if (cityAttempt) cityAttempt.stale = true; // a new attempt supersedes the previous one
+// ---- saving a picked city, in the city window and in the settings (docs/first-run-city.md decisions 5 and 6) --------------------------
+// The grid has one line for messages and shows none under a window. A failure waits for the line; a success has been told already.
+function scheduleCityMessage() {
+  clearTimeout(cityMessageTimer);
+  // after whatever the running act still has to say
+  if (cityMessage) cityMessageTimer = setTimeout(showCityMessage);
+}
+
+function showCityMessage() {
+  if (!cityMessage || desktopDialogRoot || favoritesBusy) return;
+  const free = desktopStatus.hidden && !tidyStrip;
+  const { text, failed } = cityMessage;
+  if (!free && failed) return;
+  cityMessage = null;
+  if (free) showDesktopStatus(text, failed ? {} : { tone: "info", quiet: true });
+}
+
+// The section or the block on the screen shows the saved city.
+function dropShownCity() {
+  if (cityMessage && !cityMessage.failed) cityMessage = null;
+}
+
+// A later act has chosen another city.
+function dropCityChange() {
+  cancelCityAttempt();
+  cityMessage = null;
+}
+
+// The screen of a grid that cannot be read is not drawn again: its alert would be told once more.
+const drawWeather = () => widgetsState && !widgetsUnreadable && !widgetsNewer && renderFavorites();
+
+const sameCity = (a, b) => Boolean(a && b) && a.latitude === b.latitude && a.longitude === b.longitude;
+
+// Stores a picked city: { failure }, or { changed } (false: this tab showed it already), or null when a later act has replaced the attempt.
+async function storeCity({ name, country, latitude, longitude }, options) {
+  dropCityChange(); // a new attempt replaces the one that runs
   const attempt = { stale: false };
   cityAttempt = attempt;
   const isStale = () => attempt.stale;
-  weatherBusy = true;
-  weatherChanging = true;
-  // Cancel the debounce and any in-flight suggestion request and empty the list: nothing rebuilds the form now.
-  activeCityForm?.cancelPending();
-  weatherUi = hideSuggestions(weatherUi);
-  activeCityForm?.renderSuggestions();
-  cityModalError = "";
-  if (onboardingWizardRoot) syncOnboardingWizardUi();
-  else syncCityModal();
-  renderFavorites();
-  void (async () => {
-    let ok = false;
-    try {
-      const result = await withTimeout(run(isStale));
-      if (cityAttempt !== attempt) return; // superseded or torn down
-      // Only a successful change makes an earlier in-flight boot load stale; a failed one leaves it valid.
-      weatherGeneration += 1;
-      weatherResult = result;
-      weatherLocation = weatherResult.location ?? weatherLocation;
-      weatherLocationError = ""; // a successful selection clears an earlier read error
-      weatherRetryToken += 1; // a late retry result belongs to the old city
-      weatherUi = resetWeatherRetry(weatherUi);
-      weatherLoadInFlight = false; // the change superseded an open load or attempt: its answer is applied, a late answer of the old one does not touch the flag
-      clearTimeout(weatherRetryTimer);
-      ok = true;
-    } catch (error) {
-      if (cityAttempt !== attempt) return;
-      attempt.stale = true; // a timeout: a result that arrives later is dropped by the service
-      cityModalError = weatherErrorMessage(error);
-      cityModalErrorInvalid = error?.details?.kind === "notFound"; // a WeatherApiError keeps its kind in details; only an error about the typed city is invalid
-    } finally {
-      // Only the newest attempt owns the busy state and the UI. An attempt that was superseded or whose modal was torn
-      // down (hideCityModal marks it stale and clears the busy state itself) leaves silently.
-      if (cityAttempt !== attempt) return;
-      cityAttempt = null;
-      weatherBusy = false;
-      weatherChanging = false;
-      renderFavorites();
-      if (ok) {
-        if (onSuccess) onSuccess();
-        else finishCityChange();
-      } else {
-        if (onboardingWizardRoot) syncOnboardingWizardUi();
-        else syncCityModal();
-        (cityModalRoot ?? onboardingWizardRoot)?.querySelector(CITY_INPUT_SELECTOR)?.focus();
-        if (onboardingWizardRoot) showWizardError();
-      }
-    }
-  })();
+  const shown = knownCity();
+  const save = async () => {
+    if (!weatherService) throw new WeatherApiError("No storage", { kind: "storage" });
+    // Another tab may have changed the city; one that cannot be read counts as another.
+    const stored = await weatherLocationStore.getLocation().catch(() => null);
+    if (attempt.stale) return null;
+    if (sameCity(stored, { latitude, longitude })) return { stored };
+    weatherChanging = true;
+    drawWeather();
+    return weatherService.selectLocation({ name, country, latitude, longitude }, { isStale, ...options });
+  };
+  let done = null;
+  let failure = null;
+  try {
+    done = await withTimeout(save());
+  } catch (error) {
+    failure = error;
+  }
+  if (cityAttempt !== attempt) return null;
+  cancelCityAttempt(); // a late answer saves nothing
+  const metric = favoritesRoot.querySelector(HINT_TILE_SELECTOR)?.dataset.metricId;
+  const onHint = focusedWidgetId()?.id === "weather:hint";
+  const changed = !failure && !(done.stored && sameCity(done.stored, shown));
+  if (changed && done.stored) takeStoredCity(done.stored);
+  else if (changed) takeNewCity(done);
+  drawWeather();
+  if (onHint && !favoritesRoot.querySelector(HINT_TILE_SELECTOR)) focusWidgetTarget([metric, EDIT_TILE_ID], { preventScroll: true });
+  return { failure, changed };
 }
+
+// The saving outlives its window. `saved(city, changed)` is called while the block that started it is still open.
+async function saveCity(city, option, picker, saved) {
+  const act = knownCity() ? "change" : "set";
+  picker.work(option);
+  const done = await storeCity(city, { persist: "after-forecast", beforeSave: () => cityHold });
+  if (!done) return;
+  const open = picker === cityPicker;
+  if (done.failure) {
+    if (open) picker.fail(weatherErrorMessage(done.failure), document.activeElement === option ? option : picker.input);
+    else {
+      const next = ["network", "timeout"].includes(done.failure.details?.kind) ? "Check your connection and try again." : "Try again in a moment.";
+      cityMessage = { text: `Couldn't ${act} the city to ${city.name}. ${next}`, failed: true };
+    }
+  } else {
+    const now = knownCity();
+    const text = `City set to ${cityLabel(now)}`;
+    if (done.changed) cityMessage = { text, failed: false };
+    if (open) saved(now, done.changed);
+    if (done.changed) {
+      syncCityShown();
+      announce(text, { inWindow: true });
+    }
+  }
+  scheduleCityMessage();
+}
+
+function takeNewCity(result) {
+  weatherGeneration += 1; // only a successful change makes an earlier load stale; a failed one leaves it valid
+  weatherResult = result;
+  weatherLocation = result.location ?? weatherLocation;
+  weatherLocationError = ""; // a successful selection clears an earlier read error
+  weatherRetryToken += 1; // a late retry result belongs to the old city
+  weatherUi = resetWeatherRetry(weatherUi);
+  weatherLoadInFlight = false; // the change superseded an open load or attempt: a late answer of the old one does not touch the flag
+  clearTimeout(weatherRetryTimer);
+}
+

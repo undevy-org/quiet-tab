@@ -270,7 +270,7 @@ function scan(file, css) {
 // ---------------------------------------------------------------------------------------------------------------------------
 // The allowlist: one reviewed row per exception (Ruling 12). A new row is a change of the pinned count below, in the same diff.
 
-const PINNED_ROWS = 8;
+const PINNED_ROWS = 6;
 const ALLOWLIST = [
   {
     file: "newtab.css", selector: ".favorite-tile", property: "--letter-circle", valueContains: "hsl(var(--chip-hue",
@@ -293,16 +293,8 @@ const ALLOWLIST = [
     reason: "The corner of a 14 px CSS-drawn glyph of a segmented option, tied to that fixed shape and not to a role; not an icon of the set."
   },
   {
-    file: "surfaces.css", selector: ".onboarding-wizard__starter-icon", property: "border-radius", valueContains: "4px",
-    reason: "The corner of the fixed 22 px starter icon of the first-run wizard, tied to that size and not to a role."
-  },
-  {
-    file: "surfaces.css", selector: ".onboarding-wizard__starter-check", property: "border-radius", valueContains: "6px",
-    reason: "The corner of the fixed 20 px check box of a starter row of the first-run wizard, tied to that size and not to a role."
-  },
-  {
     file: "surfaces.css", selector: ".folder-row__box", property: "border-radius", valueContains: "6px",
-    reason: "The corner of the fixed 20 px check box of a folder of a bookmarks file (docs/bookmarks-import.md): the box of the row above."
+    reason: "The corner of the fixed 20 px check box of a folder of a bookmarks file (docs/bookmarks-import.md), tied to that size."
   }
 ];
 

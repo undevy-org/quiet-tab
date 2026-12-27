@@ -21,8 +21,7 @@ const AIR_READING = { usAqi: 34, pm2_5: 11.4 };
 function createHarness({
   now = () => 1_000_000,
   fetchWeather = async () => WEATHER_READING,
-  fetchAirQuality = async () => AIR_READING,
-  geocodeCity = async () => TBILISI
+  fetchAirQuality = async () => AIR_READING
 } = {}) {
   const locationStore = createWeatherLocationStore(createMemoryStorageArea());
   const cacheStore = createWeatherCacheStore(createMemoryStorageArea());
@@ -31,7 +30,6 @@ function createHarness({
     cacheStore,
     fetchWeather,
     fetchAirQuality,
-    geocodeCity,
     now
   });
 
@@ -48,58 +46,9 @@ describe("createWeatherService", () => {
     assert.equal(result.data, null);
   });
 
-  it("setCity geocodes, persists the location, and fetches weather+air quality", async () => {
+  it("selectLocation persists the location and fetches weather+air quality", async () => {
     const calls = [];
     const { service, locationStore } = createHarness({
-      fetchWeather: async (args) => {
-        calls.push(["weather", args]);
-        return WEATHER_READING;
-      },
-      fetchAirQuality: async (args) => {
-        calls.push(["air", args]);
-        return AIR_READING;
-      }
-    });
-
-    const result = await service.setCity("Springfield");
-
-    assert.equal(result.status, "ready");
-    assert.equal(result.location.name, "Springfield");
-    assert.equal(result.data.temperature, 24);
-    assert.equal(result.data.usAqi, 34);
-    assert.equal(result.data.temperatureTodayAt15, 26.7);
-    assert.equal(result.data.temperatureYesterdayAt15, 25.2);
-    assert.equal(result.data.precipitationStartHour, "17:00");
-    assert.deepEqual(await locationStore.getLocation(), result.location);
-    assert.deepEqual(
-      calls.map(([kind, args]) => [kind, args.latitude, args.longitude]),
-      [
-        ["weather", 41.72, 44.78],
-        ["air", 41.72, 44.78]
-      ]
-    );
-  });
-
-  it("propagates geocoding failure without persisting a location", async () => {
-    const { service, locationStore } = createHarness({
-      geocodeCity: async () => {
-        throw new WeatherApiError('City "Nonexistent Place" was not found');
-      }
-    });
-
-    await assert.rejects(
-      () => service.setCity("Nonexistent Place"),
-      (error) => error instanceof WeatherApiError
-    );
-    assert.equal(await locationStore.getLocation(), null);
-  });
-
-  it("selectLocation persists a pre-resolved location and fetches weather+air quality without geocoding", async () => {
-    const calls = [];
-    const { service, locationStore } = createHarness({
-      geocodeCity: async () => {
-        throw new Error("geocodeCity should not be called by selectLocation");
-      },
       fetchWeather: async (args) => {
         calls.push(["weather", args]);
         return WEATHER_READING;
@@ -115,6 +64,10 @@ describe("createWeatherService", () => {
     assert.equal(result.status, "ready");
     assert.equal(result.location.name, "Springfield");
     assert.equal(result.data.temperature, 24);
+    assert.equal(result.data.usAqi, 34);
+    assert.equal(result.data.temperatureTodayAt15, 26.7);
+    assert.equal(result.data.temperatureYesterdayAt15, 25.2);
+    assert.equal(result.data.precipitationStartHour, "17:00");
     assert.deepEqual(await locationStore.getLocation(), result.location);
     assert.deepEqual(
       calls.map(([kind, args]) => [kind, args.latitude, args.longitude]),
@@ -162,7 +115,7 @@ describe("createWeatherService", () => {
       }
     });
 
-    await harness.service.setCity("Springfield");
+    await harness.service.selectLocation(TBILISI);
     fetchCalls = 0;
 
     const result = await harness.service.initialize();
@@ -182,7 +135,7 @@ describe("createWeatherService", () => {
       }
     });
 
-    await harness.service.setCity("Springfield");
+    await harness.service.selectLocation(TBILISI);
     fetchCalls = 0;
     clock += 30 * 60 * 1000 + 1;
 
@@ -205,7 +158,7 @@ describe("createWeatherService", () => {
       }
     });
 
-    await harness.service.setCity("Springfield");
+    await harness.service.selectLocation(TBILISI);
     clock += 30 * 60 * 1000 + 1;
     shouldFail = true;
 
@@ -238,14 +191,13 @@ describe("createWeatherService", () => {
       fetchWeather: async () => {
         fetchCalls += 1;
         return WEATHER_READING;
-      },
-      geocodeCity: async (name) => ({ ...TBILISI, name })
+      }
     });
 
-    await harness.service.setCity("Springfield");
+    await harness.service.selectLocation(TBILISI);
     fetchCalls = 0;
 
-    const result = await harness.service.setCity("Shelbyville");
+    const result = await harness.service.selectLocation({ ...TBILISI, name: "Shelbyville" });
 
     assert.equal(result.location.name, "Shelbyville");
     assert.equal(fetchCalls, 1);
@@ -265,7 +217,6 @@ describe("createWeatherService", () => {
       cacheStore,
       fetchWeather: async () => WEATHER_READING,
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
 
@@ -295,7 +246,6 @@ describe("createWeatherService", () => {
       },
       fetchWeather: async () => WEATHER_READING,
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
 
@@ -372,7 +322,7 @@ describe("createWeatherService", () => {
           return WEATHER_READING;
         }
       });
-      await harness.service.setCity("Springfield");
+      await harness.service.selectLocation(TBILISI);
       const before = await harness.cacheStore.getCache();
       clock += FRESH_MS + 1;
       fail = true;
@@ -400,7 +350,6 @@ describe("createWeatherService", () => {
         cacheStore: createWeatherCacheStore(createMemoryStorageArea()),
         fetchWeather: async () => WEATHER_READING,
         fetchAirQuality: async () => AIR_READING,
-        geocodeCity: async () => TBILISI,
         now: () => 1_000_000
       });
 
@@ -444,186 +393,180 @@ describe("createWeatherService", () => {
         cacheStore,
         fetchWeather,
         fetchAirQuality,
-        geocodeCity: async () => BERLIN,
         now: () => 1_000_000
       });
       return { log, service, realLocationStore, realCacheStore };
     }
 
-    const entries = [
-      ["setCity", (service, options) => service.setCity("Berlin", options)],
-      ["selectLocation", (service, options) => service.selectLocation(BERLIN, options)]
-    ];
+    const call = (service, options) => service.selectLocation(BERLIN, options);
 
-    for (const [name, call] of entries) {
-      it(`${name}: a forecast failure writes neither the location nor the cache and rejects with the original error`, async () => {
-        const original = new WeatherApiError("Weather request could not reach the network", { kind: "network" });
-        const harness = createRecordingHarness({
-          fetchWeather: async () => {
-            throw original;
-          }
-        });
-
-        await assert.rejects(
-          () => call(harness.service, { persist: "after-forecast", isStale: () => false }),
-          (error) => error === original
-        );
-        assert.deepEqual(harness.log, []);
-        assert.equal(await harness.realLocationStore.getLocation(), null);
-        assert.equal(await harness.realCacheStore.getCache(), null);
-      });
-
-      it(`${name}: an air-quality failure also leaves both stores untouched and rejects`, async () => {
-        const original = new WeatherApiError("Air quality request failed", { kind: "network" });
-        const harness = createRecordingHarness({
-          fetchAirQuality: async () => {
-            throw original;
-          }
-        });
-
-        await assert.rejects(
-          () => call(harness.service, { persist: "after-forecast", isStale: () => false }),
-          (error) => error === original
-        );
-        assert.deepEqual(harness.log, []);
-      });
-
-      it(`${name}: success writes the location first, then the cache, one write each, and returns ready`, async () => {
-        const harness = createRecordingHarness();
-
-        const result = await call(harness.service, { persist: "after-forecast", isStale: () => false });
-
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
-        assert.equal(result.status, "ready");
-        assert.equal(result.error, null);
-        assert.equal(result.location.name, "Berlin");
-        assert.equal(result.data.temperature, 24);
-        assert.equal(result.data.usAqi, 34);
-        assert.deepEqual(await harness.realLocationStore.getLocation(), result.location);
-        assert.equal((await harness.realCacheStore.getCache()).locationName, "Berlin");
-      });
-
-      it(`${name}: the location is not written before the forecast has resolved`, async () => {
-        let releaseWeather;
-        const gate = new Promise((resolve) => {
-          releaseWeather = resolve;
-        });
-        const harness = createRecordingHarness({
-          fetchWeather: async () => {
-            await gate;
-            return WEATHER_READING;
-          }
-        });
-
-        const pending = call(harness.service, { persist: "after-forecast", isStale: () => false });
-        try {
-          await new Promise(setImmediate);
-          await new Promise(setImmediate);
-          assert.deepEqual(harness.log, [], "no write while the forecast is pending");
-          assert.equal(await harness.realLocationStore.getLocation(), null);
-        } finally {
-          releaseWeather();
+    it("selectLocation: a forecast failure writes neither the location nor the cache and rejects with the original error", async () => {
+      const original = new WeatherApiError("Weather request could not reach the network", { kind: "network" });
+      const harness = createRecordingHarness({
+        fetchWeather: async () => {
+          throw original;
         }
-        await pending;
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
       });
 
-      it(`${name}: isStale() true after the fetch and before the write drops the result and writes nothing`, async () => {
-        let stale = false;
-        const harness = createRecordingHarness({
-          fetchWeather: async () => {
-            stale = true; // the attempt becomes stale while the forecast is in flight
-            return WEATHER_READING;
-          }
-        });
+      await assert.rejects(
+        () => call(harness.service, { persist: "after-forecast", isStale: () => false }),
+        (error) => error === original
+      );
+      assert.deepEqual(harness.log, []);
+      assert.equal(await harness.realLocationStore.getLocation(), null);
+      assert.equal(await harness.realCacheStore.getCache(), null);
+    });
 
-        await assert.rejects(
-          () => call(harness.service, { persist: "after-forecast", isStale: () => stale }),
-          (error) => error instanceof Error && typeof error.message === "string" && error.message !== "",
-          "a stale attempt rejects with a real Error that carries a message"
-        );
-        assert.deepEqual(harness.log, []);
+    it("selectLocation: an air-quality failure also leaves both stores untouched and rejects", async () => {
+      const original = new WeatherApiError("Air quality request failed", { kind: "network" });
+      const harness = createRecordingHarness({
+        fetchAirQuality: async () => {
+          throw original;
+        }
+      });
+
+      await assert.rejects(
+        () => call(harness.service, { persist: "after-forecast", isStale: () => false }),
+        (error) => error === original
+      );
+      assert.deepEqual(harness.log, []);
+    });
+
+    it("selectLocation: success writes the location first, then the cache, one write each, and returns ready", async () => {
+      const harness = createRecordingHarness();
+
+      const result = await call(harness.service, { persist: "after-forecast", isStale: () => false });
+
+      assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+      assert.equal(result.status, "ready");
+      assert.equal(result.error, null);
+      assert.equal(result.location.name, "Berlin");
+      assert.equal(result.data.temperature, 24);
+      assert.equal(result.data.usAqi, 34);
+      assert.deepEqual(await harness.realLocationStore.getLocation(), result.location);
+      assert.equal((await harness.realCacheStore.getCache()).locationName, "Berlin");
+    });
+
+    it("selectLocation: the location is not written before the forecast has resolved", async () => {
+      let releaseWeather;
+      const gate = new Promise((resolve) => {
+        releaseWeather = resolve;
+      });
+      const harness = createRecordingHarness({
+        fetchWeather: async () => {
+          await gate;
+          return WEATHER_READING;
+        }
+      });
+
+      const pending = call(harness.service, { persist: "after-forecast", isStale: () => false });
+      try {
+        await new Promise(setImmediate);
+        await new Promise(setImmediate);
+        assert.deepEqual(harness.log, [], "no write while the forecast is pending");
         assert.equal(await harness.realLocationStore.getLocation(), null);
-        assert.equal(await harness.realCacheStore.getCache(), null);
+      } finally {
+        releaseWeather();
+      }
+      await pending;
+      assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+    });
+
+    it("selectLocation: isStale() true after the fetch and before the write drops the result and writes nothing", async () => {
+      let stale = false;
+      const harness = createRecordingHarness({
+        fetchWeather: async () => {
+          stale = true; // the attempt becomes stale while the forecast is in flight
+          return WEATHER_READING;
+        }
       });
 
-      it(`${name}: isStale() is first consulted after the forecast and the air quality have resolved`, async () => {
-        const order = [];
-        const harness = createRecordingHarness({
-          fetchWeather: async () => {
-            order.push("weather");
-            return WEATHER_READING;
-          },
-          fetchAirQuality: async () => {
-            order.push("air");
-            return AIR_READING;
-          }
-        });
+      await assert.rejects(
+        () => call(harness.service, { persist: "after-forecast", isStale: () => stale }),
+        (error) => error instanceof Error && typeof error.message === "string" && error.message !== "",
+        "a stale attempt rejects with a real Error that carries a message"
+      );
+      assert.deepEqual(harness.log, []);
+      assert.equal(await harness.realLocationStore.getLocation(), null);
+      assert.equal(await harness.realCacheStore.getCache(), null);
+    });
 
-        const result = await call(harness.service, {
-          persist: "after-forecast",
-          isStale: () => {
-            order.push("isStale");
-            return false;
-          }
-        });
-
-        assert.equal(result.status, "ready");
-        assert.ok(order.includes("isStale"), "isStale is consulted");
-        assert.ok(order.indexOf("isStale") > Math.max(order.indexOf("weather"), order.indexOf("air")), `order was ${order.join(",")}`);
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+    it("selectLocation: isStale() is first consulted after the forecast and the air quality have resolved", async () => {
+      const order = [];
+      const harness = createRecordingHarness({
+        fetchWeather: async () => {
+          order.push("weather");
+          return WEATHER_READING;
+        },
+        fetchAirQuality: async () => {
+          order.push("air");
+          return AIR_READING;
+        }
       });
 
-      it(`${name}: persist: after-forecast without isStale does not throw and behaves as never stale`, async () => {
-        const harness = createRecordingHarness();
-
-        const result = await call(harness.service, { persist: "after-forecast" });
-
-        assert.equal(result.status, "ready");
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+      const result = await call(harness.service, {
+        persist: "after-forecast",
+        isStale: () => {
+          order.push("isStale");
+          return false;
+        }
       });
 
-      it(`${name}: a stale attempt without the persist option saves nothing either (the wizard, docs/new-device-onboarding.md decision 7)`, async () => {
-        const harness = createRecordingHarness();
+      assert.equal(result.status, "ready");
+      assert.ok(order.includes("isStale"), "isStale is consulted");
+      assert.ok(order.indexOf("isStale") > Math.max(order.indexOf("weather"), order.indexOf("air")), `order was ${order.join(",")}`);
+      assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+    });
 
-        await assert.rejects(call(harness.service, { isStale: () => true }), /no longer current/);
+    it("selectLocation: persist: after-forecast without isStale does not throw and behaves as never stale", async () => {
+      const harness = createRecordingHarness();
 
-        assert.deepEqual(harness.log, []);
-        assert.equal(await harness.realLocationStore.getLocation(), null);
+      const result = await call(harness.service, { persist: "after-forecast" });
+
+      assert.equal(result.status, "ready");
+      assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+    });
+
+    it("selectLocation: a stale attempt without the persist option saves nothing either (the wizard, docs/new-device-onboarding.md decision 7)", async () => {
+      const harness = createRecordingHarness();
+
+      await assert.rejects(call(harness.service, { isStale: () => true }), /no longer current/);
+
+      assert.deepEqual(harness.log, []);
+      assert.equal(await harness.realLocationStore.getLocation(), null);
+    });
+
+    it("selectLocation: a setCache failure after a good forecast keeps the location and still returns the result", async () => {
+      const harness = createRecordingHarness({ failSetCache: true });
+
+      const result = await call(harness.service, { persist: "after-forecast", isStale: () => false });
+
+      assert.deepEqual(harness.log, ["setLocation", "setCache"]);
+      assert.equal(result.status, "ready");
+      assert.equal(result.location.name, "Berlin");
+      assert.equal(result.data.temperature, 24);
+      assert.equal((await harness.realLocationStore.getLocation()).name, "Berlin", "the location is not rolled back");
+    });
+
+    it("selectLocation: without the option the old persist-then-fetch path and return values are unchanged", async () => {
+      const failing = createRecordingHarness({
+        fetchWeather: async () => {
+          throw new Error("network down");
+        }
       });
 
-      it(`${name}: a setCache failure after a good forecast keeps the location and still returns the result`, async () => {
-        const harness = createRecordingHarness({ failSetCache: true });
+      const failed = await call(failing.service, undefined);
 
-        const result = await call(harness.service, { persist: "after-forecast", isStale: () => false });
+      assert.equal(failed.status, "error");
+      assert.equal(failed.error, "Couldn't load weather. Try again in a moment.");
+      assert.deepEqual(failing.log, ["setLocation"], "location persisted first, no cache write");
+      assert.equal((await failing.realLocationStore.getLocation()).name, "Berlin");
 
-        assert.deepEqual(harness.log, ["setLocation", "setCache"]);
-        assert.equal(result.status, "ready");
-        assert.equal(result.location.name, "Berlin");
-        assert.equal(result.data.temperature, 24);
-        assert.equal((await harness.realLocationStore.getLocation()).name, "Berlin", "the location is not rolled back");
-      });
-
-      it(`${name}: without the option the old persist-then-fetch path and return values are unchanged`, async () => {
-        const failing = createRecordingHarness({
-          fetchWeather: async () => {
-            throw new Error("network down");
-          }
-        });
-
-        const failed = await call(failing.service, undefined);
-
-        assert.equal(failed.status, "error");
-        assert.equal(failed.error, "Couldn't load weather. Try again in a moment.");
-        assert.deepEqual(failing.log, ["setLocation"], "location persisted first, no cache write");
-        assert.equal((await failing.realLocationStore.getLocation()).name, "Berlin");
-
-        const ok = createRecordingHarness();
-        const ready = await call(ok.service, {});
-        assert.equal(ready.status, "ready");
-        assert.deepEqual(ok.log, ["setLocation", "setCache"]);
-      });
-    }
+      const ok = createRecordingHarness();
+      const ready = await call(ok.service, {});
+      assert.equal(ready.status, "ready");
+      assert.deepEqual(ok.log, ["setLocation", "setCache"]);
+    });
   });
 });
 
@@ -632,7 +575,7 @@ describe("createWeatherService", () => {
 describe("the wizard's city attempt: beforeSave and isStale without persist", () => {
   const BERLIN = { name: "Berlin", country: "Germany", latitude: 52.52, longitude: 13.41 };
 
-  function harness({ geocodeCity = async () => BERLIN, fetchWeather = async () => WEATHER_READING } = {}) {
+  function harness({ fetchWeather = async () => WEATHER_READING } = {}) {
     const log = [];
     const logged = (name, store, method) => ({ ...store, [method]: async (value) => { log.push(name); return store[method](value); } });
     const service = createWeatherService({
@@ -640,46 +583,33 @@ describe("the wizard's city attempt: beforeSave and isStale without persist", ()
       cacheStore: logged("cache", createWeatherCacheStore(createMemoryStorageArea()), "setCache"),
       fetchWeather: async (args) => { log.push("forecast"); return fetchWeather(args); },
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity,
       now: () => 1_000_000
     });
     return { log, service };
   }
 
-  const entries = [
-    ["setCity", (service, options) => service.setCity("Berlin", options)],
-    ["selectLocation", (service, options) => service.selectLocation(BERLIN, options)]
-  ];
+  const call = (service, options) => service.selectLocation(BERLIN, options);
 
-  for (const [name, call] of entries) {
-    it(`${name}: beforeSave is awaited before the city is saved, then everything is as today`, async () => {
-      const { log, service } = harness();
-      const result = await call(service, { isStale: () => false, beforeSave: async () => { await null; log.push("asked"); } });
-      assert.deepEqual(log, ["asked", "location", "forecast", "cache"]);
-      assert.equal(result.status, "ready");
-      assert.equal(result.location.name, "Berlin");
-    });
+  it("selectLocation: beforeSave is awaited before the city is saved, then everything is as today", async () => {
+    const { log, service } = harness();
+    const result = await call(service, { isStale: () => false, beforeSave: async () => { await null; log.push("asked"); } });
+    assert.deepEqual(log, ["asked", "location", "forecast", "cache"]);
+    assert.equal(result.status, "ready");
+    assert.equal(result.location.name, "Berlin");
+  });
 
-    it(`${name}: an attempt cancelled while beforeSave waits saves nothing and asks for no forecast`, async () => {
-      const { log, service } = harness();
-      let stale = false;
-      await assert.rejects(call(service, { isStale: () => stale, beforeSave: async () => { stale = true; } }), /no longer current/);
-      assert.deepEqual(log, []);
-    });
-
-    it(`${name}: an attempt cancelled during the forecast does not write the cache`, async () => {
-      let stale = false;
-      const { log, service } = harness({ fetchWeather: async () => { stale = true; return WEATHER_READING; } });
-      await call(service, { isStale: () => stale });
-      assert.deepEqual(log, ["location", "forecast"]);
-    });
-  }
-
-  it("setCity: an attempt cancelled before the geocoder answers saves nothing", async () => {
+  it("selectLocation: an attempt cancelled while beforeSave waits saves nothing and asks for no forecast", async () => {
+    const { log, service } = harness();
     let stale = false;
-    const { log, service } = harness({ geocodeCity: async () => { stale = true; return BERLIN; } });
-    await assert.rejects(service.setCity("Berlin", { isStale: () => stale }), /no longer current/);
+    await assert.rejects(call(service, { isStale: () => stale, beforeSave: async () => { stale = true; } }), /no longer current/);
     assert.deepEqual(log, []);
+  });
+
+  it("selectLocation: an attempt cancelled during the forecast does not write the cache", async () => {
+    let stale = false;
+    const { log, service } = harness({ fetchWeather: async () => { stale = true; return WEATHER_READING; } });
+    await call(service, { isStale: () => stale });
+    assert.deepEqual(log, ["location", "forecast"]);
   });
 });
 
@@ -715,7 +645,6 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
         return WEATHER_READING;
       },
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
     return { locationStore, cacheStore: realCache, service, writes };
@@ -776,7 +705,6 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
       cacheStore: createWeatherCacheStore(createMemoryStorageArea()),
       fetchWeather: async () => WEATHER_READING,
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
     await service.initialize();
@@ -799,7 +727,6 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
       },
       fetchWeather: async () => WEATHER_READING,
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
     const result = await service.initialize();
@@ -818,7 +745,6 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
         cacheStore: { getCache: async () => null, setCache: async () => { writes.push("x"); } },
         fetchWeather: async () => WEATHER_READING,
         fetchAirQuality: async () => AIR_READING,
-        geocodeCity: async () => TBILISI,
         now: () => 1_000_000
       });
       await assert.rejects(
@@ -834,15 +760,10 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
         cacheStore: { getCache: async () => null, setCache: async () => { throw new Error("not expected"); } },
         fetchWeather: async () => WEATHER_READING,
         fetchAirQuality: async () => AIR_READING,
-        geocodeCity: async () => TBILISI,
         now: () => 1_000_000
       });
       await assert.rejects(
         () => rejecting.selectLocation(BERLIN),
-        (error) => error instanceof WeatherApiError && error.details.kind === "storage"
-      );
-      await assert.rejects(
-        () => rejecting.setCity("Berlin"),
         (error) => error instanceof WeatherApiError && error.details.kind === "storage"
       );
     });
@@ -856,7 +777,6 @@ describe("createWeatherService run 48: foreign cache guard and storage error", (
         throw new WeatherApiError("x", { kind: "network" });
       },
       fetchAirQuality: async () => AIR_READING,
-      geocodeCity: async () => TBILISI,
       now: () => 1_000_000
     });
     await assert.rejects(
