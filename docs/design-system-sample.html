@@ -3928,23 +3928,14 @@ button.weather-tile {
     outline-color: CanvasText;
   }
   :is([data-dialog="add-link"],
-  [data-dialog="edit-link"]) :is(.link-square,
-  .link-pair,
-  .link-value .link-dot,
-  .link-color-row > .color-button) {
+  [data-dialog="edit-link"]) :is(.link-pair,
+  .link-value .link-dot) {
     border-color: CanvasText;
     outline-color: CanvasText;
   }
-  :is([data-dialog="add-link"],
-  [data-dialog="edit-link"]) .link-square:not(:has(input:focus-visible)),
-  :is([data-dialog="add-link"],
-  [data-dialog="edit-link"]) .link-square:not(:has(input[data-sample-state~="focus"])) {
-    box-shadow: none;
-  }
 }
 :is([data-dialog="add-link"],
-[data-dialog="edit-link"]) .window__body > :is(.tile-stage,
-.link-pair) + :not(:empty),
+[data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > .link-label {
   margin-top: 16px;
@@ -4139,7 +4130,6 @@ button.weather-tile {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
-  forced-color-adjust: none;
 }
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-square {
@@ -4173,6 +4163,7 @@ button.weather-tile {
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-square .icon {
   position: relative;
+  forced-color-adjust: none;
   visibility: hidden;
 }
 :is([data-dialog="add-link"],
@@ -4230,7 +4221,7 @@ button.weather-tile {
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .link-color-row > .color-button {
   flex: none;
-  border-color: transparent;
+  border-color: var(--control-edge);
   border-radius: var(--radius-control);
   background: var(--soft-fill);
 }

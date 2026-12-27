@@ -42,6 +42,7 @@ export function createLinkWindow({ item, root, deps }) {
   let stages = []; // those of the shown step: one, or the light and the dark one of Custom color
   let drawn = []; // { tile, key, link } for each: what stands on it, so that an icon is not made again while nothing it is made of changed
   let colorView = null; // of the step Custom color, while it is shown
+  let cameBack = false; // from Custom color: the step Color works its mark out again
   let afterDraw = () => {}; // the first screen: its rows follow the tile
   let nameSource = () => {}; // the step Color: the line under Auto follows a file that is read there
   let addressTimer = 0;
@@ -67,8 +68,8 @@ export function createLinkWindow({ item, root, deps }) {
     const tile = draftTile(draft, read);
     if (tile.backgroundColorSource !== "auto") return tile;
     const color = missing(tile) ? draft.opened.backgroundColor : auto.key === autoKey(tile) ? auto.color : null;
-    if (color) tile.backgroundColor = color;
-    else if (!tile.address) tile.backgroundColorSource = "none"; // an emoji or a file that gives no colour, or not yet
+    if (color) return draftTile(draft, { ...read, autoColor: color });
+    if (!tile.address) tile.backgroundColorSource = "none"; // an emoji or a file that gives no colour, or not yet
     return tile;
   }
 
@@ -647,6 +648,7 @@ export function createLinkWindow({ item, root, deps }) {
       // As the closing of the dialog did: an open picker closes, a late answer says nothing, no error comes back with the step.
       leave() {
         colorView = null;
+        cameBack = true;
         picking?.abort();
         picking = null;
         endCopy();
@@ -713,7 +715,8 @@ export function createLinkWindow({ item, root, deps }) {
       for (const input of body.querySelectorAll('input[name="backgroundColorSource"]')) input.checked = input.value === value;
     };
     mark();
-    return { update: mark };
+    // Back from Custom color, not a return to the tab.
+    return { update: () => { if (cameBack) mark(); cameBack = false; } };
   });
 
   function colorValue({ backgroundColorSource, backgroundColor }) {
