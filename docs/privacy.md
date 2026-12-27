@@ -4,7 +4,7 @@
 
 The extension sends requests to Open-Meteo's public, keyless APIs to fetch weather
 for the city you choose, and may send one reverse-geocoding request per activation
-of **use your location** in the city flows:
+of **Use my location** where you choose a city:
 
 ```text
 https://api.open-meteo.com/v1/forecast
@@ -13,12 +13,14 @@ https://geocoding-api.open-meteo.com/v1/search
 https://nominatim.openstreetmap.org/reverse
 ```
 
-The city name you type is sent to Open-Meteo's geocoding endpoint to resolve
-coordinates. When you tap **use your location**, the extension asks the browser
+The city name you type is sent to Open-Meteo's geocoding endpoint to find
+matching cities and their coordinates. When you tap **Use my location**, the extension asks the browser
 for your position (`navigator.geolocation`, Chrome's own permission prompt). Only
 after you allow it, the rounded coordinates (two decimal places, about 1 km) are
 sent once to Nominatim (OpenStreetMap) to resolve a city name. Weather requests
-then use the stored rounded coordinates, as before. Nominatim and Open-Meteo see
+then use the stored rounded coordinates, as before. The city found this way is
+saved at once in the city window and in the settings; in the first run it is
+saved when you press **Continue**. Nominatim and Open-Meteo see
 your IP address on those HTTPS requests, like any public API.
 
 For links, the extension may ask Chromium for a site's favicon through
@@ -89,7 +91,7 @@ saved when you press it). The second one is not synced.
 The extension stores the following in `chrome.storage.sync`:
 
 - the weather city you chose (its name, country, and your rounded coordinates
-  from typing, choosing a suggestion, or **use your location**);
+  from a suggestion you chose, or **Use my location**);
 - your links' saved URLs;
 - labels;
 - domains;
@@ -135,7 +137,7 @@ explicitly change the city (also by replacing your grid from a file with another
 city arrive from another device or from another tab of this browser without
 fresh saved weather. These requests go to the same Open-Meteo endpoints listed
 under Data Sent, for the city you chose, and send nothing new. A Nominatim
-request happens only when you activate **use your location** and the browser
+request happens only when you activate **Use my location** and the browser
 returns a position.
 
 Removing the extension through the browser's extension manager removes its
@@ -152,5 +154,5 @@ colors.
 
 ## OpenStreetMap
 
-City names from **use your location** come from OpenStreetMap data via
+City names from **Use my location** come from OpenStreetMap data via
 [Nominatim](https://nominatim.openstreetmap.org/). © OpenStreetMap contributors.

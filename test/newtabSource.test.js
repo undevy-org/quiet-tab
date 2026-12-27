@@ -199,13 +199,11 @@ describe("newtab favorites source", () => {
     assert.match(css, /prefers-reduced-motion: reduce/);
     assert.match(css, /outline: 2px dashed/);
   });
-  it("never stacks the city modal on a desktop dialog, and Cancel respects favoritesBusy", async () => {
+  it("never stacks a window on a window, and Cancel respects favoritesBusy", async () => {
     const code = await source();
-    // The only stacking: the change-mode city modal over the weather edit dialog; first-run never opens over a dialog.
-    assert.match(code, /const overWeatherDialog = mode === "change" && desktopDialogRoot !== null && desktopUi\.dialog\?\.kind === "edit-weather";/);
-    const showCity = code.slice(code.indexOf("function showCityModal("), code.indexOf("function hideCityModal("));
-    assert.match(showCity, /onboardingWizardRoot/);
-    assert.match(showCity, /desktopDialogRoot && !overWeatherDialog/);
+    // The city window is a desktop dialog, so one guard covers it; the first run never opens over a dialog.
+    assert.match(code, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
+    assert.match(code, /if \(onboardingWizardRoot \|\| desktopDialogRoot \|\| !document\.body\) return false;/);
     assert.match(code, /\[data-favorite-action="cancel"\]'\)\?\.addEventListener\("click", \(\) => \{\s+if \(!favoritesBusy\) closeDesktopDialog\(\);/);
   });
   it("renders everything into the one desktop root; the settings panel root is gone", async () => {
@@ -403,7 +401,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /case "add-link":/);
     assert.match(code, /async function runDesktopMutation\(action, \{ dialogRoot = null, renderPending = true, onFailure = null \} = \{\}\)/);
     assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/);
-    assert.match(code, /function announce\(text\)/);
+    assert.match(code, /function announce\(text, \{ inWindow = false \} = \{\}\)/);
     assert.match(code, /querySelector\("#desktop-live"\)/);
     assert.match(code, /error\.setAttribute\("role", "alert"\);/);
   });
@@ -459,11 +457,11 @@ describe("newtab favorites source", () => {
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
     assert.deepEqual([...order].sort((a, b) => a - b), order);
-    assert.match(boot, /if \(metaKind === "newer"\) \{\s*widgetsNewer = true;\s*renderFavorites\(\);\s*return;\s*\}/);
+    assert.match(boot, /if \(metaKind === "newer"\) \{\s*widgetsNewer = true;\s*renderFavorites\(\);\s*await readStoredCity\(\);[^\n]*\s*return;\s*\}/);
     // run 51 (docs/unreadable-grid-reset.md decision 4): an invalid meta shows the screen, the same shape of exit, in two places
-    assert.match(boot, /if \(metaKind === "invalid"\) \{\s*widgetsUnreadable = true;\s*renderFavorites\(\);\s*return;\s*\}/);
+    assert.match(boot, /if \(metaKind === "invalid"\) \{\s*widgetsUnreadable = true;\s*renderFavorites\(\);\s*await readStoredCity\(\);[^\n]*\s*return;\s*\}/);
     // the second exit sits OUTSIDE the try whose catch sets widgetsEnsureFailed: a render that throws is not swallowed as an ensure failure
-    assert.match(boot, /const ensured = await ensureWidgetsLayout\(syncStorageArea, \{ screen: firstScreen\(\) \}\);\s*ensuredInvalid = ensured\.meta === "invalid";\s*\} catch \{\s*widgetsEnsureFailed = true;\s*\}\s*\}\s*if \(ensuredInvalid\) \{\s*widgetsUnreadable = true;\s*renderFavorites\(\);\s*return;\s*\}/);
+    assert.match(boot, /const ensured = await ensureWidgetsLayout\(syncStorageArea, \{ screen: firstScreen\(\) \}\);\s*ensuredInvalid = ensured\.meta === "invalid";\s*\} catch \{\s*widgetsEnsureFailed = true;\s*\}\s*\}\s*if \(ensuredInvalid\) \{\s*widgetsUnreadable = true;\s*renderFavorites\(\);\s*await readStoredCity\(\);[^\n]*\s*return;\s*\}/);
   });
 
   it("the early meta read sits in its own try whose catch sets no lock flag, and the boot goes on (AS-RM-05b)", async () => {
@@ -580,59 +578,49 @@ describe("newtab city modal source", () => {
     return code.slice(start, end);
   };
 
-  it("renders the modal as its own dialog root under body, present only while open", async () => {
+  it("opens the city window as a desktop dialog of its own under body, present only while open", async () => {
     const code = await source();
-    assert.match(code, /function showCityModal\(mode, openerSelector\)/);
-    assert.match(code, /function hideCityModal\(\)/);
-    assert.match(code, /function syncCityModal\(\)/);
-    assert.match(code, /function attachCityModalListeners\(root\)/);
-    assert.match(code, /root\.id = "city-modal";/);
-    assert.match(code, /dialog\.setAttribute\("role", "dialog"\);/);
-    assert.match(code, /dialog\.setAttribute\("aria-modal", "true"\);/);
-    assert.match(code, /dialog\.setAttribute\("aria-labelledby", "city-modal-title"\);/);
-    assert.match(code, /document\.body\.appendChild\(root\);/);
-    assert.match(code, /cityModalRoot = root;/);
-    assert.match(code, /cityModalRoot\.remove\(\);/);
+    const open = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
+    assert.match(open, /root\.setAttribute\("role", "dialog"\);\s*root\.setAttribute\("aria-modal", "true"\);\s*root\.setAttribute\("aria-labelledby", "desktop-dialog-title"\);/);
+    assert.match(open, /document\.body\.append\(backdrop, root\);/);
+    assert.match(open, /desktopShell\.open\(dialog\.kind === "city" \? cityWindowStep : settingsStep\);/);
+    assert.match(code, /desktopShell\?\.dispose\(\);\s*desktopShell = null;/);
+    assert.match(code, /document\.querySelectorAll\("\.desktop-dialog, \.desktop-backdrop"\)\.forEach\(\(node\) => node\.remove\(\)\);\s*desktopDialogRoot = null;/);
   });
 
-  it("makes the desktop inert while the modal is open and restores it on close", async () => {
+  it("makes the desktop inert while a window is open and restores it on close", async () => {
     const code = await source();
-    const show = between(code, "function showCityModal(", "function hideCityModal(");
-    const hide = between(code, "function hideCityModal(", "function revealDesk(");
+    const show = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
+    const hide = between(code, "function closeDesktopDialog(", "\n}\n");
     assert.match(show, /favoritesRoot\.inert = true;/);
     assert.match(show, /hideTooltip\(\);/);
     assert.match(hide, /favoritesRoot\.inert = false;/);
-    assert.match(hide, /cityModalHadFocus/);
     assert.doesNotMatch(code, /favoritesPanelRoot/);
   });
-  it("focuses the field only in change mode and returns focus to the opener, looked up at close time", async () => {
+  it("focuses the city field outside the first opening of the first run and returns focus to the opener, looked up at close time", async () => {
     const code = await source();
-    const show = between(code, "function showCityModal(", "function hideCityModal(");
-    assert.match(show, /if \(mode === "change"\) cityModalRoot\.querySelector\(CITY_INPUT_SELECTOR\)\?\.focus\(\);/);
-    assert.match(code, /pendingFocus = \[cityModalOpener, EDIT_TILE_SELECTOR\]\.filter\(Boolean\);/);
+    assert.match(between(code, "function buildCityStep(", "\n}\n"), /focus: \(\) => picker\.input,/);
+    assert.match(between(code, "const cityWizardStep = {", "\n};\n"), /if \(opened\) return picker\.input;\s*opened = true;\s*return null;/);
+    assert.match(code, /openDesktopDialog\(\{ kind: "city", id: target\.dataset\.metricId \}, \{ opener: \{ id: "weather:hint", badge: false \} \}\);/);
+    assert.match(code, /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(code, /const EDIT_TILE_SELECTOR = '\[data-widget-id="chrome:edit"\]';/);
-    assert.match(code, /showCityModal\("change", HINT_TILE_SELECTOR\)/);
     assert.match(code, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
     assert.doesNotMatch(code, /CHANGE_CITY_SELECTOR/);
   });
-  it("orders the single Escape handler: tooltip, suggestions, modal", async () => {
+  it("orders the single Escape handler: tooltip, first run, window (the city field first)", async () => {
     const code = await source();
     const handler = between(code, 'if (event.key !== "Escape")', 'if (event.key !== "Tab"');
     const order = [
       'tooltip: !tooltipLayer.hidden',
-      "citySuggestions:",
       "onboardingWizard: Boolean(onboardingWizardRoot)",
-      "cityModal: Boolean(cityModalRoot)",
       'layer === "tooltip"',
-      'layer === "citySuggestions"',
       'layer === "onboardingWizard"',
-      'layer === "cityModal"',
       'layer === "dialog"',
       'layer === "exitEdit"'
     ].map((n) => handler.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
     assert.deepEqual([...order].sort((a, b) => a - b), order);
-    assert.match(handler, /layer === "cityModal"\) \{[^}]*if \(!weatherBusy\) hideCityModal\(\);/);
+    assert.match(handler, /if \(!event\.repeat && !cityPicker\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
   });
   it("traps Tab inside the modal; open list items are part of the cycle, hidden controls are not", async () => {
     const code = await source();
@@ -642,26 +630,28 @@ describe("newtab city modal source", () => {
     assert.match(code, /function tabTrapFocusables\(trapRoot\)[\s\S]*node\.inert \|\| node\.hidden/);
   });
 
-  it("modal controls get a transparent 2px outline only while focused, plus the soft ring", async () => {
-    const css = await appStyles();
-    const ring = /box-shadow: 0 0 0 2px var\(--(?:soft-ring|focus-overlay-ring)\);/;
-    assert.match(css, /\.city-modal :is\(button, input, \.weather-form__suggestion\):focus-visible \{\s*outline: 2px solid transparent;/);
-    // Never an outline, ring or fill on resting controls: a resting `.city-modal :is(button, input…)` rule may only carry
-    // non-visual declarations (scroll-margin keeps the ring whole when focus scrolls a list).
-    const resting = [...css.matchAll(/(\.city-modal :is\(button, input[^)]*\))([^{]*)\{([^}]*)\}/g)].filter((m) => !m[2].includes(":focus-visible"));
-    for (const [, selector, , body] of resting) assert.doesNotMatch(body, /outline|box-shadow|background/, selector);
-    for (const selector of [".city-modal .favorite-input:focus-visible", ".city-modal .icon-button:focus-visible", ".city-modal .weather-form__suggestion:focus-visible"]) {
-      const at = css.indexOf(selector);
-      assert.ok(at > -1, selector);
-      assert.match(css.slice(at, css.indexOf("}", at)), ring, selector);
-    }
-    assert.match(css, /\.city-modal \.button:focus-visible,\s*\.city-modal \.icon-button:focus-visible \{\s*background: var\(--soft-fill-strong\);\s*box-shadow: 0 0 0 2px var\(--(?:soft-ring|focus-overlay-ring)\);/);
-    assert.doesNotMatch(css, /\.weather-form__suggestion:focus-visible \{\s*outline: 3px/);
+  it("a pressed soft button of a window takes the next step of its fill, not while it works; the main and the red one keep theirs (docs/window-shell.md, Controls)", async () => {
+    const css = stripCssComments(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
+    const rules = [...css.matchAll(/([^{}]*\.window-button[^{}]*:active[^{}]*)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2].trim()]);
+    assert.deepEqual(rules, [[".window-button:active:not(:disabled, [data-working], .window-button--primary, .window-button--danger)", "background: var(--chip-fill-included-hover);"]]);
+    assert.ok(css.indexOf(".window-button:active") > css.indexOf(".window-button:hover:not(:disabled)"), "after the hover of the same strength");
   });
 
-  it("the Tab trap covers the city modal or the desktop dialog, whichever is open", async () => {
+  it("a click brings a cut starter tile and the field of the city whole into view (docs/small-defects.md decision 1)", async () => {
+    assert.match(await source(), /onboardingStarterChecks\[index\] = box\.checked;\s*screen\.clear\(\);\s*tile\.scrollIntoView\(\{ block: "nearest" \}\);/);
+    assert.match(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"), /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(\{ block: "nearest" \}\)\);/);
+  });
+
+  it("window controls get a transparent 2px outline only while focused, plus the soft ring", async () => {
+    const css = stripCssComments(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
+    assert.match(css, /\.window :is\(\.window-button, \.section-tile, \.row, \.icon-button\):focus-visible,\s*\.window \.choice:has\(:focus-visible\) \{[^}]*outline: 2px solid transparent;\s*outline-offset: 2px;\s*box-shadow: 0 0 0 2px var\(--panel\), 0 0 0 4px var\(--focus-overlay-ring\);/);
+    assert.match(css, /\.window :is\(\.row, \.row-choice > \.choice\):is\(:focus-visible, :has\(:focus-visible\)\) \{[^}]*box-shadow: inset 0 0 0 2px var\(--focus-overlay-ring\);/);
+    assert.doesNotMatch(css, /:focus-visible \{\s*outline: 3px/);
+  });
+
+  it("the Tab trap covers the first run or the desktop dialog, whichever is open", async () => {
     const code = await source();
-    assert.match(code, /const trapRoot = onboardingWizardRoot \?\? cityModalRoot \?\? desktopDialogRoot;/);
+    assert.match(code, /const trapRoot = onboardingWizardRoot \?\? desktopDialogRoot;/);
   });
 
   it("keeps Tab on the page (preventDefault) when every modal control is disabled", async () => {
@@ -674,90 +664,76 @@ describe("newtab city modal source", () => {
     const code = await source();
     assert.match(code, /let onboardingWizardShownThisLoad = false;/);
     const auto = between(code, "function maybeShowOnboardingWizard(", "\n}\n");
-    assert.match(auto, /if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
+    assert.match(auto, /if \(openedAsOptions \|\| onboardingWizardRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
     const show = between(code, "function showOnboardingWizard(", "\n}\n");
     assert.match(show, /onboardingWizardShownThisLoad = true;/);
-    const cityShow = between(code, "function showCityModal(", "function hideCityModal(");
-    assert.match(cityShow, /cityModalShownThisLoad = true;/);
   });
 
-  it("ignores backdrop clicks right after opening and remembers focus inside the modal", async () => {
+  it("ignores backdrop clicks right after opening and remembers focus inside the wizard", async () => {
     const code = await source();
-    const listeners = between(code, "function attachCityModalListeners(root)", "function showCityModal(");
-    assert.match(code, /const CITY_MODAL_BACKDROP_GUARD_MS = 300;/);
-    assert.match(listeners, /addEventListener\("focusin"/);
-    assert.match(listeners, /cityModalHadFocus = true;/);
-    assert.match(listeners, /performance\.now\(\) - cityModalOpenedAt >= CITY_MODAL_BACKDROP_GUARD_MS/);
-    assert.match(listeners, /\[data-city-modal-backdrop\]/);
-    assert.match(listeners, /addEventListener\("click"/);
-    assert.doesNotMatch(listeners, /addEventListener\("pointerup"/);
-    // run 44: the one mousedown the root has is the busy-focus keeper (keepFocusWhileBusy), nothing else
-    for (const [, handler] of listeners.matchAll(/addEventListener\("mousedown",\s*([\w$]+)/g)) assert.equal(handler, "keepFocusWhileBusy");
+    const build = between(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
+    assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < DIALOG_BACKDROP_GUARD_MS;/);
+    assert.match(code, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
+    assert.match(build, /backdrop\.addEventListener\("click", \(event\) => \{\s*if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
+    assert.match(build, /addEventListener\("focusin", \(\) => \{\s*onboardingWizardHadFocus = true;/);
+    assert.doesNotMatch(build, /addEventListener\("pointerup"/);
+    assert.match(build, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/, "a press on the backdrop keeps the focus");
+    assert.match(code, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);/, "the same for the backdrop of a window");
   });
 
-  it("runs a city change with a timeout, clearing suggestions first, and re-renders the grid", async () => {
+  it("runs a city change with a timeout, clears the read error and redraws the weather", async () => {
     const code = await source();
-    const start = code.indexOf("function changeCity(run, { onSuccess = null } = {})");
-    assert.ok(start > -1);
-    const change = code.slice(start, code.indexOf("\n}\n", start));
-    assert.match(change, /activeCityForm\?\.cancelPending\(\);/);
-    assert.match(change, /activeCityForm\?\.renderSuggestions\(\);/);
-    assert.match(change, /await withTimeout\(run\(isStale\)\)/); // run 44: the attempt hands its stale flag to the service
-    assert.match(change, /weatherLocationError = "";/);
-    assert.match(change, /cityModalError = "";\s*if \(onboardingWizardRoot\) syncOnboardingWizardUi\(\);\s*else syncCityModal\(\);\s*renderFavorites\(\);/);
+    const change = between(code, "async function storeCity(", "\n}\n");
+    assert.match(change, /dropCityChange\(\);/);
+    assert.match(change, /done = await withTimeout\(save\(\)\);/);
+    assert.match(change, /else if \(changed\) takeNewCity\(done\);\s*drawWeather\(\);/);
+    assert.match(between(code, "function takeNewCity(", "\n}\n"), /weatherLocationError = "";/);
     assert.match(code, /const CITY_REQUEST_TIMEOUT_MS = 15000;/);
     assert.match(code, /new WeatherApiError\("Request timed out", \{ kind: "timeout" \}\)/);
     assert.doesNotMatch(code, /The request took too long/);
     const api = await readFile(new URL("../src/weatherApi.js", import.meta.url), "utf8");
     assert.match(api, /The request took too long\. Check your connection and try again\./);
   });
-  it("shows only classified error text: no raw error message reaches the city modal, boot error or start result", async () => {
+  it("shows only classified error text: no raw error message reaches the city picker, boot error or start result", async () => {
     const code = await source();
-    assert.doesNotMatch(code, /cityModalError = error/);
-    assert.match(code, /cityModalError = weatherErrorMessage\(error\);/);
+    const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
+    assert.equal(code.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 2, "the first run and the change");
+    assert.doesNotMatch(code, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/);
+    assert.match(picker, /say\(error \? weatherErrorMessage\(error\) : "", Boolean\(error\)\);/);
+    assert.match(picker, /throw new Error\(locationErrorMessage\(surface, failure\)\);/, "the only message the lookup passes on is classified");
     assert.match(code, /weatherLocationError = weatherErrorMessage\(error\);/);
     assert.doesNotMatch(code, /weatherLocationError = error/);
     const start = code.indexOf("async function startWeather()");
     const startBody = code.slice(start, code.indexOf("\n}\n", start));
     assert.match(startBody, /error: weatherErrorMessage\(error\)/);
     assert.doesNotMatch(startBody, /error\.message|String\(error\)/);
-    const modal = between(code, "function createCityForm(mode, location)", "function buildCityModal(");
-    assert.doesNotMatch(modal, /innerHTML/);
+    assert.doesNotMatch(picker, /innerHTML/);
   });
-  it("builds the modal with text-only buttons, a novalidate form and the approved strings, never innerHTML", async () => {
+  it("builds the city picker and its buttons from text nodes with the approved strings, never innerHTML", async () => {
     const code = await source();
-    const modal = between(code, "function createCityForm(mode, location)", "function buildCityModal(");
-    assert.doesNotMatch(modal, /innerHTML/);
-    assert.match(modal, /createIconButton\("button", "Cancel", "x"\)/);
-    assert.match(modal, /createIconButton\("button button--primary", "Save", "check"\)/);
-    assert.match(modal, /createIconButton\("button", "Skip", "x"\)/);
-    // run 65 Task 2 (docs/visual-language-moments.md decision 4): Continue of the first-run wizard is the accent button; the Save of the Change city window, built by the same form, stays black
-    assert.match(modal, /createIconButton\("button button--accent", "Continue", "arrowRight"\)/);
-    assert.match(modal, /form\.noValidate = true;/);
-    assert.doesNotMatch(modal, /input\.required/);
-    // AS-MO-06: change mode is prefilled from the stored city, caret at the end, no selection; no "Current:" line.
-    assert.match(modal, /setSelectionRange\(/);
-    assert.doesNotMatch(modal, /\.select\(\)/);
-    assert.doesNotMatch(modal, /city-modal__current|cityModalCurrent|Current: /);
-    assert.match(modal, /errorNode\.setAttribute\("role", "alert"\);/);
-    for (const text of ["Enter a city name", "Where should we show weather?", "Skip", "Continue", "Change city", "Set a city"]) {
+    const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.doesNotMatch(picker + shell, /innerHTML/);
+    assert.match(picker, /Object\.assign\(input, \{ id: "city-picker-input", name: "city", type: "text" \}\);/);
+    assert.doesNotMatch(picker, /required|\.select\(\)/);
+    for (const text of ['title: "Where should we show weather?"', 'createWizardButton("skip", "Skip"', 'createWizardButton("continue", "Continue"', 'button.setAttribute("aria-label", "Set a city")']) {
       assert.ok(code.includes(text), text);
     }
+    for (const text of ['"Search for a city"', '"Use my location"', '"Your city"']) assert.ok(picker.includes(text), text);
     assert.ok(!code.includes("Current: "), "Current: removed");
   });
 
-  it("styles the modal above the panel and tooltip, with a readable placeholder and a visible focus ring", async () => {
+  it("styles the windows and the first run above the panel and tooltip, with a readable placeholder", async () => {
     const css = await appStyles();
-    assert.match(css, /\.city-modal \{[^}]*position: fixed;[^}]*z-index: 100;/s);
-    assert.match(css, /\.city-modal__backdrop \{[^}]*background: var\(--surface-backdrop\);/s);
-    assert.match(css, /\.city-modal__dialog \{[^}]*width: min\(var\(--surface-modal-max-width\), calc\(100vw - 2 \* var\(--viewport-margin\)\)\);/s);
-    assert.match(css, /\.city-modal__dialog--scroll \{[^}]*max-height: calc\(100vh - 2 \* var\(--viewport-margin\)\);[^}]*overflow-y: auto;/s);
+    assert.match(css, /\.onboarding-wizard \{[^}]*position: fixed;[^}]*z-index: 100;/s);
+    assert.match(css, /\.desktop-backdrop \{[^}]*z-index: 100;[^}]*background: var\(--surface-backdrop\);/s);
+    assert.match(css, /\.desktop-dialog \{[^}]*z-index: 101;[^}]*width: min\(var\(--surface-modal-max-width\), calc\(100vw - 2 \* var\(--viewport-margin\)\)\);[^}]*max-height: calc\(100vh - 2 \* var\(--viewport-margin\)\);\s*overflow-y: auto;/s);
     const controls = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
     assert.match(controls, /\.favorite-input::placeholder \{[^}]*color: var\(--muted\);[^}]*opacity: 1;/s);
     for (const name of ["surfaces.css", "newtab.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /::placeholder/, name);
     }
-    assert.doesNotMatch(css, /\.city-modal[^{]*\{[^}]*transition/s);
+    assert.doesNotMatch(css, /\.onboarding-wizard[^{]*\{[^}]*transition/s);
   });
 });
 
@@ -784,13 +760,14 @@ describe("newtab onboarding wizard boot source", () => {
     assert.equal(code.match(/maybeShowOnboardingWizard\(/g)?.length, 2);
     const boot = bootstrap(code);
     const stateRead = boot.indexOf("widgetsState = await widgetsService.getState();");
-    const location = boot.indexOf("weatherLocationKnown = true;");
+    const location = boot.indexOf("await readStoredCity();", stateRead);
     const early = boot.indexOf("onboardingWizardPossible(promptLiveState())");
     const flag = boot.indexOf("await readOnboardingFlags(localStorageArea, syncStorageArea)");
     const call = boot.indexOf("maybeShowOnboardingWizard(flags);");
     const firstRender = boot.indexOf("\n    renderFavorites();\n", call);
     const status = boot.indexOf("if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });", firstRender);
     assert.ok(stateRead > 0 && location > stateRead, "state and city are read first");
+    assert.match(code, /async function readStoredCity\(\) \{[^}]*weatherLocation = await weatherLocationStore\.getLocation\(\);[\s\S]*?weatherLocationKnown = true;\n\}/);
     assert.ok(early > location, "the early check follows the city read");
     assert.ok(flag > early && call > flag, "early check, then the local read, then the decision");
     assert.ok(firstRender > call, "the first render comes after the decision");
@@ -832,7 +809,7 @@ describe("newtab onboarding wizard boot source", () => {
     const auto = functionBody(code, "maybeShowOnboardingWizard");
     assert.match(
       auto,
-      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(openedAsOptions \|\| onboardingWizardRoot \|\| cityModalRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
+      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(openedAsOptions \|\| onboardingWizardRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
     );
     assert.match(auto, /shouldShowOnboardingWizard\(\{\s*\.\.\.promptLiveState\(\),\s*\.\.\.flags,/);
     const live = functionBody(code, "promptLiveState");
@@ -855,24 +832,23 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(handler, /if \(!widgetsState \|\| widgetsNewer \|\| renderedColumns === 0\) return;/);
   });
 
-  it("veils the desk from showOnboardingWizard and clears it from hideOnboardingWizard or hideCityModal, before focus", async () => {
+  it("veils the desk from showOnboardingWizard and clears it from hideOnboardingWizard, before focus", async () => {
     const code = await source();
     assert.equal(code.match(/dataset\.veiled = "true"/g)?.length, 1, "one place sets the veil");
     const show = functionBody(code, "showOnboardingWizard");
     const insert = show.indexOf("onboardingWizardRoot = root;");
     const veil = show.indexOf('favoritesRoot.dataset.veiled = "true"');
     assert.ok(insert > 0 && veil > insert, "the veil is set after the wizard root is mounted");
-    for (const later of ["activeCityForm?.place();", "hideTooltip();", "closeAddMenu();", "favoritesRoot.inert = true;"]) {
+    for (const later of ["hideTooltip();", "closeAddMenu();", "favoritesRoot.inert = true;"]) {
       assert.ok(show.indexOf(later) > veil, `${later} comes after the veil`);
     }
     assert.equal(code.match(/delete favoritesRoot\.dataset\.veiled/g)?.length, 1, "one place clears the veil");
-    assert.equal(code.match(/\brevealDesk\(\)/g)?.length, 3, "revealDesk: definition plus hideCityModal and hideOnboardingWizard");
-    const hide = functionBody(code, "hideCityModal");
+    assert.equal(code.match(/\brevealDesk\(\)/g)?.length, 2, "revealDesk: definition plus hideOnboardingWizard");
+    const hide = functionBody(code, "hideOnboardingWizard");
     const reveal = hide.indexOf("revealDesk();");
-    assert.ok(reveal > 0, "hideCityModal reveals the desk");
+    assert.ok(reveal > hide.indexOf("onboardingWizardRoot.remove();"), "after the wizard is removed");
     assert.ok(reveal < hide.indexOf("applyPendingFocus();"), "the veil is cleared before focus is restored");
-    assert.ok(reveal > hide.indexOf("cityModalRoot.remove();") && reveal < hide.indexOf("if (desktopDialogRoot) {"), "after the modal is removed, before the inert restore");
-    assert.ok(hide.includes("} else if (favoritesRoot) favoritesRoot.inert = false;"), "the inert line keeps its exact form");
+    assert.ok(hide.includes("if (favoritesRoot) favoritesRoot.inert = false;"), "the inert line keeps its exact form");
   });
 
   it("reveals with one CSS fade, none with reduced motion, ended only by the desk's own animationend, with a fallback timer", async () => {
@@ -898,17 +874,12 @@ describe("newtab onboarding wizard boot source", () => {
     assert.ok(reduced, "reduced motion: no reveal animation");
   });
 
-  it("opens the onboarding wizard from one boot path (shell built in a later task)", async () => {
+  it("opens the onboarding wizard from one boot path, and it takes no focus as it opens", async () => {
     const code = await source();
     assert.equal(code.match(/showOnboardingWizard\(/g)?.length, 2); // definition + maybeShowOnboardingWizard call
     assert.match(code, /if \(show\) showOnboardingWizard\(\);/);
-    assert.doesNotMatch(code, /showCityModal\("first-run"/);
-    const start = code.indexOf("function showCityModal(");
-    const guard = code.indexOf('if (mode === "change")', start);
-    assert.ok(start >= 0 && guard > start);
-    assert.doesNotMatch(code.slice(start, guard), /\.focus\(/);
-    const guardLine = code.slice(guard, code.indexOf("\n", guard));
-    assert.match(guardLine, /\.focus\(\)/);
+    assert.doesNotMatch(functionBody(code, "showOnboardingWizard"), /\.focus\(/);
+    assert.match(code, /if \(opened\) return picker\.input;\s*opened = true;\s*return null; \/\/ the address bar keeps it/);
   });
 
   it("listens to storage changes only while the wizard is open (docs/new-device-onboarding.md decision 4)", async () => {
@@ -926,36 +897,33 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(functionBody(code, "takeStoredDesk"), /!itemIds\.includes\(EDIT_TILE_ID\)\) return false;/);
   });
 
-  it("onboarding backdrop respects step-2 guard and ignores a second click after choose like the city modal", async () => {
+  it("onboarding backdrop guards a fresh step, a second click and work in progress, on both steps alike", async () => {
     const code = await source();
-    const listeners = betweenIn(code, "function attachOnboardingWizardListeners(root)", "function hideOnboardingWizard(");
-    assert.match(listeners, /if \(!onboardingStep2ActionsAllowed\(\)\) return;/);
-    assert.doesNotMatch(listeners, /onboardingStep === 1 && !onboardingStep2ActionsAllowed/);
-    assert.match(
-      listeners,
-      /event\.detail > 0[\s\S]*activeCityForm\?\.recentlyChosen\(\)[\s\S]*\[data-onboarding-backdrop\]/
-    );
+    const build = betweenIn(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
+    assert.match(build, /if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
+    assert.match(functionBody(code, "syncWizardStep"), /wizardStepAt = performance\.now\(\);/);
+    assert.match(functionBody(code, "pressWizard"), /if \(wizardShell\.depth\) void finishOnboardingWizard\(\);\s*else if \(cityPicker\.city\) void continueWizard\(\);\s*else showStarters\(\);/);
   });
 
-  it("syncOnboardingWizardUi applies finish busy after syncCityModal so aria-busy and disabled stay set", async () => {
+  it("a working step of the wizard keeps aria-busy on the card until the work ends", async () => {
     const code = await source();
-    const sync = functionBody(code, "syncOnboardingWizardUi");
-    const citySync = sync.indexOf("syncCityModal();");
-    const finishBusy = sync.indexOf("const finishBusy = favoritesBusy && onboardingStep === 2;");
-    const ariaBusy = sync.indexOf('dialog.setAttribute("aria-busy", String((weatherBusy && !locating) || finishBusy));');
-    assert.ok(citySync > 0 && finishBusy > citySync && ariaBusy > finishBusy, "city sync, then finish busy");
-    const cityModalSync = functionBody(code, "syncCityModal");
-    assert.match(cityModalSync, /weatherBusy && !locating/);
-    assert.match(cityModalSync, /if \(!onboardingWizardRoot\) \{\s*host\.querySelector\('\[role="dialog"\]'\)\?\.setAttribute\("aria-busy"/);
+    const hold = functionBody(code, "holdWizard");
+    assert.match(hold, /const end = screen\.busy\(button, text\);\s*card\.setAttribute\("aria-busy", "true"\);\s*for \(const control of others\) control\.ariaDisabled = "true";/);
+    assert.match(hold, /wizardWorks = \(\) => \{\s*wizardWorks = null;\s*end\(\);\s*for \(const control of others\) control\.ariaDisabled = null;\s*card\.removeAttribute\("aria-busy"\);/);
+    assert.doesNotMatch(hold, /\.disabled/, "a control that waits may have the focus");
+    assert.match(functionBody(code, "finishOnboardingWizard"), /holdWizard\(wizardStartersStep\.screen, wizardStartersStep\.finish, "Adding\\u2026"\);/);
+    assert.match(functionBody(code, "continueWizard"), /holdWizard\(screen, next, "Saving\\u2026"\);/);
   });
 
-  it("keeps step-1 focus on the title while the city request runs", async () => {
+  it("keeps the focus where it is while the city request runs: nothing is disabled and a press does not move it", async () => {
     const code = await source();
-    const sync = functionBody(code, "syncCityModal");
-    assert.match(sync, /weatherBusy && !locating && onboardingWizardRoot && onboardingStep === 1/);
-    assert.match(sync, /#onboarding-step1-title/);
-    const trap = functionBody(code, "tabTrapFocusables");
-    assert.match(trap, /controls\.length === 0[\s\S]*onboardingWizardRoot[\s\S]*#onboarding-step1-title/);
+    assert.doesNotMatch(functionBody(code, "continueWizard"), /\.disabled = /);
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    const busy = shell.slice(shell.indexOf("busy(button, text"), shell.indexOf("// The control a step starts on"));
+    assert.match(busy, /button\.setAttribute\("aria-busy", "true"\);/);
+    assert.doesNotMatch(busy, /\.disabled = /);
+    assert.match(shell, /root\.addEventListener\("mousedown", \(event\) => \(early\(event\) \|\| heldAt\(event\.target\)\) && event\.preventDefault\(\), captured\);/);
+    assert.match(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"), /input\.readOnly = busy;/, "the field is read-only, not disabled");
   });
 });
 
@@ -1022,14 +990,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("a failed Finish puts the focus back on Finish (backlog 77)", async () => {
     const code = await source();
-    const restore = fn(code, "restoreWizardFocusAfterFinishError");
-    assert.match(restore, /\[data-onboarding-action="finish"\]/);
-    assert.match(restore, /finish\.disabled/, "only when Finish is enabled again");
-    assert.match(restore, /onboardingWizardRoot\.contains\(active\)/, "not when the focus is already inside the wizard");
-    assert.match(restore, /finish\.focus\(\)/);
+    const show = fn(code, "showFinishError");
+    assert.match(show, /if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/, "not when the focus is already inside the wizard, unless the list is locked");
+    assert.ok(show.indexOf("wizardWorks();") < show.indexOf("finish.focus()"), "only when Finish works again");
     const finish = fn(code, "finishOnboardingWizard");
     assert.equal(finish.split("showFinishError(").length - 1, 2, "the add error and the completion-flag error");
-    assert.match(fn(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);/);
   });
 
   it("pins the 56px label fit of link tiles (backlog 78)", async () => {
@@ -1081,9 +1046,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(shell, /" \(opens in a new tab\)"/);
     assert.doesNotMatch(shell, /innerHTML/);
     const open = fn(code, "openDesktopDialog");
-    assert.match(open, /if \(dialog\.kind !== "settings" \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(open, /if \(!\["city", "settings"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /if \(!desktopShell\) guardDialogPresses\(root\);/); // the shell guards its own steps
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| dialog\.kind === "settings"\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| desktopShell\) \{[\s\S]*?guardDialogPresses\(root\);/);
     // the labels of the size options too (docs/size-for-all.md decision 3); the rows of the theme are guarded by the shell (docs/window-shell.md)
     assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
@@ -1095,7 +1060,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // One place after the whole boot, so also after its first branch: without chrome.storage there is no widgetsService (AS-SET-12).
     assert.match(code, /if \(!widgetsService\) \{\s*favoritesError = "Chrome APIs for the grid are unavailable\.";\s*renderFavorites\(\);\s*return;/);
     assert.match(code, /\n  \}\)\(\)\.then\(\(\) => \{\s*(?:\/\/[^\n]*\s*)*if \(openedAsOptions\) openSettings\(\);\s*\}\);/);
-    assert.match(fn(code, "closeDesktopDialog"), /if \(wasSettings\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /if \(wasShell\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
   });
 
   it("the switch of edit mode is chrome:edit; no SETTINGS_TILE name is left in src/ (docs/app-settings.md R1)", async () => {
@@ -1246,18 +1211,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
     assert.match(build, /save\.disabled = true; \/\/ enabled only when the size, the city label or the alignment differs from what the dialog opened with/);
-    assert.match(build, /showCityModal\("change", WEATHER_DIALOG_CITY_SELECTOR\)/);
-    assert.match(code, /const WEATHER_DIALOG_CITY_SELECTOR = '\[data-dialog="edit-weather"\] \[data-weather-action="open-city-modal"\]';/);
-    // AS-MO-10 (updated by run 44, AS-CMF-11/22): the city-field is one button; with a city the hint is `Change`; with no city the value line
-    // is `Set a city` (the "No city set" ban is one global pin in the run-44 block) and the separate hint is hidden and out of the accessible name; the old text-button copy is gone.
+    // docs/first-run-city.md decision 7: Edit weather names the city in one line and changes it nowhere.
     const sync = fn(code, "syncWeatherDialogCity");
-    assert.match(code, /createNode\("span", "city-field__hint sr-only", "Change"\)/, "the hint is Change from the start and is read out only; the sync only shows or hides it");
-    assert.match(code, /cityField\.append\(cityValue, cityHint, createIconNode\("chevronRight", \{ className: "city-field__chevron" \}\)\);/, "on screen the chevron stands for it (docs/visual-style-fill.md decision 6)");
-    assert.match(sync, /"Set a city"/);
-    assert.doesNotMatch(sync, /"Change city"/);
-    assert.match(sync, /\.title = /);
+    assert.match(sync, /`Weather for \$\{city\.name\}\. Change the city in Settings\.`/);
+    assert.match(sync, /"No city yet\. Choose one in Settings\."/);
+    assert.match(build, /const cityLine = createNode\("p", "city-line"\);\s*cityLine\.dataset\.weatherDialogCity = "";/);
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
-    assert.match(build, /"city-field"/);
     assert.match(code, /aria-labelledby/);
     // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, eyeOff Hide (primary), announcement.
     for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "This hides the tile from your grid. You can add it again from Add.", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
@@ -1295,52 +1254,9 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
     assert.match(fn(code, "createCityHintTile"), /if \(!desktopUi\.editMode\) button\.dataset\.favoriteAction = "set-city";/);
     // closeDesktopDialog takes a widget id, an { id, badge } target or a list; the weather dialog falls back to its metric.
-    assert.match(fn(code, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal \}\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /const fallback = \[desktopUi\.dialog\?\.id \?\? null, desktopUi\.dialog\?\.kind === "city" \? EDIT_TILE_ID : null\];/, "the city window ends on Edit grid when its tile is gone");
     assert.match(fn(code, "focusWidgetTarget"), /typeof target === "string" \? \{ id: target, badge: false \} : target/);
-  });
-
-  it("Task 10: the city modal stacked over the weather dialog keeps the grid inert and restores only the dialog on close", async () => {
-    const code = await source();
-    const show = fn(code, "showCityModal");
-    assert.match(show, /if \(overWeatherDialog\) \{\s*desktopDialogRoot\.inert = true;/);
-    assert.match(show, /cityModalRoot\.classList\.add\("city-modal--stacked"\);/);
-    const hide = fn(code, "hideCityModal");
-    assert.match(hide, /if \(desktopDialogRoot\) \{[^}]*desktopDialogRoot\.inert = false;\s*syncWeatherDialogCity\(\);\s*\} else if \(favoritesRoot\) favoritesRoot\.inert = false;/);
-    // The opener of a stacked city modal lives in the dialog, outside the grid: focus lookup is document-wide.
-    assert.match(fn(code, "applyPendingFocus"), /const target = document\.querySelector\(selector\);/);
-    const css = await appStyles();
-    assert.match(css, /\.city-modal\.city-modal--stacked\s*\{[^}]*z-index: 102;/s);
-    assert.match(css, /\.desktop-dialog \{[^}]*z-index: 101;/s);
-  });
-
-  it("Task 10: onboarding step 1 copy mentions skipping the city for now", async () => {
-    const code = await source();
-    // Run 44 (AS-CMF-13/14): the same resting sentences, but the words around the link are separate nodes (so the busy state can hide
-    // them): append(<before node>, link, <after node>, status). Order of the arguments is pinned.
-    const description = topLevelFunction(stripComments(code), "createCityLocationDescription");
-    // Run 62 (decision 11): the link and the character after it are one no-break group, so the order of the arguments is append(<before>, <group>, <after>, status).
-    const wizard = description.match(/paragraph\.append\(\s*(\w+),\s*(\w+),\s*(\w+),\s*status\s*\);/);
-    assert.ok(wizard, "append(<node>, <group>, <node>, status) exists");
-    assert.equal(wizard[2], "group", "the middle argument is the group of the link and the character after it");
-    assert.match(description, /group\.append\(link, leadText\);/, "the group holds the link first and the character after it second");
-    for (const text of ["Enter a city, ", ",", " or skip for now.", "Search for a city or ", "."]) {
-      assert.ok(description.includes(JSON.stringify(text)), `${JSON.stringify(text)} is still built`);
-      assert.doesNotMatch(
-        description,
-        new RegExp(`append\\([^;]*${JSON.stringify(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
-        `${JSON.stringify(text)} is a node of its own, not a bare string argument`
-      );
-    }
-    assert.doesNotMatch(description, /\\u2060|\u2060/, "no word joiner: the text of the paragraph is today's string");
-    const indexOfText = (text) => description.indexOf(JSON.stringify(text));
-    assert.ok(indexOfText("Enter a city, ") < indexOfText(","), "wizard: before-node precedes the character after the link");
-    assert.ok(indexOfText(",") < indexOfText(" or skip for now."), "wizard: the character after the link precedes the rest");
-    assert.ok(indexOfText("Search for a city or ") < description.lastIndexOf(JSON.stringify(".")), "modal: before-node precedes the character after the link");
-    assert.match(description, /leadText\.dataset\.cityLocationWords/, "the character after the link is hidden with the words around it while locating");
-    assert.match(code, /dataset\.weatherAction = "use-location"/);
-    assert.match(code, /dataset\.cityLocationStatus/);
-    assert.match(code, /function createCityLocationDescription/);
-    assert.doesNotMatch(code, /later in Widgets/);
   });
 
   it("Task 10: the − badge has an explicit focus ring from the tile focus ring token (--focus-ring, fix wave 2)", async () => {
@@ -1753,8 +1669,6 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.match(btn, /min-height: var\(--control-height\);/);
     assert.match(btn, /justify-content: center;/);
     assert.match(btn, /gap: var\(--form-footer-gap\);/);
-    const city = ruleBody(surfaces, ".city-modal__actions");
-    assert.match(city, /margin-top: var\(--modal-actions-margin-top\);/);
     assert.doesNotMatch(stripCss(surfaces), /data-dialog="confirm-delete"\] \.favorite-form__footer/);
   });
 
@@ -1782,76 +1696,39 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     assert.deepEqual(soft.map((m) => m[1].trim()), ['.chip:is(:has(input:checked), [aria-pressed="true"])'], "no checked rule but the included chip paints --soft-fill-strong (the dark thumb takes it through --segment-thumb)");
   });
 
-  it("city-field: a 40px filled control with a 1px --control-edge border, 8px value-hint gap, a hover fill and a disabled look", async () => {
-    const css = (await read("surfaces.css")) + (await read("controls.css"));
-    const field = ruleBody(css, ".city-field");
-    assert.match(field, /min-height: var\(--control-height\);/);
-    assert.match(field, /border: 1px solid var\(--control-edge\);/);
-    assert.match(field, /background: var\(--soft-fill\);/);
-    assert.match(ruleBody(css, ".city-field:hover:not(:disabled)"), /background: var\(--soft-fill-strong\);/);
-    assert.match(field, /gap: 8px;/);
-    assert.match(stripCss(css), /\.city-field:disabled/);
-  });
 });
 
 describe("use my location: reverse lookup timer", () => {
   // Runs the real `useMyLocation` body in a vm with stubbed collaborators and observes when the timer and the abort controller appear.
   it("starts the 8 s Nominatim abort timer only after the position resolves, so a slow permission prompt keeps the full budget (be771e1)", async () => {
-    const code = await source();
-    const start = code.indexOf("async function useMyLocation(");
-    assert.ok(start > -1, "useMyLocation");
-    const body = code.slice(start, code.indexOf("\nfunction syncCityModal(", start));
-    const timeout = Number(code.match(/const LOCATION_REVERSE_TIMEOUT_MS = (\d+);/)?.[1]);
-    assert.ok(timeout > 0, "LOCATION_REVERSE_TIMEOUT_MS");
+    const code = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
+    const start = code.indexOf("async function findMyCity(");
+    assert.ok(start > -1, "findMyCity");
+    const body = code.slice(start, code.indexOf("\n}\n", start) + 3);
+    const timeout = Number(code.match(/const LOOKUP_LIMIT_MS = (\d+);/)?.[1]);
+    assert.equal(timeout, 8000, "LOOKUP_LIMIT_MS");
 
     const events = [];
     let resolvePosition;
-    let resolveReverse;
     const sandbox = {
-      events,
-      timeout,
-      setTimeout: (_fn, ms) => (events.push(`timer:${ms}`), 1),
-      clearTimeout: () => {},
-      requestAnimationFrame: () => 1,
-      AbortController: class {
-        constructor() {
-          events.push("controller");
-          this.signal = {};
-        }
-        abort() {}
-      },
+      AbortSignal: { timeout: (ms) => (events.push(`timer:${ms}`), {}), any: () => ({}) },
       getBrowserPosition: () => new Promise((resolve) => { resolvePosition = resolve; }),
-      reverseGeocodeCoordinates: () => (events.push("reverse"), new Promise((resolve) => { resolveReverse = resolve; })),
+      reverseGeocodeCoordinates: async () => (events.push("reverse"), { name: "Tbilisi" }),
       roundCoordinate: (value) => value,
-      cityDisplayLabel: ({ name }) => name,
-      hideSuggestions: (ui) => ui,
       locationErrorMessage: () => "error",
-      BrowserLocationError: class extends Error {},
-      WeatherApiError: class extends Error {}
+      BrowserLocationError: class extends Error {}
     };
-    const prelude = `
-      let weatherBusy = false, locating = false, weatherFormGeneration = 0, cityModalError = "", activeCityForm = null, weatherUi = {};
-      let locationStatusNode = null, locationStatusFrame = 0, locationReverseTimer = 0, locationAbortController = null;
-      const LOCATION_REVERSE_TIMEOUT_MS = timeout, LOCATION_BUSY_LABEL = "busy";
-      const weatherService = {};
-      const clearLocationStatus = () => {}, cancelLocationStatusFrame = () => {}, syncCityModalUi = () => {}, focusLocationLink = () => {};
-      const abortLocationLookup = () => {};
-    `;
     const vm = await import("node:vm");
     vm.createContext(sandbox);
-    const useMyLocation = vm.runInContext(`${prelude}\n${body}\n;useMyLocation`, sandbox);
+    const findMyCity = vm.runInContext(`const LOOKUP_LIMIT_MS = ${timeout};\n${body}\n;findMyCity`, sandbox);
 
-    const done = useMyLocation("wizard");
+    const done = findMyCity("change", { aborted: false });
     await Promise.resolve();
-    assert.deepEqual(events, [], "while the permission prompt is open: no timer, no controller, no reverse request");
+    assert.deepEqual(events, [], "while the permission prompt is open: no timer and no reverse request");
 
     resolvePosition({ latitude: 41.7, longitude: 44.8 });
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(events, ["controller", `timer:${timeout}`, "reverse"], "after the position: one controller, one full-budget timer, then the reverse request");
-
-    resolveReverse({ name: "Tbilisi", country: "Georgia", latitude: 41.7, longitude: 44.8 });
     await done;
-    assert.equal(events.filter((e) => e.startsWith("timer")).length, 1, "one reverse timer per attempt");
+    assert.deepEqual(events, [`timer:${timeout}`, "reverse"], "after the position: one full-budget timer, then the reverse request");
   });
 });
 
@@ -1859,12 +1736,6 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   const stripCss = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
   const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
   const cssRules = (css) => [...stripCss(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2] }));
-  const step2 = async () => {
-    const code = await source();
-    const start = code.indexOf("function buildOnboardingStep2(");
-    assert.ok(start > -1, "buildOnboardingStep2");
-    return code.slice(start, code.indexOf("\n}\n", start));
-  };
   // Every top-level block that starts with `header`, in source order (a stylesheet may hold several @media (forced-colors: active) blocks).
   const mediaBlocks = (css, header, file = "surfaces.css") => {
     const text = stripCss(css);
@@ -1889,17 +1760,17 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.ok(blocks.length > 0, `${header} block not found in ${file}`);
     return blocks;
   };
-  const mediaBlock = (css, header, file) => mediaBlocks(css, header, file)[0];
 
-  it("pin 1: the row is one label holding the real checkbox, an aria-hidden check and the index/name contract", async () => {
-    const body = await step2();
-    assert.match(body, /^\s*const label = createNode\("label", "onboarding-wizard__starter"\);/m);
-    assert.match(body, /^\s*box\.dataset\.onboardingStarterIndex = String\(i\);/m);
-    assert.match(body, /^\s*box\.setAttribute\("aria-label", `Add \$\{row\.label\} to your grid`\);/m);
-    assert.match(body, /^\s*check\.setAttribute\("aria-hidden", "true"\);/m);
-    assert.match(body, /^\s*label\.append\(box, surface\);/m);
-    assert.match(body, /^\s*box\.type = "checkbox";/m);
-    assert.match(body, /^\s*surface\.append\(createOnboardingStarterIcon\(row\), createNode\("span", "onboarding-wizard__starter-label", row\.label\), check\);/m);
+  it("pin 1: the tile is one label holding the real checkbox, a check mark and the index/name contract", async () => {
+    const code = await source();
+    const at = code.indexOf("const startersStep = {");
+    const body = code.slice(at, code.indexOf("\n};\n", at));
+    assert.match(body, /const tile = createNode\("label", "starter-tile"\);/);
+    assert.match(body, /box\.type = "checkbox";/);
+    assert.match(body, /box\.dataset\.onboardingStarterIndex = String\(index\);/);
+    assert.match(body, /box\.setAttribute\("aria-label", `Add \$\{row\.label\} to your grid`\);/);
+    assert.match(body, /check\.append\(createIconNode\("check", \{ size: 12 \}\)\);/, "the mark is an icon, which is hidden from readers");
+    assert.match(body, /tile\.append\(box, createOnboardingStarterIcon\(row\), createNode\("span", "starter-tile__name", row\.label\), check\);/);
   });
 
   it("pin 2: no trace of the old row and preview DOM in newtab.js", async () => {
@@ -1916,32 +1787,19 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     const body = code.slice(start, code.indexOf("\n}\n", start));
     assert.match(body, /^\s*icon\.alt = "";/m);
     assert.match(body, /icon\.addEventListener\("error", \(\) => icon\.replaceWith\(fallback\(\)\)\);/);
-    assert.match(body, /onboarding-wizard__starter-icon onboarding-wizard__starter-icon--letter/);
+    assert.match(body, /starter-tile__icon starter-tile__icon--letter/);
   });
 
-  it("pin 4-enabled: the surface ignores the pointer, the real input covers the row, is transparent and stays focusable", async () => {
-    const css = await surfaces();
-    const all = cssRules(css);
-    const surface = all.find((r) => r.selector === ".onboarding-wizard__starter-surface");
-    assert.ok(surface, "surface rule");
-    assert.match(surface.body, /pointer-events:\s*none;/);
-    const row = all.find((r) => r.selector === ".onboarding-wizard__starter");
-    assert.ok(row, "row rule");
-    assert.match(row.body, /height:\s*var\(--starter-row\);/);
-    assert.match(all.find((r) => r.selector === ".onboarding-wizard__starters").body, /--starter-row:\s*48px;/, "a row is 48 px whatever the cell is (docs/visual-style-fill.md decision 9)");
-    const input = all.find((r) => r.selector === '.onboarding-wizard__starter input[type="checkbox"]');
+  it("pin 4-enabled: the check mark ignores the pointer, the real input covers the tile, is transparent and stays focusable", async () => {
+    const all = cssRules(await surfaces());
+    assert.match(all.find((r) => r.selector === ".starter-tile__check").body, /pointer-events:\s*none;/);
+    const input = all.find((r) => r.selector === ".starter-tile__input");
     assert.ok(input, "input rule");
-    assert.match(input.body, /opacity:\s*0;/);
-    assert.match(input.body, /position:\s*absolute;/);
-    assert.match(input.body, /inset:\s*0;/);
-    assert.match(input.body, /cursor:\s*pointer;/);
-    assert.doesNotMatch(input.body, /display:\s*none|visibility:\s*hidden/);
-    for (const rule of all.filter((r) => /^\.onboarding-wizard__starter input/.test(r.selector))) {
+    for (const d of [/opacity:\s*0;/, /position:\s*absolute;/, /inset:\s*0;/, /width:\s*100%;/, /height:\s*100%;/, /cursor:\s*inherit;/]) assert.match(input.body, d);
+    for (const rule of all.filter((r) => r.selector.includes(".starter-tile__input"))) {
       assert.doesNotMatch(rule.body, /display:\s*none|visibility:\s*hidden/, rule.selector);
     }
-    const outline = all.find((r) => r.selector === '.onboarding-wizard__starter input[type="checkbox"]:focus-visible');
-    assert.ok(outline, "input focus-visible rule");
-    assert.match(outline.body, /outline:\s*none;/);
+    assert.match(all.find((r) => r.selector === ".starter-tile").body, /cursor:\s*pointer;/);
   });
 
   it("pin 4b: no selector of the old .onboarding-wizard__row / __preview family is left in surfaces.css", async () => {
@@ -1950,82 +1808,33 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.doesNotMatch(stripCss(await surfaces()), /\.onboarding-wizard__(row|preview)/);
   });
 
-  // Task 5 Step 6 mutation table <-> test names below (docs/starter-rows-polish.md plan):
-  //   "SRP pin 1" = hover paints the surface only in (hover: hover), no transition   (old name: pin 5)
-  //   "SRP pin 2" = letter chip takes --soft-fill-strong on hover                    (old name: pin 5b)
-  //   "SRP pin 3" = unchecked row: no filter on the surface, favicon 0.4, letter 0.6 (old name: pin 6)
-  //   "SRP pin 4" = busy rows: disabled tokens and cursor wait                       (old name: pin 7)
-  //   "SRP pin 5" = forced colors: pills, Highlight, no filter                       (old name: pin 8)
-  //   "SRP pin 6" = off label --muted and the inset focus ring                       (old name: pin 9)
-  // Selectors of docs/starter-rows-polish.md; exact comparison, no substring matching.
-  const SURFACE = ".onboarding-wizard__starter-surface";
-  const INPUT = '.onboarding-wizard__starter input[type="checkbox"]';
-  const OFF = `${INPUT}:not(:checked) + ${SURFACE}`;
-  const FOCUS = `${INPUT}:focus-visible + ${SURFACE}`;
-  const HOVER = `${INPUT}:not(:disabled):hover + ${SURFACE}`;
-  const LETTER = ".onboarding-wizard__starter-icon--letter";
-  const IMG_OFF = `${OFF} img.onboarding-wizard__starter-icon`;
-  const LETTER_OFF = `${OFF} ${LETTER}`;
-  // The pending chip rules of docs/favicon-letter-pending.md decision 1 (run 37): the pending favicon img is a chip with the letter's fill, pushed out of its box.
-  const PEND = '[data-icon-check="pending"]';
-  const ICON = "img.onboarding-wizard__starter-icon";
-  const CHIP_BASE = `${ICON}${PEND}`; // rule (1)
-  const CHIP_OFF = `${OFF} ${ICON}${PEND}`; // rule (2)
-  const CHIP_HOVER = `${HOVER} ${ICON}${PEND}`; // rule (3), inside @media (hover: hover)
   // Splits a selector list on commas. Limitation: a comma inside `:not(a, b)` would be split wrongly (no such selector exists today).
   const selectorList = (css) => cssRules(css).flatMap((r) => r.selector.split(",").map((s) => ({ selector: s.trim(), body: r.body })));
-  const starterRules = (css) => selectorList(css).filter((r) => r.selector.includes("onboarding-wizard__starter"));
 
-  it("SRP pin 1: hover paints the surface of an enabled row, only inside @media (hover: hover), and no starter rule has a transition (AS-SRP-01, 06)", async () => {
+  it("SRP pin 1: hover marks an enabled tile, only inside @media (hover: hover), and no starter rule has a transition (AS-SRP-01, 06)", async () => {
     const css = await surfaces();
-    const block = mediaBlock(css, "@media (hover: hover)");
-    const inBlock = cssRules(block);
-    const hover = inBlock.find((r) => r.selector === HOVER);
-    assert.ok(hover, "hover rule inside the (hover: hover) block");
-    assert.match(hover.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
-    const outside = cssRules(stripCss(css).replace(block, ""));
-    assert.deepEqual(outside.filter((r) => /:hover/.test(r.selector) && /onboarding-wizard__starter/.test(r.selector)).map((r) => r.selector), [], "no starter hover rule outside the media block");
-    const starter = starterRules(css);
+    const HOVERED = ".onboarding-wizard:not(:has(.window-button[data-working])) .starter-tile:hover:not(:has(:disabled))";
+    const block = mediaBlocks(css, "@media (hover: hover)").find((b) => b.includes(HOVERED));
+    assert.ok(block, "the hover rule is inside a (hover: hover) block");
+    assert.match(cssRules(block).find((r) => r.selector === HOVERED).body, /border-color:\s*var\(--text\);/);
+    let outside = stripCss(css);
+    for (const media of mediaBlocks(css, "@media (hover: hover)")) outside = outside.replace(media, "");
+    assert.deepEqual(cssRules(outside).filter((r) => /starter-tile[^,]*:hover/.test(r.selector)).map((r) => r.selector), [], "no starter hover rule outside the media block");
+    const starter = cssRules(css).filter((r) => r.selector.includes(".starter-tile"));
     assert.ok(starter.length >= 1, "starter rules found");
-    assert.ok(starter.some((r) => r.selector === SURFACE), "surface rule");
     for (const rule of starter) assert.doesNotMatch(rule.body, /transition/, `${rule.selector} must not carry a transition`);
   });
 
-  it("SRP pin 2: the letter chip takes the hover chip fill (--wizard-chip-fill-hover, one step from the hovered row) on hover, in the same (hover: hover) block", async () => {
-    const chip = cssRules(mediaBlock(await surfaces(), "@media (hover: hover)")).find((r) => r.selector === `${HOVER} ${LETTER}`);
-    assert.ok(chip, "chip hover rule inside the (hover: hover) block");
-    assert.match(chip.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
-  });
-
-  it("SRP pin 3: an off row keeps the dialog colour (no filter on any starter rule but the two icon rules), the icon alone is greyed: favicon 0.4, letter 0.6", async () => {
-    const css = await surfaces();
-    const starter = starterRules(css);
-    assert.ok(starter.length >= 1, "starter rules found");
-    for (const rule of starter.filter((r) => r.selector !== IMG_OFF && r.selector !== LETTER_OFF)) {
-      assert.doesNotMatch(rule.body, /filter/, `${rule.selector} must not carry a filter`);
-    }
-    // The filter lives in ONE merged rule; `selectorList` already splits its comma list, so the set comes from `cssRules`.
-    const withFilter = cssRules(css).filter((r) => /(?:^|[;\s])filter:\s*grayscale\(1\);/.test(r.body) && r.selector.includes("onboarding-wizard__starter"));
-    assert.equal(withFilter.length, 1, "exactly one starter rule carries grayscale(1) (the merged rule)");
-    assert.deepEqual(withFilter[0].selector.split(",").map((s) => s.trim()).sort(), [IMG_OFF, LETTER_OFF].sort(), "the merged rule is exactly the unchecked favicon img + the unchecked letter");
-    // Every starter rule with an `opacity` declaration, by exact selector: the hidden native input, the unchecked favicon, the unchecked letter and the busy
-    // surface. Any other rule (a base rule, a late override such as `... img.onboarding-wizard__starter-icon[src]`) would change the glyph/chip contrast
-    // without touching the two pinned rules.
-    assert.deepEqual(
-      starter.filter((r) => /(?:^|[;\s])opacity\s*:/.test(r.body)).map((r) => r.selector).sort(),
-      [INPUT, IMG_OFF, LETTER_OFF, CHIP_OFF, `${INPUT}:disabled + ${SURFACE}`].sort(),
-      "the only starter rules with opacity (the unchecked pending chip, rule (2), is the letter's 0.6)"
-    );
-    const chipOff = starter.filter((r) => r.selector === CHIP_OFF);
-    assert.equal(chipOff.length, 1, "exactly one rule for the unchecked pending chip");
-    assert.match(chipOff[0].body, /(?:^|[;\s])opacity:\s*0\.6;/);
-    const opacityOf = (selector) => starter.filter((r) => r.selector === selector && /(?:^|[;\s])opacity:/.test(r.body));
-    const img = opacityOf(IMG_OFF);
-    assert.equal(img.length, 1, "exactly one opacity rule for the unchecked favicon img");
-    assert.match(img[0].body, /(?:^|[;\s])opacity:\s*0\.4;/);
-    const letter = opacityOf(LETTER_OFF);
-    assert.equal(letter.length, 1, "exactly one opacity rule for the unchecked letter");
-    assert.match(letter[0].body, /(?:^|[;\s])opacity:\s*0\.6;/);
+  it("SRP pin 3: an unchecked tile is muted and dashed, a checked one is solid with its mark, and no starter rule uses a filter", async () => {
+    const all = cssRules(await surfaces());
+    const off = all.find((r) => r.selector === ".starter-tile");
+    assert.match(off.body, /border:\s*1px dashed var\(--tile-edge\);/);
+    assert.match(off.body, /(?:^|[;\s])color:\s*var\(--muted\);/);
+    const on = all.find((r) => r.selector === ".starter-tile:has(:checked)");
+    assert.match(on.body, /border:\s*2px solid var\(--text\);/);
+    assert.match(on.body, /(?:^|[;\s])color:\s*var\(--text\);/);
+    assert.match(all.find((r) => r.selector === ".starter-tile:not(:has(:checked)) > .starter-tile__check").body, /display:\s*none;/);
+    for (const rule of all.filter((r) => r.selector.includes(".starter-tile"))) assert.doesNotMatch(rule.body, /filter/, rule.selector);
   });
 
   it("ICB pin 1: --icon-backdrop is transparent in the light :root and #efece6 in the dark media block", async () => {
@@ -2037,16 +1846,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(decl(dark), ["#efece6"], "dark value");
   });
 
-  it("FBC pin 1: the comment above the favicon backdrop rule names the hover surface and the forced-colors Canvas", async () => {
-    const css = await surfaces(); // raw text: cssRules/stripCss drop comments
-    const m = css.match(/\/\*((?:(?!\*\/)[\s\S])*)\*\/\s*img\.onboarding-wizard__starter-icon\s*\{/);
-    assert.ok(m, "a comment directly above the img.onboarding-wizard__starter-icon rule");
-    assert.match(m[1], /hover[\s\S]*surface/i, "the comment says the hover fill is painted on the row surface");
-    assert.match(m[1], /forced-colors[\s\S]*Canvas/i, "the comment says forced colors turn the backdrop into Canvas");
-  });
-
   // ---- run 36 (docs/favicon-outline.md AS-FBO-06): the quiet outline of the favicon in the dark theme ----------------------------------------------------
-  const RING_IMG = "img.onboarding-wizard__starter-icon";
   // The layers of a box-shadow value, split on top-level commas (a comma inside rgb()/var() does not split).
   const shadowLayers = (value) => {
     const layers = [];
@@ -2076,12 +1876,12 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(decl(dark), ["#46413a"], "dark value");
   });
 
-  it("FBO pin 2: of the rules for the favicon img exactly two set a box-shadow: the ring in the base rule, none in the unchecked rule", async () => {
-    const withShadow = selectorList(await surfaces()).filter((r) => r.selector.includes(RING_IMG) && shadowOf(r.body) !== null);
-    assert.deepEqual(withShadow.map((r) => r.selector).sort(), [RING_IMG, IMG_OFF, CHIP_BASE].sort(), "the rules that set a box-shadow on the favicon img (the pending chip drops the ring, rule (1))");
-    assert.equal(shadowOf(withShadow.find((r) => r.selector === CHIP_BASE).body), "none", "the pending chip has no ring");
-    assert.equal(shadowOf(withShadow.find((r) => r.selector === RING_IMG).body), "0 0 0 1px var(--icon-outline)", "the base rule draws the 1 px ring from the token");
-    assert.equal(shadowOf(withShadow.find((r) => r.selector === IMG_OFF).body), "none", "an unchecked row has no ring");
+  it("FBO pin 2: the favicon of a marked starter has the 1 px ring from the token, and the letter and the pending place have none", async () => {
+    const all = cssRules(await surfaces());
+    assert.match(all.find((r) => r.selector === ":where(.starter-tile:has(:checked)) .starter-tile__icon").body, /box-shadow:\s*0 0 0 1px var\(--icon-outline\);/);
+    const shadowed = all.filter((r) => r.selector.includes(".starter-tile__icon") && /box-shadow/.test(r.body));
+    assert.equal(shadowed.length, 2, "the rule of a marked tile and the one that drops the ring");
+    assert.match(shadowed[1].body, /box-shadow:\s*none;/);
   });
 
   it("FBO pin 3: no letter chip rule and no grid favicon rule has a ring layer (a shadow that is neither inset nor none)", async () => {
@@ -2100,79 +1900,59 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("FBO pin 4: no rule for the favicon img inside (hover: hover) or forced-colors blocks sets a box-shadow (the browser drops it in forced colors)", async () => {
     const css = await surfaces();
     const blocks = [...mediaBlocks(css, "@media (hover: hover)"), ...mediaBlocks(css, "@media (forced-colors: active)")];
-    const offenders = blocks.flatMap((b) => selectorList(b)).filter((r) => r.selector.includes(RING_IMG) && shadowOf(r.body) !== null).map((r) => r.selector);
+    const offenders = blocks.flatMap((b) => selectorList(b)).filter((r) => r.selector.includes(".starter-tile__icon") && shadowOf(r.body) !== null).map((r) => r.selector);
     assert.deepEqual(offenders, [], "no box-shadow for the favicon img in these blocks");
   });
 
-  it("ICB pin 2: only the listed starter/img rules set a background; the favicon img takes var(--icon-backdrop) in exactly one rule, none inside @media (hover: hover)", async () => {
+  it("ICB pin 2: the favicon of a starter takes var(--icon-backdrop) in one rule, the letter and the pending place their own fill, and no hover rule sets a background", async () => {
     const css = await surfaces();
-    const BG = /(?:^|[;\s])background(?:-color|-image)?\s*:/;
-    const CHECK = ".onboarding-wizard__starter-check";
-    const CHECKED = `${INPUT}:checked + ${SURFACE} ${CHECK}`;
-    const allowed = [SURFACE, HOVER, `${HOVER} ${LETTER}`, LETTER, CHECK, CHECKED, `${CHECKED}::after`, "img.onboarding-wizard__starter-icon", CHIP_BASE, CHIP_HOVER];
-    const withBg = selectorList(css).filter((r) => (r.selector.includes("onboarding-wizard__starter") || /\bimg\b/.test(r.selector)) && BG.test(r.body));
-    assert.deepEqual(withBg.map((r) => r.selector).filter((s) => !allowed.includes(s)), [], "a background on a starter or img rule outside the allowed list");
-    const icon = withBg.filter((r) => r.selector === "img.onboarding-wizard__starter-icon");
-    assert.equal(icon.length, 1, "exactly one background rule for the favicon img");
-    assert.match(icon[0].body, /(?:^|[;\s])background:\s*var\(--icon-backdrop\);/);
-    const hoverRules = cssRules(mediaBlocks(css, "@media (hover: hover)").join("\n"));
-    assert.deepEqual(hoverRules.filter((r) => /icon-backdrop/.test(r.body)).map((r) => r.selector), [], "no backdrop rule inside (hover: hover)");
-    const hoverBg = hoverRules.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => BG.test(r.body)));
-    assert.deepEqual(hoverBg.filter((s) => s !== HOVER && s !== `${HOVER} ${LETTER}` && s !== CHIP_HOVER), [], "a hover rule other than the surface, the letter chip and the pending chip sets a background");
+    const BACKGROUND = /(?:^|[;\s])background(?:-color|-image)?\s*:/;
+    const icons = cssRules(css).filter((r) => r.selector.includes(".starter-tile__icon") && BACKGROUND.test(r.body));
+    assert.equal(icons.length, 2);
+    assert.match(icons[0].body, /background:\s*var\(--icon-backdrop\);/);
+    assert.match(icons[1].body, /background:\s*var\(--soft-fill-strong\);/);
+    const hover = cssRules(mediaBlocks(css, "@media (hover: hover)").join("\n")).filter((r) => r.selector.includes(".starter-tile"));
+    assert.deepEqual(hover.filter((r) => BACKGROUND.test(r.body)).map((r) => r.selector), []);
   });
 
   it("ICB pin 3: no rule for the starter icon (except --letter) or an img sets a background inside any @media (forced-colors: active) block", async () => {
     const forced = mediaBlocks(await surfaces(), "@media (forced-colors: active)").flatMap((b) => cssRules(b));
-    const offenders = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => ((s.includes(".onboarding-wizard__starter-icon") && !s.includes("--letter")) || /\bimg\b/.test(s)) && /(?:^|[;\s])background(?:-color|-image)?:/.test(r.body)));
+    const offenders = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => ((s.includes(".starter-tile__icon") && !s.includes("--letter")) || /\bimg\b/.test(s)) && /(?:^|[;\s])background(?:-color|-image)?:/.test(r.body)));
     assert.deepEqual(offenders, [], "forced colors replace the backdrop; nothing is added there");
-    const adjust = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => (s.includes(".onboarding-wizard__starter-icon") || /\bimg\b/.test(s)) && /(?:^|[;\s])forced-color-adjust\s*:/.test(r.body)));
+    const adjust = forced.flatMap((r) => r.selector.split(",").map((s) => s.trim()).filter((s) => (s.includes(".starter-tile__icon") || /\bimg\b/.test(s)) && /(?:^|[;\s])forced-color-adjust\s*:/.test(r.body)));
     assert.deepEqual(adjust, [], "forced-color-adjust must stay at its default for the starter icon and img (it would keep the dark backdrop)");
   });
 
-  it("SRP pin 4: busy rows are muted by the design-system disabled tokens and the ROW shows cursor wait while Finish writes (run 62 decision 7: the disabled box takes no pointer events, so its own rule is gone); the enabled input keeps cursor pointer", async () => {
+  it("SRP pin 4: the tiles are muted by the design-system disabled token while the wizard works or once the links are written; the pointer shows wait over a busy card", async () => {
     const all = cssRules(await surfaces());
-    // Comments are stripped by cssRules; every selector of a group counts, so `a:disabled, b:disabled { cursor: wait }` is caught as well as the lone selector.
-    const busyBox = all.filter((r) => r.selector.split(",").some((part) => /^\.onboarding-wizard__starters?\b[^+]*input\[type="checkbox"\]:disabled$/.test(part.trim())) && /(?:^|[;\s])cursor:\s*wait\b/.test(r.body));
-    assert.deepEqual(busyBox.map((r) => r.selector), [], "no cursor: wait rule of the disabled box: the pointer never reaches it while busy (run 62 decision 7)");
-    const row = all.find((r) => r.selector === '.onboarding-wizard [aria-busy="true"] .onboarding-wizard__starter');
-    assert.ok(row, "the busy cursor comes from a rule of the row under the pointer");
-    assert.match(row.body, /(?:^|[;\s])cursor:\s*wait;/);
-    const surface = all.find((r) => r.selector === `${INPUT}:disabled + ${SURFACE}`);
-    assert.ok(surface, "disabled surface rule");
-    assert.match(surface.body, /(?:^|[;\s])opacity:\s*var\(--control-disabled-opacity\);/);
-    const enabled = all.find((r) => r.selector === INPUT);
-    assert.ok(enabled, "enabled input rule");
-    assert.match(enabled.body, /(?:^|[;\s])cursor:\s*pointer;/);
+    const working = all.find((r) => r.selector.split(",").map((s) => s.trim()).includes(".onboarding-wizard:has(.window-button[data-working]) .starter-tile"));
+    assert.ok(working, "the tiles while a button works");
+    assert.match(working.body, /opacity:\s*var\(--control-disabled-opacity\);/);
+    const locked = all.find((r) => r.selector === ".starter-tile:has(:disabled)");
+    assert.match(locked.body, /opacity:\s*var\(--control-disabled-opacity\);/);
+    assert.match(locked.body, /cursor:\s*default;/);
+    const windows = stripCss(await readFile(new URL("../src/windows.css", import.meta.url), "utf8"));
+    assert.match(windows, /\.window\[aria-busy="true"\],\s*\.window\[aria-busy="true"\] \* \{\s*cursor: wait;\s*\}/);
   });
 
-  it("SRP pin 5: forced colors give the progress pills a border and Highlight, keep the Highlight outline and have no filter rule", async () => {
+  it("SRP pin 5: forced colors give the progress pills a border and Highlight, mark a checked tile with Highlight and have no filter rule", async () => {
     // Rules may live in any of the @media (forced-colors: active) blocks.
     const forced = mediaBlocks(await surfaces(), "@media (forced-colors: active)").flatMap((b) => cssRules(b));
-    const pill = forced.find((r) => r.selector === ".onboarding-wizard__pill");
-    assert.ok(pill, "forced pill rule");
-    assert.match(pill.body, /border:\s*1px solid CanvasText;/);
-    const active = forced.find((r) => r.selector === ".onboarding-wizard__pill--active");
-    assert.ok(active, "forced active pill rule");
-    assert.match(active.body, /background:\s*Highlight;/);
-    const focus = forced.find((r) => r.selector === FOCUS);
-    assert.ok(focus, "forced focus rule");
-    assert.match(focus.body, /outline:\s*2px solid Highlight;/);
-    assert.match(focus.body, /outline-offset:\s*-2px;/);
-    assert.match(focus.body, /box-shadow:\s*none;/);
-    const checked = forced.find((r) => r.selector === `${INPUT}:checked + ${SURFACE} .onboarding-wizard__starter-check`);
-    assert.ok(checked, "forced-colors checked rule");
-    assert.match(checked.body, /background:\s*Highlight;/);
+    const rule = (selector) => forced.find((r) => r.selector.split(",").map((s) => s.trim()).includes(selector));
+    assert.match(rule(".onboarding-wizard__pill").body, /border:\s*1px solid CanvasText;/);
+    assert.match(rule(".onboarding-wizard__pill:first-child").body, /background:\s*Highlight;/);
+    assert.match(rule(".starter-tile").body, /border-color:\s*CanvasText;/);
+    assert.match(rule(".starter-tile:has(:checked)").body, /border-color:\s*Highlight;/);
+    assert.match(rule(".starter-tile__check").body, /background:\s*Highlight;\s*color:\s*HighlightText;/);
     assert.deepEqual(forced.filter((r) => /filter/.test(r.body)).map((r) => r.selector), [], "no filter rule in the forced-colors blocks");
   });
 
-  it("SRP pin 6: the off label stays --muted and the focus ring stays inset", async () => {
+  it("SRP pin 6: the off name stays --muted and the focus of the checkbox draws a ring around the tile", async () => {
     const all = cssRules(await surfaces());
-    const muted = all.find((r) => r.selector === `${OFF} .onboarding-wizard__starter-label`);
-    assert.ok(muted, "unchecked label rule");
-    assert.match(muted.body, /(?:^|[;\s])color:\s*var\(--muted\);/);
-    const focus = all.find((r) => r.selector === FOCUS);
+    assert.match(all.find((r) => r.selector === ".starter-tile").body, /(?:^|[;\s])color:\s*var\(--muted\);/);
+    const focus = all.find((r) => r.selector.split(",").map((s) => s.trim()).includes(".starter-tile:has(:focus-visible)"));
     assert.ok(focus, "focus rule");
-    assert.match(focus.body, /box-shadow:\s*inset 0 0 0 2px var\(--focus-ring\);/);
+    assert.match(focus.body, /outline:\s*2px solid var\(--focus-ring\);\s*outline-offset:\s*3px;/);
   });
 
   // ---- run 37 (docs/favicon-letter-pending.md): the pending chip and the hidden letter ---------------------------------------------------------
@@ -2197,39 +1977,18 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   const pushOut = (body) => Number(body.match(/(?:^|[;\s])object-position:\s*(\d+)px\s+0(?:px)?;/)?.[1] ?? NaN);
 
   it("PLP pin 1: the specificity function reads the real selectors as expected", () => {
-    assert.deepEqual(specificity(RING_IMG), [0, 1, 1]);
-    assert.deepEqual(specificity(CHIP_BASE), [0, 2, 1]);
-    assert.deepEqual(specificity(IMG_OFF), [0, 5, 2]);
-    assert.deepEqual(specificity(CHIP_OFF), [0, 6, 2]);
-    assert.deepEqual(specificity(CHIP_HOVER), [0, 7, 2]);
+    assert.deepEqual(specificity(".favorite-icon"), [0, 1, 0]);
     assert.deepEqual(specificity('.favorite-icon[data-icon-check="pending"]'), [0, 2, 0]);
   });
 
-  it("PLP pin 2: the wizard pending chip is exactly three rules with the letter's fill, no visibility, no motion, content pushed out; each outranks the rule it overrides", async () => {
-    const css = await surfaces();
-    const pending = selectorList(css).filter((r) => r.selector.includes("data-icon-check"));
-    assert.deepEqual(pending.map((r) => r.selector).sort(), [CHIP_BASE, CHIP_OFF, CHIP_HOVER].sort(), "ALL pending rules of surfaces.css, by exact selector");
-    const by = (selector) => pending.find((r) => r.selector === selector).body;
-    const letterFill = cssRules(css).find((r) => r.selector === LETTER && /(?:^|[;\s])background:/.test(r.body)).body.match(/(?:^|[;\s])background:\s*([^;]+);/)[1].trim();
-    assert.equal(by(CHIP_BASE).match(/(?:^|[;\s])background:\s*([^;]+);/)?.[1]?.trim(), letterFill, "the chip fill is the letter's fill");
-    assert.equal(letterFill, "var(--wizard-chip-fill)"); // one step from the row (docs/visual-style-fill.md decision 9)
-    assert.match(by(CHIP_BASE), /(?:^|[;\s])box-shadow:\s*none;/);
-    assert.match(by(CHIP_OFF), /(?:^|[;\s])opacity:\s*0\.6;/);
-    assert.match(by(CHIP_HOVER), /(?:^|[;\s])background:\s*var\(--wizard-chip-fill-hover\);/);
-    assert.ok(pushOut(by(CHIP_BASE)) >= 40, "rule (1) pushes the content out by at least the biggest box (40 px)");
-    for (const rule of pending) {
-      assert.doesNotMatch(rule.body, /visibility|transition|animation|filter/, `${rule.selector}: no visibility (the first-run veil must hide the chip), motion or filter`);
-    }
-    assert.ok(outranks(CHIP_BASE, RING_IMG), "(1) outranks the base img rule (background, ring)");
-    assert.ok(outranks(CHIP_OFF, IMG_OFF), "(2) outranks the unchecked img rule (opacity 0.4)");
-    assert.ok(outranks(CHIP_HOVER, CHIP_BASE), "(3) outranks (1) (hover fill)");
-    const hoverRules = cssRules(mediaBlocks(css, "@media (hover: hover)").join("\n"));
-    assert.ok(hoverRules.some((r) => r.selector === CHIP_HOVER), "(3) lives inside @media (hover: hover)");
-    let outside = stripCss(css);
-    for (const block of mediaBlocks(css, "@media (hover: hover)")) outside = outside.replace(block, "");
-    assert.deepEqual(cssRules(outside).filter((r) => r.selector === CHIP_HOVER), [], "(3) is not outside the hover block");
-    const pushed = selectorList(css).filter((r) => r.selector.includes("onboarding-wizard__starter") && /object-position/.test(r.body)).map((r) => r.selector);
-    assert.deepEqual(pushed, [CHIP_BASE], "object-position appears on no other starter rule");
+  it("PLP pin 2: the pending chip of a starter is one rule with the letter, no visibility, no motion, the content pushed out", async () => {
+    const all = cssRules(await surfaces());
+    const pending = all.filter((r) => r.selector.includes("data-icon-check") && r.selector.includes("starter-tile"));
+    assert.deepEqual(pending.map((r) => r.selector), ['.starter-tile__icon:is(span, [data-icon-check="pending"])'], "ALL pending rules of a starter");
+    const [chip] = pending;
+    assert.match(chip.body, /object-position:\s*100px 0;/, "pushed out by more than the box (30 px)");
+    assert.doesNotMatch(chip.body, /visibility|transition|animation|filter/, "no visibility (the first-run veil must hide the chip), motion or filter");
+    assert.deepEqual(all.filter((r) => r.selector.includes("starter-tile") && /object-position/.test(r.body)).map((r) => r.selector), [chip.selector], "object-position appears on no other starter rule");
   });
 
   it("PLP pin 3: the grid pending chip is one rule, the letter's fill and radius, no visibility, no motion, content pushed out; the old hidden rule is gone", async () => {
@@ -2304,11 +2063,11 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.deepEqual(offenders, [], "the grid letter fill lives only in --letter-fill");
   });
 
-  it("LLF pin 4: the wizard letter and chip take --wizard-chip-fill, not the letter fill of the tiles", async () => {
+  it("LLF pin 4: the wizard letter and chip take the strong soft fill, not the letter fill of the tiles", async () => {
     const rules = cssRules(await surfaces());
-    const letter = rules.find((r) => r.selector === LETTER && BG.test(r.body));
+    const letter = rules.find((r) => r.selector === '.starter-tile__icon:is(span, [data-icon-check="pending"])');
     assert.ok(letter, "the wizard letter rule");
-    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--wizard-chip-fill\);/);
+    assert.match(letter.body, /(?:^|[;\s])background:\s*var\(--soft-fill-strong\);/);
     assert.ok(!/letter-fill/.test(stripCss(await surfaces())), "surfaces.css does not use --letter-fill");
   });
 });
@@ -2482,24 +2241,28 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
 
   it("AS-OWP-01/03: both close functions arm the guard once the node is removed", async () => {
     const code = await source();
-    for (const [name, removal] of [["hideOnboardingWizard", "onboardingWizardRoot.remove();"], ["hideCityModal", "cityModalRoot.remove();"]]) {
-      const body = functionText(code, name);
-      assert.equal(body.split("armPostCloseClickGuard();").length, 2, `${name} arms the guard exactly once`);
-      assert.ok(body.indexOf(removal) !== -1 && body.indexOf(removal) < body.indexOf("armPostCloseClickGuard();"), `${name}: armed after the node is removed`);
-    }
+    const hide = functionText(code, "hideOnboardingWizard");
+    assert.equal(hide.split("armPostCloseClickGuard();").length, 2, "hideOnboardingWizard arms the guard exactly once");
+    assert.ok(hide.indexOf("onboardingWizardRoot.remove();") > -1 && hide.indexOf("onboardingWizardRoot.remove();") < hide.indexOf("armPostCloseClickGuard();"), "armed after the node is removed");
+    const close = functionText(code, "closeDesktopDialog");
+    const removal = close.indexOf("forEach((node) => node.remove());");
+    const shell = close.indexOf("if (wasShell) {\n    armPostCloseClickGuard();");
+    assert.ok(removal > -1 && shell > removal, "a window of the shell (city, settings) arms it after the node is removed");
   });
 
-  it("AS-OWP-14: both wizard step transitions arm the guard too (a double click on Skip/Continue/Back)", async () => {
+  it("AS-OWP-14: a step change guards the next press too (a double click on Skip/Continue/Back)", async () => {
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /const PRESS_GUARD_MS = 300;/);
+    assert.match(shell, /return repeated \|\| \(event\.detail > 0 && Date\.now\(\) - changedAt < PRESS_GUARD_MS\);/);
+    assert.match(shell, /changedAt = Date\.now\(\);/);
     const code = await source();
-    for (const name of ["goToOnboardingStep2", "goToOnboardingStep1"]) {
-      assert.equal(functionText(code, name).split("armPostCloseClickGuard();").length, 2, `${name} arms the guard once`);
-    }
+    assert.match(functionText(code, "showStarters"), /wizardShell\.open\(startersStep,/, "the wizard changes its step through the shell");
+    assert.match(code, /press: \(\) => wizardShell\.back\(\) && syncWizardStep\(\)/);
   });
 
-  it("AS-OWP-01: opening the city modal or the wizard clears the guard of the previous close", async () => {
+  it("AS-OWP-01: opening the wizard clears the guard of the previous close", async () => {
     const code = await source();
     assert.match(functionText(code, "clearPostCloseClickGuard"), /postCloseGuardUntil = 0;/);
-    assert.match(functionText(code, "showCityModal"), /clearPostCloseClickGuard\(\);/);
     assert.match(functionText(code, "showOnboardingWizard"), /clearPostCloseClickGuard\(\);/);
   });
 
@@ -2507,7 +2270,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     const code = await source();
     const hideWizard = functionText(code, "hideOnboardingWizard");
     assert.match(hideWizard, /pendingFocus = \[EDIT_TILE_SELECTOR\];\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;/);
-    assert.doesNotMatch(functionText(code, "hideCityModal"), /preventScroll/);
+    assert.doesNotMatch(functionText(code, "closeDesktopDialog"), /\.preventScroll = true/);
     const apply = functionText(code, "applyPendingFocus");
     assert.match(apply, /const selectors = pendingFocus;\s*const preventScroll = selectors\.preventScroll === true;\s*pendingFocus = null;/);
     assert.match(apply, /target\.focus\(\{ preventScroll \}\);/);
@@ -2516,39 +2279,30 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     assert.match(functionText(code, "restoreFocus"), /node\?\.focus\(\{ preventScroll: true \}\);/);
   });
 
-  it("AS-OWP-07: the starter checkboxes are disabled while busy OR once the links are committed, and the list says so", async () => {
+  it("AS-OWP-07: the starter checkboxes are disabled once the links are committed, and the list says so", async () => {
     const code = await source();
-    const sync = functionText(code, "syncOnboardingWizardUi");
-    assert.match(sync, /box\.disabled = finishBusy \|\| onboardingStartersCommitted;/);
-    // run 44: the attribute handling moved into setStartersLocked (with the tabindex and the name)
-    const setter = functionText(code, "setStartersLocked");
-    assert.match(setter, /list\.dataset\.startersLocked = "true"/);
-    assert.match(setter, /delete list\.dataset\.startersLocked/);
-    const css = await appStyles();
-    assert.match(
-      css,
-      /\.onboarding-wizard__starters\[data-starters-locked="true"\] input\[type="checkbox"\]:disabled \{\s*cursor: default;\s*\}/
-    );
-    assert.doesNotMatch(css, /\.onboarding-wizard__starter input\[type="checkbox"\]:disabled \{\s*cursor: wait;\s*\}/, "the unreachable busy rule of the disabled box is gone (run 62 decision 7)");
-    assert.match(css, /\.onboarding-wizard \[aria-busy="true"\] \.onboarding-wizard__starter \{\s*cursor: wait;\s*\}/, "the busy cursor is on the starter row");
+    const lock = functionText(code, "lockStarters");
+    assert.match(lock, /tiles\.dataset\.startersLocked = "true";/);
+    assert.match(lock, /for \(const box of tiles\.querySelectorAll\("input"\)\) box\.disabled = true;/);
+    assert.match(functionText(code, "showFinishError"), /const locked = onboardingStartersCommitted;\s*if \(locked\) lockStarters\(\);/);
+    assert.match(stripCssComments(await appStyles()), /\.starter-tile:has\(:disabled\) \{[^}]*cursor: default;/);
   });
 
-  it("AS-OWP-13: Back/Skip after the commit keeps the error and focuses an enabled row or Finish", async () => {
+  it("AS-OWP-13: after the commit there is no way Back, so the error stays, and Finish takes the focus", async () => {
     const code = await source();
-    const step2 = functionText(code, "goToOnboardingStep2");
-    assert.match(step2, /if \(!onboardingStartersCommitted\) onboardingFinishError = "";/);
-    assert.match(step2, /input\[type="checkbox"\]:not\(:disabled\)/);
-    assert.match(step2, /\[data-onboarding-action="finish"\]/);
-    assert.match(functionText(code, "goToOnboardingStep1"), /if \(!onboardingStartersCommitted\) onboardingFinishError = "";/);
+    assert.match(functionText(code, "lockStarters"), /back\.disabled = true;/);
+    assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
   });
 
   it("AS-OWP-09: the progress is an image with a step label, not hidden", async () => {
     const code = await source();
     const build = functionText(code, "buildOnboardingWizard");
     assert.match(build, /progress\.setAttribute\("role", "img"\);/);
-    assert.match(build, /progress\.setAttribute\("aria-label", "Step 1 of 2"\);/);
     assert.doesNotMatch(build, /progress\.setAttribute\("aria-hidden"/);
-    assert.match(functionText(code, "syncOnboardingWizardUi"), /\.onboarding-wizard__progress"\)\?\.setAttribute\("aria-label", `Step \$\{progressPillCount\(onboardingStep\)\} of 2`\)/);
+    const sync = functionText(code, "syncWizardStep");
+    assert.match(sync, /const step = String\(wizardShell\.depth \+ 1\);/);
+    assert.match(sync, /\.onboarding-wizard__progress"\)\.setAttribute\("aria-label", `Step \$\{step\} of 2`\);/);
+    assert.match(functionText(code, "showOnboardingWizard"), /wizardShell\.open\(cityWizardStep\);\s*syncWizardStep\(\);/, "labelled from the opening");
   });
 });
 
@@ -2790,24 +2544,6 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
 
   // Expands a 1-4 value px shorthand (or the -inline pair) to [top, right, bottom, left]; null when absent.
-  function boxValues(body, property) {
-    const shorthand = body.match(new RegExp(`(?:^|;| )${property}: ([^;]+)`));
-    const inline = body.match(new RegExp(`${property}-inline: ([^;]+)`));
-    const px = (v) => Number.parseFloat(v);
-    if (shorthand) {
-      const v = shorthand[1].trim().split(/\s+/).map(px);
-      if (v.length === 1) return [v[0], v[0], v[0], v[0]];
-      if (v.length === 2) return [v[0], v[1], v[0], v[1]];
-      if (v.length === 3) return [v[0], v[1], v[2], v[1]];
-      return v;
-    }
-    if (inline) {
-      const v = inline[1].trim().split(/\s+/).map(px);
-      return [0, v[0], 0, v[v.length - 1]];
-    }
-    return null;
-  }
-
   // The announce function evaluated against stubbed rAF / timers / live region (behavioural pins, not text pins).
   async function createAnnounceHarness() {
     const code = await strippedSource();
@@ -2906,45 +2642,41 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   // ---- Decision 1 / 3: announcement phrase, the service option in change mode only ----
   it("AS-CMF-01/22: the success of a city change announces `City set to <Name, Country>` via announce", async () => {
     const code = await strippedSource();
-    assert.match(code, /announce\(\s*[`"']City set to /);
-    assert.match(code, /City set to \$\{[^}]*cityDisplayLabel\(/, "the label is cityDisplayLabel of the stored location");
+    assert.match(code, /const text = `City set to \$\{cityLabel\(now\)\}`;/, "the label is cityLabel of the stored location");
+    assert.match(code, /announce\(text, \{ inWindow: true \}\);/);
   });
 
-  it("AS-CMF-05/08/09: persist: after-forecast is passed exactly twice in change mode and never in the wizard", async () => {
+  it("AS-CMF-05/08/09: persist: after-forecast is passed once, in change mode, and never in the wizard", async () => {
     const code = await strippedSource();
-    const modal = code.slice(code.indexOf("function attachCityModalListeners("), code.indexOf("function showCityModal("));
-    assert.ok(modal.length > 100, "change-mode listeners found");
-    assert.equal(modal.split('persist: "after-forecast"').length - 1, 2, "setCity and selectLocation");
-    assert.equal(modal.split("isStale").length - 1 >= 4, true, "both calls hand their isStale (parameter and option)");
-    const wizard = code.slice(code.indexOf("function attachOnboardingWizardListeners("), code.indexOf("function hideOnboardingWizard("));
-    assert.ok(wizard.length > 100, "wizard listeners found");
-    assert.doesNotMatch(wizard, /persist:/);
+    assert.equal(code.split('persist: "after-forecast"').length - 1, 1);
+    assert.match(topLevelFunction(code, "saveCity"), /persist: "after-forecast"/);
     // docs/new-device-onboarding.md decision 6: the city is saved after a check for an arriving grid, and not by an attempt that the arrival has cancelled
-    assert.match(wizard, /changeCity\(\s*\(isStale\) =>\s*weatherService\.selectLocation\(\s*\{[^}]*\},\s*\{ isStale, beforeSave: checkArrival \}\s*\),\s*\{ onSuccess: goToOnboardingStep2 \}\s*\)/);
-    assert.match(wizard, /changeCity\(\(isStale\) => weatherService\.setCity\(cityName, \{ isStale, beforeSave: checkArrival \}\), \{ onSuccess: goToOnboardingStep2 \}\)/);
-    const change = topLevelFunction(await strippedSource(), "changeCity");
-    assert.equal(change.split("if (cityAttempt !== attempt) return;").length - 1, 3, "a cancelled attempt changes nothing: neither its answer, nor its error, nor the end of it");
+    assert.match(topLevelFunction(code, "continueWizard"), /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
+    const change = topLevelFunction(code, "storeCity");
+    assert.match(change, /if \(cityAttempt !== attempt\) return null;/, "a cancelled attempt changes nothing");
+    assert.ok(change.indexOf("if (cityAttempt !== attempt) return null;") < change.indexOf("takeStoredCity(") && change.indexOf("} catch (error) {") < change.indexOf("if (cityAttempt !== attempt)"), "neither its answer nor its error");
   });
 
-  it("AS-CMF-08: changeCity owns a stale flag: it hands isStale to the run and marks it stale on timeout and on a new attempt", async () => {
-    const change = topLevelFunction(await strippedSource(), "changeCity");
-    assert.match(change, /isStale/);
-    assert.match(change, /await withTimeout\(run\(isStale\)\)/);
-    assert.match(change, /[sS]tale\w*\s*=\s*true/, "a stale flag is set");
+  it("AS-CMF-08: storeCity owns a stale flag: it hands isStale to the service and a new attempt raises it", async () => {
+    const code = await strippedSource();
+    const change = topLevelFunction(code, "storeCity");
+    assert.match(change, /const attempt = \{ stale: false \};\s*cityAttempt = attempt;\s*const isStale = \(\) => attempt\.stale;/);
+    assert.match(change, /\{ isStale, \.\.\.options \}/);
+    assert.match(change, /await withTimeout\(save\(\)\)/);
+    assert.match(change, /^async function storeCity\([^\n]*\n\s*dropCityChange\(\);/, "a new attempt replaces the one that runs");
+    assert.match(topLevelFunction(code, "cancelCityAttempt"), /cityAttempt\.stale = true;/);
   });
 
-  it("AS-CMF-08: the catch of a city attempt marks it stale (a timeout); the busy rescue puts focus on the title in both surfaces", async () => {
-    const change = topLevelFunction(await strippedSource(), "changeCity");
-    const caught = change.slice(change.indexOf("} catch (error) {"), change.indexOf("} finally {"));
-    assert.match(caught, /attempt\.stale = true/, "a failed or timed-out attempt is stale");
-    const sync = topLevelFunction(await strippedSource(), "syncCityModal");
-    assert.match(sync, /rescueFocusToTitle\(cityModalRoot, "#city-modal-title"\)/);
-    assert.match(sync, /rescueFocusToTitle\(onboardingWizardRoot, "#onboarding-step1-title"\)/);
+  it("AS-CMF-08: an attempt that has ended, also by a timeout, is stale: a late answer saves nothing", async () => {
+    const change = topLevelFunction(await strippedSource(), "storeCity");
+    const caught = change.indexOf("} catch (error) {");
+    const cancel = change.indexOf("cancelCityAttempt();", caught);
+    assert.ok(caught > -1 && cancel > caught, "the attempt is cancelled after its result or its failure");
   });
 
-  it("AS-CMF-11: the `Set a city` line of the City field is muted (the placeholder token), not the text colour", async () => {
-    const rule = ruleFor(await surfaces(), ".city-field > [data-weather-dialog-city][data-empty]");
-    assert.ok(rule, "a rule for the empty value line");
+  it("AS-CMF-11: the line about the city in Edit weather is muted (the placeholder token), not the text colour", async () => {
+    const rule = ruleFor(await surfaces(), ".city-line");
+    assert.ok(rule, "a rule for the city line");
     assert.match(rule.body, /color: var\(--muted\)/);
   });
 
@@ -2957,84 +2689,48 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     }
   });
 
-  it("AS-CMF-11: with no city the value line is `Set a city`, the hint is hidden by the city, the name is set with setAttribute", async () => {
+  it("AS-CMF-11: with no city the line of Edit weather says so and where to choose one", async () => {
     const sync = topLevelFunction(await strippedSource(), "syncWeatherDialogCity");
-    assert.match(sync, /const text = label \|\| "Set a city";[\s\S]*value\.textContent = text;/, "the value line shows Set a city (run 59: written only when the row changes)");
-    assert.match(sync, /\[data-weather-dialog-city\]/, "on the dialog's value node");
-    assert.match(sync, /\.hidden\s*=[^;]*(?:label|location)|toggleAttribute\("hidden",[^)]*(?:label|location)/, "the hint's hidden depends on the stored city");
-    assert.match(sync, /setAttribute\("aria-labelledby",/, "the accessible name is rebuilt on every sync");
-    assert.doesNotMatch(sync, /"Change"/, "the hint text is not rewritten by the sync");
+    assert.match(sync, /const text = city \? `Weather for \$\{city\.name\}\. Change the city in Settings\.` : "No city yet\. Choose one in Settings\.";/);
+    assert.match(sync, /\[data-weather-dialog-city\]/, "on the dialog's line");
   });
 
   // ---- Decision 6 / AS-CMF-13..15: the description becomes the status while locating ----
-  it("AS-CMF-13/14: while locating the words around the link are hidden (they leave the accessibility tree), the link shows the busy label", async () => {
-    const code = await strippedSource();
-    const sync = topLevelFunction(code, "syncLocationLink");
-    assert.match(sync, /\.hidden\s*=\s*locating|toggleAttribute\("hidden",\s*locating\)|setAttribute\("hidden"/);
-    assert.match(sync, /\.textContent\s*=\s*LOCATION_BUSY_LABEL/);
-    assert.match(code, /const LOCATION_BUSY_LABEL = "Finding your location\\u2026";/, "the status text is unchanged");
+  it("AS-CMF-13/14: while locating the row shows the busy label and it is announced", async () => {
+    const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
+    assert.match(picker, /fillRow\(locate, working === locate \? \{ name: "Finding your location\\u2026", end: "ring" \} : \{ name: "Use my location", end: "mapPin" \}\);/);
+    assert.match(picker, /told\.textContent = "Finding your location\\u2026";/);
   });
 
   // ---- checkpoint minors L1-01 / L2-01 (run 44): busy-phase focus
-  it("L2-01: the city modal title takes the dialog's focus ring (a token), not the system outline, while a request runs", async () => {
-    const rule = ruleFor(await surfaces(), ".city-modal__title:focus-visible");
-    assert.ok(rule, "a :focus-visible rule for the title");
-    assert.match(rule.body, /box-shadow: 0 0 0 2px var\(--focus-[a-z-]*ring\)/);
-    assert.match(rule.body, /outline: 2px solid transparent/);
-  });
-
-  it("L1-01: a press on a non-interactive spot of a busy city modal or wizard cannot move the focus to body", async () => {
-    const code = await strippedSource();
-    const handler = topLevelFunction(code, "keepFocusWhileBusy");
-    assert.match(handler, /weatherBusy/);
-    assert.match(handler, /favoritesBusy && onboardingStep === 2/, "the wizard's Finish busy (aria-busy too) counts");
-    assert.match(handler, /input:not\(:disabled\), button:not\(:disabled\)/);
-    assert.match(handler, /\bevent\.preventDefault\(\)/);
-    for (const attach of ["attachCityModalListeners", "attachOnboardingWizardListeners"]) {
-      assert.match(topLevelFunction(code, attach), /\.addEventListener\("mousedown",\s*keepFocusWhileBusy\)/, `${attach} wires it`);
-    }
+  it("L1-01: a press on a non-interactive spot of a busy window or wizard cannot move the focus to body", async () => {
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /const held = \(\) => isBusy\(\) \|\| top\(\)\?\.working > 0;/, "a work of the step counts (Saving, Adding)");
+    assert.match(shell, /root\.addEventListener\("mousedown", \(event\) => \(early\(event\) \|\| heldAt\(event\.target\)\) && event\.preventDefault\(\), captured\);/);
+    assert.match(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"), /node\.addEventListener\("mousedown", \(event\) => event\.target\.closest\("\[aria-disabled=true\]"\) && event\.preventDefault\(\)\);/);
     // disabled controls swallow the press: pointer-events none lets it land on the container
-    const css = await surfaces();
-    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\] :disabled[^{]*\{[^}]*pointer-events: none/);
+    assert.match(await surfaces(), /\.desktop-dialog\[aria-busy="true"\] :disabled[^{]*\{[^}]*pointer-events: none/);
   });
 
   // ---- Decision 7 / AS-CMF-17: focus ring of the location link ----
-  it("AS-CMF-17: .city-location-link:focus-visible has horizontal padding, an equal negative margin and the control radius", async () => {
-    const rule = ruleFor(await surfaces(), ".city-location-link:focus-visible");
-    assert.ok(rule, "the focus-visible rule exists");
-    const padding = boxValues(rule.body, "padding");
-    const margin = boxValues(rule.body, "margin");
-    assert.ok(padding && margin, `padding and margin in ${rule.body}`);
-    assert.ok(padding[1] > 0 && padding[3] > 0, `horizontal padding > 0, got ${padding}`);
-    assert.equal(margin[1], -padding[1], "right margin cancels the right padding");
-    assert.equal(margin[3], -padding[3], "left margin cancels the left padding (the text does not move)");
-    assert.match(rule.body, /border-radius: var\(--radius-control\)/);
-    assert.match(rule.body, /box-shadow: 0 0 0 2px var\(--focus-[a-z-]*ring\)/, "the ring is kept");
-  });
-
   // ---- Decision 8 / AS-CMF-18: a locked starter list is a keyboard scroll stop ----
-  it("AS-CMF-18: tabindex and aria-label \"Starter links\" are set only while the list is locked", async () => {
+  it("AS-CMF-18: the starter group gets a tab stop only when the list is locked", async () => {
     const code = await strippedSource();
-    const sync = topLevelFunction(code, "syncOnboardingWizardUi");
-    const from = sync.indexOf('const list = onboardingWizardRoot.querySelector(".onboarding-wizard__starters");');
-    assert.notEqual(from, -1, "the list block exists");
-    const block = sync.slice(from, sync.indexOf(".onboarding-wizard__progress"));
-    assert.match(block, /setStartersLocked\(list, onboardingStartersCommitted\)/, "locked only by the committed write");
-    const setter = topLevelFunction(code, "setStartersLocked");
-    const [lockedSet, unlockedSet = ""] = setter.split(/\belse\b/);
-    assert.match(lockedSet, /startersLocked = "true"/);
-    assert.match(lockedSet, /setAttribute\("tabindex", "0"\)|\.tabIndex = 0/);
-    assert.match(lockedSet, /"Starter links"/);
-    assert.match(unlockedSet, /removeAttribute\("tabindex"\)/);
-    assert.match(unlockedSet, /removeAttribute\("aria-label"\)/);
-    assert.doesNotMatch(topLevelFunction(code, "buildOnboardingStep2"), /tabindex|tabIndex|Starter links/, "the unlocked list has no static tab stop or name");
+    assert.match(topLevelFunction(code, "lockStarters"), /tiles\.tabIndex = 0;/);
+    assert.equal(code.split("tiles.tabIndex").length, 2, "one place");
+    assert.equal(code.split("lockStarters(").length, 3, "the definition and the committed write");
+    const at = code.indexOf("const startersStep = {");
+    const build = code.slice(at, code.indexOf("\n};\n", at));
+    assert.doesNotMatch(build, /tabindex|tabIndex/, "the unlocked list has no static tab stop");
+    assert.match(build, /tiles\.setAttribute\("aria-label", "Starter links"\);/);
+    assert.match(topLevelFunction(code, "tabTrapFocusables"), /\[data-starters-locked="true"\]/, "the trap takes the locked group");
   });
 
-  it("AS-CMF-18: the locked list has a visible, unclipped focus ring (an outline outside the list box, so the opaque rows cannot cover it; run 46 decision 9) in a focus token", async () => {
-    const rule = ruleFor(await surfaces(), '.onboarding-wizard__starters[data-starters-locked="true"]:focus-visible');
+  it("AS-CMF-18: the locked list has a visible, unclipped focus ring (an outline outside the list box) in a focus token", async () => {
+    const rule = cssRules(await surfaces()).find((r) => r.selectors.includes(".starter-tiles:focus-visible"));
     assert.ok(rule, "a :focus-visible rule for the locked list");
-    assert.match(rule.body, /outline: 2px solid var\(--focus-[a-z-]*ring\)/, "an outline is painted over the opaque rows (an inset shadow is hidden by them)");
-    assert.match(rule.body, /outline-offset: 0;/, "outside the list box (run 46 decision 9 replaces the inset -2px outline the rows covered)");
+    assert.match(rule.body, /outline: 2px solid var\(--focus-[a-z-]*ring\)/);
+    assert.match(rule.body, /outline-offset: 3px;/, "outside the list box");
     assert.doesNotMatch(rule.body, /inset/);
   });
 
@@ -3064,63 +2760,31 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
 
 // Run 45 (docs/city-suggestion-list.md): source pins written red-first (TDD); the behaviour itself is measured by E2E dg-85.
 describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md)", () => {
-  const norm = (text) => text.replace(/\s+/g, " ").trim();
-  const stripCss = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
-  const cssRules = (css) => [...stripCss(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selectors: m[1].split(",").map(norm), body: norm(m[2]) }));
-  const ruleFor = (css, selector) => cssRules(css).find((r) => r.selectors.includes(selector));
   const strippedSource = async () => stripComments(await source());
   const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-  const cityForm = async () => topLevelFunction(await strippedSource(), "createCityForm");
-  // The nested renderSuggestionsList: from its declaration to its matching closing brace (brace counting, not an indent guess).
-  const renderList = async () => {
-    const form = await cityForm();
-    const start = form.indexOf("function renderSuggestionsList()");
-    assert.notEqual(start, -1, "renderSuggestionsList exists in createCityForm");
-    const open = form.indexOf("{", start);
-    let depth = 0;
-    for (let i = open; i < form.length; i += 1) {
-      if (form[i] === "{") depth += 1;
-      else if (form[i] === "}" && (depth -= 1) === 0) return form.slice(start, i + 1);
-    }
-    assert.fail("renderSuggestionsList is balanced");
-  };
+  const picker = async () => stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
 
-  it("AS-CSL-01: the city input is an ARIA 1.2 combobox with a listbox popup controlled by weather-city-suggestions", async () => {
-    const form = await cityForm();
-    assert.match(form, /input\.setAttribute\("role", "combobox"\)/);
-    assert.match(form, /input\.setAttribute\("aria-autocomplete", "list"\)/);
-    assert.match(form, /input\.setAttribute\("aria-haspopup", "listbox"\)/);
-    assert.match(form, /input\.setAttribute\("aria-controls", "weather-city-suggestions"\)/);
-    assert.match(form, /input\.setAttribute\("aria-label", "City"\)/, "the existing name stays");
+  it("AS-CSL-01: the city input is an ARIA 1.2 combobox with a listbox popup controlled by city-picker-list", async () => {
+    const code = await picker();
+    for (const pair of ['role: "combobox"', '"aria-autocomplete": "list"', '"aria-haspopup": "listbox"', '"aria-controls": "city-picker-list"']) assert.ok(code.includes(pair), pair);
+    assert.match(code, /createWindowField\(\{ label: "City", labelHidden: true, input,/, "the existing name stays");
   });
 
-  it("AS-CSL-01: the suggestion list is a listbox named City suggestions with the id aria-controls points at, and tabindex -1", async () => {
-    const form = await cityForm();
-    assert.match(form, /suggestionsList\.id = "weather-city-suggestions"|suggestionsList\.setAttribute\("id", "weather-city-suggestions"\)/);
-    assert.match(form, /suggestionsList\.setAttribute\("role", "listbox"\)/);
-    assert.match(form, /suggestionsList\.setAttribute\("aria-label", "City suggestions"\)/);
-    assert.match(form, /suggestionsList\.setAttribute\("tabindex", "-1"\)|suggestionsList\.tabIndex = -1/, "a scrollable listbox of tabindex=-1 options is a Tab stop in Chromium unless it is -1 itself (review I1)");
+  it("AS-CSL-01: the suggestion list is a listbox named City suggestions with the id aria-controls points at", async () => {
+    const code = await picker();
+    assert.match(code, /list\.id = "city-picker-list";\s*list\.setAttribute\("role", "listbox"\);\s*list\.setAttribute\("aria-label", "City suggestions"\);/);
   });
 
-  it("AS-CSL-02: every suggestion button is a role=option with tabindex -1 and keeps its select-city action", async () => {
-    const render = await renderList();
-    assert.match(render, /createNode\("button", "weather-form__suggestion", label\)/, "still a button");
-    assert.match(render, /\bbutton\.setAttribute\("role", "option"\)/);
-    assert.match(render, /\bbutton\.setAttribute\("tabindex", "-1"\)|\bbutton\.tabIndex = -1/);
-    assert.match(render, /button\.dataset\.weatherAction = "select-city"/);
+  it("AS-CSL-02: every suggestion button is a role=option with tabindex -1 and picks its city on click", async () => {
+    const code = await picker();
+    assert.match(code, /const option = createNode\("button", "row"\);\s*option\.type = "button";\s*option\.setAttribute\("role", "option"\);\s*option\.setAttribute\("tabindex", "-1"\);/);
+    assert.match(code, /option\.addEventListener\("click", \(event\) => take\(one, option, event\)\);/);
   });
 
-  it("AS-CSL-02: renderSuggestionsList sets aria-expanded=false in the closed branch (before its return) and true on the open path", async () => {
-    const render = await renderList();
-    const guard = render.search(/if \(!isSuggestionsOpen\(weatherUi\)\) \{/);
-    assert.notEqual(guard, -1, "the closed-state guard exists");
-    const ret = render.indexOf("return;", guard);
-    assert.notEqual(ret, -1, "the closed branch returns");
-    const closedBranch = render.slice(guard, ret);
-    assert.match(closedBranch, /input\.setAttribute\("aria-expanded", "false"\)/, "the closed branch writes false before returning");
-    const openPath = render.slice(ret);
-    assert.match(openPath, /input\.setAttribute\("aria-expanded", "true"\)/, "the open path writes true");
-    assert.ok(openPath.search(/aria-expanded", "true"/) < openPath.search(/for \(const suggestion of/), "true is written before the options are built");
+  it("AS-CSL-02: aria-expanded says whether there are suggestions, written with every change of the list", async () => {
+    const code = await picker();
+    assert.match(code, /function drawState\(\) \{[\s\S]*?input\.setAttribute\("aria-expanded", String\(suggestions\.length > 0\)\);/);
+    assert.match(code, /list\.hidden = suggestions\.length === 0;/);
   });
 
   it("AS-CSL-04: tabTrapFocusables excludes role=option buttons from its candidates by selector", async () => {
@@ -3146,14 +2810,6 @@ describe("city suggestion list source pins (run 45, docs/city-suggestion-list.md
     assert.match(trap, /return controls\.filter\(\(el\) => el\.type !== "radio" \|\| el\.checked \|\| !controls\.some\(\(other\) => other\.name === el\.name && other\.checked\)\);/);
   });
 
-  it("AS-CSL-12: .city-location-link:focus-visible pads the text by 1px with an equal negative margin, so the ring reaches 3px", async () => {
-    const rule = ruleFor(await surfaces(), ".city-location-link:focus-visible");
-    assert.ok(rule, "the focus-visible rule exists");
-    assert.match(rule.body, /padding: 0 1px;/);
-    assert.match(rule.body, /margin: 0 -1px;/);
-    assert.match(rule.body, /box-shadow: 0 0 0 2px var\(--focus-[a-z-]*ring\)/, "the 2px ring stays");
-    assert.match(rule.body, /border-radius: var\(--radius-control\)/);
-  });
 });
 
 describe("drag scrolling source pins (run 47, docs/drag-scroll-target.md)", () => {
@@ -3444,7 +3100,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.match(helper, /hasState: Boolean\(widgetsService\) && widgetsState !== null,/);
     assert.match(helper, /locked: widgetsNewer,/);
     assert.match(helper, /drawn: renderedColumns > 0,/);
-    assert.match(helper, /blocker: deskRefreshBlocker\(desktopUi, \{ cityModal: Boolean\(cityModalRoot\), onboardingWizard: Boolean\(onboardingWizardRoot\), busy: favoritesBusy, dragSettling \}\),/);
+    assert.match(helper, /blocker: deskRefreshBlocker\(desktopUi, \{ onboardingWizard: Boolean\(onboardingWizardRoot\), busy: favoritesBusy, dragSettling \}\),/);
     assert.match(helper, /startedFrom,/);
     assert.match(helper, /current: widgetsState/);
     assert.match(code, /import \{ isSameValue \} from "\.\/storeUtils\.js";/);
@@ -3572,12 +3228,12 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.ok(sch.indexOf("if (!deskRefreshPending || deskRefreshFrame) return;") < sch.indexOf("requestAnimationFrame("), "returns at once when nothing is pending");
   });
 
-  it("scheduleDeferredDeskRefresh is called from renderFavorites and from the three closes that render nothing", async () => {
+  it("scheduleDeferredDeskRefresh is called from renderFavorites and from the two closes that render nothing", async () => {
     const code = stripComments(await source());
-    for (const name of ["renderFavorites", "closeDesktopDialog", "hideCityModal", "hideOnboardingWizard"]) {
+    for (const name of ["renderFavorites", "closeDesktopDialog", "hideOnboardingWizard"]) {
       assert.equal(topLevelFunction(code, name).split("scheduleDeferredDeskRefresh();").length - 1, 1, name);
     }
-    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 5, "the definition and those four calls, nowhere else");
+    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 4, "the definition and those three calls, nowhere else");
   });
 
   it("the tab handler starts the weather attempt and the grid re-read; the hidden tab does neither", async () => {
@@ -3807,16 +3463,6 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
     assert.ok(add.indexOf("runDesktopMutation(") < add.indexOf("closeDesktopDialog();") && add.indexOf("closeDesktopDialog();") < add.indexOf("revealAddedTile(added.id)"), "the mutation (which shows the chip), then the close, then the reveal");
   });
 
-  it("decision 3: the locked starter list has scroll-margin 5px, a literal, and its ring is unchanged", async () => {
-    const css = await surfaces();
-    const rule = css.match(/\.onboarding-wizard__starters\[data-starters-locked="true"\] \{([^}]*)\}/);
-    assert.ok(rule, "the locked-list rule");
-    assert.match(rule[1], /scroll-margin: 5px;/);
-    assert.doesNotMatch(css.match(/\.onboarding-wizard__starters\[data-starters-locked="true"\]:focus-visible \{([^}]*)\}/)[1], /scroll-margin/, "the margin is on the resting state");
-    assert.match(css, /\.onboarding-wizard__starters\[data-starters-locked="true"\]:focus-visible \{\s*outline: 2px solid var\(--focus-ring\);[^}]*outline-offset: 0;/);
-    assert.doesNotMatch(css.slice(css.indexOf(".onboarding-wizard__starters {"), css.indexOf("}", css.indexOf(".onboarding-wizard__starters {"))), /scroll-margin/, "the unlocked list has none");
-  });
-
   it("decision 5: the catch of resetGrid releases the busy flag without a render", async () => {
     const reset = await stripped("resetGrid");
     const handler = reset.slice(reset.indexOf("catch"));
@@ -3972,7 +3618,7 @@ describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-opt
   it("Edit weather (run 58, decision 5; run 75, docs/tile-text-align.md decisions 3 and 4): the rows stand City, City label, Size, Alignment; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size, the label and the alignment with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
     const build = topLevelFunction(await source(), "buildDialogContent");
     const edit = build.slice(build.indexOf('case "edit-weather"'), build.indexOf("default:", build.indexOf('case "edit-weather"')));
-    const order = ['createFormRow("City", cityField)', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))', "createTextAlignRow(item)", "createDialogErrorSlot()"].map((needle) => edit.indexOf(needle));
+    const order = ['cityLine,', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))', "createTextAlignRow(item)", "createDialogErrorSlot()"].map((needle) => edit.indexOf(needle));
     assert.ok(order.every((i, k) => i !== -1 && (k === 0 || order[k - 1] < i)), `the order of the rows: ${order}`);
     assert.match(edit, /createFormRow\("City label", createSegmentedControl\("cityLabel", \[\["shown", "Shown"\], \["hidden", "Hidden"\]\], initialLabel\)\)/);
     assert.match(edit, /const initialLabel = item\.showCity === false \? "hidden" : "shown";/);
@@ -4206,21 +3852,18 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.doesNotMatch(applyReadDeskText(all), /widgetsEnsureFailed|hasEverySystemTile/, "applyReadDesk itself is untouched");
   });
 
-  it("decision 4: syncWeatherDialogCity leaves an unchanged row alone (nothing is written) and runs in the replaced and gone branches of retryWeather", async () => {
+  it("decision 4: syncWeatherDialogCity leaves an unchanged line alone (nothing is written) and follows the replaced and gone branches of retryWeather", async () => {
     const all = await code();
-    const sync = topLevelFunction(all, "syncWeatherDialogCity");
-    const unchanged = sync.indexOf("field.getAttribute(\"aria-labelledby\") === labelledby");
-    const firstWrite = sync.indexOf("value.textContent = ");
-    assert.ok(unchanged !== -1 && unchanged < firstWrite, "the equality return comes before the first write");
-    assert.match(sync, /value\.textContent === text && hint\.hidden === !label && value\.hasAttribute\("data-empty"\) === !label && field\.getAttribute\("aria-labelledby"\) === labelledby && \(field\.getAttribute\("title"\) \?\? ""\) === label && field\.disabled === !weatherService\) return;/);
+    assert.match(topLevelFunction(all, "syncWeatherDialogCity"), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
     const retry = topLevelFunction(all, "retryWeather");
-    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !desktopStatusPersistent\) showDesktopStatus\(""\);\s*syncWeatherDialogCity\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
-    assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncWeatherDialogCity\(\);/, "the replaced branch");
+    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !desktopStatusPersistent\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
+    assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncCityShown\(\);/, "the replaced branch");
+    assert.match(topLevelFunction(all, "syncCityShown"), /syncWeatherDialogCity\(\);/);
   });
 
   it("decision 4: a load at open that applies a city also syncs an open Edit weather dialog's city row", async () => {
     const start = topLevelFunction(await code(), "startWeather");
-    assert.match(start, /if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncWeatherDialogCity\(\);\s*\}\s*renderFavorites\(\);/);
+    assert.match(start, /if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncCityShown\(\);\s*\}\s*renderFavorites\(\);/);
   });
 });
 
@@ -4269,28 +3912,13 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     assert.match(ui, /Math\.hypot\(press\.x - record\.x, press\.y - record\.y\) <= ADD_MENU_DOUBLE_PRESS_SLOP_PX/);
   });
 
-  it("decision 13: the error slot has a stable id and one helper writes aria-describedby and aria-invalid from cityFieldErrorAttributes; the form build, syncCityModal and clearCityError call it", async () => {
-    const all = await code();
-    assert.match(all, /const CITY_ERROR_ID = "weather-city-error";/);
-    assert.match(all, /errorNode\.dataset\.cityModalError = "";\s*errorNode\.id = CITY_ERROR_ID;\s*errorNode\.setAttribute\("role", "alert"\);\s*errorNode\.hidden = cityModalError === "";\s*applyCityFieldError\(input, errorNode\);/);
-    const helper = topLevelFunction(all, "applyCityFieldError");
-    assert.match(helper, /cityFieldErrorAttributes\(cityModalError, cityModalErrorInvalid\)/);
-    assert.match(helper, /if \(describedBy\) input\.setAttribute\("aria-describedby", errorNode\.id\);\s*else input\.removeAttribute\("aria-describedby"\);/);
-    assert.match(helper, /if \(invalid\) input\.setAttribute\("aria-invalid", "true"\);\s*else input\.removeAttribute\("aria-invalid"\);/);
-    assert.match(topLevelFunction(all, "syncCityModal"), /errorNode\.hidden = cityModalError === "";\s*const cityInput = host\.querySelector\(CITY_INPUT_SELECTOR\);\s*if \(cityInput\) applyCityFieldError\(cityInput, errorNode\);/);
-    assert.equal((all.match(/applyCityFieldError\(/g) ?? []).length, 4, "the definition and the three DOM writers");
-    const weather = await read("weatherUiState.js");
-    assert.match(weather, /export function cityFieldErrorAttributes\(message, invalid\)/);
-  });
-
-  it("decision 13: the seven writers of a non-empty cityModalError set cityModalErrorInvalid next to it: true for the three empty submits and a city that was not found (error.details?.kind), false for the three location failures", async () => {
-    const all = await code();
-    assert.equal((all.match(/cityModalError = "Enter a city name";\s*cityModalErrorInvalid = true;/g) ?? []).length, 3, "the Enter on the field, the change-mode submit, the wizard submit");
-    assert.equal((all.match(/cityModalError = locationErrorMessage\([^\n]*\);\s*cityModalErrorInvalid = false;/g) ?? []).length, 3, "the three location failures are described, not invalid");
-    assert.match(all, /cityModalError = weatherErrorMessage\(error\);\s*cityModalErrorInvalid = error\?\.details\?\.kind === "notFound";/);
-    assert.doesNotMatch(all, /cityModalErrorInvalid = [^;\n]*\berror\.kind\b/, "a WeatherApiError keeps its kind in details, not on the error");
-    assert.equal((all.match(/cityModalError = (?!"")[^\n]*;/g) ?? []).length, 7, "no eighth writer of a non-empty message");
-    assert.match(all, /let cityModalErrorInvalid = false;/);
+  it("decision 13: the error of a window has a stable id, and the shell describes the control with it and takes it back", async () => {
+    const shell = await read("windowShell.js");
+    assert.match(shell, /error\.id = `window-error-\$\{entry\.step\.name\}`;/);
+    assert.match(shell, /if \(described\) describeError\(described, error\.id, true\);/);
+    assert.match(shell, /if \(described\) describeError\(described, error\.id, false\);\s*described = null;/);
+    assert.match(shell, /const ids = on \? \[errorId, \.\.\.own\] : own;/, "the error comes first, the control's own description stays");
+    assert.match(shell, /else control\.removeAttribute\("aria-describedby"\);/);
   });
 
   it("decision 10: the screen's paragraph loses role and aria-live when the Reset grid dialog first opens; no module flag; the screen is still built with an assertive alert", async () => {
@@ -4343,21 +3971,15 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     return cssRules(text).filter((r) => r.selector === selector);
   };
 
-  it("decision 8: min-width: 0 on the two footer button rules (the dialogs' and the city modal's and the wizard's), next to flex: 1, and on no third footer selector", async () => {
+  it("decision 8: the two footer buttons share the row: flex: 1 on the dialogs' and on the window's, and min-width: 0 on the dialogs'", async () => {
     const controls = await readCss("controls.css");
-    const surfaces = await readCss("surfaces.css");
     const dialog = topRules(controls, ".favorite-form__footer .button");
-    const city = topRules(surfaces, ".city-modal__actions .button");
     assert.equal(dialog.length, 1, "one dialog footer button rule");
-    assert.equal(city.length, 1, "one city modal and wizard footer button rule");
-    for (const rule of [dialog[0], city[0]]) {
-      assert.ok(decls(rule).includes("flex: 1"), `${rule.selector} keeps flex: 1`);
-      assert.ok(decls(rule).includes("min-width: 0"), `${rule.selector} has min-width: 0`);
-      assert.equal(decls(rule).filter((d) => d.startsWith("min-width")).length, 1, "one min-width");
-    }
-    // the footers of the wizard are .city-modal__actions too: no other rule names a footer button, so no third pair gets the rule
-    const footerButtons = [...cssRules(controls), ...cssRules(surfaces)].filter((r) => /(?:favorite-form__footer|city-modal__actions)[^,]*\.button(?![-\w])/.test(r.selector) && decls(r).some((d) => d.startsWith("min-width")));
-    assert.deepEqual(footerButtons.map((r) => r.selector).sort(), [".city-modal__actions .button", ".favorite-form__footer .button"]);
+    assert.ok(decls(dialog[0]).includes("flex: 1"));
+    assert.ok(decls(dialog[0]).includes("min-width: 0"));
+    const own = topRules(await readCss("windows.css"), ".window-button");
+    assert.equal(own.length, 1, "one window button rule");
+    assert.ok(decls(own[0]).includes("flex: 1"));
   });
 
   it("decision 9 (run 62 Task 3): a (max-width: 14.4rem) block after the 451 px block with two rules, the segments' 1px and the chips' 4px, and nothing else in it", async () => {
@@ -4638,17 +4260,17 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
   it("only the wizard's backdrop is transparent and only its card has a transparent edge and the moment shadow; more contrast gives both back the ordinary look", async () => {
     const text = stripCssComments(await surfaces());
     const list = cssRulesOf(text);
-    assert.match(ruleFor(list, ".city-modal__backdrop")[0].body, /background:\s*var\(--surface-backdrop\);/, "every other dialog keeps black 50 %");
-    const bd = ruleFor(list, ".onboarding-wizard .city-modal__backdrop");
-    const card = ruleFor(list, ".onboarding-wizard .city-modal__dialog").filter((r) => /box-shadow/.test(r.body));
-    assert.equal(bd.length, 2, "one rule and one inside the contrast media query");
-    assert.match(bd[0].body, /background:\s*transparent;/);
+    assert.match(ruleFor(list, ".desktop-backdrop")[0].body, /background:\s*var\(--surface-backdrop\);/, "every other window keeps black 50 %");
+    const backdrop = ruleFor(list, ".onboarding-wizard__backdrop");
+    assert.doesNotMatch(backdrop[0].body, /background/, "no fill: transparent");
+    assert.equal(backdrop.length, 2, "one rule and one inside the contrast media query");
+    const card = ruleFor(list, ".onboarding-wizard > .window.window");
     assert.equal(card.length, 2);
     assert.match(card[0].body, /border-color:\s*transparent;/);
     assert.match(card[0].body, /box-shadow:\s*var\(--shadow-moment\);/);
-    const more = /@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
-    assert.match(more, /\.onboarding-wizard \.city-modal__backdrop \{\s*background: var\(--surface-backdrop\);/);
-    assert.match(more, /\.onboarding-wizard \.city-modal__dialog \{[^}]*border-color: var\(--border\);[^}]*box-shadow: var\(--shadow-modal\);/);
+    const more = /@media \(prefers-contrast: more\) \{\s*\.onboarding-wizard__backdrop([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
+    assert.match(more, /^ \{ background: var\(--surface-backdrop\); \}/);
+    assert.match(more, /\.onboarding-wizard > \.window\.window \{[^}]*border-color: var\(--border\);[^}]*box-shadow: var\(--shadow-modal\);/);
   });
 
   it("one function decides the page moment from what is drawn, sets the attribute and the fade attribute, and is called after every outcome of renderDesktop and when the wizard opens and closes", async () => {
@@ -4745,7 +4367,8 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
 
   it("the fields, the icon button and the rows keep the 14px radius: only .button became a capsule (decision 4)", async () => {
     const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
-    for (const selector of [".favorite-input", ".favorite-color-input", ".icon-button", ".weather-form__suggestion", ".add-menu__item", ".city-field"]) {
+    all.push(...(await rulesOf("windows.css")));
+    for (const selector of [".favorite-input", ".favorite-color-input", ".icon-button", ".add-menu__item", ".row-group"]) {
       const rule = all.find((r) => r.selector === selector && /border-radius:/.test(r.body));
       assert.ok(rule, selector);
       assert.equal(decl(rule, "border-radius"), "var(--radius-control)", selector);
@@ -4778,7 +4401,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.doesNotMatch(stripCssComments(await read("controls.css")), /\.button[^{}]*\{[^}]*transition/, "no transition on a button");
   });
 
-  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` except the locating rule (AS-VLC-03)", async () => {
+  it("`.button:disabled` shows the ordinary arrow and keeps the disabled opacity; no rule gives a disabled button `cursor: wait` (AS-VLC-03)", async () => {
     const controls = await rulesOf("controls.css");
     const disabled = controls.find((r) => r.selector === ".button:disabled");
     assert.ok(disabled, ".button:disabled");
@@ -4786,31 +4409,24 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.equal(decl(disabled, "opacity"), "var(--control-disabled-opacity)");
     const waiting = [...controls, ...(await rulesOf("surfaces.css")), ...(await rulesOf("newtab.css"))]
       .filter((r) => /(^|[\s,>])\.button\b[^,{]*:disabled/.test(r.selector) && /cursor:\s*wait/.test(r.body)).map((r) => r.selector);
-    const locatingRules = [
-      '.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled',
-      '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled'
-    ];
-    const selectors = waiting.flatMap((selector) => selector.split(/,\s*(?![^(]*\))/).map((x) => x.trim()));
-    assert.deepEqual(selectors.filter((selector) => !locatingRules.includes(selector)), [], "only the locating rules give a disabled button the busy cursor");
+    assert.deepEqual(waiting, [], "a busy window shows the cursor itself, over everything in it");
   });
 
-  it("the busy container shows `cursor: wait` and takes the pointer events of its disabled controls: the city window, the wizard and now the desktop dialog (decision 7)", async () => {
+  it("the busy container shows `cursor: wait` and takes the pointer events of its disabled controls: the windows of the shell and the desktop dialog (decision 7)", async () => {
     const css = stripCssComments(await read("surfaces.css")).replace(/\s+/g, " ");
     assert.match(css, /\.desktop-dialog\[aria-busy="true"\] \{ cursor: wait; \}/);
     assert.match(css, /\.desktop-dialog\[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
-    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\],\s*\.onboarding-wizard \[aria-busy="true"\] \{ cursor: wait; \}/);
-    assert.match(css, /\.city-modal__dialog\[aria-busy="true"\] :disabled,\s*\.onboarding-wizard \[aria-busy="true"\] :disabled \{ pointer-events: none; \}/);
+    const windows = stripCssComments(await read("windows.css")).replace(/\s+/g, " ");
+    assert.match(windows, /\.window\[aria-busy="true"\], \.window\[aria-busy="true"\] \* \{ cursor: wait; \}/);
+    assert.match(windows, /\.window-button\[aria-busy="true"\] \{ cursor: wait; \}/);
   });
 
-  it("while the location answer is awaited the disabled Save and Cancel keep the busy cursor by a rule of their own, in the city window and the wizard; the dialog is still not aria-busy", async () => {
+  it("while the location answer is awaited the working row keeps the busy cursor by a rule of its own; the card is not aria-busy", async () => {
     const rules = await rulesOf("surfaces.css");
-    for (const selector of ['.city-modal__dialog:has(.city-location-link[aria-disabled="true"]) .button:disabled', '.onboarding-wizard:has(.city-location-link[aria-disabled="true"]) .button:disabled']) {
-      const rule = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(selector));
-      assert.ok(rule, selector);
-      assert.equal(decl(rule, "cursor"), "wait", selector);
-    }
-    const code = await source();
-    assert.match(code, /setAttribute\("aria-busy", String\(weatherBusy && !locating\)\)/, "the contract of aria-busy in the locating state does not change");
+    const working = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(".city-picker .row[data-working]") && decl(r, "cursor"));
+    assert.ok(working, "a cursor rule of the working row");
+    assert.equal(decl(working, "cursor"), "wait");
+    assert.doesNotMatch(await read("cityPicker.js"), /aria-busy/);
   });
 
   it("the Reset grid dialog already sets aria-busy while it removes (the new desktop-dialog rules give it the cursor); Add link, Edit link and Edit weather do not disable a button for a write", async () => {
@@ -4820,9 +4436,9 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
     assert.match(code, /cancel\.disabled = favoritesBusy;/, "read once, when the form is built");
   });
 
-  it(".city-field:disabled and .icon-button:disabled keep cursor default", async () => {
-    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("surfaces.css"))];
-    for (const selector of [".city-field:disabled", ".icon-button:disabled"]) {
+  it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {
+    const all = [...(await rulesOf("controls.css")), ...(await rulesOf("windows.css"))];
+    for (const selector of ['.row[aria-disabled="true"]', ".icon-button:disabled"]) {
       const rule = all.find((r) => r.selector === selector);
       assert.ok(rule, selector);
       assert.equal(decl(rule, "cursor"), "default", selector);
@@ -5159,153 +4775,45 @@ describe("the hoverable tooltip and the Add menu's second level (run 62, decisio
     assert.equal(stroke?.body, "stroke-width: var(--icon-stroke-lg);", "the stroke rule by creation size is not changed for any icon");
   });
 
-  it("row 204 (decision 11): the link and the character after it are one no-break group; the link wraps inside itself and is held 0.3em narrower than the line", async () => {
-    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
-    const group = rules.find((r) => r.selector === ".city-location-group");
-    assert.ok(group, ".city-location-group has a rule");
-    assert.match(group.body, /(?:^|; )white-space: nowrap;/);
-    const link = rules.find((r) => r.selector === ".city-location-group .city-location-link");
-    assert.ok(link, "the link inside the group has a rule");
-    assert.match(link.body, /(?:^|; )white-space: normal;/, "the link still wraps inside itself");
-    assert.match(link.body, /(?:^|; )max-width: calc\(100% - 0\.3em\);/, "the room of the character after the link (0.27em wide)");
-  });
-
-  it("row 204 (decision 11): both description paragraphs of the city window and the wizard wrap with text-wrap: pretty and keep overflow-wrap: anywhere", async () => {
-    const rules = cssRulesOf(await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8"));
-    for (const selector of [".city-modal__description", ".onboarding-wizard__step-description"]) {
-      const rule = rules.find((r) => r.selector === selector);
-      assert.ok(rule, `${selector} has a rule`);
-      assert.match(rule.body, /(?:^|; )text-wrap: pretty;/, `${selector} wraps with pretty`);
-      assert.match(rule.body, /(?:^|; )overflow-wrap: anywhere;/, `${selector} still breaks a very long word`);
-    }
-  });
 });
 
 // Run 64, Task 1 (docs/small-defects.md decision 1, AS-SD-01..06): the first-run wizard's button row stays at the bottom of a card that scrolls. The behaviour is measured by
 // E2E dg-99 (g1..g6); here the structural facts of src/ that keep the change inside the wizard and tidy.
-describe("wizard button row pinned to the card (run 64, decision 1)", () => {
-  const surfacesCss = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-  const PIN = '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .city-modal__actions';
-  const declared = (rule, decl) => rule.body.split(";").map((d) => d.trim()).includes(decl);
-
-  it("every rule that pins, lines or paints a row of `.city-modal__actions` is scoped under .onboarding-wizard: the change-city window keeps its own row (Ruling 1)", async () => {
-    const rules = cssRulesOf(await surfacesCss());
-    const own = rules.filter((r) => r.selector.split(",").some((s) => /\.city-modal__actions(?![\w-])/.test(s)));
-    assert.ok(own.length >= 5, "the wizard rules and the window's own rules exist");
-    for (const rule of own) {
-      for (const selector of rule.selector.split(",").map((s) => s.trim()).filter((s) => /\.city-modal__actions(?![\w-])/.test(s))) {
-        if (selector === ".city-modal__actions" || selector === ".city-modal__actions .button") continue;
-        assert.match(selector, /^\.onboarding-wizard /, `${selector} is a wizard selector`);
-      }
-    }
-    const plain = rules.find((r) => r.selector === ".city-modal__actions");
-    assert.ok(plain, "the window's own row rule is still there");
-    assert.doesNotMatch(plain.body, /sticky|border-top|background|padding|margin-bottom/, "the window's row has no sticky layer, line, background or moved padding");
-    assert.equal(rules.filter((r) => /\.city-modal__dialog(?:--scroll)?\[data-scrolls/.test(r.selector) && !/\.onboarding-wizard /.test(r.selector)).length, 0, "no data-scrolls rule applies to the window's card");
-  });
-
-  it("the wizard's row has the recipe of the link dialog's footer: the padding moves inside (negative margin), the sticky layer, the opaque panel and the 1px --border line belong to a scrolling card only", async () => {
-    const rules = cssRulesOf(await surfacesCss());
-    const rest = rules.find((r) => r.selector === ".onboarding-wizard .city-modal__actions");
-    assert.ok(rest, "the resting rule exists");
-    for (const d of ["margin-top: 0", "margin-bottom: calc(-1 * var(--surface-modal-padding))", "padding-top: var(--modal-actions-margin-top)", "padding-bottom: var(--surface-modal-padding)"]) assert.ok(declared(rest, d), `resting row: ${d}`);
-    assert.doesNotMatch(rest.body, /sticky|border-top|background/, "a card that fits has no sticky layer, line or background");
-    const pinned = rules.find((r) => r.selector === PIN);
-    assert.ok(pinned, "the pinned rule is keyed on data-scrolls of the wizard card");
-    for (const d of ["position: sticky", "bottom: calc(-1 * var(--surface-modal-padding))", "z-index: 1", "padding-top: calc(var(--modal-actions-margin-top) - 1px)", "border-top: 1px solid var(--border)", "background: var(--panel)"]) assert.ok(declared(pinned, d), `pinned row: ${d}`);
-    const padding = rules.find((r) => r.selector === ".onboarding-wizard .city-modal__dialog");
-    assert.ok(padding && declared(padding, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding))"), "scroll-padding-bottom is the row's full box");
-  });
+describe("window scroll: errors, suggestions and a new step (run 64, decision 1; docs/first-run-city.md)", () => {
 
   // The list over a card that does not scroll reaches past its bottom edge, which counts in its scrollHeight, so data-scrolls says "true" there after a resize. A row pinned then
   // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
-  it("the row, its line and the room of an error need the card's scroll class too: data-scrolls alone does not pin a card whose overflow is visible", async () => {
-    const rules = cssRulesOf(await surfacesCss()).filter((r) => /\.city-modal__dialog[^ ]*\[data-scrolls/.test(r.selector));
-    assert.equal(rules.length, 3, "the pinned row, the error above it and the row under an error");
-    for (const rule of rules) for (const s of rule.selector.split(/,\s*(?=\.onboarding-wizard )/)) assert.match(s, /^\.onboarding-wizard \.city-modal__dialog--scroll\[data-scrolls="true"\] /, `${s} needs the scroll class`);
-  });
-
-  it("a shown error keeps 6px above the line in the layout (the spec wants 5 and scrollTop is whole pixels): 6px of margin-bottom, taken from the row's padding-top (16px - 7px), on both steps", async () => {
-    const rules = cssRulesOf(await surfacesCss());
-    const err = rules.find((r) => r.selector === '.onboarding-wizard .city-modal__dialog--scroll[data-scrolls="true"] .status--error:not([hidden])');
-    assert.ok(err && declared(err, "margin-bottom: 6px"), "the error's 6px");
-    const row = rules.find((r) => r.selector.includes('.onboarding-wizard__step > .status--error:not([hidden]) + .city-modal__actions') && r.selector.includes(":has(> .status--error:not([hidden])) + .city-modal__actions"));
-    assert.ok(row && declared(row, "padding-top: calc(var(--modal-actions-margin-top) - 7px)"), "the row gives the 6px and the line back on step 2 (sibling) and on step 1 (inside the feedback slot)");
-  });
-
-  it("data-scrolls of the wizard card is kept by a ResizeObserver on the card and both steps, started when the wizard opens, taken down when it closes, and read at the end of every sync", async () => {
-    const code = stripComments(await source());
-    const watch = topLevelFunction(code, "watchWizardScrolls");
-    assert.match(watch, /new ResizeObserver\(/);
-    assert.match(watch, /observe\(card\)/);
-    assert.match(watch, /querySelectorAll\("\[data-onboarding-step\]"\)/, "both steps are observed");
-    assert.match(topLevelFunction(code, "showOnboardingWizard"), /watchWizardScrolls\(root\);/);
-    const hide = topLevelFunction(code, "hideOnboardingWizard");
-    assert.ok(hide.indexOf("wizardScrollObserver?.disconnect()") !== -1 && hide.indexOf("wizardScrollObserver?.disconnect()") < hide.indexOf("onboardingWizardRoot.remove()"), "the observer is disconnected before the wizard is removed");
-    assert.match(topLevelFunction(code, "syncOnboardingWizardUi"), /syncWizardScrolls\(\);[^\n]*\n\}$/);
-  });
-
-  it("the error scroll is the dialog's one calculation with a parameter (the row of buttons), not a copy; the wizard passes its own row and keeps the first line of a tall error", async () => {
+  it("the error scroll of the dialogs is one calculation that reads the edges of its footer", async () => {
     const code = stripComments(await source());
     assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root, footer = root\.querySelector\("\.favorite-form__footer"\)\)/);
     const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
-    assert.match(scroll, /\{ footer = root\.querySelector\("\.favorite-form__footer"\), keepFirstLine = false, stayIfInView = false \}/);
     assert.match(scroll, /dialogEdges\(root, footer\)/);
-    assert.match(scroll, /if \(keepFirstLine\)/);
-    assert.match(scroll, /if \(stayIfInView && slotDown <= 0 && slotRect\.top >= portTop\) return;/, "an error already whole above the row moves nothing (the wizard's rule)");
     assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
-    const show = topLevelFunction(code, "showWizardError");
-    assert.match(show, /scrollDialogErrorIntoView\(parts\.card, parts\.slot, wizardFocusTarget\(parts\), \{ footer: parts\.footer, keepFirstLine: true, stayIfInView: true \}\)/);
-    assert.match(topLevelFunction(code, "wizardFocusTarget"), /!footer\?\.contains\(active\)/, "a focus in the row itself is no target");
-    assert.equal((code.match(/\[data-onboarding-finish-error\], \[data-city-modal-error\]/g) ?? []).length, 1, "the step, slot and footer are found in one place (wizardStepParts)");
   });
 
-  it("the card scrolls to an error only where one appears or is shown again: after the focus on each failure path, on step 2 with a kept error and on a resize; never from syncCityModal or the change-city window", async () => {
-    const code = stripComments(await source());
-    assert.match(topLevelFunction(code, "focusLocationLinkAfterError"), /focusLocationLink\(\);\s*if \(onboardingWizardRoot\) showWizardError\(\);/, "focus first, then the scroll");
-    assert.equal((code.match(/focusLocationLinkAfterError\(\);/g) ?? []).length, 3, "the three failed `use your location` paths");
-    assert.match(topLevelFunction(code, "showFinishError"), /restoreWizardFocusAfterFinishError\(\);\s*showWizardError\(\);/, "both failed Finish paths: focus, then the scroll");
-    assert.match(topLevelFunction(code, "goToOnboardingStep2"), /\.focus\(\);\s*if \(onboardingFinishError\) showWizardError\(\);/, "step 2 opens with a kept error in view");
-    assert.match(code, /followDialogErrorOnResize\(\);\s*followWizardOnResize\(\);/);
-    assert.doesNotMatch(topLevelFunction(code, "syncCityModal"), /showWizardError/);
-    assert.doesNotMatch(topLevelFunction(code, "syncOnboardingWizardUi"), /showWizardError/);
-    const modal = topLevelFunction(code, "attachCityModalListeners");
-    assert.doesNotMatch(modal, /showWizardError/, "the change-city window's listeners do not scroll");
+  it("a window scrolls to an error where one appears: the shell reveals it, and the city picker puts it before the focused control", async () => {
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /if \(!quiet && current\(\) && top\(\) === entry\) reveal\(node\);/);
+    assert.match(shell, /fail\(text, control\) \{[\s\S]*?show\(error, text, false\);/);
+    const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
+    assert.match(picker, /screen\.fail\(text, control\);[\s\S]*?screen\.lines\.querySelector\("\.window__error"\)[\s\S]*?scroller\(\)\.scrollTop \+= Math\.ceil\(by\);/);
   });
 
-  it("the field, a starter row and the suggestions are brought into view by two functions through dialogEdges: revealWizardControl (typing, the click on the field, and a row's change after the Finish error has left the layout) and revealWizardList (the suggestions just drawn); never from a resize, a press or placePopover (Ruling 12)", async () => {
-    const code = stripComments(await source());
-    const control = topLevelFunction(code, "revealWizardControl");
-    assert.match(control, /dialogEdges\(parts\.card, parts\.footer\)/, "the edges are read through the shared dialogEdges");
-    assert.match(control, /dialogEdges\(list, null\)/, "of a row that its own list cuts, the part the list shows counts, and the list is not scrolled");
-    assert.match(control, /classList\.contains\("city-modal__dialog--scroll"\)/, "only a card that scrolls (an overlay list in a tall window moves nothing)");
-    assert.ok(control.indexOf("syncWizardScrolls()") !== -1 && control.indexOf("syncWizardScrolls()") < control.indexOf("dialogEdges(parts.card"), "the pinned row is read after data-scrolls is brought up to date");
-    const list = topLevelFunction(code, "revealWizardList");
-    assert.match(list, /items\[0\]\.getBoundingClientRect\(\)\.bottom <= footerTop/, "a first suggestion that is whole above the row moves nothing, so the next letters do not make the card jump");
-    assert.match(list, /Math\.ceil\(items\[items\.length - 1\]\.getBoundingClientRect\(\)\.bottom - footerTop\)/, "the end of the list is the bottom edge of its last suggestion: the list's own padding and border may stay under the row, so the card does not stop at the very end of its scroll");
-    assert.doesNotMatch(list, /\.weather-form__suggestions"|list\.getBoundingClientRect/, "not the box of the list");
-    assert.match(list, /Math\.min\(end, Math\.floor\(field\.getBoundingClientRect\(\)\.top - portTop - DIALOG_SCROLL_MARGIN_PX\)\)/, "the end of the list at the row, or the field 5px below the card's top edge, whichever comes first");
-    assert.ok(list.indexOf("syncWizardScrolls()") !== -1 && list.indexOf("syncWizardScrolls()") < list.indexOf("dialogEdges("), "data-scrolls first");
-    assert.doesNotMatch(control + list, /scrollIntoView|scrollDialogErrorIntoView/, "no second calculation and no scrollIntoView");
-    assert.equal((code.match(/revealWizardControl\(input\)/g) ?? []).length, 1, "the input handler");
-    assert.equal((code.match(/revealWizardList\(input\)/g) ?? []).length, 1, "the end of renderSuggestionsList");
-    const attach = topLevelFunction(code, "attachOnboardingWizardListeners");
-    const click = attach.slice(attach.indexOf('root.addEventListener("click"'), attach.indexOf('root.addEventListener("submit"'));
-    assert.match(click, /event\.detail > 0 && focus instanceof HTMLInputElement && focus\.matches\(CITY_INPUT_SELECTOR\)\) revealWizardControl\(focus\)/, "the click that leaves the focus on the city field (a row is measured in its change, after the error of Finish has gone)");
-    const change = attach.slice(attach.indexOf('root.addEventListener("change"'), attach.indexOf('root.addEventListener("click"'));
-    assert.ok(change.indexOf("syncOnboardingWizardUi()") !== -1 && change.indexOf("syncOnboardingWizardUi()") < change.indexOf("revealWizardControl(target)"), "a row is measured after the error of Finish has left the layout (a click and Space both end in the change)");
-    assert.equal((attach.match(/revealWizard/g) ?? []).length, 2, "the field's click and a row's change; nothing at the press (mousedown, pointerdown) or at the focus");
-    assert.doesNotMatch(topLevelFunction(code, "followWizardOnResize"), /revealWizard/, "a resize keeps the scroll position (AS-MO-17 (f))");
-    assert.doesNotMatch(code.slice(code.indexOf("function placePopover()"), code.indexOf("function renderSuggestionsList()")), /revealWizard/, "placePopover runs on resize");
+  it("new suggestions are brought into view once, after the window has its new height, and never by scrollIntoView", async () => {
+    const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
+    assert.match(picker, /appeared = cities\.length > 0 && list\.getBoundingClientRect\(\)\.height !== before;/);
+    assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!node\.isConnected\) return;[\s\S]*?if \(!appeared \|\| list\.hidden\) return;\s*appeared = false;/);
+    assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
+    assert.equal(picker.match(/scrollIntoView/g).length, 1, "only the click on the field, never the suggestions");
+    assert.match(picker, /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(/);
   });
 
-  it("a change of step starts at the top: the card's scroll position is reset after the step swap and before the focus", async () => {
-    const code = stripComments(await source());
-    assert.match(topLevelFunction(code, "resetWizardScroll"), /card\.scrollTop = 0;/);
-    const two = topLevelFunction(code, "goToOnboardingStep2");
-    assert.ok(two.indexOf("resetWizardScroll()") > two.indexOf("syncOnboardingWizardUi()") && two.indexOf("resetWizardScroll()") < two.indexOf(".focus()"), "step 2: swap, reset, focus");
-    const one = topLevelFunction(code, "goToOnboardingStep1");
-    assert.ok(one.indexOf("resetWizardScroll()") > one.indexOf("syncOnboardingWizardUi()") && one.indexOf("resetWizardScroll()") < one.indexOf("title.focus()"), "step 1: swap, reset, focus");
+  it("a new step starts at the top: its scroll position is set before the focus", async () => {
+    const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
+    assert.match(shell, /scroll: \{ body: 0, card: 0 \}/);
+    assert.match(shell, /entry\.body\.scrollTop = entry\.scroll\.body;\s*root\.scrollTop = entry\.scroll\.card;/);
+    const open = shell.slice(shell.indexOf("function open(step"), shell.indexOf("function back()"));
+    assert.ok(open.indexOf("show(entry);") > -1 && open.indexOf("show(entry);") < open.indexOf("control?.focus("), "swap and reset, then focus");
   });
 });
 
@@ -5335,52 +4843,21 @@ describe("run 64 Task 3: ordinary weather digits and the retry glyph in the paus
 });
 
 // Run 65, Task 2 (docs/visual-language-moments.md decision 4, Accepted exception 1; AS-VLM-11, 12): the yellow strip and the two yellow buttons of the first-run wizard, and nowhere else.
-describe("run 65 Task 2: the accent button and the yellow strip live in the wizard only (AS-VLM-11, 12)", () => {
+describe("run 65 Task 2: the strip of the first-run wizard (AS-VLM-11, 12)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
-  const between = (code, from, to) => {
-    const start = code.indexOf(from);
-    const end = code.indexOf(to, start + from.length);
-    assert.ok(start > -1 && end > start, `${from} .. ${to}`);
-    return code.slice(start, end);
-  };
   const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
 
-  it("the class is on Continue (step 1 of the wizard) and on Finish (step 2) and on no other button of newtab.js; Save of the shared form stays button--primary", async () => {
-    const code = stripComments(await source());
-    assert.equal((code.match(/button--accent/g) ?? []).length, 2, "two uses in newtab.js");
-    assert.match(topLevelFunction(code, "buildOnboardingStep2"), /createIconButton\("button button--accent", "Finish", "check"\)/);
-    const form = between(code, "function createCityForm(mode, location)", "function buildCityModal(");
-    assert.match(form, /if \(mode === "onboarding"\) \{[\s\S]*createIconButton\("button button--accent", "Continue", "arrowRight"\)[\s\S]*\} else \{[\s\S]*createIconButton\("button button--primary", "Save", "check"\)/, "Continue only in the onboarding branch, Save black in the other");
-  });
-
-  it("no markup and no other sheet uses the class: newtab.html has none, and the rules live in controls.css and surfaces.css only", async () => {
-    assert.doesNotMatch(await read("newtab.html"), /button--accent/);
-    assert.doesNotMatch(await read("newtab.css"), /button--accent/);
-    assert.match(await read("controls.css"), /\.button--accent/);
-  });
-
-  it("the active pill of the strip is --color-accent (the other pill, the size and the name stay), and forced colors keep Highlight", async () => {
+  it("the active pill of the strip is the text colour (the other pill, the size and the name stay), and forced colors keep Highlight", async () => {
     const rules = cssRulesOf(await read("surfaces.css"));
-    const active = rules.filter((r) => r.selector === ".onboarding-wizard__pill--active");
-    assert.ok(active.length >= 1, "the rule");
-    assert.equal(decl(active[0], "background"), "var(--color-accent)");
-    assert.doesNotMatch(active[0].body, /border-control/);
     const rest = rules.find((r) => r.selector === ".onboarding-wizard__pill");
-    assert.equal(decl(rest, "height"), "5px");
+    assert.equal(decl(rest, "height"), "4px");
     assert.equal(decl(rest, "background"), "var(--soft-fill)");
-    assert.match(stripComments(await source()), /setAttribute\("aria-label", "Step 1 of 2"\)/);
-    assert.match(await read("surfaces.css"), /\.onboarding-wizard__pill--active \{\s*background: Highlight;/);
+    const active = rules.find((r) => r.selector.split(",").map((s) => s.trim()).includes('.onboarding-wizard[data-onboarding-step="2"] .onboarding-wizard__pill'));
+    assert.equal(decl(active, "background"), "var(--text)");
+    assert.match(stripComments(await source()), /setAttribute\("aria-label", `Step \$\{step\} of 2`\)/);
+    assert.match(await read("surfaces.css"), /\.onboarding-wizard\[data-onboarding-step="2"\] \.onboarding-wizard__pill \{ background: Highlight; \}/);
   });
 
-  it("the focused accent button of a city window keeps its fill (the ring of the dialogs comes from the shared rule)", async () => {
-    const rules = cssRulesOf(await read("surfaces.css"));
-    const focus = rules.find((r) => r.selector === ".city-modal .button--accent:focus-visible");
-    assert.ok(focus, "the focus rule");
-    assert.equal(decl(focus, "background"), "var(--color-accent)");
-    const shared = rules.find((r) => r.selector.split(",").map((x) => x.trim()).includes(".city-modal .button:focus-visible"));
-    assert.match(shared.body, /box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);/);
-    assert.ok(rules.findIndex((r) => r === focus) > rules.findIndex((r) => r === shared), "after the shared rule");
-  });
 });
 
 // Run 65, Task 3 (docs/visual-language-moments.md decision 3, AS-VLM-08, 09, 10, 18): the waiting ring replaces the three dots and the spinning refresh glyph.
@@ -5719,10 +5196,9 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
     for (const name of ["currentColumns", "shownRows", "applyGridMetrics", "beginPointerDrag"]) assert.doesNotMatch(await fnOf(name), /action-room|gridBar/, name);
   });
 
-  it("the bar is inert under a dialog and under the city window", async () => {
-    for (const name of ["openDesktopDialog", "showCityModal"]) assert.match(await fnOf(name), /gridBar\.inert = true;/, name);
+  it("the bar is inert under a dialog, the city window included", async () => {
+    assert.match(await fnOf("openDesktopDialog"), /gridBar\.inert = true;/);
     assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
-    assert.match(await fnOf("hideCityModal"), /gridBar\.inert = Boolean\(desktopDialogRoot\);/, "a dialog under the city window keeps it inert");
   });
 
   it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
@@ -6168,7 +5644,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /name: "Appearance",[^\n]*\n\s*\{ name: "Backup and import",[^\n]*\n\s*\{ name: "About",/); // the tiles of the first screen
+    assert.match(await code(), /name: "Appearance",[^\n]*\n\s*\{ name: "City",[^\n]*\n\s*\{ name: "Backup and import",[^\n]*\n\s*\{ name: "About",/); // the tiles of the first screen
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
@@ -6208,6 +5684,6 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
 
   // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
   it("closing the settings window, from any step, guards the next click", async () => {
-    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasSettings = desktopUi\.dialog\?\.kind === "settings";/);
+    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasShell = desktopShell !== null;[\s\S]*?if \(wasShell\) \{\s*armPostCloseClickGuard\(\);/);
   });
 });

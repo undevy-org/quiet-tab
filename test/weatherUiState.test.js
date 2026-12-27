@@ -1,15 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  citySuggestions,
-  cityModalMode,
-  closeCityModal,
   createInitialWeatherUiState,
-  hideSuggestions,
-  isCityModalOpen,
-  isSuggestionsOpen,
-  openCityModal,
-  showSuggestions,
   WEATHER_RETRY_COOLDOWN_MS,
   startWeatherRetry,
   finishWeatherRetry,
@@ -20,104 +12,11 @@ import {
   hasShownWeatherTile,
   weatherAppearanceDecision,
   rememberOnline,
-  onlineReplayDecision,
-  cityFieldErrorAttributes
+  onlineReplayDecision
 } from "../src/weatherUiState.js";
 import { WEATHER_CACHE_TTL_MS } from "../src/weatherShared.js";
 
 describe("weatherUiState", () => {
-  it("starts with the modal closed, with no suggestions", () => {
-    const state = createInitialWeatherUiState();
-    assert.equal(isCityModalOpen(state), false);
-    assert.equal(cityModalMode(state), null);
-    assert.equal(isSuggestionsOpen(state), false);
-    assert.deepEqual(citySuggestions(state), []);
-  });
-
-  it("opens and closes the city modal", () => {
-    let state = createInitialWeatherUiState();
-    state = openCityModal(state, "change");
-    assert.equal(isCityModalOpen(state), true);
-    assert.equal(cityModalMode(state), "change");
-
-    state = closeCityModal(state);
-    assert.equal(isCityModalOpen(state), false);
-    assert.equal(cityModalMode(state), null);
-  });
-
-  it("keeps the modal state when suggestions change, and drops suggestions when the modal opens or closes", () => {
-    const candidates = [{ name: "Tbilisi", country: "Georgia", latitude: 41.72, longitude: 44.78 }];
-    let state = openCityModal(createInitialWeatherUiState(), "change");
-    state = showSuggestions(state, candidates);
-    assert.equal(isCityModalOpen(state), true);
-    assert.equal(cityModalMode(state), "change");
-    assert.equal(isSuggestionsOpen(state), true);
-    assert.deepEqual(citySuggestions(state), candidates);
-
-    state = closeCityModal(state);
-    assert.equal(isSuggestionsOpen(state), false);
-    assert.deepEqual(citySuggestions(state), []);
-
-    state = openCityModal(showSuggestions(state, candidates), "onboarding");
-    assert.equal(isSuggestionsOpen(state), false);
-    assert.deepEqual(citySuggestions(state), []);
-  });
-
-  it("shows and hides suggestions", () => {
-    let state = createInitialWeatherUiState();
-    const candidates = [
-      { name: "Tbilisi", country: "Georgia", latitude: 41.72, longitude: 44.78 },
-      { name: "Tblisi", country: "Georgia", latitude: 41.7, longitude: 44.8 }
-    ];
-
-    state = showSuggestions(state, candidates);
-    assert.equal(isSuggestionsOpen(state), true);
-    assert.deepEqual(citySuggestions(state), candidates);
-
-    state = hideSuggestions(state);
-    assert.equal(isSuggestionsOpen(state), false);
-    assert.deepEqual(citySuggestions(state), []);
-  });
-
-  it("treats an empty suggestion list as closed", () => {
-    let state = createInitialWeatherUiState();
-    state = showSuggestions(state, []);
-    assert.equal(isSuggestionsOpen(state), false);
-  });
-});
-
-describe("city modal state", () => {
-  it("starts closed", () => {
-    const state = createInitialWeatherUiState();
-    assert.equal(isCityModalOpen(state), false);
-    assert.equal(cityModalMode(state), null);
-  });
-
-  it("opens in either mode and closes, dropping suggestions", () => {
-    let state = showSuggestions(createInitialWeatherUiState(), [{ name: "Tbilisi" }]);
-    state = openCityModal(state, "onboarding");
-    assert.equal(isCityModalOpen(state), true);
-    assert.equal(cityModalMode(state), "onboarding");
-    assert.equal(isSuggestionsOpen(state), false);
-
-    state = closeCityModal(openCityModal(state, "change"));
-    assert.equal(isCityModalOpen(state), false);
-    assert.equal(cityModalMode(state), null);
-  });
-
-  it("empties the suggestions when the modal closes", () => {
-    let state = openCityModal(createInitialWeatherUiState(), "change");
-    state = showSuggestions(state, [{ name: "Tbilisi" }, { name: "Tbilisi Beach" }]);
-    assert.equal(citySuggestions(state).length, 2);
-    state = closeCityModal(state);
-    assert.equal(isSuggestionsOpen(state), false);
-    assert.deepEqual(citySuggestions(state), []);
-  });
-
-  it("rejects an unknown mode", () => {
-    assert.throws(() => openCityModal(createInitialWeatherUiState(), "other"), /mode/);
-  });
-
   describe("weather retry (AS-WR-13)", () => {
     it("starts ready with no attempt in flight", () => {
       const state = createInitialWeatherUiState();
@@ -165,16 +64,6 @@ describe("city modal state", () => {
       assert.deepEqual(state.retry, { inFlight: false, availableAt: 0 });
       state = resetWeatherRetry(startWeatherRetry(createInitialWeatherUiState(), 1000));
       assert.equal(weatherRetryPhase(state, 1000), "ready");
-    });
-
-    it("opening and closing the city modal keeps the retry fields", () => {
-      let state = startWeatherRetry(createInitialWeatherUiState(), 1000);
-      state = finishWeatherRetry(state, 2000, false);
-      const kept = state.retry;
-      state = openCityModal(state, "change");
-      assert.deepEqual(state.retry, kept);
-      state = closeCityModal(state);
-      assert.deepEqual(state.retry, kept);
     });
 
     it("maps a service result to an outcome and never reads a message from anything else", () => {
@@ -372,30 +261,5 @@ describe("rememberOnline and onlineReplayDecision (run 59, AS-BC-06)", () => {
     const first = onlineReplayDecision(2, 2);
     assert.equal(first.replay, true);
     assert.equal(onlineReplayDecision(first.memory, 2).replay, false);
-  });
-});
-
-describe("cityFieldErrorAttributes (run 59, AS-BC-13, decision 13, Ruling 12)", () => {
-  it("an empty message (a hidden slot) means neither attribute, whatever the invalid value says", () => {
-    assert.deepEqual(cityFieldErrorAttributes("", false), { describedBy: false, invalid: false });
-    assert.deepEqual(cityFieldErrorAttributes("", true), { describedBy: false, invalid: false });
-    assert.deepEqual(cityFieldErrorAttributes(undefined, true), { describedBy: false, invalid: false });
-    assert.deepEqual(cityFieldErrorAttributes(null, true), { describedBy: false, invalid: false });
-  });
-
-  it("a message about the typed value (the empty submit, a city that was not found) describes the field and makes it invalid", () => {
-    assert.deepEqual(cityFieldErrorAttributes("Enter a city name", true), { describedBy: true, invalid: true });
-    assert.deepEqual(cityFieldErrorAttributes('City "Nowhere" was not found', true), { describedBy: true, invalid: true });
-  });
-
-  it("any other message (a network failure, a location lookup failure) only describes the field", () => {
-    assert.deepEqual(cityFieldErrorAttributes("Can't reach the weather service. Check your connection and try again.", false), { describedBy: true, invalid: false });
-    assert.deepEqual(cityFieldErrorAttributes("Couldn't get your location. Search for a city instead.", false), { describedBy: true, invalid: false });
-  });
-
-  it("only the value true makes the field invalid (a truthy non-boolean does not)", () => {
-    assert.equal(cityFieldErrorAttributes("x", "yes").invalid, false);
-    assert.equal(cityFieldErrorAttributes("x", 1).invalid, false);
-    assert.equal(cityFieldErrorAttributes("x", undefined).invalid, false);
   });
 });

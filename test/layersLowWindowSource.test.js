@@ -119,10 +119,10 @@ const passesMode = (call) => call.args.length > 1 || call.keys.some((k) => !/^re
 const allCss = async () => (await Promise.all(["design-tokens.css", "surfaces.css", "controls.css", "newtab.css"].map(read))).join("\n");
 
 describe("layers and the low window source (run 46, docs/layers-low-window.md)", () => {
-  it("AS-LLW-01 / decision 11: the covered chip is derived from the DOM by body:has(.desktop-dialog, .city-modal), instant, kept in the tree, z-index 50", async () => {
+  it("AS-LLW-01 / decision 11: the covered chip is derived from the DOM by body:has(.desktop-dialog, .onboarding-wizard), instant, kept in the tree, z-index 50", async () => {
     const css = await allCss();
-    const covered = cssRules(css).filter((r) => r.selectors.some((s) => /^body:has\(\.desktop-dialog, \.city-modal\) (?:#desktop-status|\.desktop-status)(?::not\(\[hidden\]\))?$/.test(s)));
-    assert.ok(covered.length > 0, "a rule under body:has(.desktop-dialog, .city-modal) paints the chip away");
+    const covered = cssRules(css).filter((r) => r.selectors.some((s) => /^body:has\(\.desktop-dialog, \.onboarding-wizard\) (?:#desktop-status|\.desktop-status)(?::not\(\[hidden\]\))?$/.test(s)));
+    assert.ok(covered.length > 0, "a rule under body:has(.desktop-dialog, .onboarding-wizard) paints the chip away");
     for (const rule of covered) {
       assert.doesNotMatch(rule.body, /display:\s*none|visibility:\s*hidden|transition|animation/, "no display none, visibility hidden or transition (the chip stays in the AX tree, hides instantly)");
     }
@@ -226,7 +226,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 7, "exactly add-link, backdrop, Cancel, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md), the tidy (it has no opener tile, run 69) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 8, "exactly add-link, backdrop, Cancel, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     const add = calls(caseBody(code, "add-link"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.length === 0, "the close after a successful Add link passes no mode (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");
@@ -236,14 +236,9 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     }
   });
 
-  it("decision 3: a stacked modal hides the card under it by .desktop-dialog[inert] { visibility: hidden }", async () => {
-    const rules = rulesFor(await allCss(), ".desktop-dialog[inert]");
-    assert.ok(hasDecl(rules, "visibility: hidden;"), "the inert dialog is not painted");
-  });
-
   it("decision 1 (guard pin, green by nature): one Tab handler on trapRoot redirects a Tab from outside the layer; Reload exists only in showLayoutRestoreFailure", async () => {
     const code = await js();
-    assert.match(code, /trapRoot\s*=\s*onboardingWizardRoot\s*\?\?\s*cityModalRoot\s*\?\?\s*desktopDialogRoot/, "the three layers share one root");
+    assert.match(code, /trapRoot\s*=\s*onboardingWizardRoot\s*\?\?\s*desktopDialogRoot;/, "the two layers share one root");
     assert.match(code, /!trapRoot\.contains\(active\)/, "an active element outside the layer is caught");
     const restore = fn(code, "showLayoutRestoreFailure");
     assert.match(restore, /desktop-status__reload/, "the Reload button is made here");
@@ -295,28 +290,13 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.equal(cssRules(css).filter((r) => decls(r).some((d) => d.startsWith("--tile-remove-offset:"))).length, 2, "declared in exactly two rules: the default and the 56 cell");
   });
 
-  it("decision 9: the busy title ring is box-shadow 2px of the solid --focus-ring", async () => {
-    const rules = rulesFor(await read("surfaces.css"), ".city-modal__title:focus-visible");
-    assert.ok(rules.length > 0, "the title focus-visible rule exists");
-    assert.ok(hasDecl(rules, "box-shadow: 0 0 0 2px var(--focus-ring);"), "solid token");
-    assert.ok(!valueIncludes(rules, "var(--focus-overlay-ring)"), "no translucent overlay ring left on the title");
-  });
-
-  it("decision 9: the locked starter list keeps the solid --focus-ring and no longer relies on an inset outline the opaque rows cover", async () => {
+  it("decision 9: the locked starter group is a stop of Tab with the solid --focus-ring, drawn outside its box", async () => {
     const css = await read("surfaces.css");
-    const ring = cssRules(css).filter((r) => r.selectors.some((s) => s.includes('[data-starters-locked="true"]') && s.includes(":focus-visible")));
-    assert.ok(ring.length > 0, "a focus-visible rule for the locked list exists");
+    const ring = cssRules(css).filter((r) => r.selectors.includes(".starter-tiles:focus-visible"));
+    assert.ok(ring.length > 0, "a focus-visible rule for the locked group exists");
     assert.ok(valueIncludes(ring, "var(--focus-ring)"), "the solid token");
     assert.ok(!valueIncludes(ring, "var(--focus-overlay-ring)"), "never the translucent one");
-    assert.ok(!hasDecl(ring, "outline-offset: -2px;"), "an inset outline is painted under the opaque rows (run 46 step 1: 49 of 245 pixels)");
-  });
-
-  it("decision 10: .city-modal .city-location-link:focus-visible sets outline-offset 0 after the shared :is(...) rule that sets 2px", async () => {
-    const css = stripCss(await read("surfaces.css"));
-    const link = rulesFor(css, ".city-modal .city-location-link:focus-visible");
-    assert.ok(hasDecl(link, "outline-offset: 0;"), "the rule has outline-offset: 0");
-    const shared = rulesFor(css, ".city-modal :is(button, input, .weather-form__suggestion):focus-visible");
-    assert.ok(hasDecl(shared, "outline-offset: 2px;"), "the shared rule still sets 2px");
-    assert.ok(link[link.length - 1].at > shared[shared.length - 1].at, "equal specificity (0,3,0) is decided by order: the link rule comes later");
+    assert.ok(hasDecl(ring, "outline-offset: 3px;"), "outside the box: an inset outline is painted under the opaque tiles");
+    assert.match(fn(await js(), "lockStarters"), /tiles\.tabIndex = 0;/);
   });
 });

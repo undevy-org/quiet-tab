@@ -23,32 +23,31 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
    Every other stylesheet uses `var(--...)`. `test/tokenOnly.test.js` fails on a raw value (see [Adding new UI](#adding-new-ui)).
 2. **Fill before line.** A tile is told from the page by its fill (and, for every tile in the light theme, a soft shadow), and a control by
    its own (`docs/visual-style-fill.md`): a line at rest stays on a few controls, listed here. In the dark theme lightness shows elevation and a tile has
-   no shadow. A line is the exception: a text field, the colour field and the two buttons and the circles of the `Manual color` row, the check box of a starter row and of a folder of a bookmarks file, the pictures of the theme choice, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
+   no shadow. A line is the exception: a text field, the colour field and the two buttons and the circles of the `Manual color` row, the check box of a folder of a bookmarks file, the edge of a starter tile, the pictures of the theme choice, `Reset grid`, the standing edge of the hint tile and of a stale weather tile, the edge of a tile on hover and in edit mode.
 3. **Two kinds of line.** `--color-border` is the quiet decorative line; `--color-border-control` marks a control whose edge is its main sign (see Two border roles) and holds 3:1. With
    `prefers-contrast: more` it marks the filled controls too.
 4. **Radius follows the role,** and for a tile it follows the cell.
-5. **One control height in overlays:** every interactive control in a dialog, the city modal, the Add menu and the suggestion list is
+5. **One control height in overlays:** every interactive control in a dialog and the Add menu is
    `--control-height` (40px) tall; nested controls (the clear button of a field) may be smaller and are centred in it.
-   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows from 48px, the rows of folders from 42px, a 36px arrow and close button).
+   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows and suggestions from 48px, the rows of folders from 42px, a 36px arrow and close button).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
-   `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field and the city field keep the fill they have at rest.
+   `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field keeps the fill it has at rest.
    `Tidy up`, `Size for all…` and the switch `Grid lines` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar :is(.button, .chip):focus-visible`), not the 3px outline.
 7. **Text stays readable on the glow.** The glow and the grain are weak by rule (a ceiling on the grain), and every text and edge ratio
    is measured on the glowing page, not on the flat colour (`docs/visual-language-font-glow.md` AS-VLG-12).
 8. **Nothing is requested for the look.** The font is in the package, the grain is an inline image, no stylesheet has a remote address.
    No build step: stylesheets are linked from `newtab.html` in dependency order.
-9. **Yellow is rare.** Yellow (`--color-accent`, `#f2ce3c`) stands in three places only: the first-run wizard (its two main buttons and the active pills of its strip), the
-   pressed Edit grid tile while edit mode is on, and, drawn ahead with no consumer yet, the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of
-   another dialog, never a form field, a focus ring or a text colour, and never a status (a status is a tone: green, orange, red). The bright wallpaper of a moment is the same
-   hues at full colour and stands behind three screens only (see [Page texture](#page-texture)).
+9. **Yellow is rare.** Yellow (`--color-accent`, `#f2ce3c`) stands in one place: the pressed Edit grid tile while edit mode is on, and, drawn ahead with no consumer yet, in
+   the pressed icon of `.icon-bar` and the `.counter` pill. It is never the main button of a window, never a form field, a focus ring or a text colour, and never a status (a status
+   is a tone: green, orange, red). The bright wallpaper of a moment is the same hues at full colour and stands behind three screens only (see [Page texture](#page-texture)).
 
 ## Stylesheet map
 
 | File | Contents |
 |------|----------|
 | `design-tokens.css` | The `@font-face` rules of Onest and every token (colour, text, spacing, radius, shadow, focus, stroke, page texture); light and dark (the dark list stands three times, see Colour values) |
-| `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, city-field, colour input, list and menu rows |
-| `surfaces.css` | Modal shells, backdrops, popovers (Add menu, suggestions), the first-run wizard, the two-tone title, the busy cursor, the description of the city window, focus rings scoped to `.desktop-dialog` / `.city-modal` |
+| `controls.css` | Buttons (capsules), inputs, the segmented track and its thumb, the chip group, icon-button, colour input, menu rows |
+| `surfaces.css` | Dialog cards, backdrops, the Add menu, the two-tone title, the busy cursor, focus rings scoped to `.desktop-dialog`, the folder rows, the city picker, the first run with its starter tiles |
 | `windows.css` | The window with steps (`.window`) and the parts of its screens; linked after `surfaces.css`, before `newtab.css` |
 | `newtab.css` | The grid, tiles, weather presentation, the tooltip and its bridge strip, page chrome, the page layers (`html::before`, `html::after`) and the wallpaper layers of a moment (`body::before`, `body::after`), icons |
 | `fonts/` | `onest-latin.woff2`, `onest-latin-ext.woff2`, `onest-cyrillic.woff2`, `onest-cyrillic-ext.woff2` and `OFL.txt` |
@@ -71,22 +70,20 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--color-text` | Primary text (alias `--text`) |
 | `--color-text-muted` | Labels, secondary copy, field placeholder (alias `--muted`) |
 | `--color-border` | Decorative separators and surface borders (alias `--border`) |
-| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the Copy and picker buttons and the circles of the `Manual color` row, of the checkbox of a starter row and of a folder row, of a theme picture that is not chosen, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
-| `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, the city field, a starter row. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
+| `--color-border-control` | Boundary of a field one types in (text field, colour field), of the Copy and picker buttons and the circles of the `Manual color` row, of the checkbox of a folder row, of a theme picture that is not chosen, and of the `Reset grid` button on the unreadable-grid screen; with `prefers-contrast: more` also of every filled control (`--control-edge`). Alias `--border-control` |
+| `--control-edge` | The 1px edge of a filled control: a secondary button, the segmented track, an excluded chip, a row group, a section tile. `transparent`; with `prefers-contrast: more`, `--color-border-control` (`docs/visual-style-fill.md` decisions 1 and 11) |
 | `--control-edge-selected` | The same of the selected segment and of an included chip. `transparent`; with `prefers-contrast: more`, `--color-text` |
-| `--color-primary` | Fill of `.button--primary`, the checked box of a first-run starter row, the checked and the partly checked box of a folder row, the edge of a free drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
+| `--color-primary` | Fill of `.button--primary`, the checked and the partly checked box of a folder row, the edge of a free drop highlight; alias `--primary`. The selected segment of a segmented control is not this: its thumb is `--segment-thumb` |
 | `--color-primary-hover` | Primary hover; alias `--primary-hover` |
 | `--color-on-primary` | Text on primary; alias `--primary-contrast` |
 | `--color-danger` | Destructive actions, errors; alias `--danger` |
 | `--danger-hover` | The red button of a window under the pointer: `--color-danger` mixed with `--color-text` (88 % red) |
 | `--theme-light-page`, `--theme-light-tile`, `--theme-dark-page`, `--theme-dark-tile`, `--theme-both-tile` | The pictures of the theme choice: the page and the tile of each theme, the same in both themes, and the tile of `System`, which stands on both halves. They repeat values of the two palettes; `test/windowShell.test.js` compares them |
-| `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, city field, starter row), hover list rows; alias `--soft-fill` |
-| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a pressed danger button, a pressed suggestion row, a focused Add menu item; alias `--soft-fill-strong` |
+| `--color-fill-soft` | The rest fill of every filled control (secondary and danger button, segmented track, excluded chip, row group, section tile), hover list rows; alias `--soft-fill` |
+| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a pressed danger button, a focused Add menu item, the letter chip of a starter tile; alias `--soft-fill-strong` |
 | `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
-| `--color-accent` | The pressed Edit grid tile while edit mode is on, the active pills of the first-run wizard's strip and the fill of `.button--accent` (Continue and Finish of the wizard); drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
-| `--color-on-accent` | The icon and the edge on `--color-accent`; the edge and the text of `.button--accent` |
-| `--color-accent-hover` | The hover fill of `.button--accent`: `--color-on-accent` holds 10.55:1 on it |
-| `--color-accent-pressed` | The pressed fill of `.button--accent`: `--color-on-accent` holds 8.91:1 on it |
+| `--color-accent` | The pressed Edit grid tile while edit mode is on; drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
+| `--color-on-accent` | The icon and the edge on `--color-accent` |
 | `--color-text-on-fill` | Secondary text (the host line) on a filled link tile: halfway between `--color-text-muted` and `--color-text` (`color-mix`) |
 | `--tile-edge` | The solid 1 px edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: `--color-text` at 64 % over transparent (`color-mix`; `docs/tile-groups.md` K6), 3:1 or more against every tile fill and the page |
 | `--grid-line` | The colour of the grid lines of edit mode: `--color-text` at 16 % over transparent; 40 % with `prefers-contrast: more`; `CanvasText` at 40 % in forced colors, also with more contrast (`docs/grid-lines.md` decision 1) |
@@ -95,17 +92,15 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--drop-veil` | The veil of a taken place, under its stripes: `--color-bg` at 70 % (`Canvas` in forced colors), so the stripes read the same on every fill of a tile |
 | `--drop-stripe` | The colour of those stripes: `--color-danger` at 80 % (`CanvasText` at 60 % in forced colors) |
 | `--drop-stripes` | The stripes: 45 degrees, 3 px wide with 6 px gaps (`repeating-linear-gradient` of `--drop-stripe`) |
-| `--wizard-chip-fill` | Fill of the starter letter and of the pending chip in the first-run wizard rows, at rest: `var(--soft-fill-strong)` in both themes, one step from the `--soft-fill` of the row |
-| `--wizard-chip-fill-hover` | The same on a hovered row, one step from its `--soft-fill-strong`: `var(--chip-fill-included-hover)` in both themes |
-| `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`) and of the stage of the window (`.tile-stage`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
+| `--stage-image` | The ground of the picture of `Size for all…` (`docs/size-for-all.md`) of the stage of the window (`.tile-stage`) and of the ground of the starter tiles (`.starter-tiles`): two hues of the page glow, the cool one at the top left and the warm one at the bottom right, at the strength of the glow; plain with `prefers-contrast: more` (`--page-texture`), as the page is |
 | `--stage-fade` | The fade of the bottom edge of that picture: a gradient from transparent to `--color-bg` |
 | `--wait-ring-image` | The waiting ring of the weather tiles: a conic gradient of six hues (`#f2c21a`, `#f58a4b`, `#e86fc0`, `#9a7bf0`, `#5c8dff`, `#35b98f`, back to `#f2c21a`), the same in both themes |
 | `--wait-ring-mask` | The mask that cuts the conic image to a ring: transparent to 58 %, solid from 72 % to 88 %, transparent at the rim (`radial-gradient(circle closest-side, …)`). Written as `-webkit-mask-image` and `mask-image` |
 | `--action-strip-image` | The brand texture of the strip with an action (`.action-strip`: "Grid tidied." with Undo, `docs/tidy-up.md`): a gradient from the warm hue through peach and violet to the surface at 82 % of the width, the hues mixed into `--color-surface` at 70 % in light and 32 % in dark (the text holds 12.57:1 and 5.97:1 on the worst stop). With `prefers-contrast: more` the strip has no image |
 | `--chip-fill-included-hover` | The third step: fill of an included `On tile` chip under the pointer and of a pressed secondary button: one step from `--soft-fill-strong` towards the text colour. Light `#d0ccc4`; dark `#49453e` (`docs/small-defects.md` decision 2) |
-| `--icon-backdrop` | Backdrop under a favicon in the starter rows: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
+| `--icon-backdrop` | Backdrop under a favicon in the starter tiles: `transparent` in light, `#efece6` in dark (a dark favicon on the dark panel is unreadable at any opacity) |
 | `--letter-fill` | Fill of the letter circle and of the pending favicon chip on a filled link tile: `rgb(0 0 0 / 6%)` in light, `rgb(255 255 255 / 12%)` in dark. On a neutral link tile the circle is the soft colour of the link's domain (`--chip-*`, see Tiles) |
-| `--icon-outline` | A quiet 1 px ring around the favicon in the starter rows, checked rows only: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
+| `--icon-outline` | A quiet 1 px ring around the favicon in the starter tiles, marked tiles only: `transparent` in light, `#46413a` in dark (decorative, deliberately below 3:1) |
 | `--focus-ring` | Solid focus outline on grid tiles (3:1 or more, WCAG 1.4.11) |
 | `--focus-overlay-ring` | 2px focus ring in overlays (alias of `--soft-ring`) |
 | `--soft-ring` | The soft ring colour that `--focus-overlay-ring` points to |
@@ -137,7 +132,6 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--color-danger` | `#b3261e` | `#ff8f85` |
 | `--color-fill-soft` / `--color-fill-soft-strong` | `#ece9e3` / `#e0dcd4` | `#2f2b25` / `#3a362f` |
 | `--color-accent` / `--color-on-accent` | `#f2ce3c` / `#15130f` | `#f2ce3c` / `#15130f` (unchanged) |
-| `--color-accent-hover` / `--color-accent-pressed` | `#e6c02f` / `#d6b01c` | `#e6c02f` / `#d6b01c` (unchanged) |
 | `--color-text-on-fill` | `color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))` | the same formula |
 | `--tile-edge` | `color-mix(in srgb, var(--color-text) 64%, transparent)` | the same formula |
 | `--grid-line` | `color-mix(in srgb, var(--color-text) 16%, transparent)` | the same formula |
@@ -145,7 +139,6 @@ fails when the three lists differ. A dark value lives only there: no other style
 | `--drop-fill` | `color-mix(in srgb, var(--color-text) 14%, var(--color-bg))` | the same formula |
 | `--drop-veil` / `--drop-stripe` | `--color-bg` at 70 % / `--color-danger` at 80 % (`color-mix` over transparent) | the same formulas |
 | `--drop-stripes` | `repeating-linear-gradient(-45deg, var(--drop-stripe) 0 3px, transparent 3px 9px)` | the same |
-| `--wizard-chip-fill` / `--wizard-chip-fill-hover` | `var(--soft-fill-strong)` / `var(--chip-fill-included-hover)` | the same aliases |
 | `--stage-image` | two `radial-gradient`s of `--page-glow-cool` and `--page-glow-warm` mixed with transparent by `--page-glow-strength` times `--page-texture` | the same formula |
 | `--stage-fade` | `linear-gradient(transparent, var(--color-bg))` | the same formula |
 | `--wait-ring-image` | `conic-gradient(#f2c21a, #f58a4b, #e86fc0, #9a7bf0, #5c8dff, #35b98f, #f2c21a)` | the same |
@@ -189,10 +182,10 @@ Soft fill of a link tile and of the letter circle. The stored colour supplies on
 
 **Two border roles.** `--color-border` is the quiet decorative line: card and popover edges, row dividers. WCAG 1.4.11 does not require it to
 reach 3:1. `--color-border-control` marks the boundary of a control whose edge is its main affordance: text fields, the colour field, the check
-box of a starter row and of a folder row, a theme picture that is not chosen and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
+box of a folder row, a theme picture that is not chosen and one button, `Reset grid` on the unreadable-grid screen. It clears 3:1 against the panel and the page in both themes (`#827c72`
 light, `#8d867a` dark). No tile uses it: the dashed edge of the first-run hint tile is `--tile-edge` (`docs/tile-groups.md` K5). A new field uses `--color-border-control`; a separator uses `--color-border`.
 
-**Filled controls.** Secondary and danger buttons, the segmented track and its thumb, the chips, the city field and the starter rows have a 1 px
+**Filled controls.** Secondary and danger buttons, the segmented track and its thumb, the chips and the row groups have a 1 px
 edge that is transparent at rest (`--control-edge`, `--control-edge-selected`), so their size does not depend on the contrast mode and forced
 colors draw a system edge. They are told from the card by `--color-fill-soft` (1.21:1 light, 1.13:1 dark: a deliberate exception to 1.4.11,
 their text holds 4.5:1 on every fill and state). With `prefers-contrast: more` the edges come back at 3:1 or more. A new filled control takes
@@ -212,9 +205,9 @@ content of a tile and its edge on hover, focus and in edit mode are not.
 | `--font-family` | `"Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` | `body`. Onest first; the platform fonts behind it draw only the scripts Onest has no glyphs for (Greek, Arabic, CJK) |
 | `--font-numeric` | `tabular-nums` | `font-variant-numeric` of `body`: digits of one width on the whole interface (counts, fields), except the weather values and the colour value |
 | `--font-numeric-weather` | `normal` | `font-variant-numeric` of `.weather-tile__values`: the values of all four weather tiles are set with ordinary digits (see Typography) |
-| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint, the sync line of wizard step 1 |
-| `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, starter labels, tooltip |
-| `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu and suggestion rows), status, dialog body, page status line |
+| `--font-size-xs` | `0.75rem` (12px) | The `Color` hint, the `Emoji` hint, the second line of a row, the starter names |
+| `--font-size-sm` | `0.8125rem` (13px) | Form row labels, segmented labels, tooltip, the subtitle of the starter links |
+| `--font-size-md` | `0.875rem` (14px) | Body (inputs, buttons, descriptions, menu rows, rows of a window), status, dialog body, page status line |
 | `--font-size-title` | `1.125rem` (18px) | Modal titles |
 | `--font-weight-control` | `600` | Buttons, checked segmented |
 | `--font-weight-title` | `700` | Dialog titles; the first tone of the `Delete link?` title |
@@ -226,7 +219,7 @@ content of a tile and its edge on hover, focus and in edit mode are not.
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
-The text of a tile and of a first-run starter row (the Typography section below says only that tile text does not scale) is written as literals in `newtab.css` and `surfaces.css`, not as tokens (a change of one of these numbers is a change of the stylesheet; the token-only test does not look at font size and weight):
+The text of a tile and of a starter tile (the Typography section below says only that tile text does not scale) is written as literals in `newtab.css` and `surfaces.css`, not as tokens (a change of one of these numbers is a change of the stylesheet; the token-only test does not look at font size and weight):
 
 | Text | Size | Weight | Where |
 |------|------|--------|-------|
@@ -236,8 +229,7 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `.weather-tile__primary` (the value) | `18px` (the cell steps of the Grid tokens table below replace it) | `700` | `newtab.css` |
 | `.weather-tile__secondary` (the second line) | `11px` (the same steps) | `500` | `newtab.css` |
 | `.city-hint-tile[data-w="1"][data-h="2"]` (the hint text) | `11px`, `line-height: 1.25` | `600` | `newtab.css` |
-| `.onboarding-wizard__starter-label` (the label of a starter row) | `--font-size-sm` | `600` (a literal, equal to `--font-weight-control`) | `surfaces.css` |
-| `.onboarding-wizard__starter-icon--letter` (the letter of a starter row) | `12px` | `600` | `surfaces.css` |
+| `.starter-tile` (the name and the letter of a starter tile) | `--font-size-xs`, `0.625rem` in a window of 360px and less; the letter `--font-size-sm` | `--font-weight-control` | `surfaces.css` |
 
 ### Layout and spacing
 
@@ -248,22 +240,19 @@ The text of a tile and of a first-run starter row (the Typography section below 
 | `--control-padding-x` | `12px` | Text inputs |
 | `--control-padding-x-button` | `14px` | Buttons |
 | `--control-gap-icon` | `6px` | Icon and label in `.button` (modal action buttons use `--form-footer-gap`, 8px) |
-| `--list-row-padding-y` | `8px` | Vertical padding of suggestion rows (keeps wrapped names off the row edges) |
 | `--control-disabled-opacity` | `0.62` | `:disabled` on buttons (including primary) |
 | `--form-label-width` | `100px` | Left column in form rows |
 | `--form-row-gap` | `12px` | Gap between label and control |
 | `--form-row-padding-y` | `10px` | Vertical padding per dialog form row (rows have no `border-top`) |
 | `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
-| `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: its `margin-top` in the change-city window, the `padding-top` of the row in a dialog and in the first-run wizard (see Modal actions) |
+| `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: the `padding-top` of the row in a dialog (see Modal actions) |
 | `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
 | `--title-group-gap` | `4px` | Between a modal title and the paragraph right under it, its subtitle (see Modal titles) |
-| `--title-group-margin-bottom` | `20px` | From the title and its subtitle to the content of a form window |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
-| `--surface-popover-padding` | `6px` | Inner padding of the menu and suggestion panel |
-| `--surface-popover-gap` | `6px` | Gap between the field and the floating suggestion list |
+| `--surface-popover-padding` | `6px` | Inner padding of the menu |
 | `--tooltip-gap` | `8px` | Between a tile and its tooltip, and the height of the tooltip's bridge strip; equal to the default `gap` of `placeTooltip` (a unit test pins the equality) |
 | `--space-grid-8` | `8px` | Tile gaps, tooltip vertical padding, remove-badge offset |
 | `--space-grid-10` | `10px` | Tile and tooltip horizontal or block padding where it ships as 10px |
@@ -278,19 +267,18 @@ Radius follows the role:
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-control` | `14px` | Inputs, icon-button, city-field, list and menu rows, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
-| `--radius-popover` | `20px` | Add menu, geocode suggestion panel |
-| `--radius-modal` | `28px` | Link dialog and the other dialog cards, city modal card |
-| `--radius-section-icon` | `10px` | The square under the icon of a section tile of the window |
+| `--radius-control` | `14px` | Inputs, icon-button, menu rows, the row groups and the starter tiles of a window, colour input, tooltip (buttons, the segmented control and the chips are capsules, `--radius-pill`) |
+| `--radius-popover` | `20px` | Add menu |
+| `--radius-modal` | `28px` | Dialog cards and the window with steps |
+| `--radius-section-icon` | `10px` | The square under the icon of a section tile of the window, the icon of a starter tile; half of it, the tiles in the pictures of the theme |
 | `--radius-tile` | `19px` with no `data-cell`; `15px` at `:root[data-cell="56"]`, `17px` at `"64"`, `19px` at `"72"` | Link, system, weather and hint tiles: one radius that follows the cell, the same for every tile size; the section tiles and the stage of the window take it too |
 | `--radius-drop-highlight` | `calc(var(--radius-tile) + 1px)` | Edit-mode drop target highlight |
 | `--radius-status-chip` | `20px` | Fixed page status line `.desktop-status` |
-| `--radius-pill` | `999px` | A capsule: buttons, the segmented track and its thumb, the chips of the `On tile` row, the progress pills of the first-run wizard. The one token for "half the height" |
-| `--radius-wizard-row` | `13px` | Rows of the first-run wizard (the tile radius they had before run 60, at every cell size) |
+| `--radius-pill` | `999px` | A capsule: buttons, the segmented track and its thumb, the chips of the `On tile` row, the two parts of the stepper of the first run. The one token for "half the height" |
 
 Tooltip chrome reuses `--radius-control` (14px), not a separate token: a one-line tooltip is about 35.5 px high, so 20px would make it a
 capsule. Corners are a squircle where Chrome supports `corner-shape`: one `@supports (corner-shape: squircle)` block in `newtab.css` for
-the tiles and the drop highlight, one in `surfaces.css` for dialog cards and popovers. Controls and the first-run wizard rows keep the
+the tiles and the drop highlight, one in `surfaces.css` for dialog cards and popovers. Controls keep the
 ordinary arc, and elsewhere every corner is the ordinary arc of the same radius (no fallback rule).
 
 ### Elevation and backdrop
@@ -305,8 +293,8 @@ ordinary arc, and elsewhere every corner is the ordinary arc of the same radius 
 | `--added-keyframes` | `tile-added-lifted` in light, `tile-added` in dark | The same with motion: the name of the keyframes |
 | `--surface-backdrop` | `rgb(0 0 0 / 50%)` | Modal backdrops |
 | `--shadow-modal` | `0 24px 70px rgb(0 0 0 / 32%)` | Dialog cards |
-| `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first-run wizard card on the wallpaper |
-| `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus, suggestions |
+| `--shadow-moment` | `0 24px 70px rgb(60 50 30 / 18%)` (dark: `none`) | The first run card on the wallpaper |
+| `--shadow-popover` | `0 12px 32px rgb(0 0 0 / 18%)` | Menus |
 | `--shadow-tooltip` | `0 18px 50px rgb(0 0 0 / 10%)` | Hover tooltip |
 | `--shadow-thumb` | `0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)` in light, `none` in dark | The thumb of a segmented control (the token is the whole `box-shadow`, so `none` is valid) |
 | `--shadow-status` | `var(--shadow-popover)` | Page status chip (same elevation as popovers) |
@@ -324,7 +312,7 @@ of a new tile and the `:root` value of `--shadow-added` list the ring alone; a f
 
 The page status chip `.desktop-status` has two looks: the danger look (text and border `--danger`) for every error, and
 `.desktop-status--info` (text `--text`, border `--border`) for a neutral notice such as the grid reset message. The failure chip holds a
-`.button.desktop-status__reload` below its text. Docked suggestion lists use no shadow (in-flow scroll).
+`.button.desktop-status__reload` below its text.
 
 The action panel of edit mode (`#grid-actions`, `docs/tidy-up.md` decision 1) stands in the middle, 16px above the bottom edge of the window: `--panel` with
 `--shadow-popover`, `--radius-modal`, a 1px transparent edge that forced colors draw, 5px padding and 8px between buttons. Its buttons are the ordinary
@@ -365,13 +353,13 @@ The glow and the grain, see [Page layers](#page-layers). `--page-texture` is the
 | `--page-wallpaper-fade` | `400ms` | same | The crossover between the ordinary page and the wallpaper, on opacity, after the first change of the moment |
 | `--page-wallpaper-image` | four radial gradients | same | The wallpaper: the four glow hues at full colour, `80vmax 70vmax at 0% 10%` (cool), `60vmax 50vmax at 30% -10%` (violet), `70vmax 60vmax at 100% 65%` (warm), `70vmax 46vmax at 62% 112%` (peach) |
 
-The wallpaper (docs/visual-language-moments.md decision 1) is the bright look of three moments: the first-run wizard, the unreadable screen and the empty grid
+The wallpaper (docs/visual-language-moments.md decision 1) is the bright look of three moments: the first run, the unreadable screen and the empty grid
 (only the three system tiles). It is drawn by `body::before` and `body::after`, two more fixed, inert layers that are not drawn until `<html>` carries
 `data-page-moment` (`wizard`, `unreadable` or `empty`, written by `syncPageMoment` in `src/newtab.js` from what is drawn). With the attribute the glow's two
 layers go to 0 and these two take `--page-wallpaper-strength` and `--page-wallpaper-grain-strength`, each times `--page-texture`, so the switch and
 `prefers-contrast: more` still give the plain page. The first state of a load is drawn at once; the first later change sets `data-page-fade`, which turns on the
 `--page-wallpaper-fade` crossover of all four layers (only with `prefers-reduced-motion: no-preference`). Forced colors do not draw the two layers
-(`body::before, body::after { display: none; }`). There is no mask, filter, blend mode or `will-change`, and no image file or request. The wizard card on it has
+(`body::before, body::after { display: none; }`). There is no mask, filter, blend mode or `will-change`, and no image file or request. The card of the first run on it has
 a transparent edge and `--shadow-moment` (`0 24px 70px rgb(60 50 30 / 18%)` in light, `none` in dark), and its backdrop is transparent; with more contrast both
 come back (`--surface-backdrop`, `--border`). `--shadow-moment` is listed with the elevation tokens.
 
@@ -425,8 +413,8 @@ beside the Copy button (`docs/manual-color.md`, Accepted exceptions 8).
 ### Browser font size
 
 The four overlay sizes are in `rem`, so they follow Chrome's "Font size" setting (`html` sets no size, so `rem` is the browser's default
-font size, 16px unless changed). What scales: all text in dialogs, the first-run wizard, the city modal, the Add menu and the suggestion
-list, and also the shared tooltip, the page status chip and the page-level `.status` texts. What does not: tile text (link label and host,
+font size, 16px unless changed). What scales: all text in dialogs, the windows, the first run and the Add menu,
+and also the shared tooltip, the page status chip and the page-level `.status` texts. What does not: tile text (link label and host,
 letter, weather values, hint captions) and the glyph sizes, the cell and grid metrics (`--cell-size`, `--grid-gap`, `--grid-pad`), the
 starter icon letter (12px in a fixed 22px box), the emoji of a tile (below), and the control geometry (40px controls, the 100px label column, the 420px dialog, the 36px
 icon button): text grows inside it, and where it does not fit the element grows (a segmented option has `min-height`, so a wrapped label
@@ -485,8 +473,6 @@ name or city of several lines keeps room for its ellipsis (`text-cut`, on the sc
 
 Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 between its edge and its fill, not between its edge and the page.
 
-The first-run wizard rows have `--radius-wizard-row`; the progress pills have `--radius-pill`.
-
 ## Focus
 
 ### Grid and tiles
@@ -496,7 +482,7 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - Selector family: `.favorite-tile`, `.chrome-tile`, `.weather-tile`, `.city-hint-tile`, `.tile-remove`, edit-mode tiles. Solid `3px`
   `var(--focus-ring)` outline at `2px` offset (the weather and hint pair uses a `2px` outline). These are literals in the stylesheet, not
   custom properties, so `test/focusTokens.test.js` selectors stay stable.
-- The grid container (`main.desktop`) takes focus only from the code, for example when a grid arrives under the open first-run wizard
+- The grid container (`main.desktop`) takes focus only from the code, for example when a grid arrives under the open first run
   (`docs/new-device-onboarding.md` decision 10). It draws no ring: there is nothing to press. The next Tab goes to the first tile, with its ring.
 
 ### Weather retry tile (`.weather-tile--retry`)
@@ -521,18 +507,18 @@ The first-run wizard rows have `--radius-wizard-row`; the progress pills have `-
 - The ring is the token `--wait-ring-image` cut by `--wait-ring-mask`, one turn in 1.6s, linear and endless. Every ring takes its phase from the document clock (a negative `animation-delay` of the clock's remainder of one turn, set when the ring is made, so no style flush), so a render in the middle of a wait does not set it back. Reduced motion: it stands still. More contrast and forced colors: one hue from
   transparent to `currentColor` (`CanvasText`).
 
-### Overlays (desktop dialog, city modal)
+### Overlays (dialogs, windows, the first run)
 
 - Resting controls: no visible outline (forced colors uses a transparent outline placeholder on the shared `:focus-visible` base).
-- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the `Manual color` row: it keeps its fill and line and takes the ring alone); a text field and the city field keep their fill and line, the ring alone marks them (`docs/visual-style-fill.md` decision 10). In the [window with steps](#the-window-with-steps-window) a `.window-button` and a section tile are an exception too: they keep their fill and take the ring alone; the arrow, the × and the clear button of a field take the fill and the ring.
+- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the `Manual color` row: it keeps its fill and line and takes the ring alone); a text field keeps its fill and line, the ring alone marks it (`docs/visual-style-fill.md` decision 10). In the [window with steps](#the-window-with-steps-window) a `.window-button` and a section tile are an exception too: they keep their fill and take the ring alone; the arrow, the × and the clear button of a field take the fill and the ring.
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Switch `Grid lines` of the action panel: the ring of the buttons beside it (`.grid-bar`), in both states.
 - Chip (the `On tile` row): each chip draws its own ring on its own capsule when its check box has `:focus-visible`; the group draws none.
-- A starter row of the first-run wizard (`.onboarding-wizard__starter`): an inner 2px `--focus-ring` shadow on the row surface, inside it because the list scrolls and would clip an outer ring; in forced colors a 2px `Highlight` outline at -2px offset.
-- The locked list of starter rows (`[data-starters-locked="true"]`, a keyboard stop): a solid 2px `--focus-ring` outline, offset 0, radius `--radius-control`.
+- A starter tile of the first run (`.starter-tile`): a solid 2px `--focus-ring` outline, 3px off, on the tile the check box covers; forced colors draw it as it is.
+- The locked ground of the starter tiles (`[data-starters-locked="true"]`, a keyboard stop): the same outline around the whole ground.
 - Colour input (the `Manual color` row): the same soft ring as the other fields; it is not dimmed (the row is absent unless Manual is checked).
-- Desk reveal after the first-run city modal closes: `desk-reveal`, opacity 0 to 1, 200 ms `ease-out`, once, on the whole grid
+- Desk reveal after the first run closes: `desk-reveal`, opacity 0 to 1, 200 ms `ease-out`, once, on the whole grid
   (`#favorites[data-reveal]`); none with reduced motion.
 
 Tests in `test/focusTokens.test.js` guard contrast and overlay replacement rules.
@@ -603,7 +589,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 
 - A capsule: `border-radius: var(--radius-pill)` (**999px**). `min-height: var(--control-height)` (**40px**), padding `0 var(--control-padding-x-button)` (**14px**
   at the sides) and the icon gap `var(--control-gap-icon)` are as before, so no dialog row and no footer changed height. The fields keep `--radius-control`.
-- Edge `var(--control-border-width)` solid `var(--control-edge)`: transparent, a line with `prefers-contrast: more` (secondary `var(--color-border-control)`, danger `--color-danger`, accent `--color-on-accent`). `Reset grid` on the unreadable-grid screen keeps a standing `--color-border-control` line and the fills `--color-surface`, `--color-fill-soft`, `--color-fill-soft-strong`: it stands alone on the page
+- Edge `var(--control-border-width)` solid `var(--control-edge)`: transparent, a line with `prefers-contrast: more` (secondary `var(--color-border-control)`, danger `--color-danger`). `Reset grid` on the unreadable-grid screen keeps a standing `--color-border-control` line and the fills `--color-surface`, `--color-fill-soft`, `--color-fill-soft-strong`: it stands alone on the page
 - Variants and states. Hover and pressed change the fill only:
 
   | Variant | Rest | Hover | Pressed | Text |
@@ -611,31 +597,24 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   | Secondary (`.button`) | `--color-fill-soft` | `--color-fill-soft-strong` | `--chip-fill-included-hover` | `--color-text` |
   | Primary (`.button--primary`) | `--color-primary` | fill and edge `--color-primary-hover` | as hover | `--color-on-primary` |
   | Danger (`.button--danger`) | `--color-fill-soft` | `--color-fill-soft-strong` | `--color-fill-soft-strong` (one step darker takes the red text under 4.5:1) | `--color-danger` (4.78:1 or more) |
-  | Accent (`.button--accent`) | `--color-accent` | `--color-accent-hover` | `--color-accent-pressed` | `--color-on-accent` (12.08:1, 10.55:1, 8.91:1) |
 
   In the dark theme the primary button is a light capsule with dark text.
 
-  **Yellow only in the wizard.** `.button--accent` is the yellow button of the first-run wizard: Continue on step 1 and Finish on step 2, and the active pills of its strip
-  (`.onboarding-wizard__pill--active`). It is the one place where the main button of a screen is not black or light (`docs/visual-language-moments.md` decision 4); the Save of the
-  Change city window, which shares the form with step 1, and the main button of every other dialog stay `.button--primary`. Size, icon, words and behaviour are the primary button's;
-  hover and pressed change the fill only, focus keeps the fill and takes the ring of the dialogs, disabled is the shared opacity. Keyboard focus keeps the fill under hover and pressed too. In forced colors the system draws `.button--accent` as it draws any button: hover and
-  pressed are the system's, and what differs is the focus and the disabled state (a ruling of `docs/visual-language-moments.md`, not a defect). The pill is 1.54:1 against the light card: it is not a control, and the step is also in the name of the strip.
+  The main button is the text colour in every window, also in the first run (`docs/first-run-city.md` decision 8): there is no yellow button.
 - Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
-  below), so an idle-disabled button (an empty city field, an unchanged Save) shows the ordinary arrow
+  below), so an idle-disabled button (an unchanged Save) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
-- Modifiers: `.button--primary`, `.button--danger`, `.button--accent` (the first-run wizard only)
+- Modifiers: `.button--primary`, `.button--danger`
 
-**Busy.** A request that runs (a city search, the first-run wizard writing, the Reset grid removal, the write of Tidy up, of Size for all and of an import, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
-(`.city-modal__dialog`, `.onboarding-wizard`'s step, `.desktop-dialog`; the window with steps has its own rules, see [its section](#the-window-with-steps-window)). The container shows `cursor: wait` and takes the pointer events of its disabled controls
-(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. While the browser's location answer is awaited the dialog is not `aria-busy` (its link must
-stay usable), so Save and Cancel have a rule of their own (`:has(.city-location-link[aria-disabled="true"])`, `cursor: wait`). The wizard's starter rows show `wait` on the row
-while Finish writes. Add link and Edit link are `aria-busy` only while a press of Add or Save waits for a file that is being read (`docs/icon-upload.md` decision 2); their write, and the write of Edit weather, shows no disabled control and needs no busy state.
+**Busy.** A request that runs (the Reset grid removal, the write of Tidy up, of Size for all and of an import, the read of a file that Add or Save waits for) puts `aria-busy="true"` on its container
+(`.desktop-dialog`; the window with steps and the first run have their own rules, see [its section](#the-window-with-steps-window)). The container shows `cursor: wait` and takes the pointer events of its disabled controls
+(`pointer-events: none` on them), so the cursor under the pointer is `wait`. In a `.desktop-dialog` every `button` shows `wait` too, also one that stays enabled (Cancel, `Choose file…`); text fields keep the text cursor, they still work. Add link and Edit link are `aria-busy` only while a press of Add or Save waits for a file that is being read (`docs/icon-upload.md` decision 2); their write, and the write of Edit weather, shows no disabled control and needs no busy state.
 
 ### `.favorite-input`
 
-- Text fields in link forms and city search
-- `min-height: var(--control-height)` (**40px**) in all contexts (no taller city field)
+- Text fields in link forms and in the windows (the city search)
+- `min-height: var(--control-height)` (**40px**) in all contexts
 - Padding `0 var(--control-padding-x)`; radius **14px** (`--radius-control`)
 - Border `var(--control-border-width)` solid `var(--color-border-control)`: a standing line, because one types in it
 - Placeholder: `var(--color-text-muted)`, `opacity: 1`, >= 4.5:1 on the panel, which is the fill at rest and in focus (one rule in `controls.css`)
@@ -643,10 +622,10 @@ while Finish writes. Add link and Edit link are `aria-busy` only while a press o
 
 ### `.icon-button`
 
-- Two users with a muted icon and no line at rest: the clear control of the city field and **Remove picture** on the card of the `Picture` row
-- Clear control in the city field: **36x36px**, `border-radius: var(--radius-control)` (**14px**)
+- Two users with a muted icon and no line at rest: the clear control of a field and **Remove picture** on the card of the `Picture` row
+- Clear control in a field (`.window-field__clear`): **36x36px**, `border-radius: var(--radius-control)` (**14px**)
 - Position inside the 40px field: **2px** inset from top and right (centred vertically)
-- The slot rule (`docs/visual-style-fill.md` decision 7): an action inside a field is one 36px slot at its right end with a muted icon. A button of its own (this one) has its own hover fill (`--color-fill-soft-strong`) and ring, and its icon turns `--color-text` on hover and focus; a hint for the whole field (the chevron of `.city-field`) has no states of its own
+- The slot rule (`docs/visual-style-fill.md` decision 7): an action inside a field is one 36px slot at its right end with a muted icon. A button of its own (this one) has its own hover fill (`--color-fill-soft-strong`) and ring, and its icon turns `--color-text` on hover and focus
 
 ### `.segmented` / `.segmented__option`
 
@@ -682,7 +661,7 @@ Replaces `.segmented--toggle` (run 62, `docs/visual-language-controls.md` decisi
 
 Classes `.two-tone-title__lead` and `.two-tone-title__tail`.
 
-The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, Tidy up the grid?, both steps of the first-run wizard, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
+The heading of the Delete dialog only: `Delete link?` and the link's name, muted, on lines of its own (`docs/visual-style-fill.md` decision 8). Every other title (Hide <metric>?, Reset grid?, Tidy up the grid?, both steps of the first run, the forms, the city window) is one text in one colour and weight 700 and wraps only where the card is too narrow.
 
 - Markup: the `h2` keeps its id and its classes and holds `span.two-tone-title__lead`, one text node `" "` and `span.two-tone-title__tail`, so its `textContent` is the lead, a space and the tail: the accessible name is one sentence. `createTwoToneTitle(heading, text, leadWords)` builds it, with the pure `splitTwoToneTitle(text, leadWords)` of `favoritesShared.js` choosing the split by the number of lead words; text goes through text nodes only
 - Lead: `--font-weight-title` (700), the heading's own colour. Tail: `--font-weight-title-tail` (500) in `--color-title-tail` (`--color-text-muted`, 4.5:1 or more on the card in both themes: the tail is 18px, under the 24px that counts as large text, so it holds the full ratio), on its own line. Both parts are `--font-size-title` and the heading keeps its line height and the bottom margin of every title with a subtitle (see [Modal titles](#surfaces))
@@ -705,15 +684,6 @@ One shared element, `role="tooltip"`, appended to `body`. `showTooltipFor` place
 ### The Add menu (`.add-menu`)
 
 `Add weather tile…` does **not** open a submenu: the same `div[role=menu]` is emptied and refilled with one item per hidden metric, its `aria-label` changes from `Add` to `Add weather tile`, and the focus goes to the first new item. The item therefore has no `aria-haspopup` and no `aria-expanded`: they would promise a popup that opens beside the item while the item stays, which does not happen (the item is gone after the click). What tells a screen reader user is the item's name with its ellipsis, the menu's changed accessible name and the focus move. Escape closes the whole menu. Not taken: a real submenu with a second popup, a Back control or arrow-key navigation between levels. The Add tile itself, which opens the menu, keeps `aria-haspopup="menu"`.
-
-### The description of the city window (`.city-location-group`)
-
-The paragraph under the title of the city window (`.city-modal__description`) and of wizard step 1 (`.onboarding-wizard__step-description`) is built by `createCityLocationDescription`: a words node, `span.city-location-group` and a node for the rest of the sentence (`Search for a city or `, the group, nothing; `Enter a city, `, the group, ` or skip for now.`). The group holds the link `use your location` and the first character after it (`.` or `,`) and is `white-space: nowrap`, so a line never holds that character alone and never starts with it. The link inside keeps `white-space: normal` and `max-width: calc(100% - 0.3em)` (the character is 0.27em wide), so the group never makes the dialog scroll sideways and a long link still wraps inside itself. Both paragraphs also wrap with `text-wrap: pretty` and keep `overflow-wrap: anywhere`. The three words nodes carry `data-city-location-words`: while the position is looked up they are hidden and the link alone is the line (`syncLocationLink`). `textContent` is the string the product always had. The price: in a city window of 318 to 321px at 16px the link starts the second line together with its `.`.
-
-Under this paragraph wizard step 1 has one more line, `p.onboarding-wizard__sync-note` (`Already use Quiet Tab? Your grid will appear when Chrome syncs it.`,
-`--font-size-xs`, `--muted`, plain text, not a control), 4px below the subtitle and 20px above the city field: the third line of the group of the title (see [Modal titles](#surfaces)). It is the first child of the form; its first 16px are drawn above the form's top edge, where the pinned button row does not reach;
-a window up to `23em` or 288px high (the larger) does not show it. The city window does not have it
-(`docs/new-device-onboarding.md` decision 3).
 
 ### `.favorite-color-input`
 
@@ -772,24 +742,33 @@ In the layout only while `Custom` is chosen, under `Icon` and `Emoji`; a `.favor
 
 The three texts take the look of the `Emoji` hint. Choosing `Custom` in a dialog that scrolls shows the whole row (`scrollDialogRowIntoView`).
 
-### `.city-field`
+### The city picker (`.city-picker`)
 
-- The City row control of Edit weather: one `<button type="button">` of a field's size (`min-height: var(--control-height)` **40px**, radius **14px**), filled and without a line,
-  because one does not type in it: `--color-fill-soft`, hover and pressed `--color-fill-soft-strong`; edge `--control-edge`
-- With a city: the city label (`data-weather-dialog-city`, one line with ellipsis, the full label in `title`) and a chevron, `chevronRight` 18px in a **36x36px** slot
-  (`.city-field__chevron`, `--color-text-muted`, `--color-text` while the field is hovered; the field's right padding is 2px). The word `Change` is visually hidden and stays in the accessible name
-- With no city: the single muted line `Set a city`, no chevron
-- Accessible name through `aria-labelledby` (row label, value, hint)
-- Focus in dialogs: the 2px overlay ring alone, the fill stays; `disabled` (no weather service) uses `--control-disabled-opacity`
-- Replaces the former `.text-button` and `.desktop-dialog__city` row; `.text-button` no longer exists
+One block in three places (`docs/first-run-city.md`): the city window, the step `City` of the settings and step 1 of the first run. `src/cityPicker.js` builds it from the parts of
+[the window with steps](#the-window-with-steps-window); 12px stand between its parts.
 
-### The starter rows (`.onboarding-wizard__starter`)
+- **The chosen city:** a row of its own (a group named `Your city`), the name over the country, a check at its end; in the first run a [ring](#the-window-with-steps-window) there while the city is saved. Without a city there is no row
+- **The field** (named `City`, the placeholder `Search for a city`): `.window-field` with the icon `search`, its clear button only over a text; the placeholder has the room of that button, so a large font does not cut it at 320px
+- **What it finds** (`.city-picker__place`): one row group under the field, which pushes what is under it and never lies over it. With an empty field it holds `Use my location` (`mapPin` at its end), after that
+  the found city; with a text it holds the suggestions (rows from **48px**, the name over the region and country), or one line: `Searching…` after **200ms**, or what went wrong: a `status` too, in `--color-danger` (nothing found, no connection). From the first letter to
+  the first answer it keeps the height of a row (`data-empty`), so nothing under it jumps
+- **Work:** the pressed row keeps its strength, has the ring and the wait cursor (`data-working`); the field and the other rows are dimmed (`data-busy`)
 
-- A label of **48px** around a check box: icon 22px, label, box. Fill `--color-fill-soft`, hover `--color-fill-soft-strong`, checked or not, edge `--control-edge`; an unchecked row reads
-  off by the grey faded icon, the muted label and the empty box, which keeps its 3:1 line. The letter chip and the pending chip are one fill step from the row, at rest and on hover (`--wizard-chip-fill`, `--wizard-chip-fill-hover`)
-- The list is a grid with a gap of 8px, in reading order. The number of columns follows the width of the list in its own font (`@container`, 20em and 280px): two in windows of 360px and wider at the default
-  browser font, one at 320px or with a 32px font. In two columns the list has no height limit and no scroll of its own; in one it is 4.5 rows high (248px) and scrolls, so the row cut in half shows that there are more
-  (`docs/visual-style-fill.md` decision 9)
+### The first run (`.onboarding-wizard`)
+
+The window with steps without a close button, on the wallpaper, with no veil over it and `--shadow-moment` in place of the edge (with more contrast the veil and the edge are back).
+
+- **The stepper** (`.onboarding-wizard__progress`, `.onboarding-wizard__pill`): two bars **4px** high, 6px apart, 20px from the edge of the card and 16px over the title. A done and a current step are `--color-text`, one ahead `--color-fill-soft`; forced colors: `Highlight` and an outline
+- **The starter tiles** (`.starter-tiles`, `.starter-tile`): eight labels over native check boxes on one ground (`--stage-image` over `--color-bg`, `--radius-tile`, a 1px `--color-border` outline inside,
+  12px of padding, 10px between; 8 and 8 in a window of 360px and less). Four in a row at the usual font size at any width; three or two when the names in a large font need the room
+- **A tile** is at least **92px** high: the icon in a **30px** square (`.starter-tile__icon`; a letter, `.starter-tile__icon--letter`, and the place of a pending favicon are a circle of `--color-fill-soft-strong`) over the name (`.starter-tile__name`).
+  Not marked: a dashed `--tile-edge` (`--color-text` under the pointer), a muted name. Marked: a 2px `--color-text` edge on `--color-surface-tile` with `--shadow-tile` and a **20px** check (`.starter-tile__check`) on its corner, 4px out. The icon is never faded
+- **The subtitle** (`.starter-text`) stands 4px under the title and 20px over the ground. While the head has its line (the body scrolls) it takes the distance of the shell
+- **While it saves** the button says so after **200ms**; then the button beside it and the tiles are dimmed. Locked (`data-starters-locked`, after links were added and a later step failed): the tiles are disabled and the ground is one keyboard stop
+
+### The line about the city (`.city-line`)
+
+The first line of Edit weather, plain and muted: `Weather for Berlin. Change the city in Settings.` Not a control.
 
 ### The picture of Size for all (`.size-stage`)
 
@@ -804,26 +783,21 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 
 ### Modal actions
 
-- Every dialog and the city modal ends with the same row (`.favorite-form__footer`, `.city-modal__actions`): exactly **two** buttons,
+- Every dialog ends with the same row (`.favorite-form__footer`): exactly **two** buttons,
   50/50 (`flex: 1`, `min-width: 0` so that a label that is wider than its half wraps inside the button instead of
   pushing the button out of the card, `docs/backlog-closeout.md` decision 8). That happens at an enlarged font, and for `Change sizes` also at the default font in a narrow window:
   it takes two lines at 16px in windows of 320 and 360px (the button stays 40px high; one line from 400px), at 20px up to 400px (44px beside a `Cancel` of 40px) and at 24px in every window
   (52px beside 40px). `min-height` **40px**, `gap: var(--form-footer-gap)`
-  (**8px**) between them and between icon and label, secondary (`x`, Cancel or Not now) on the left, commit on the right
-- The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons, made in two ways:
-  - the change-city window (`.city-modal__actions`, outside the wizard): `margin-top: var(--modal-actions-margin-top)`, no padding, no `border-top`; the card's own padding is the 20px;
-  - a dialog (`.desktop-dialog .favorite-form__footer`) and the first-run wizard (`.onboarding-wizard .city-modal__actions`): `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row and the layout height is the same. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
+  (**8px**) between them and between icon and label, secondary (`x`, Cancel) on the left, commit on the right
+- The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons: `.desktop-dialog .favorite-form__footer` has `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
 - Commit icons: `check` (Add, Save), `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes), `layoutDashboard` on primary (Tidy up)
 - Edit link has Cancel and Save only; Delete lives in edit mode (the minus, then Delete link?)
-- Error text (`.desktop-dialog__error`, `.city-modal__feedback .status--error`): `margin: 8px 0 0` (**8px** from the control or last row,
-  **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px. The city modal has no
-  feedback reserve: the error appears and goes with the dialog height
+- Error text (`.desktop-dialog__error`): `margin: 8px 0 0` (**8px** from the control or last row,
+  **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px
 
-### `.weather-form__suggestion` / `.add-menu__item`
+### `.add-menu__item`
 
-- `min-height: var(--control-height)` (**40px**)
-- Suggestion rows: padding **`8px 12px`** (`--list-row-padding-y`); a one-line row stays at the **40px** `min-height`, a long name that wraps keeps 8px above and below
-- Add menu rows: padding **`0 12px`** (single-line labels)
+- `min-height: var(--control-height)` (**40px**), padding **`0 12px`** (single-line labels)
 - Content centred vertically (`display: flex; align-items: center`)
 - Radius **14px** (`--radius-control`); hover `--color-fill-soft`
 
@@ -849,7 +823,6 @@ four has a visible edge in the system colour, the pressed icon takes `Highlight`
 
 - `.favorite-form__row`: label **100px**, `--font-size-sm`, muted colour. A label with a word that is wider (`Alignment` from a browser font of 28px: 106px, 121px at 32) takes the width of the word, and its control is narrower by as much
 - `.desktop-dialog .favorite-form`: no outer border (the legacy `.favorite-form` box reset inside dialogs)
-- `.city-field`: the City row of Edit weather (see `.city-field`); the row is the first `.favorite-form__row` inside the form
 
 ### The window with steps (`.window`)
 
@@ -872,8 +845,8 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 | Row choice (`.row-choice`, `.choice`, `.choice__input`) | The rows of a group over native radio buttons; the marked one has a check at its end, an option that opens a step a chevron after it | A `fieldset` with a hidden `legend`: one Tab stop, the arrows choose. The radio covers its row and takes the press, the focus and the scroll |
 | Picture choice (`.picture-choice`, `.picture-choice--picture`, `.picture-choice--icon`, `.picture-choice__picture`, `.picture-choice__name`) | By pictures: three in a row, a picture **96px** high, the name with a check under it. By icons: up to four in a row, 8px between them (down to 4px in a large font), **76px** high, the name inside. Fewer in a row when a large font does not let the names fit inside the edge | The chosen one has a **2px** `--color-text` edge; another picture a 2px `--color-border-control` edge. `.theme-picture` shows the two themes as they are (`--theme-*`), whatever theme the page has |
 | Field (`.window-field`, `.window-field__label`, `.window-field__box`, `.window-field__start`, `.window-field__end`, `.window-field__clear`) | A label over a `.favorite-input`; an icon and nodes at the left, nodes and a clear button at the right, the text never under them | The label `--font-size-sm`, weight 600, muted (or hidden for the eye). An error: a `--color-danger` edge on the field and the line under it |
-| Buttons (`.window-button`, `.window-button__text`, `.window__actions`) | Capsules from **44px**; in a row of actions they share it, with `data-stack` they stand one under another; outside a row a button is as wide as the window. Icons: `download` for both exports, `upload` for `Choose file…`, `plus` for `Add`, `refresh` for `Replace` | `.window-button--primary` is `--color-primary` (the text colour with the surface on it), `.window-button--soft` the soft fill, `.window-button--danger` is filled (`--danger`, hover `--danger-hover`) |
-| Text (`.window__text`, `.window__note`, `.window__lines`, `.window__error`) | The explanation at the top of a step (`--font-size-md`), and what it explains (`--font-size-sm`), both muted | A result is a `status`, an error an `alert` in `--color-danger`; an empty line stays in the accessibility tree |
+| Buttons (`.window-button`, `.window-button__text`, `.window__actions`) | Capsules from **44px**; in a row of actions they share it, with `data-stack` they stand one under another; outside a row a button is as wide as the window. Icons: `download` for both exports, `upload` for `Choose file…`, `plus` for `Add`, `refresh` for `Replace` | `.window-button--primary` is `--color-primary` (the text colour with the surface on it), `.window-button--soft` the soft fill (pressed `--chip-fill-included-hover`, not while it works), `.window-button--danger` is filled (`--danger`, hover `--danger-hover`) |
+| Text (`.window__text`, `.window__note`, `.window__lines`, `.window__error`) | The explanation at the top of a step (`--font-size-md`), and what it explains (`--font-size-sm`), both muted | A result is a `status`, an error an `alert` in `--color-danger` (what a search of the [city picker](#the-city-picker-city-picker) did not find is a `status` in that colour); an empty line stays in the accessibility tree |
 | Folder rows (`.folder-list`, `.row.folder-row`, `.folder-row__input`, `.folder-row__box`), in `src/surfaces.css` | A row group whose rows are labels from **42px** over native check boxes, a level **18px** to the right (five levels at most); a drawn **20px** box, the name, the number. The list scrolls by itself: from three rows and a half to six and a half, as `100vh - 24rem` allows, always one-line rows and a half (from Chrome 125), so a cut row shows that there are more. In a row higher than the list the box and the number stay in view while it has the focus | A `role="group"`, every row a Tab stop. The box is `--panel` with a 1px `--border-control` line, corner 6px; marked and mixed it is `--primary` with a check or a dash in `--primary-contrast`. In forced colors the box has a `CanvasText` edge, marked and mixed it is `Highlight` |
 | Numbered lines (`.numbered-lines`), in `src/surfaces.css` | A block with an ordered list of what to do outside the page | `--soft-fill`, `--radius-control`, `--font-size-sm`, a `--control-edge` line |
 | Stage (`.tile-stage`, `.tile-stage__tile`) | **176px** high, one tile at its real size in the middle; another size takes **420ms**, none with reduced motion | `--radius-tile`, `--stage-image` over `--color-bg`, a 1px `--color-border` outline inside the box; `inert` and hidden from a screen reader |
@@ -890,32 +863,19 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 |---------|-----------|
 | `.desktop-backdrop` | Fixed full screen, z-index 100, `--surface-backdrop` |
 | `.desktop-dialog` | Centred dialog card, z-index 101, modal padding, radius and shadow, max-height `100vh - 32px`, scroll |
-| `.city-modal` | Centres its card, padding **16px**, z-index 100 (102 when `.city-modal--stacked`) |
-| `.city-modal__dialog` | Same width, padding, radius and shadow as the dialog card |
+| `.onboarding-wizard` | The first run: fixed full screen, z-index 100, a clear backdrop and the card of the window with steps |
 | `.add-menu` | Popover; `--radius-popover`, `--surface-popover-padding`, `--shadow-popover` |
-| `.weather-form__suggestions` | Popover list; docked variant in-flow, no shadow; rows keep `scroll-margin: 5px` so the focus ring is not clipped when focus scrolls the list |
 
-**Whole pixels.** Every card (`.desktop-dialog`, the city window, the wizard) is centred by `top` and `left` of `round(down, 50%, 1px)` and a `translate` rounded the same way, and its titles,
+**Whole pixels.** Every card (`.desktop-dialog`, a window with steps, the first run) is centred by `top` and `left` of `round(down, 50%, 1px)` and a `translate` rounded the same way, and its titles,
 paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
-an `h2` or a `p` and not inside a control of a fixed height (a button, a starter row), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
+an `h2` or a `p` and not inside a control of a fixed height (a button), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head. Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
 
 **A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The subtitle is the `p` that directly
 follows the `h2` of a window; it stands `--title-group-gap` (**4px**) under the title, by one rule for every window (`h2:has(+ p)`), so a new window needs nothing of its own. What continues the
-subtitle belongs to the group: the line about sync on wizard step 1, the further paragraphs of `Tidy up the grid?` (8px apart). Under the group: `--title-group-margin-bottom` (**20px**) to the field or
-the list in the city window and the wizard, `--modal-actions-margin-top` (**16px**) to the buttons in the four confirm dialogs.
-
-**The button row of the first-run wizard** (`.onboarding-wizard .city-modal__actions`: `Skip | Continue` on step 1, `Back | Finish` on step 2) takes the recipe of the link dialog's footer
-(`docs/small-defects.md` decision 1). A resting card is laid out as before (the row's bottom margin is the card's padding, taken into the row). While the card scrolls
-(`city-modal__dialog--scroll` and `data-scrolls="true"` on `.city-modal__dialog`, the second kept by a `ResizeObserver` on the card and both steps; both are needed, because a list over a card that does not scroll makes the second true) the row is `position: sticky` on the padding edge of the card, with an opaque
-`--panel` fill and a 1px `--border` line above it: **76px** high, 16px from the top of the line to the buttons, 20px from the buttons to the card's padding edge (21px to its
-outer edge). With an error shown above it the row is **70px** (the 6px of room the error needs come out of the 16px, so the error stays 16px above the buttons) and the error ends at least
-5px above the line even at the end of the scroll; the card scrolls to a new error by the least amount, and an error taller than the room above the row shows its first line.
-The suggestions of step 1 scroll into view when they are drawn (the end of the last suggestion at the row, the list's own 7px of padding and border may stay under it, or the city field 5px below the card's top edge, whichever comes first), and a click that
-leaves the focus on the city field, or a starter row that has toggled (by click or Space, measured after the Finish error has left the layout), brings it whole above the row by the least amount (the part its own list shows counts); a control that is already whole moves nothing.
-`scroll-padding-bottom` of the card is the row's full box (gap, control, padding), so a control that takes the focus is never left under it. The change-city window
-(`#city-modal`) shares the class `.city-modal__actions` but not the rule: its row stays in the flow.
+subtitle belongs to the group: the further paragraphs of `Tidy up the grid?` (8px apart). Under the group: `--modal-actions-margin-top` (**16px**) to the buttons in the four confirm dialogs. The windows with steps have
+the title in their head; the one with a subtitle is step 2 of the first run (4px and 20px, see [The first run](#the-first-run-onboarding-wizard)).
 
 ## Examples by screen
 
@@ -929,13 +889,14 @@ leaves the focus on the city field, or a starter row that has toggled (by click 
 | Tidy up the grid? | Title in one tone; two paragraphs, a third in a window of fewer than 12 columns, 8px apart; Cancel, Tidy up (primary, `layoutDashboard`) |
 | Size for all tiles | Title in one tone; the picture; size segmented (1x1, 1x2, 2x1, 2x2) across the card; one caption; Cancel, Change sizes (primary, `scaling`; disabled when nothing would change) |
 | Edit mode | The action panel: Tidy up (secondary, `layoutDashboard`), Size for all… (secondary, `scaling`), the switch Grid lines (`button.chip` with `eye` or `eyeOff`) |
-| Edit weather | City-field **40px**; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
-| Change city / Set a city | Search input **40px**; clear **36px** inset **2px**; suggestion rows **40px**; Cancel or Not now, Save |
+| Edit weather | The line about the city; `City label` segmented (Shown, Hidden); Size segmented (1x1, 1x2, 2x1, 2x2); `Alignment` segmented (Left, Center, Right), the last row; Cancel, Save (enabled when the size, the city label or the alignment changed) |
+| The city (the window `Set a city` and the step `City`; step 1 of the first run) | The chosen city from **48px** (54px with a country); the field **40px** with a clear button of **36px**; `Use my location` and the suggestions from **48px**; no buttons in the first two, `Skip` and `Continue` from **44px** in the first run |
+| The starter links (step 2 of the first run) | Eight tiles from **92px**; `Back` and `Finish` from **44px** |
 | Add menu | Each menu item **40px** |
 | Window with steps (Settings, the import) | Arrow and Close **36x36px**; section tiles from **112px** (wide **64px**); rows from **48px**, rows of folders from **42px**; buttons from **44px**; the pictures of the theme from **76x120px** with their name |
 
 Every row above uses the same overlay control classes (40px outer height; 14px control radius for fields and rows, capsules for buttons, the track and the chips)
-except the city-modal-specific rules (clear inset, suggestions) and the window with steps (its own sizes).
+except the window with steps and the first run (their own sizes).
 
 ## Adding new UI
 
@@ -958,18 +919,18 @@ except the city-modal-specific rules (clear inset, suggestions) and the window w
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (or the city modal's); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; a field or a list under it stands `--title-group-margin-bottom` (20px) lower, the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
-2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the parts of the `Manual color` row (the colour field, Copy, the picker, the circles) are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track, an excluded chip and the city field are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`, and the clear button of the city search has no fill of its own. What more contrast adds to each is in its section above.
-3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form (the wizard's two buttons are the one exception to yellow, above): a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. The footer of a dialog is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive; the one exception is `.button--accent`, in the first-run wizard only). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
-5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field and the city field); a tile's tooltip is the shared one.
+1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. The [two-tone title](#the-two-tone-title) belongs to a title that quotes the user's own text, today only `Delete link?`. A subtitle is a `p` right after the `h2`, with nothing between them: the 4px come by themselves; the buttons of a confirm dialog `--modal-actions-margin-top` (16px).
+2. Rows are `.favorite-form__row` (label **100px**, stacking above the control up to 400px or `25rem`). Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it and the parts of the `Manual color` row (the colour field, Copy, the picker, the circles) are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary or danger button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
+3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
+4. The footer of a dialog is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`, or `.button--danger` for something destructive). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field); a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
 ## Accepted exceptions
 
 | Element | Value | Reason |
 |---------|-------|--------|
-| `.icon-button` clear in the city field | **36x36px** inside the **40px** input | Keeps a square hit target without stretching the glyph button to full row height |
+| `.icon-button` clear in a field | **36x36px** inside the **40px** input | Keeps a square hit target without stretching the glyph button to full row height |
 | `.favorite-color-input` | **48px** wide, **40px** tall | The native colour input needs a wider swatch than text fields |
 | `.color-swatch` | **28px**, not 40px | Eight circles fit in one line; 24px is the needed minimum |
 | Disabled buttons | `opacity: 0.62` | Existing affordance; primary does not get a separate muted fill |
@@ -994,8 +955,7 @@ except the city-modal-specific rules (clear inset, suggestions) and the window w
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side; in the Icon group in windows of 12.5rem and less, by up to 3px | The option's side padding is 1px there (0 in the Icon group at 12.5rem and less, so that no label is cut) and the thumb is inset 3px; the label stays inside the track |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
-| The active pill of the first-run wizard's strip | **1.54:1** against the light card (10.31:1 against the dark one) | Chosen by the picture (`docs/visual-language-moments.md` decision 4, Accepted exception 1): it is not a control, and the step is also in the name of the strip, the title and the buttons |
-| The pressed icon of `.icon-bar` and the `.counter` | yellow outside the wizard | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); with the pressed Edit grid tile the principle "Yellow is rare" counts them as the only places beside the wizard, and a screen that builds them answers to this document |
+| The pressed icon of `.icon-bar` and the `.counter` | yellow beside the pressed Edit grid tile | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); the principle "Yellow is rare" counts them as the only other places, and a screen that builds them answers to this document |
 | The text on the strip's gradient | measured on the worst stop, not on the flat surface | The gradient is the strip's own background; the figures are in `--action-strip-image` |
 | A hovered primary and a hovered danger button | differ from the pre-run-62 rules | The old danger hover turned the edge black, a defect of that rule; the new hover is intended (`docs/visual-language-controls.md` Accepted exception 11) |
 
@@ -1012,7 +972,7 @@ rhythm and `--line-height-body` (1.4) applies to `.status` and `.desktop-status`
 | Scenario | Subject | Verified by | What holds now |
 |----------|---------|-------------|----------------|
 | AS-DS-1 | Overlay control height (Add link): every control 40px, the two footer buttons equal with an 8px gap | E2E `dg-41-control-metrics.mjs` | Unchanged |
-| AS-DS-2 | Overlay control height (city modal): field, rows, buttons 40px, clear 36px inset 2px | `dg-41` | Unchanged |
+| AS-DS-2 | The city picker: field 40px, clear 36px inset 2px, rows from 48px, buttons from 44px | `dg-121` | The parts of the window with steps |
 | AS-DS-3 | Control corner radius (was 8px, popover 12px, cards 16px) | `dg-41` | 14px, 20px and 28px (Radius table) |
 | AS-DS-4 | Modal title spacing: 4px to a subtitle, 12px to a form without one | `dg-41`, `dg-109` | Run 74 |
 | AS-DS-5 | Stylesheet load order | `test/designSystem.test.js` | Unchanged |
