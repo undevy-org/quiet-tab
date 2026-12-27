@@ -1510,12 +1510,21 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   .grid-actions .chip[aria-pressed="true"]:focus-visible {
     outline-color: CanvasText;
   }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.link-square, .link-pair, .link-color-row > .color-button) {
+    border-color: CanvasText;
+    outline-color: CanvasText;
+  }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:not(:has(input:focus-visible)) {
+    box-shadow: none;
+  }
 }
 
 /* ---- the window of Add link and Edit link (docs/link-window.md) ------------------------------------------------------------ */
 
 /* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > :is(.tile-stage, .link-pair) + :not(:empty),
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label {
   margin-top: 16px;
 }
@@ -1712,4 +1721,109 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-working] > .icon {
   display: none;
+}
+
+/* The step Color: the colours of the other links, 8 in one line. A square is the fill of a tile, so its mark is in the text colour of the theme. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-squares {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  forced-color-adjust: none; /* the colour is the content */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-control);
+  border-radius: calc(var(--radius-section-icon) + 2px);
+  cursor: pointer;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square__fill {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: calc(var(--radius-section-icon) + 1px);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square .icon {
+  position: relative;
+  visibility: hidden;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) {
+  border-color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .link-square__fill {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .icon {
+  visibility: visible;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+
+/* The step Custom color: the tile in both themes in the place of the stage, the label, the switch, the row of the value, the hint. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair {
+  display: flex;
+  height: 176px;
+  margin-inline: -1px; /* over the edge of the card: a half of a 320px window keeps 3px at the sides of a tile two cells wide */
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  forced-color-adjust: none; /* the colours are the content */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair > .tile-stage {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  outline: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label + .segmented {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .favorite-color-input {
+  width: var(--control-height);
+  forced-color-adjust: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button {
+  flex: none;
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button:hover:not([aria-disabled="true"]) {
+  background: var(--soft-fill-strong);
 }

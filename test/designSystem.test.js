@@ -324,6 +324,22 @@ describe("visual language tokens (run 60)", () => {
     }
   });
 
+  it("the pair of themes of Custom color takes every token of a tile from its theme (docs/link-window.md decision 7)", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const sets = split(css);
+    const names = ["--color-bg", "--color-surface-tile", "--color-text", "--color-text-muted", "--shadow-tile", "--tile-shade", "--page-glow-strength", "--letter-fill",
+      "--tile-fill-lightness", "--tile-fill-saturation", "--chip-fill-lightness", "--chip-fill-saturation"];
+    for (const theme of ["light", "dark"]) {
+      const body = new RegExp(`\\n\\[data-sample="${theme}"\\] \\{([^}]*)\\}`).exec(css)[1];
+      assert.deepEqual([...body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]), names, theme);
+      for (const name of names) assert.deepEqual(declared(body, name), [declared(sets[theme], name)[0]], `${theme} ${name}`);
+    }
+    // What :root works out from those is worked out again on the half.
+    const derived = /\n\[data-sample\] \{([^}]*)\}/.exec(css)[1];
+    for (const name of ["--text", "--color-text-on-fill", "--stage-image"]) assert.deepEqual(declared(derived, name), [declared(sets.light, name)[0]], name);
+    assert.match(derived, /(?:^|[;\s])color:\s*var\(--text\);/);
+  });
+
   it("the accent, the on-accent colour, the fill text and the tile edge are one expression in both themes (declared once, in :root)", async () => {
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, value] of Object.entries(SAME)) {

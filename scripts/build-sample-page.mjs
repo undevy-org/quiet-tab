@@ -1883,6 +1883,81 @@ const linkSizeSample = (c) => ({
   }
 });
 
+// The step Color, with the colours of two other links, and the step Custom color: the pair of themes, the switch, the row of the value and its line.
+function linkFill(node, hex) {
+  const { hue, saturation } = tileFillChannels(hex);
+  node.style.setProperty("--tile-hue", String(hue));
+  node.style.setProperty("--tile-saturation", String(saturation));
+  return node;
+}
+const linkColorSample = (c) => ({
+  name: "color",
+  title: P("Color"),
+  build({ body }) {
+    const name = "link-color"; // the fake page tells the groups of two cards apart
+    body.append(linkStage(), createRowChoice({
+      legend: P("Color"),
+      name,
+      value: "none",
+      options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto"), note: P("From the site's icon") }, { value: "manual", text: P("Custom color"), open: () => {} }]
+    }));
+    const squares = createNode("div", "link-squares");
+    for (const hex of ["#3366cc", "#2e7d32", "#aa3355"]) {
+      const square = createNode("label", "link-square");
+      const { hue, saturation } = tileFillChannels(hex);
+      const checked = hex === "#2e7d32" ? " checked" : "";
+      square.innerHTML = `<input type="radio" name="${name}" value="${hex}" aria-label="${hex}"${checked}><span class="link-dot link-square__fill" style="--tile-hue: ${hue}; --tile-saturation: ${saturation}"></span>${icon("check", { size: 16 })}`;
+      squares.append(square);
+    }
+    body.append(createNode("div", "link-label", P("In your grid")), squares);
+  }
+});
+const linkCustomSample = (c, error) => ({
+  name: "custom-color",
+  title: P("Custom color"),
+  build({ body }) {
+    const pair = createNode("div", "link-pair");
+    for (const theme of ["light", "dark"]) {
+      const tile = linkFill(createNode("button", "favorite-tile"), "#3366cc");
+      Object.assign(tile.dataset, { w: "1", h: "1", fill: "color" });
+      tile.append(createNode("span", "favorite-letter", "G"));
+      const stage = createTileStage();
+      stage.dataset.sample = theme;
+      stage.show(tile, { w: 1, h: 1 });
+      pair.append(stage);
+    }
+    const label = createNode("label", "link-label", P("Color value"));
+    // the switch as the direct child of the body: its gaps are those of `.segmented`
+    const markup = segmented(c, "colorFormat", [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]], "hex");
+    const formats = createNode("div", "segmented");
+    formats.setAttribute("role", "radiogroup");
+    formats.setAttribute("aria-label", P("Color format"));
+    formats.innerHTML = markup.slice(markup.indexOf(">") + 1, markup.lastIndexOf("</div>"));
+    const button = (name, label, glyph) => {
+      const node = createNode("button", `icon-button color-button ${name}`);
+      node.type = "button";
+      node.setAttribute("aria-label", P(label));
+      node.innerHTML = icon(glyph, { size: 18 });
+      return node;
+    };
+    const swatch = createNode("input", "favorite-color-input");
+    Object.assign(swatch, { type: "color" });
+    swatch.setAttribute("value", "#3366cc");
+    swatch.setAttribute("aria-label", P("Open the color window"));
+    const value = createNode("input", "favorite-input color-value");
+    Object.assign(value, { id: c.id("link-color-value"), type: "text" });
+    value.setAttribute("value", error ? "blue-ish" : "#3366cc");
+    if (error) value.setAttribute("aria-invalid", "true");
+    label.htmlFor = value.id;
+    const row = createNode("div", "link-color-row");
+    row.append(swatch, value, button("color-copy", "Copy color", "copy"), button("color-pick", "Pick a color from the screen", "pipette"));
+    const line = error
+      ? createNode("p", "window__note window__error link-hint link-color-error", P("Can't read this color. Use HEX, RGB or HSL."))
+      : createNode("p", "window__note link-hint link-color-hint", P("Softened so the tile reads well in light and dark."));
+    body.append(pair, label, formats, row, line);
+  }
+});
+
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const linkCard = (label, steps) => fig(c, label, windowCard(c, steps, undefined, { dialog: "add-link" }));
@@ -1950,6 +2025,9 @@ function windows(c) {
       linkCard("Icon: a chosen file", [linkFirstSample(c), linkIconSample(c, "file")]),
       linkCard("Icon: a file that is not on this computer", [linkFirstSample(c), linkIconSample(c, "missing")]),
       linkCard("Icon: emoji", [linkFirstSample(c), linkIconSample(c, "emoji")]),
+      linkCard("Color, with the colours of the grid", [linkFirstSample(c), linkColorSample(c)]),
+      linkCard("Custom color", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, false)]),
+      linkCard("Custom color: a value that does not read", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, true)]),
       linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>

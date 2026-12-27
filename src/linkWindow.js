@@ -1,13 +1,17 @@
 // The window of Add link and Edit link (docs/link-window.md): a live tile on a stage, the fields and rows of the first screen, and its steps.
 // DOM only. The draft and its checks are linkDraft.js; what belongs to the page (the tile, storage, announcements) comes in as `deps`.
+import { gridColors, readColor, writeColor } from "./colorValue.js";
 import { tileFillChannels } from "./favoriteColor.js";
 import { getFavoriteLetter } from "./favoriteIcon.js";
 import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
-import { createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, iconFault, sizeLimits } from "./linkDraft.js";
 import {
-  createNode, createPictureChoice, createRowGroup, createTileStage, createWindowButton, createWindowField, createWindowShell, describeBy
+  autoSource, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, sizeLimits,
+  takeOwnColor
+} from "./linkDraft.js";
+import {
+  createNode, createPictureChoice, createRowChoice, createRowGroup, createTileStage, createWindowButton, createWindowField, createWindowShell, describeBy
 } from "./windowShell.js";
 
 const ADDRESS_PAUSE_MS = 300; // decision 2: the icon, the host and Auto follow the address after a pause
@@ -21,13 +25,24 @@ const SIZES = [
   ["2x2", "2×2", null, "2×2, 2 wide, 2 high"]
 ];
 const ALIGNMENTS = [["left", "Left"], ["center", "Center"], ["right", "Right"]];
+const FORMATS = [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]];
+const COPIED_MS = 1500;
+const UNREADABLE = "Can't read this color. Use HEX, RGB or HSL.";
+const PICK_FAILED = "Couldn't pick a color. Try again.";
+const COPY_FAILED = "Couldn't copy the color. Try again.";
 
 export function createLinkWindow({ item, root, deps }) {
   const draft = createLinkDraft(item, item ? deps.displayedSize(item) : { w: 1, h: 1 });
   const read = { url: draft.url, iconUrl: draft.iconUrl }; // the addresses as last read, behind the typing
-  const autoColor = draft.opened.source === "auto" ? draft.opened.backgroundColor : null;
-  let stage = null; // the one of the shown step
-  let drawn = null; // { tile, key, link }: what stands on it, so that an icon is not made again while nothing it is made of changed
+  // Auto before the save: the colour last worked out, and what it was worked out from.
+  const autoKey = (tile) => JSON.stringify([tile.url, tile.iconMode, tile.emoji, tile.customIconUrl, tile.iconUpload ?? null, Boolean(draft.picture)]);
+  let auto = draft.opened.source === "auto" ? { key: autoKey(draftTile(draft, read)), color: draft.opened.backgroundColor } : { key: null };
+  // A stored picture that is not on this computer has nothing to sample: its colour stays, as the service keeps it.
+  // (the tile carries the mark of the picture with any icon)
+  const missing = (tile) => tile.iconMode === "custom" && Boolean(tile.iconUpload) && !draft.picture && !deps.storedPicture(tile.iconUpload);
+  let stages = []; // those of the shown step: one, or the light and the dark one of Custom color
+  let drawn = []; // { tile, key, link } for each: what stands on it, so that an icon is not made again while nothing it is made of changed
+  let colorView = null; // of the step Custom color, while it is shown
   let afterDraw = () => {}; // the first screen: its rows follow the tile
   let addressTimer = 0;
   let writing = false;
@@ -48,7 +63,24 @@ export function createLinkWindow({ item, root, deps }) {
   for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
   const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
-  const currentTile = () => draftTile(draft, { autoColor, ...read });
+  function currentTile() {
+    const tile = draftTile(draft, read);
+    if (tile.backgroundColorSource !== "auto") return tile;
+    if (missing(tile)) tile.backgroundColor = draft.opened.backgroundColor ?? tile.backgroundColor;
+    else if (auto.color && auto.key === autoKey(tile)) tile.backgroundColor = auto.color;
+    return tile;
+  }
+
+  function followAuto(tile) {
+    const key = autoKey(tile);
+    if (auto.key === key) return;
+    const mine = (auto = { key });
+    deps.autoColor({ ...tile }, draft.picture).then((color) => {
+      if (auto !== mine || listeners.signal.aborted || !color) return;
+      mine.color = color;
+      draw();
+    }, () => {});
+  }
 
   // What a press does not move until it has ended: the click of the same press must find its button where it was.
   function afterPress(run) {
@@ -71,6 +103,7 @@ export function createLinkWindow({ item, root, deps }) {
   // The error of a file that was read while the step was left: in the line of the screen that is open. The step itself has a place for it.
   function showFileError(screen) {
     if (!fileError || iconView || errorScreen === screen) return;
+    colorView?.quiet(); // one error in the window
     errorScreen?.clear();
     errorScreen = screen;
     queueMicrotask(() => errorScreen === screen && screen.fail(fileError)); // the screen is in the page by then
@@ -102,26 +135,28 @@ export function createLinkWindow({ item, root, deps }) {
   }
 
   function draw() {
-    let link = currentTile();
+    const next = currentTile();
     // Without an address there is no site to take an icon from; a letter still needs a name (decision 2).
-    const ownIcon = (link.iconMode === "emoji" && link.emoji) || (link.iconMode === "custom" && (link.iconUpload || link.customIconUrl));
-    const globe = !link.address && (link.iconMode === "favicon" || (!ownIcon && !draft.label.trim()));
+    const ownIcon = (next.iconMode === "emoji" && next.emoji) || (next.iconMode === "custom" && (next.iconUpload || next.customIconUrl));
+    const globe = !next.address && (next.iconMode === "favicon" || (!ownIcon && !draft.label.trim()));
     // `chosen`: the same mark is a letter until the file of it is here
-    const chosen = Boolean(draft.picture);
-    const key = JSON.stringify([link.iconMode, link.url, link.emoji, link.customIconUrl, link.iconUpload ?? null, chosen, globe]);
-    const same = drawn?.key === key;
-    if (same) link = Object.assign(drawn.link, link); // a picture that fails late takes its letter from the link it was made with
-    const icon = same ? drawn.tile.firstElementChild : globe ? createGlobe() : undefined;
-    if (icon?.classList.contains("favorite-letter")) icon.textContent = getFavoriteLetter(link);
+    const key = JSON.stringify([next.iconMode, next.url, next.emoji, next.customIconUrl, next.iconUpload ?? null, Boolean(draft.picture), globe]);
     const size = { w: draft.w, h: draft.h };
-    const tile = deps.drawTile(link, size, icon, draft.picture);
-    drawn = { tile, key, link };
-    stage.show(tile, size);
+    drawn = stages.map((stage, i) => {
+      const same = drawn[i]?.key === key;
+      const link = same ? Object.assign(drawn[i].link, next) : { ...next }; // a picture that fails late takes its letter from the link it was made with
+      const icon = same ? drawn[i].tile.firstElementChild : globe ? createGlobe() : undefined;
+      if (icon?.classList.contains("favorite-letter")) icon.textContent = getFavoriteLetter(link);
+      const tile = deps.drawTile(link, size, icon, draft.picture);
+      stage.show(tile, size);
+      return { tile, key, link };
+    });
+    if (next.backgroundColorSource === "auto" && !missing(next)) followAuto(next);
     afterDraw();
   }
 
   function show(next) {
-    stage = next;
+    stages = next;
     draw();
   }
 
@@ -132,17 +167,35 @@ export function createLinkWindow({ item, root, deps }) {
     draw();
   }
 
+  const oneStage = () => {
+    const node = createTileStage();
+    return { node, stages: [node] };
+  };
+
+  // The tile in the light theme and in the dark one, whatever the theme of the page (decision 7).
+  function themePair() {
+    const node = createNode("div", "link-pair");
+    node.dataset.still = "";
+    const both = ["light", "dark"].map((theme) => {
+      const stage = createTileStage();
+      stage.dataset.sample = theme;
+      return stage;
+    });
+    node.append(...both);
+    return { node, stages: both };
+  }
+
   // Every screen starts with the stage.
-  const stepOf = (name, title, build = () => ({})) => ({
+  const stepOf = (name, title, build, top = oneStage) => ({
     name,
     title,
     build(screen) {
-      const own = createTileStage();
+      const own = top();
       openScreen = screen;
-      screen.body.append(own);
+      screen.body.append(own.node);
       const hooks = build(screen);
-      show(own);
-      return { ...hooks, update: () => { openScreen = screen; show(own); hooks.update?.(); showFileError(screen); } };
+      show(own.stages);
+      return { ...hooks, update: () => { openScreen = screen; show(own.stages); hooks.update?.(); showFileError(screen); } };
     }
   });
 
@@ -414,7 +467,248 @@ export function createLinkWindow({ item, root, deps }) {
     };
   });
 
-  const colorStep = stepOf("color", "Color");
+  const customStep = stepOf("custom-color", "Custom color", ({ body }) => {
+    const label = createNode("label", "link-label", "Color value");
+    label.htmlFor = "link-color-value";
+    const formats = deps.segmented("colorFormat", FORMATS, draft.colorFormat);
+    formats.setAttribute("aria-label", "Color format");
+    const swatch = createNode("input", "favorite-color-input");
+    Object.assign(swatch, { type: "color", name: "backgroundColor", value: draft.color });
+    swatch.setAttribute("aria-label", "Open the color window");
+    const text = createNode("input", "favorite-input");
+    text.classList.add("color-value");
+    Object.assign(text, { id: label.htmlFor, name: "colorValue", type: "text", autocomplete: "off", spellcheck: false });
+    const copy = deps.colorButton("color-copy", "Copy color", "copy");
+    copy.append(createIconNode("check"));
+    const pick = deps.colorButton("color-pick", "Pick a color from the screen", "pipette");
+    pick.hidden = typeof window.EyeDropper !== "function";
+    const row = createNode("div", "link-color-row");
+    row.append(swatch, text, copy, pick);
+    const hint = createNode("p", "window__note link-hint link-color-hint", "Softened so the tile reads well in light and dark.");
+    const error = createNode("p", "window__note window__error link-hint link-color-error"); // in the page only while there is one
+    error.id = "link-color-error";
+    error.setAttribute("role", "alert");
+    const written = () => writeColor(draft.color, draft.colorFormat);
+    // The colour a person settled on: what an unreadable text gives way to. A part of a value that happens to read while it is typed is not one.
+    let settled;
+    const settleOn = () => { settled = { color: draft.color, manualColor: draft.manualColor }; };
+    let picking = null;
+    let copyRun = 0; // the last press wins; a change of the value or of the format ends the mark and drops a late answer
+    let copiedTimer = 0;
+
+    function endCopy() {
+      copyRun += 1;
+      clearTimeout(copiedTimer);
+      copy.removeAttribute("data-copied");
+    }
+    function clearError() {
+      error.remove();
+      hint.hidden = false;
+      text.removeAttribute("aria-invalid");
+      text.removeAttribute("aria-describedby");
+    }
+    // In the place of the hint. One that stands already is not put in again: it would be said twice.
+    function fail(message, { value = false, scroll = true } = {}) {
+      if (!error.isConnected || error.textContent !== message) {
+        clearError();
+        clearFileError();
+        error.textContent = message;
+        hint.hidden = true;
+        hint.after(error);
+        if (value) {
+          text.setAttribute("aria-invalid", "true");
+          describeBy(text, error);
+        }
+      }
+      if (scroll && error.isConnected) error.scrollIntoView({ block: "nearest" });
+    }
+    function paint() {
+      swatch.value = draft.color;
+      endCopy();
+      draw();
+    }
+    // A colour that reads: the text stays as typed.
+    function accept(hex) {
+      takeOwnColor(draft, hex);
+      copy.removeAttribute("aria-disabled");
+      clearError();
+      paint();
+    }
+    function take(hex) {
+      accept(hex);
+      text.value = written();
+      settleOn();
+    }
+    function revert() {
+      Object.assign(draft, settled);
+      draft.colorText = null;
+    }
+    function restore() {
+      revert();
+      copy.removeAttribute("aria-disabled");
+      clearError();
+      text.value = written();
+      paint();
+    }
+    // Untouched text is not read back: HSL has whole numbers only, and the colour would drift.
+    function settle(scroll) {
+      if (text.value === written() && draft.colorText === null) {
+        settleOn();
+        return true;
+      }
+      const hex = readColor(text.value);
+      if (hex) take(hex);
+      else fail(UNREADABLE, { value: true, scroll });
+      return hex !== null;
+    }
+
+    text.addEventListener("input", (event) => {
+      const hex = readColor(text.value);
+      const pasted = ["insertFromPaste", "insertFromDrop"].includes(event.inputType);
+      if (hex) {
+        accept(hex);
+        if (pasted) settleOn();
+        return;
+      }
+      revert();
+      draft.colorText = text.value;
+      copy.setAttribute("aria-disabled", "true"); // not `disabled`: it stays a stop of Tab and is heard as unavailable
+      paint();
+      if (pasted) fail(UNREADABLE, { value: true });
+      else if (!text.hasAttribute("aria-invalid")) {
+        clearError();
+        clearFileError();
+      }
+    });
+    text.addEventListener("change", () => settle(false));
+    text.addEventListener("focusin", () => text.select()); // a press that brings the focus selects too: Chrome keeps the selection
+    text.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      if (!event.repeat && settle(true)) shell.back();
+    });
+    for (const type of ["input", "change"]) swatch.addEventListener(type, () => take(swatch.value));
+    formats.addEventListener("change", ({ target }) => {
+      draft.colorFormat = target.value;
+      restore();
+    });
+    copy.addEventListener("click", async () => {
+      if (copy.getAttribute("aria-disabled") === "true") return;
+      clearError(); // an earlier error goes first, so the same one is said again
+      endCopy();
+      const run = copyRun;
+      let copied = true;
+      try {
+        await navigator.clipboard.writeText(written());
+      } catch {
+        copied = false;
+      }
+      if (run !== copyRun || listeners.signal.aborted) return;
+      if (!copied) return fail(COPY_FAILED);
+      copy.toggleAttribute("data-copied", true); // both icons stay in the button: replacing the one under a press would lose the click
+      copiedTimer = setTimeout(() => copy.removeAttribute("data-copied"), COPIED_MS);
+      deps.announce("Color copied");
+    });
+    pick.addEventListener("click", () => {
+      const run = deps.pickColor(); // null while another picker is open
+      if (!run) return;
+      picking = run;
+      if (!text.hasAttribute("aria-invalid")) clearError(); // an error of the last try or of a copy
+      run.answer.then((hex) => {
+        if (picking !== run || !hex) return;
+        take(hex);
+        deps.announce(`Color set to ${hex}`);
+      }, () => {
+        if (picking !== run) return;
+        if (text.hasAttribute("aria-invalid")) restore();
+        fail(PICK_FAILED);
+      });
+    });
+
+    settleOn();
+    body.append(label, formats, row, hint);
+    text.value = draft.colorText ?? written();
+    if (draft.colorText !== null) {
+      copy.setAttribute("aria-disabled", "true");
+      fail(UNREADABLE, { value: true, scroll: false });
+    }
+    colorView = {
+      quiet() {
+        if (text.hasAttribute("aria-invalid")) restore();
+        else clearError();
+      }
+    };
+    return {
+      focus: () => text,
+      // As the closing of the dialog did: an open picker closes, a late answer says nothing, no error comes back with the step.
+      leave() {
+        colorView = null;
+        picking?.abort();
+        picking = null;
+        endCopy();
+      }
+    };
+  }, themePair);
+
+  // One choice in two groups: the rows and the colours of the other links (decision 5).
+  const colorStep = stepOf("color", "Color", ({ body }) => {
+    const squares = mergeSquares(gridColors(deps.items(), draft.id, Infinity));
+    const rows = createRowChoice({
+      legend: "Color",
+      name: "backgroundColorSource",
+      options: [
+        { value: "none", text: "None" },
+        { value: "auto", text: "Auto", note: autoSource(draft) },
+        { value: "manual", text: "Custom color", open: (input) => shell.open(customStep, { from: input }) }
+      ],
+      change(value) {
+        if (value === "manual") enterCustomColor(draft, currentTile());
+        else {
+          draft.source = value;
+          draft.colorText = null;
+        }
+        draw();
+      }
+    });
+    body.append(rows);
+    if (squares.length > 0) {
+      const name = createNode("div", "link-label", "In your grid");
+      name.id = "link-squares-name";
+      const group = createNode("div", "link-squares");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", name.id);
+      for (const hex of squares) {
+        const square = createNode("label", "link-square");
+        const input = createNode("input");
+        Object.assign(input, { type: "radio", name: "backgroundColorSource", value: hex });
+        input.setAttribute("aria-label", hex);
+        const fill = createNode("span", "link-dot"); // the one formula of the fill
+        fill.classList.add("link-square__fill");
+        const { hue, saturation } = tileFillChannels(hex);
+        fill.style.setProperty("--tile-hue", String(hue));
+        fill.style.setProperty("--tile-saturation", String(saturation));
+        square.append(input, fill, createIconNode("check", { size: 16 }));
+        group.append(square);
+      }
+      // The marked square sends no `change`, and by Space no `click` either; it takes its colour all the same.
+      const choose = (event) => {
+        if (event.type === "keydown" && event.key !== " ") return;
+        if (!event.target.matches("input")) return;
+        takeOwnColor(draft, event.target.value);
+        draw();
+      };
+      for (const type of ["change", "click", "keydown"]) group.addEventListener(type, choose);
+      body.append(name, group);
+    }
+    // Worked out when the step is shown, not while a person moves in it.
+    const mark = () => {
+      const found = colorMark(draft, squares);
+      const value = found === "custom" ? "manual" : found;
+      for (const input of body.querySelectorAll('input[name="backgroundColorSource"]')) input.checked = input.value === value;
+    };
+    mark();
+    return { update: mark };
+  });
 
   function colorValue({ backgroundColorSource, backgroundColor }) {
     const value = createNode("span", "row__value link-value");
@@ -437,7 +731,7 @@ export function createLinkWindow({ item, root, deps }) {
     name: "link",
     title: item ? "Edit link" : "Add link",
     build(screen) {
-      const own = createTileStage();
+      const own = oneStage();
       const input = (id, name, value, placeholder) => {
         const node = createNode("input");
         Object.assign(node, { id, name, type: "text", value, placeholder });
@@ -521,12 +815,12 @@ export function createLinkWindow({ item, root, deps }) {
         else fault(result);
       });
 
-      screen.body.append(own, fields.url, fields.label, rows, form);
+      screen.body.append(own.node, fields.url, fields.label, rows, form);
       screen.foot.append(screen.lines, button);
       afterDraw = values;
       openScreen = screen;
-      show(own);
-      return { update: () => { openScreen = screen; show(own); showFileError(screen); } };
+      show(own.stages);
+      return { update: () => { openScreen = screen; show(own.stages); showFileError(screen); } };
     }
   };
 

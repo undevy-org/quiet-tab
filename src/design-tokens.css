@@ -490,6 +490,48 @@
   }
 }
 
+/* The two themes at once, for the pair of tiles of the step `Custom color` (docs/link-window.md decision 7): what a tile takes from its theme, whatever
+   the theme of the page. A unit test holds these equal to the tokens of the themes. */
+[data-sample="light"] {
+  --color-bg: #f3f1ed;
+  --color-surface-tile: #ffffff;
+  --color-text: #15130f;
+  --color-text-muted: #625d55;
+  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far);
+  --tile-shade: 1;
+  --page-glow-strength: 0.35;
+  --letter-fill: rgb(0 0 0 / 6%);
+  --tile-fill-lightness: 88%;
+  --tile-fill-saturation: 0.85;
+  --chip-fill-lightness: 86%;
+  --chip-fill-saturation: 0.85;
+}
+
+[data-sample="dark"] {
+  --color-bg: #151310;
+  --color-surface-tile: #2d2a23;
+  --color-text: #f5f2ec;
+  --color-text-muted: #a9a297;
+  --shadow-tile: none;
+  --tile-shade: 0;
+  --page-glow-strength: 0.147;
+  --letter-fill: rgb(255 255 255 / 12%);
+  --tile-fill-lightness: 24%;
+  --tile-fill-saturation: 0.45;
+  --chip-fill-lightness: 30%;
+  --chip-fill-saturation: 0.4;
+}
+
+/* :root has already worked these out from its own theme. */
+[data-sample] {
+  --text: var(--color-text);
+  --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
+  --stage-image:
+    radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
+    radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
+  color: var(--text);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 }

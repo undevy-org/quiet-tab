@@ -1419,9 +1419,9 @@ function drawEmojiCanvas(emoji) {
   return canvas;
 }
 
-async function resolveAutoBackgroundColor(item) {
+async function resolveAutoBackgroundColor(item, sources = iconSources) {
   const fallback = fallbackColorForDomain(item.domain);
-  const iconModel = getFavoriteIconModel(item, iconSources);
+  const iconModel = getFavoriteIconModel(item, sources);
 
   if (iconModel.type === "emoji") {
     if (toEmoji(iconModel.emoji) === null) return fallback; // a synced emoji this browser does not know is drawn as an empty box, and its black is no colour
@@ -3687,6 +3687,10 @@ function openLinkWindow(root, item) {
       announce,
       segmented: createSegmentedControl,
       toggles: createToggleGroup,
+      items: () => widgetsState?.items ?? [],
+      autoColor: (tile, chosen) => resolveAutoBackgroundColor(tile, sourcesWith(chosen)),
+      colorButton: createColorButton,
+      pickColor: pickScreenColor,
       displayedSize,
       close: closeDesktopDialog,
       save: (payload) => saveLink(root, item, payload),
@@ -3697,10 +3701,43 @@ function openLinkWindow(root, item) {
   desktopShell = linkWindow.shell;
 }
 
-// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out. `chosen`: a file read in the window, not
-// kept on this computer before the save.
+// The pictures of the page, and the file read in the window, which is not kept on this computer before the save.
+function sourcesWith(chosen) {
+  return chosen ? { ...iconSources, getPicture: (mark) => (mark === chosen.fingerprint ? chosen : iconSources.getPicture(mark)) } : iconSources;
+}
+
+// The screen picker of the link window, one at a time: null while one is open. The answer is a colour, or null for a closed picker.
+function pickScreenColor() {
+  if (colorPick) return null;
+  const run = new AbortController();
+  const backdrop = document.querySelector(".desktop-backdrop");
+  // At once on an abort, not with the answer: a picker that never answers must not hold Escape and the next picker.
+  const end = () => {
+    if (colorPick !== run) return;
+    colorPick = null;
+    delete backdrop.dataset.picking;
+  };
+  run.signal.addEventListener("abort", end);
+  colorPick = run;
+  backdrop.dataset.picking = "true"; // no dimming: a colour of the page is picked as it is
+  const open = async () => {
+    try {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { sRGBHex } = await new EyeDropper().open({ signal: run.signal });
+      return run.signal.aborted ? null : readColor(sRGBHex);
+    } catch (reason) {
+      if (run.signal.aborted || reason?.name === "AbortError") return null;
+      throw reason;
+    } finally {
+      end();
+    }
+  };
+  return { answer: open(), abort: () => run.abort() };
+}
+
+// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out. `chosen`: the file of sourcesWith.
 function createStageTile(link, size, icon, chosen) {
-  const sources = chosen ? { ...iconSources, getPicture: (mark) => (mark === chosen.fingerprint ? chosen : iconSources.getPicture(mark)) } : iconSources;
+  const sources = sourcesWith(chosen);
   const tile = createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link));
   delete tile.dataset.widgetId;
   delete tile.dataset.favoriteId;

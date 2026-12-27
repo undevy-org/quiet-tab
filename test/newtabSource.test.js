@@ -2265,7 +2265,8 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   it("LLF pin 1: --letter-fill is rgb(0 0 0 / 6%) in the light :root and rgb(255 255 255 / 12%) in the dark media block, once each", async () => {
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     const css = stripCss(tokens);
-    const { rest: lightPart, dark } = themeBlocks(css);
+    const { rest, dark } = themeBlocks(css);
+    const lightPart = rest.replace(/\[data-sample="(?:light|dark)"\] \{[^}]*\}/g, ""); // the pair of themes: its own test, designSystem.test.js
     const decl = (text) => [...text.matchAll(/--letter-fill:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.deepEqual(decl(lightPart), ["rgb(0 0 0 / 6%)"], "light value");
     assert.deepEqual(decl(dark), ["rgb(255 255 255 / 12%)"], "dark value");
@@ -5921,7 +5922,10 @@ describe("icon upload: the row Picture and the tile", () => {
     assert.match(icon, /if \(!model\.own\) image\.loading = "lazy";/);
     const refresh = await fn("refreshAutoAccent");
     assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
-    assert.match(await fn("resolveAutoBackgroundColor"), /getFavoriteIconModel\(item, iconSources\)/);
+    // the link window adds the file read in it to the same sources
+    const colour = await fn("resolveAutoBackgroundColor");
+    assert.match(colour, /resolveAutoBackgroundColor\(item, sources = iconSources\)/);
+    assert.match(colour, /getFavoriteIconModel\(item, sources\)/);
   });
 });
 
