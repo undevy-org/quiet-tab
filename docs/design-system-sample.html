@@ -3343,6 +3343,10 @@ button.weather-tile {
   }
 }
 :is([data-dialog="add-link"],
+[data-dialog="edit-link"])[data-scrolls="true"] > .window__body {
+  padding-top: 8px;
+}
+:is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > .tile-stage + :not(:empty),
 :is([data-dialog="add-link"],
 [data-dialog="edit-link"]) .window__body > .link-label {
