@@ -8,9 +8,9 @@ Run №88 (`weather-window`), idea 20. `Edit weather` gets the look and the stru
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: the fields stay `grid.w`, `grid.h`, `textAlign` and `showCity`, with the values of today.
 
-**Built on** three runs that are on `main` before the code of this one starts:
+**Built on** three runs that are on `main` (`f114755`), read there together with their code:
 
-- `docs/window-shell.md` (№85): the shell, the stage, the button. Read on `main` at `89d2462` together with its code.
+- `docs/window-shell.md` (№85): the shell, the stage, the button.
 - `docs/first-run-city.md` (№86), decision 7: the city is changed in the settings only, and `Edit weather` has the line about the city in place of the row `City`.
 - `docs/link-window.md` (№87), decisions 8, 9 and 10: dimmed controls with a reason, the place of an error of a write, the look while a window writes. This window takes the same parts and the same rules.
 
@@ -20,7 +20,7 @@ Amends, in the look, the place and the names of the controls; the rules of value
 |---|---|
 | `docs/tile-text-options.md` | decision 5 and AS-TTO-12, only for the window: the row `City label` is `City name`, dimmed where the tile cannot show it (Ruling 8, the words `City label`, ends with K1); `Save` no longer waits for a change |
 | `docs/tile-text-align.md` | decision 3 and K7, only for `Edit weather`: the row at the side is a switch under its label, dimmed at 1×1 and without a city |
-| `docs/first-run-city.md` | decision 7: the words of the line stay, its place is under the button; the city stands in it by its name alone, `Berlin`, also where the row of today says `Berlin, Germany` |
+| `docs/first-run-city.md` | decision 7: the words of the line stay, its place is under the button, in the middle of the line |
 | `docs/window-shell.md`, `docs/link-window.md` | AS-WSH-23 and AS-LNW-27 end for `Edit weather` |
 | `docs/modal-overlay-design.md`, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about `Edit weather` remains there: rows, footer with two buttons |
 
@@ -28,7 +28,7 @@ Visual reference: private notes, `superpowers/mockups/2026-12-26-weather-window-
 
 ## Problem
 
-The window is a form of four rows of equal weight. The tile that is being changed is not shown. `City` looks like a setting of this tile and is one of the whole grid. `City label` does nothing on a tile 1 high and `Alignment` nothing at 1×1, and neither says so.
+The window is a form: a line about the city and three rows of equal weight, with the labels at the side. The tile that is being changed is not shown. `City label` does nothing on a tile 1 high and `Alignment` nothing at 1×1, and neither says so.
 
 ## Decisions of Kier
 
@@ -63,7 +63,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 2. **The stage** shows this tile with the choices of the window, as the grid shows it **outside edit mode**: the same function draws it, with the real cell of the page (72, 64 or 56 px), the value, the tone, the line of the city, the dashed edge of an old forecast and its sign, the waiting ring.
    - Another size: the tile moves to its new shape for 420 ms, as the contract says; with reduced motion at once. Another alignment and the city name change at once.
    - It is a picture: it takes no focus and no press, has no name for a screen reader and no tooltip, brings no `id` into the page twice and asks for no forecast.
-   - **It follows the grid.** When this tab learns of a new forecast, a failed attempt, a waiting one or another city while the window is open, the stage, the reasons and the line about the city change with it. The choices made in the window stay.
+   - **It follows the grid.** When this tab learns of a new forecast, a failed attempt, a waiting one, the end of the pause after an attempt or another city while the window is open, the stage, the reasons and the line about the city change with it. The choices made in the window stay.
 
 3. **The size.** Four choices in words only, `1×1`, `1×2`, `2×1`, `2×2`, without a visible label: they stand right under the tile they change. The group is named `Size`, the names of the choices are those of today (`1×2, 1 wide, 2 high`). The marked one at the opening is the size the grid shows the tile at now, also when the stored place is missing or not valid, as today.
 
@@ -85,7 +85,7 @@ The window is a form of four rows of equal weight. The tile that is being change
 
 5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. `Shown` is marked unless the tile has `showCity: false`.
 
-6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, without the country, as the frame `Main` and the example of №86 do (the row of today adds the country, and so does the frame `Long`). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
+6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, as today (on the frame `Long` it has the country too: the text is right). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
 7. **Saving.**
    - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today.
@@ -95,7 +95,7 @@ The window is a form of four rows of equal weight. The tile that is being change
    - After the write the window closes, the tile comes into view and takes the focus, as today. Nothing is announced, as today. Without a write the focus goes back and the page does not scroll.
    - When the tile that opened the window is not on the grid any more, the focus goes to `Set a city`, if the city went away, else to `Edit grid`, the last place in the product after `Hide` and `Delete` too. So it is when another tab hid the tile: the choices are written, the tile stays hidden and nothing is said.
 
-8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and everything in the middle is dimmed with it: the stage (K8), the three switches, the labels `Alignment` and `City name` and their reasons. The title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice. That a press outside leaves the focus where it was is defect 331: run №89 ends it for all windows, this run does not touch it.
+8. **While it writes** the rules are those of `docs/link-window.md` decision 10. The whole window is held from the press on: choices, the close button, Escape and a press outside do nothing. From 200 ms on the button says `Saving…` with a turning ring of 16 px before the text, and everything in the middle is dimmed with it: the stage (K8), the three switches, the labels `Alignment` and `City name` and their reasons. The title, the close button and the line about the city are not. The card has `aria-busy="true"` and the wait cursor. With reduced motion the ring stands still. A write that ends within 200 ms changes nothing in the look. A group that was dimmed before the write is not dimmed twice. What changes on the page meanwhile (a forecast, the size of the browser window) does not end the look and leaves no tile of the grid dead. A press outside takes the focus away from the button: that is defect 331, run №89 ends it for all windows, this run does not touch it.
 
 9. **A write that failed** shows the message of today above the button, and the focus stays on the button. The draft is whole. The message goes with the next change of a choice or the next `Save`.
    - A tile that is gone (the storage was cleared in another tab) closes the window, and the message stands on the grid, as today.
@@ -221,9 +221,9 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-10 Loading, failed, old
-- Given: a forecast held by the test; one that failed with nothing stored; an old one; a stored city whose key cannot be read.
-- When: the window is opened in each state.
-- Then: the ring; the tile of an error; the value with the dashed edge and its sign: each as the grid shows it outside edit mode; all controls work and `Save` writes. With the city that cannot be read: the tile of an error, the line `No city yet. Choose one in Settings.`, `City name` dimmed and `Alignment` working, and a changed alignment is written. The window makes no request.
+- Given: a tile 2×2 with `Shown`; a forecast held by the test; one that failed with nothing stored; an old one; a stored city whose key cannot be read.
+- When: the window is opened in each state; with the old forecast an attempt fails while the window is open, and its pause ends.
+- Then: the ring; the tile of an error; the value with the dashed edge and its sign: each as the grid shows it outside edit mode; the sign is pale during the pause and as before after it; all controls work and `Save` writes. With the city that cannot be read: the tile of an error, the line `No city yet. Choose one in Settings.`, `City name` dimmed and `Alignment` working, and a changed alignment is written. The window makes no request.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-11 The window follows the grid
@@ -240,8 +240,8 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 
 ### AS-WTW-13 The window is held while it writes
 - Given: a write held by the test, at 2×2 and at 1×1.
-- When: `Save` is pressed twice; a choice, the close button, Escape and a press outside are tried.
-- Then: nothing changes (where the focus is after the press outside is AS-CNF-16 of run №89); from 200 ms on `Saving…`, a ring that turns, with reduced motion one that stands still, the stage, the switches, the labels and the reasons dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write.
+- When: `Save` is pressed twice; a choice, the close button, Escape and a press outside are tried; a forecast arrives and the browser window changes its size; the write is let through after 5 s; again, and it is refused after 5 s.
+- Then: nothing changes (where the focus is after the press outside is AS-CNF-16 of run №89); from 200 ms on `Saving…`, a ring that turns, with reduced motion one that stands still, the stage, the switches, the labels and the reasons dimmed as much as the button, a group that was dimmed before with the same opacity as the others; the title, the close button and the line are not dimmed; the card has `aria-busy` and the cursor `wait`; with a write of less than 200 ms nothing is dimmed; one write. Let through, the choices are stored, the window closes, the tile is in view and has the focus. Refused, the look of the write is gone, the message stands and every control works. After both, a tile of the grid answers to a press.
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-14 The tile is gone
