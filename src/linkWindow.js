@@ -15,6 +15,7 @@ import {
 } from "./windowShell.js";
 
 const ADDRESS_PAUSE_MS = 300; // decision 2: the icon, the host and Auto follow the address after a pause
+const WRITING_LOOK_MS = 200; // decision 10: as the shell's text of a working button, so both change at once
 const FORM_ID = "link-form";
 const ICON_NAMES = { favicon: "Site", letter: "Letter", emoji: "Emoji", custom: "Picture" };
 const ICON_LINES = { favicon: "The site's own icon. If it has none, the first letter of the name.", letter: "The first letter of the name." };
@@ -52,6 +53,10 @@ export function createLinkWindow({ item, root, deps }) {
   let slowTimer = 0;
   let reading = null; // null, "started" or "slow"
   let fileError = "";
+  let waiting = null; // Add or Save pressed while a file is read: ends the wait of the button
+  let send = null; // the press of Add or Save
+  let clearFirstScreen = () => {}; // every error that stands on it
+  let failedWrite = null; // { screen, draft }: the error of a write goes with any change of the draft
   let errorScreen = null; // the screen whose line holds the error of a file
   let iconView = null; // draws the step Icon, while it is shown
   let openScreen = null; // the screen of the step on top
@@ -64,6 +69,13 @@ export function createLinkWindow({ item, root, deps }) {
   for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
   const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
+  // Asked at every draw, which follows a change of the draft; the address of the link is drawn after a pause, so typing it asks too.
+  function forgetWriteError() {
+    if (!failedWrite || JSON.stringify(draft) === failedWrite.draft) return;
+    failedWrite.screen.clear();
+    failedWrite = null;
+  }
+
   function currentTile() {
     const tile = draftTile(draft, read);
     if (tile.backgroundColorSource !== "auto") return tile;
@@ -110,6 +122,7 @@ export function createLinkWindow({ item, root, deps }) {
     colorView?.quiet(); // one error in the window
     errorScreen?.clear();
     errorScreen = screen;
+    clearFirstScreen();
     queueMicrotask(() => errorScreen === screen && screen.fail(fileError)); // the screen is in the page by then
   }
 
@@ -125,10 +138,26 @@ export function createLinkWindow({ item, root, deps }) {
     reading = null;
   }
 
+  function dropWait() {
+    waiting?.();
+    waiting = null;
+  }
+
+  // The read a press waited for has ended well: the draft as it is now is checked and written, on the first screen.
+  function resume() {
+    const end = waiting;
+    if (!end) return;
+    waiting = null;
+    while (shell.back());
+    send(); // marks the button before the wait ends, so that it never reads Add in between
+    end();
+  }
+
   // Another icon, Remove picture and the close of the window: the read and its error go.
   function dropRead() {
     latest.drop();
     endRead();
+    dropWait();
     clearFileError();
   }
 
@@ -158,6 +187,7 @@ export function createLinkWindow({ item, root, deps }) {
     followAuto();
     afterDraw();
     nameSource();
+    forgetWriteError();
   }
 
   function show(next) {
@@ -429,9 +459,11 @@ export function createLinkWindow({ item, root, deps }) {
           draw();
           iconView?.chosen();
           deps.announce(`Picture chosen: ${picture.name}`);
+          resume();
         },
         fail(reason) {
           endRead();
+          dropWait();
           fileError = reason.message;
           if (iconView) iconView.failed();
           else showFileError(openScreen);
@@ -449,6 +481,12 @@ export function createLinkWindow({ item, root, deps }) {
     body.append(choice, note, emojiField, emojiHint, addressField, card, missingNote, file, choose, fileNote, rules, stays);
     iconView = {
       paint,
+      // Add or Save found the fault: the window has opened the step for it.
+      complain(name, message) {
+        const [input, node] = name === "emoji" ? [emoji, emojiField] : [address, addressField];
+        input.focus();
+        complain(node, message);
+      },
       chosen() {
         // The focus moves only if the person has not gone elsewhere; the address field goes away with the choice.
         const atRest = [choose, address, document.body, null].includes(document.activeElement);
@@ -638,6 +676,10 @@ export function createLinkWindow({ item, root, deps }) {
       fail(COLOR_UNREADABLE, { value: true, scroll: false, keepFile: true }); // that of a file still waits in Icon
     }
     colorView = {
+      complain(message) {
+        fail(message, { value: true });
+        document.activeElement?.scrollIntoView({ block: "nearest" });
+      },
       quiet() {
         if (text.hasAttribute("aria-invalid")) restore();
         else clearError();
@@ -756,6 +798,7 @@ export function createLinkWindow({ item, root, deps }) {
           draft[key] = node.value;
           fields[key].setError("");
           if (key === "label") return draw();
+          forgetWriteError();
           clearTimeout(addressTimer);
           addressTimer = setTimeout(readAddress, ADDRESS_PAUSE_MS);
         });
@@ -792,29 +835,54 @@ export function createLinkWindow({ item, root, deps }) {
       button.type = "submit";
       button.setAttribute("form", FORM_ID);
 
+      clearFirstScreen = () => {
+        for (const node of Object.values(fields)) node.setError("");
+        screen.clear();
+        failedWrite = null;
+      };
+
+      // Under its field. The icon and the colour open their step, the colour both levels, so that Back leads the usual way (decision 9).
       function fault({ field, message }) {
-        const node = fields[field];
-        if (!node) return message ? screen.fail(message) : undefined;
-        const control = field === "url" ? url : name;
-        control.focus();
-        showFault(node, message);
+        if (fields[field]) {
+          (field === "url" ? url : name).focus();
+          showFault(fields[field], message);
+        } else if (field === "emoji" || field === "customIconUrl") {
+          shell.open(iconStep, { from: iconRow });
+          iconView.complain(field, message);
+        } else if (field === "backgroundColor") {
+          shell.open(colorStep, { from: colorRow });
+          shell.open(customStep, { from: root.querySelector('input[name="backgroundColorSource"][value="manual"]') });
+          colorView.complain(message);
+        } else if (message) { // none: the page was busy with another write
+          screen.fail(message, button);
+          failedWrite = { screen, draft: JSON.stringify(draft) };
+          button.focus();
+        }
       }
 
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
+      send = async () => {
         if (writing) return;
         readAddress();
         clearFileError();
-        screen.clear();
-        const found = draftFault(draft);
+        clearFirstScreen();
+        // While a file is read the icon cannot be judged yet; the rest is told at once (decision 9).
+        const found = draftFault(draft, { icon: !reading });
         if (found) return fault(found);
+        if (reading) {
+          waiting ??= screen.busy(button, deps.pictureCopy.reading, { hold: false }); // fields and rows work
+          return;
+        }
         writing = true;
         const done = screen.busy(button, item ? "Saving…" : "Adding…");
         root.setAttribute("aria-busy", "true");
+        // Own timer: after a wait for a file the button is marked already, and a quick write must not dim the window.
+        const dim = setTimeout(() => { screen.body.dataset.writing = ""; }, WRITING_LOOK_MS);
         let result;
         try {
           result = await deps.save({ ...draftPayload(draft), w: draft.w, h: draft.h });
         } finally {
+          clearTimeout(dim);
+          delete screen.body.dataset.writing;
           writing = false;
           done();
           root.removeAttribute("aria-busy");
@@ -822,6 +890,10 @@ export function createLinkWindow({ item, root, deps }) {
         if (result.ok) deps.onSaved(result.id);
         else if (result.gone) deps.onGone();
         else fault(result);
+      };
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        send();
       });
 
       screen.body.append(own.node, fields.url, fields.label, rows, form);

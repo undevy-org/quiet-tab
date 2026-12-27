@@ -1720,6 +1720,29 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   display: none;
 }
 
+/* A turning ring before the words of a button that writes or waits for a file (the frames Busy and EditWait). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window-button[data-working]::before {
+    animation: window-ring 900ms linear infinite;
+  }
+}
+
+/* While it writes, from 200ms on: what stands over the button is dimmed as the button is (decision 10). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body[data-writing] > * {
+  opacity: var(--control-disabled-opacity);
+}
+
 /* The step Color: the colours of the other links, 8 in one line. A square is the fill of a tile, so its mark is in the text colour of the theme. */
 :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-squares {
   display: grid;

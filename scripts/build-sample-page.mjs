@@ -1960,7 +1960,14 @@ const linkCustomSample = (c, error) => ({
 
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
-  const linkCard = (label, steps) => fig(c, label, windowCard(c, steps, undefined, { dialog: "add-link" }));
+  const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
+  // As src/linkWindow.js marks a write that has lasted 200ms.
+  const writing = (shown, root, flush) => {
+    shown.busy(shown.foot.querySelector(".window-button"), P("Adding\u2026"));
+    flush();
+    shown.body.dataset.writing = "";
+    root.setAttribute("aria-busy", "true");
+  };
   const work = (shown, root, flush) => {
     const button = shown.body.querySelector(".window-button");
     shown.busy(button, P("Exporting\u2026"));
@@ -2020,6 +2027,7 @@ function windows(c) {
     ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
     row(c, "Add link and Edit link", () => [
       linkCard("Add link", [linkFirstSample(c)]),
+      linkCard("Add link while it writes", [linkFirstSample(c)], writing),
       linkCard("Icon: a picture, with a file that did not fit", [linkFirstSample(c), linkIconSample(c, "error")]),
       linkCard("Icon: a file being read", [linkFirstSample(c), linkIconSample(c, "reading")]),
       linkCard("Icon: a chosen file", [linkFirstSample(c), linkIconSample(c, "file")]),
