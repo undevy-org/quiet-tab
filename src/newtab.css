@@ -443,11 +443,6 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   margin-bottom: 16px;
 }
 
-/* The paragraphs of the dialog Tidy up the grid? */
-[data-dialog="confirm-tidy"] .desktop-dialog__body + .desktop-dialog__body {
-  margin-top: 8px;
-}
-
 /* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 316px is the height of the rest of the window. */
 .size-stage {
   position: relative;
@@ -1910,7 +1905,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 /* ---- the confirmations (docs/confirmations.md) ------------------------------------------------------------------------------ */
 
 /* A picture that does not fit leaves nothing in its place. */
-[data-dialog^="confirm-"] .window__body > .tile-stage[hidden] + :not(:empty) {
+[data-dialog^="confirm-"] .window__body > :is(.tile-stage, .grid-pair)[hidden] + :not(:empty) {
   margin-top: 0;
 }
 
@@ -1924,4 +1919,86 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 [data-dialog^="confirm-"] .window__body > .confirm__name + .window__text {
   margin-top: 2px;
+}
+
+/* Tidy up the grid?: the grid now and after, one small rectangle for every tile (decision 5). --step is one cell with its gap. */
+.grid-pair {
+  position: relative;
+  display: grid;
+  grid-template: 100% / 1fr 1fr; /* a long copy does not stretch the row */
+  height: 176px;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--stage-image), var(--color-bg);
+}
+
+/* The thin edge lies over the fades. */
+.grid-pair::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+  content: "";
+}
+
+.window__body > .grid-pair:not([hidden]) + .window__text {
+  margin-top: 16px;
+}
+
+.window__body > .grid-pair ~ .window__text + .window__text:not(:empty) {
+  margin-top: 8px;
+}
+
+.grid-pair__half {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.grid-pair__half + .grid-pair__half {
+  border-left: 1px solid var(--color-border);
+}
+
+.grid-pair__name {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+}
+
+.grid-pair__map {
+  position: relative;
+  flex: none;
+  width: calc(var(--columns) * var(--step));
+  height: calc(var(--rows) * var(--step));
+  margin-block: auto;
+}
+
+/* The outline is only for forced colors, which take the fill away. */
+.grid-pair__map > i {
+  position: absolute;
+  top: calc(var(--y) * var(--step));
+  left: calc(var(--x) * var(--step));
+  width: calc((var(--w) - 0.1) * var(--step));
+  height: calc((var(--h) - 0.1) * var(--step));
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  border-radius: calc(0.24 * var(--step));
+  box-shadow: var(--shadow-tile-near);
+}
+
+.grid-pair__half[data-cut="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 32px;
+  background: var(--stage-fade);
+  content: "";
 }

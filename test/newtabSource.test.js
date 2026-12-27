@@ -1027,7 +1027,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(!\["city", "settings"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /if \(!desktopShell\) guardDialogPresses\(root\);/); // the shell guards its own steps
-    assert.match(open, /if \(dialog\.kind === "confirm-tidy" \|\| dialog\.kind === "confirm-size-for-all" \|\| desktopShell\) \{[\s\S]*?guardDialogPresses\(root\);/);
+    assert.match(open, /if \(dialog\.kind === "confirm-size-for-all" \|\| desktopShell\) \{[\s\S]*?guardDialogPresses\(root\);/);
     // the labels of the size options too (docs/size-for-all.md decision 3); the rows of the theme are guarded by the shell (docs/window-shell.md)
     assert.match(fn(code, "guardDialogPresses"), /closest\("button, a\[href\], \[role=radiogroup\] label"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);

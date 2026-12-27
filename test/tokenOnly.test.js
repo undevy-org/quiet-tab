@@ -270,7 +270,7 @@ function scan(file, css) {
 // ---------------------------------------------------------------------------------------------------------------------------
 // The allowlist: one reviewed row per exception (Ruling 12). A new row is a change of the pinned count below, in the same diff.
 
-const PINNED_ROWS = 5;
+const PINNED_ROWS = 6;
 const ALLOWLIST = [
   {
     file: "newtab.css", selector: ".favorite-tile", property: "--letter-circle", valueContains: "hsl(var(--chip-hue",
@@ -291,6 +291,10 @@ const ALLOWLIST = [
   {
     file: "surfaces.css", selector: ".folder-row__box", property: "border-radius", valueContains: "6px",
     reason: "The corner of the fixed 20 px check box of a folder of a bookmarks file (docs/bookmarks-import.md), tied to that size."
+  },
+  {
+    file: "newtab.css", selector: ".grid-pair__map > i", property: "border-radius", valueContains: "calc(0.24 * var(--step))",
+    reason: "The corner of a small tile of Tidy up (docs/confirmations.md decision 5): a share of the step, which is measured for every grid."
   }
 ];
 

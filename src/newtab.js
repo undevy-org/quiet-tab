@@ -20,7 +20,7 @@ import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
   createWindowShell, createWindowText, describeBy
 } from "./windowShell.js";
-import { createConfirmWindow } from "./confirmWindows.js";
+import { createConfirmWindow, createGridPair } from "./confirmWindows.js";
 import { createLinkWindow } from "./linkWindow.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
@@ -2304,20 +2304,22 @@ function buildDialogContent(root, dialog) {
         run: resetGrid
       });
     case "confirm-tidy": {
-      title.textContent = "Tidy up the grid?"; // one text in one tone (docs/tidy-up.md decision 9)
-      const bodies = TIDY_COPY.map((text, i) => {
-        const body = createNode("p", "desktop-dialog__body", text);
-        body.id = `tidy-text-${i}`;
-        return body;
+      const { picture, draw } = createGridPair(() => ({ items: widgetsState.items, columns: currentColumns(), rows: windowRows(), fills: drawnFills() }));
+      const parts = TIDY_COPY.map((text) => createWindowText(text));
+      return openConfirm(root, {
+        title: "Tidy up the grid?",
+        picture,
+        parts,
+        action: "tidy",
+        words: ["Tidy up", "Tidying up\u2026"],
+        sync() {
+          draw();
+          // The line about a narrow window; an empty one adds nothing to the description.
+          parts[2].hidden = currentColumns() >= 12;
+          parts[2].textContent = parts[2].hidden ? "" : TIDY_COPY[2];
+        },
+        run: () => confirmTidy()
       });
-      root.setAttribute("aria-describedby", bodies.map((body) => body.id).join(" "));
-      const tidy = createIconButton("button button--primary", "Tidy up", "layoutDashboard");
-      tidy.type = "button";
-      tidy.dataset.dialogAction = "tidy";
-      tidy.addEventListener("click", () => void confirmTidy());
-      root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
-      syncTidyDialog(root);
-      break;
     }
     case "confirm-size-for-all": {
       title.textContent = "Size for all tiles";
@@ -2487,7 +2489,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || desktopShell) {
+  if (dialog.kind === "confirm-size-for-all" || desktopShell) {
     // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
     if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
     ignoreSecondClick(backdrop);
@@ -2662,13 +2664,9 @@ const gridStrip = document.querySelector("#grid-strip");
 let tidyStrip = null;
 const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
 
-// The line about a narrow window follows a resize; an empty one adds nothing to the description.
-function syncTidyDialog(root = desktopDialogRoot) {
-  const line = root?.querySelector("#tidy-text-2");
-  if (!line) return;
-  line.hidden = currentColumns() >= 12;
-  line.textContent = line.hidden ? "" : TIDY_COPY[2];
-}
+// The fill of every tile the grid draws, by the id of its item: `Set a city` stands in the place of a weather tile (docs/confirmations.md decision 5).
+const drawnFills = () => new Map([...favoritesRoot.querySelectorAll(".desktop-grid > [data-widget-id]")]
+  .map((tile) => [tile.dataset.metricId ?? tile.dataset.widgetId, getComputedStyle(tile).backgroundColor]));
 
 // The icon as the grid has drawn it, so the picture requests nothing; the letter while the image has not come (docs/size-for-all.md decision 4).
 function copyDrawnIcon(item) {
@@ -3772,7 +3770,6 @@ function restoreKeyboardTooltip(id) {
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
-  syncTidyDialog();
   syncSizeForAllDialog();
   followDialogErrorOnResize();
   cancelAnimationFrame(resizeFrame);

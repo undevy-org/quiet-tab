@@ -28,6 +28,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
+import { createGridPair } from "../src/confirmWindows.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
@@ -627,14 +628,6 @@ function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
 }
 
-// `body`: one text, or the list of the Tidy up dialog, which has a paragraph for each and no error slot (buildDialogContent).
-function confirmDialog(c, { title, body, action, scrolls = false }) {
-  const titleId = c.id("desktop-dialog-title");
-  const texts = [body].flat().map((text) => ({ text, id: c.id("desktop-dialog-body") }));
-  const t = title.replace(/^<h2 /, `<h2 id="${titleId}" `);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
-}
-
 function editWeatherDialog(c) {
   const titleId = c.id("desktop-dialog-title");
   const cityLine = `<p class="city-line" data-weather-dialog-city>${esc(P("Weather for ${name}. Change the city in Settings.", { name: "Tbilisi" }))}</p>`;
@@ -1071,22 +1064,10 @@ function sizeForAllDialog(c, marked) {
 }
 
 function dialogs(c) {
-  const tidy = confirmDialog(c, {
-    title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
-    body: [
-      P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."),
-      P("The grid changes on all your devices. You will have about 10 seconds to undo it.")
-    ],
-    action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
-  });
-  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")), body: P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."), action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" }), scrolls: true });
   return [
     row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
-    row(c, "Confirm dialogs (title, body, footer)", () => [
-      fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
-    ]),
     row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
-    row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
+    row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(editWeatherDialog(c).replace(/ data-dialog=/, ' data-scrolls="true"$&')))]),
     row(c, "First run", () => [
       fig(c, "step 1: no city", wizardStage(wizard(c, 1))),
       fig(c, "step 1: suggestions", wizardStage(wizard(c, 1, { value: "Ber", found: CITIES }))),
@@ -1602,6 +1583,25 @@ const confirmSample = (title, word, danger, parts) => ({
 });
 const deleteSample = () => confirmSample(P("Delete link?"), P("Delete"), true, () => [stageSample(), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
 const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
+// The two small grids, drawn by the code of the product from ten tiles and the fills of the sheet.
+function pairSample() {
+  const link = (id, x, y, w, h, fill) => ({ id, type: "favorite", grid: { x, y, w, h }, fill });
+  const hue = (value) => `hsl(${value} calc(0.7 * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`;
+  const items = [
+    link("a", -5, 0, 1, 1, hue(210)), link("b", -3, 0, 2, 1, hue(140)), link("c", 1, 1, 1, 1), link("d", 4, 0, 1, 2, hue(20)), link("e", -5, 3, 1, 1), link("f", -2, 3, 1, 1, hue(280)),
+    { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 1, y: 3, w: 2, h: 1 }, fill: "var(--tone-green)" },
+    ...["edit", "add", "settings"].map((role, i) => ({ id: `chrome:${role}`, type: "chrome", role, grid: { x: i - 1, y: 6, w: 1, h: 1 }, fill: role === "edit" ? "var(--color-accent)" : undefined }))
+  ];
+  const { picture, draw } = createGridPair(() => ({ items, columns: 14, rows: 9, fills: new Map(items.map(({ id, fill = "var(--color-surface-tile)" }) => [id, fill])) }));
+  picture.clientWidth = 318;
+  draw();
+  return picture;
+}
+const tidySample = () => confirmSample(P("Tidy up the grid?"), P("Tidy up"), false, () => [
+  pairSample(),
+  createWindowText(P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.")),
+  createWindowText(P("The grid changes on all your devices. You will have about 10 seconds to undo it."))
+]);
 const resetSample = () => confirmSample(P("Reset grid?"), P("Reset grid"), true, () => [createWindowText(P("Your links and their pictures will be removed."))]);
 function statedButtons() {
   return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
@@ -1932,6 +1932,8 @@ function windows(c) {
       confirmCard("confirm-delete", "Delete link? while it writes", deleteSample(), (shown, root, flush) => writing(shown, root, flush, P("Deleting\u2026"))),
       confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
       confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
+      confirmCard("confirm-tidy", "Tidy up the grid?", tidySample()),
+      confirmCard("confirm-tidy", "Tidy up the grid? while it writes", tidySample(), (shown, root, flush) => writing(shown, root, flush, P("Tidying up\u2026"))),
       confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
