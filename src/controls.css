@@ -18,43 +18,6 @@
   opacity: 0.45;
 }
 
-.favorite-form {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  width: min(680px, 100%);
-  justify-self: center;
-  padding: 4px 12px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-}
-
-.favorite-form__row {
-  display: flex;
-  align-items: center;
-  gap: var(--form-row-gap);
-  padding: var(--form-row-padding-y) 0;
-}
-
-.favorite-form__row-label {
-  line-height: var(--line-height-whole);
-  flex: 0 0 auto;
-  width: var(--form-label-width);
-  min-width: min-content; /* a long word (Alignment, from a browser font of 28px up) moves its control aside instead of running under it */
-  /* Room above and below a label that wraps at a larger browser font (docs/layers-weather-polish.md decision 12). It is invisible for one line at the tested
-     sizes: the field beside it is 40 px high. The stacking block of surfaces.css, where the label stands above its control, sets it to 0. */
-  padding-block: 4px;
-  font-size: var(--font-size-sm);
-  color: var(--muted);
-}
-
-.favorite-form__row > .segmented {
-  flex: 1;
-  min-width: 0;
-}
-
 .favorite-form__footer {
   display: flex;
   align-items: center;
@@ -239,6 +202,16 @@
 /* The room of the shape glyph in the reserve: the slot of .segmented__glyph below plus the gap of .segmented__content. */
 .segmented__label[class*="--size-"] {
   --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
+}
+
+/* The one eye of a segment (City name of Edit weather): a slot of the icon's own 16 px, and its room in the reserve. */
+.segmented__label--one-eye {
+  --glyph-room: calc(16px + var(--control-gap-icon));
+}
+
+.segmented__eye {
+  display: flex;
+  flex: none;
 }
 
 /* The glyph of a chip is --glyph-eye wide (.chip__glyph above) whatever the window is. */
@@ -469,10 +442,6 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
 }
 
 @media (max-width: 600px) {
-  .favorite-form {
-    flex-direction: column;
-  }
-
   .button,
   .favorite-input {
     width: 100%;

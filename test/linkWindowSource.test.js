@@ -2,6 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { startWriting } from "../src/linkWindow.js";
 
 const read = (path) => fs.readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -90,4 +91,31 @@ describe("the link window source", () => {
     assert.doesNotMatch(code, /Not on 1/, "SMALL_TILE_NOTE and NO_ROOM_NOTE of linkDraft.js");
   });
 
+  it("gives the look of a window that writes to other windows: the button at once, the body from 200 ms on, nothing left after the end", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const attributes = new Map();
+    const root = { setAttribute: (name, value) => attributes.set(name, value), removeAttribute: (name) => attributes.delete(name) };
+    const calls = [];
+    const screen = { body: { dataset: {} }, busy: (button, text) => (calls.push([button, text]), () => calls.push("end")) };
+    const slow = startWriting(root, screen, "button", "Saving…");
+    assert.deepEqual(calls, [["button", "Saving…"]]);
+    assert.equal(attributes.get("aria-busy"), "true");
+    t.mock.timers.tick(199);
+    assert.equal("writing" in screen.body.dataset, false);
+    t.mock.timers.tick(1);
+    assert.equal("writing" in screen.body.dataset, true);
+    slow();
+    assert.deepEqual([calls.at(-1), attributes.size, "writing" in screen.body.dataset], ["end", 0, false]);
+    startWriting(root, screen, "button", "Saving…")();
+    t.mock.timers.tick(1000);
+    assert.equal("writing" in screen.body.dataset, false, "a quick write never dims the body");
+  });
+
+  it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
+    const code = await read("src/newtab.js");
+    assert.equal(code.match(/cleanTileCopy\(/g).length, 4, "the function, the stage of a link, the stage of the weather and the picture of the sizes");
+    assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
+    assert.match(code, /function createWeatherMetricTile\(item, cell, view, editing = desktopUi\.editMode\) \{/);
+    assert.match(code, /function createCityHintTile\(cell, item, editing = desktopUi\.editMode\) \{/);
+  });
 });

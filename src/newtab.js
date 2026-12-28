@@ -20,7 +20,8 @@ import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
   createWindowText, describeBy
 } from "./windowShell.js";
-import { createLinkWindow } from "./linkWindow.js";
+import { createLinkWindow, startWriting } from "./linkWindow.js";
+import { createWeatherWindow } from "./weatherWindow.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
@@ -632,15 +633,21 @@ function createSegmentedOption(input, text, glyph, variant = "segment") {
 // `Grid lines`: both eyes are in the slot and the style shows one of them.
 function createOptionLabel(text, kind) {
   const chip = kind === "eye";
+  const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind]; // a segment with one eye (City name)
   const content = createNode("i", "segmented__content");
   if (kind) {
     const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
     mark.setAttribute("aria-hidden", "true");
     if (chip) mark.append(createIconNode("eye", { size: 16 }), createIconNode("eyeOff", { size: 16 }));
+    if (eye) {
+      mark.className = "segmented__eye";
+      mark.append(createIconNode(eye, { size: 16 }));
+    }
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
   const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
+  if (eye) label.className = "segmented__label segmented__label--one-eye";
   label.dataset.text = text;
   label.appendChild(content);
   return label;
@@ -680,17 +687,6 @@ function createToggleGroup(items) {
   }
 
   return group;
-}
-
-let formRowIdSeq = 0;
-
-function createFormRow(labelText, control) {
-  const row = createNode("div", "favorite-form__row");
-  const labelSpan = createNode("span", "favorite-form__row-label", labelText);
-  labelSpan.id = `favorite-form-row-label-${formRowIdSeq++}`;
-  control.setAttribute("aria-labelledby", labelSpan.id); // the row label is the name of its radio group
-  row.append(labelSpan, control);
-  return row;
 }
 
 function createIconButton(className, text, iconName) {
@@ -741,11 +737,6 @@ const SIZE_OPTIONS = [
 // Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) shared by Edit weather and Size for all.
 function createSizeControl({ w, h }) {
   return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
-}
-
-// The `Alignment` row (docs/tile-text-align.md decision 3), the last one of Edit weather.
-function createTextAlignRow(item) {
-  return createFormRow("Alignment", createSegmentedControl("textAlign", [["left", "Left"], ["center", "Center"], ["right", "Right"]], item?.textAlign ?? "center"));
 }
 
 // The size the tile is shown at: its cell in the displayed layout (an item whose stored grid is missing or malformed
@@ -1231,6 +1222,7 @@ function showFinishError(text) {
   renderFavorites();
   screen.fail(text, finish);
   if (locked || !onboardingWizardRoot.contains(document.activeElement)) finish.focus();
+  if (document.activeElement === finish) finish.scrollIntoView({ block: "nearest" }); // the message pushed it down
   arrivalHeld = false;
   void checkArrival();
 }
@@ -1445,9 +1437,9 @@ function showOnboardingWizard() {
 
 // R6: a 2-wide tile uses the `wide` model, a 1×2 tile the `tall` model (docs/tile-size-1x2.md decision 6); a 2-high
 // tile gets the city name unless its showCity is false (decision 5 of docs/tile-text-options.md). Type sizes come from CSS keyed on data-w/data-h.
-function createWeatherMetricTile(item, cell, view) {
+// `editing`: false from a caller whose copy must look as outside edit mode.
+function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode) {
   const size = cell.w === 2 ? "wide" : cell.h === 2 ? "tall" : "square";
-  const editing = desktopUi.editMode;
   // The age sentence of a stale description is for normal mode (tooltip and description); edit mode stays as it was, so no `now` there
   // (docs/weather-reliability.md AS-WRL-04).
   const model = describeWeatherMetric({ metricKey: weatherMetricKey(item.id), result: view, size, retry: weatherRetryPhase(weatherUi, Date.now()), now: editing ? undefined : Date.now() });
@@ -1461,6 +1453,7 @@ function createWeatherMetricTile(item, cell, view) {
   if (editing) {
     tile.type = "button";
     tile.setAttribute("aria-label", `Edit ${METRIC_LABELS[weatherMetricKey(item.id)]}`);
+    tile.addEventListener("keydown", ignoreHeldEnter); // the Enter that saved in the window, still held
   } else if (retryable) {
     tile.type = "button";
     tile.classList.add("weather-tile--retry");
@@ -1532,10 +1525,10 @@ function createWaitRing(place = "") {
 
 // Spec § Weather / city: the hint takes the first enabled metric's cell and size; the map-pin glyph at 1×1 (the plus
 // belongs to Add), text when 2-wide, pin above text at 1×2 (docs/tile-size-1x2.md decision 4).
-function createCityHintTile(cell, item) {
+function createCityHintTile(cell, item, editing = desktopUi.editMode) {
   const button = createNode("button", "city-hint-tile");
   button.type = "button";
-  if (!desktopUi.editMode) button.dataset.favoriteAction = "set-city"; // edit mode: it behaves as its metric (weather dialog)
+  if (!editing) button.dataset.favoriteAction = "set-city"; // edit mode: it behaves as its metric (weather dialog)
   button.dataset.widgetId = "weather:hint";
   button.dataset.metricId = item.id;
   button.setAttribute("aria-label", "Set a city");
@@ -1570,8 +1563,8 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  // The Enter that pressed a button of the closing window, still held, does not open it again.
-  if (item.role === "settings") button.addEventListener("keydown", ignoreHeldEnter);
+  // The Enter that pressed a button of the closing window, still held, does not press the tile the focus goes to.
+  if (item.role !== "add") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
@@ -1644,6 +1637,7 @@ const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long a
 let desktopDialogRoot = null;
 let desktopShell = null; // of the open window, if its kind has one
 let linkWindow = null; // the open Add link or Edit link window (docs/link-window.md)
+let weatherWindow = null; // the open Edit weather window (docs/weather-window.md)
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
 let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog equal to "it scrolls" (docs/layers-low-window.md decision 13)
@@ -2214,18 +2208,62 @@ function pickScreenColor() {
   return { answer: open(), abort: () => run.abort() };
 }
 
-// The tile of the stage: the one of the grid, with nothing that names it, opens it or greys it out. `chosen`: the file of sourcesWith.
-function createStageTile(link, size, icon, chosen) {
-  const sources = sourcesWith(chosen);
-  const tile = createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link));
-  delete tile.dataset.widgetId;
-  delete tile.dataset.favoriteId;
-  delete tile.dataset.favoriteAction;
-  for (const name of ["title", "aria-label", "aria-disabled"]) tile.removeAttribute(name);
+// A tile made for a stage: only its look stays, nothing that names it, opens it, describes it or greys it out.
+function cleanTileCopy(tile, size) {
+  for (const node of tile.querySelectorAll("[id]")) node.removeAttribute("id");
+  for (const key of Object.keys(tile.dataset)) if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];
+  for (const name of ["title", "role", "tabindex", "aria-label", "aria-describedby", "aria-disabled", "aria-busy"]) tile.removeAttribute(name);
   tile.disabled = false;
   tile.dataset.w = String(size.w);
   tile.dataset.h = String(size.h);
   return tile;
+}
+
+// The tile of the stage: the one of the grid. `chosen`: the file of sourcesWith.
+function createStageTile(link, size, icon, chosen) {
+  const sources = sourcesWith(chosen);
+  return cleanTileCopy(createFavoriteTile(link, size, icon ?? createFavoriteIconNode(getFavoriteIconModel(link, sources), link)), size);
+}
+
+// The window of Edit weather: what it cannot know is handed to it.
+function openWeatherWindow(root, item) {
+  weatherWindow = createWeatherWindow({
+    item,
+    root,
+    deps: {
+      title: metricName(item.id),
+      size: displayedSize(item),
+      drawTile: ({ w, h, ...choices }) => createWeatherStageTile({ ...item, ...choices }, { w, h }),
+      city: () => knownCity()?.name ?? "",
+      hint: () => effectiveWeatherResult()?.status === "no-location",
+      segmented: createSegmentedControl,
+      writing: (screen, button, text) => startWriting(root, screen, button, text),
+      close: closeDesktopDialog,
+      save: (input) => saveWeather(root, item, input)
+    }
+  });
+  desktopShell = weatherWindow.shell;
+}
+
+// The tile of the stage: the one of the grid outside edit mode, or `Set a city` without a city.
+function createWeatherStageTile(item, size) {
+  if (!weatherService) return null;
+  const view = effectiveWeatherResult();
+  const tile = view?.status === "no-location" ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false);
+  return tile && cleanTileCopy(tile, size);
+}
+
+// { ok, message, gone }: after a stored write the window is closed here; no message: the page was busy with another write.
+async function saveWeather(root, item, input) {
+  let message = "";
+  const ok = await runDesktopMutation(
+    (columns) => widgetsService.updateWeatherMetric(item.id, input, { columns }),
+    { dialogRoot: root, renderPending: false, onFailure: (text) => { message = text; } }
+  );
+  if (message) renderFavorites(); // a render during the write has left the tiles disabled
+  const gone = !root.isConnected; // the gone-tile recovery of the write has closed the window already
+  if (ok) closeDesktopDialog({ reveal: true });
+  return { ok, message, gone };
 }
 
 // { ok: true, id } | { ok: false, message, field } | { ok: false, gone: true }
@@ -2352,54 +2390,7 @@ function buildDialogContent(root, dialog) {
     case "edit-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      title.textContent = metricName(item.id);
-      const cityLine = createNode("p", "city-line");
-      cityLine.dataset.weatherDialogCity = "";
-
-      const form = createNode("form", "favorite-form");
-      form.dataset.weatherSizeForm = "";
-      form.noValidate = true;
-      // A lenient read may have dropped a malformed grid: the size shown is the displayed cell's (spec § Reading grid).
-      const size = displayedSize(item);
-      const initialSize = `${size.w}x${size.h}`;
-      // The city label of the tile (docs/tile-text-options.md decision 5): Shown unless the item has showCity false.
-      const initialLabel = item.showCity === false ? "hidden" : "shown";
-      const initialAlign = item.textAlign ?? "center";
-      const save = createIconButton("button button--primary", "Save", "check");
-      save.type = "submit";
-      save.disabled = true; // enabled only when the size, the city label or the alignment differs from what the dialog opened with
-      form.addEventListener("change", () => {
-        const data = new FormData(form);
-        save.disabled = data.get("size") === initialSize && data.get("cityLabel") === initialLabel && data.get("textAlign") === initialAlign;
-      });
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const data = new FormData(form);
-        const picked = readSize(data.get("size"));
-        if (!picked || save.disabled) return;
-        // Only what the dialog changed is sent (docs/tile-text-options.md decision 5): an absent key leaves the stored value alone, so a tab that opened the dialog before another
-        // tab wrote the city label does not put the old label back when it changes only the size (and the other way round).
-        const input = {};
-        if (data.get("size") !== initialSize) { input.w = picked.w; input.h = picked.h; }
-        if (data.get("textAlign") !== initialAlign) input.textAlign = data.get("textAlign");
-        if (data.get("cityLabel") !== initialLabel) input.showCity = data.get("cityLabel") !== "hidden";
-        void runDesktopMutation(
-          (columns) => widgetsService.updateWeatherMetric(item.id, input, { columns }),
-          { dialogRoot: root }
-        ).then((ok) => {
-          if (ok) closeDesktopDialog({ reveal: true });
-        });
-      });
-      form.append(
-        cityLine,
-        createFormRow("City label", createSegmentedControl("cityLabel", [["shown", "Shown"], ["hidden", "Hidden"]], initialLabel)),
-        createFormRow("Size", createSizeControl(size)),
-        createTextAlignRow(item),
-        createDialogErrorSlot(),
-        createDialogFooter(createDialogCancel(), save)
-      );
-      root.append(title, form);
-      syncWeatherDialogCity(root);
+      openWeatherWindow(root, item);
       break;
     }
     default:
@@ -2407,18 +2398,8 @@ function buildDialogContent(root, dialog) {
   }
 }
 
-// The line about the city in Edit weather names the city this tab knows (docs/first-run-city.md decision 7).
-function syncWeatherDialogCity(root = desktopDialogRoot) {
-  const line = root?.querySelector("[data-weather-dialog-city]");
-  if (!line) return;
-  const city = knownCity();
-  const text = city ? `Weather for ${city.name}. Change the city in Settings.` : "No city yet. Choose one in Settings.";
-  if (line.textContent !== text) line.textContent = text;
-}
-
 // This tab has learned of a city, or of none: an open window follows.
 function syncCityShown() {
-  syncWeatherDialogCity();
   desktopShell?.update();
 }
 
@@ -2505,6 +2486,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   document.body.append(backdrop, root);
   if (desktopShell) {
     if (linkWindow) linkWindow.focus();
+    else if (weatherWindow) desktopShell.open(weatherWindow.step);
     else desktopShell.open(dialog.kind === "city" ? cityWindowStep : settingsStep); // it puts the focus itself
     return true;
   }
@@ -2518,13 +2500,15 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 }
 
 // `restoreFocusTo`: a widget id, an { id, badge } target, a list of those (first present wins), or null for none.
-// A weather dialog falls back to its metric's tile (the hint that opened it is gone once a city is set).
+// A weather dialog falls back to its metric's tile (the hint that opened it is gone once a city is set), Edit weather then to
+// `Set a city` and `Edit grid` (docs/weather-window.md decision 7).
 // docs/layers-low-window.md decision 7: a close never scrolls the page by itself. `reveal: false` (Cancel, Escape, backdrop, a failed
 // write, the close after Add link) focuses the target with preventScroll; `reveal: true` (after a successful write that can move or
 // remove the target: Save, Delete, Hide, a gone-link recovery) also brings the target in by the nearest edge when it is not safely inside.
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   colorPick?.abort();
   const fallback = [desktopUi.dialog?.id ?? null, desktopUi.dialog?.kind === "city" ? EDIT_TILE_ID : null]; // the metric of Set a city may be gone by the save (docs/city-modal-focus-copy.md decision 1)
+  if (desktopUi.dialog?.kind === "edit-weather") fallback.push("weather:hint", EDIT_TILE_ID);
   const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
   const wasShell = desktopShell !== null;
@@ -2533,6 +2517,7 @@ function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = fal
   else desktopShell?.dispose();
   desktopShell = null;
   linkWindow = null;
+  weatherWindow = null;
   desktopDialogScrollObserver?.disconnect();
   desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
@@ -2691,10 +2676,7 @@ function syncSizeStage(stage, size, columns) {
   stage.style.setProperty("--stage-columns", String(Math.min(tiles.length, perRow) * size.w)); // a block smaller than the picture stands in its middle
   stage.style.setProperty("--stage-rows", String(Math.ceil(tiles.length / perRow) * size.h));
   tiles.forEach(([item, fresh], i) => {
-    for (const node of fresh.querySelectorAll("[id]")) node.removeAttribute("id");
-    for (const key of Object.keys(fresh.dataset)) if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete fresh.dataset[key];
-    fresh.removeAttribute("aria-describedby");
-    fresh.disabled = false;
+    cleanTileCopy(fresh, size);
     const old = stage.children[i];
     if (!old) stage.append(fresh);
     else {
@@ -4187,6 +4169,7 @@ function renderFavorites() {
   applyPendingFocus();
   scheduleDeferredDeskRefresh();
   scheduleWeatherAppearanceCheck();
+  weatherWindow?.sync(); // the stage follows what the weather tiles of the grid show
 }
 function setFavoritesBusy(nextBusy) {
   favoritesBusy = nextBusy;
@@ -4472,7 +4455,7 @@ if (favoritesRoot) {
     } else if (layer === "menu") {
       closeAddMenu({ focusAdd: true });
     } else if (layer === "exitEdit") {
-      setEditMode(false);
+      if (!event.repeat) setEditMode(false); // the held key that closed a window over the grid stops there
     } else if (layer === "status") {
       dismissLayoutFailureChip();
     }
@@ -4721,6 +4704,7 @@ function endWeatherRetryCooldown() {
     tile.dataset.retry = "ready";
     tile.removeAttribute("aria-disabled");
   }
+  weatherWindow?.sync(); // its stage tile keeps the pale sign otherwise
 }
 
 // D15: a city request that has not finished after CITY_REQUEST_TIMEOUT_MS is treated as failed; a later result is ignored.

@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-27 (run №86)
 
+> **Amended by `docs/weather-window.md`** (run 88): decision 7: the words of the line about the city stay, its place in `Edit weather` is under `Save`, in the middle.
+
 Run №86 (`first-run-city`), idea 19. The first run, the city window and a new section `City` of the settings get the look accepted on 2026-12-26. The city is chosen by one and the same block in all three.
 
 No question to Kier is open: Q-63 and Q-64 of this run and Q-58, Q-59, Q-60 of `docs/window-shell.md` were answered on 2026-12-26 (K6 to K9).
