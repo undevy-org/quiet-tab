@@ -179,7 +179,7 @@ src/bookmarksFile.js   The bookmarks file of a browser: read, its folders, the l
 src/iconPicture.js     A chosen file redrawn into a link's picture
 src/iconPictureStore.js  The pictures of links kept on this computer
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants
-src/icons.js           Vendored SVG icon set
+src/icons.js           The icons, drawn by this project (docs/icons.md)
 src/fonts/             The vendored font Onest (four woff2 files) and its license
 src/mutationLock.js    Serializes concurrent storage writes
 src/storeUtils.js      Shared storage-validation and value-comparison helpers
