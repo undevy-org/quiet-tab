@@ -68,7 +68,7 @@
   --drop-veil: color-mix(in srgb, var(--color-bg) 70%, transparent);
   --drop-stripe: color-mix(in srgb, var(--color-danger) 80%, transparent);
   --drop-stripes: repeating-linear-gradient(-45deg, var(--drop-stripe) 0 3px, transparent 3px 9px);
-  /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
+  /* The stroke of an icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
      (the system tiles): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
   --icon-stroke: 2;
   --icon-stroke-lg: 1.5;
@@ -89,7 +89,6 @@
   --segment-track: var(--color-fill-soft); /* the track of a segmented control */
   --segment-thumb: var(--color-surface); /* its selected segment */
   --shadow-thumb: 0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%);
-  --color-title-tail: var(--color-text-muted); /* the second tone of a two-tone dialog title */
 
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
      zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
@@ -132,6 +131,7 @@
     radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
     radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
   --stage-fade: linear-gradient(transparent, var(--color-bg));
+  --picture-sample-image: linear-gradient(135deg, #7aa6ff, #c38bff); /* only the sign of `Picture` in the step Icon: a picture, the same in both themes */
 
   /* The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): a conic gradient of six hues cut to a ring by a radial mask (both names where used,
      as the grain's), one turn in 1.6s (src/newtab.css). With prefers-contrast: more and in forced colors the sheet draws one hue from transparent to currentColor / CanvasText instead. */
@@ -184,8 +184,7 @@
   --font-size-md: 0.875rem;
   --font-size-title: 1.125rem;
   --font-weight-control: 600;
-  --font-weight-title: 700; /* the first tone of a two-tone dialog title */
-  --font-weight-title-tail: 500; /* its second tone */
+  --font-weight-title: 700; /* the title of a window or a dialog */
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
@@ -198,13 +197,7 @@
   --control-padding-x-button: 14px;
   --control-gap-icon: 6px;
   --control-disabled-opacity: 0.62;
-  --form-label-width: 100px;
-  --form-row-gap: 12px;
-  --form-row-padding-y: 10px;
   --form-footer-gap: 8px;
-  --modal-actions-margin-top: 16px;
-  --title-margin-bottom: 12px;
-  --title-group-gap: 4px;
   --surface-modal-padding: 20px;
   --surface-modal-max-width: 420px;
   --window-max-width: 360px; /* the window with steps (docs/window-shell.md) */
@@ -228,17 +221,6 @@
      the theme picks how light and how vivid the fill is. */
   --tile-fill-lightness: 88%;
   --tile-fill-saturation: 0.85;
-  /* The band `Light` / `Dark` of the Manual color row (docs/manual-color.md decision 6): the fill and the text of a tile in each theme, the same in both. Equal to
-     --tile-fill-lightness, --tile-fill-saturation and --color-text of the themes (a unit test holds them together). */
-  --sample-light-lightness: 88%;
-  --sample-light-saturation: 0.85;
-  --sample-light-text: #15130f;
-  --sample-dark-lightness: 24%;
-  --sample-dark-saturation: 0.45;
-  --sample-dark-text: #f5f2ec;
-  /* The check mark on a circle of `Colors in your grid`, by the contrast with its colour. */
-  --swatch-mark-ink: #15130f;
-  --swatch-mark-paper: #ffffff;
   --chip-fill-lightness: 86%;
   --chip-fill-saturation: 0.85;
 
@@ -479,6 +461,49 @@
   }
 }
 
+/* The two themes at once, for the pair of tiles of the step `Custom color` (docs/link-window.md decision 7): what a tile takes from its theme, whatever
+   the theme of the page. A unit test holds these equal to the tokens of the themes. */
+[data-sample="light"] {
+  --color-bg: #f3f1ed;
+  --color-surface-tile: #ffffff;
+  --color-text: #15130f;
+  --color-text-muted: #625d55;
+  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far);
+  --tile-shade: 1;
+  --page-glow-strength: 0.35;
+  --letter-fill: rgb(0 0 0 / 6%);
+  --tile-fill-lightness: 88%;
+  --tile-fill-saturation: 0.85;
+  --chip-fill-lightness: 86%;
+  --chip-fill-saturation: 0.85;
+}
+
+[data-sample="dark"] {
+  --color-bg: #151310;
+  --color-surface-tile: #2d2a23;
+  --color-text: #f5f2ec;
+  --color-text-muted: #a9a297;
+  --shadow-tile: none;
+  --tile-shade: 0;
+  --page-glow-strength: 0.147;
+  --letter-fill: rgb(255 255 255 / 12%);
+  --tile-fill-lightness: 24%;
+  --tile-fill-saturation: 0.45;
+  --chip-fill-lightness: 30%;
+  --chip-fill-saturation: 0.4;
+}
+
+/* :root has already worked these out from its own theme. */
+[data-sample] {
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
+  --stage-image:
+    radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
+    radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
+  color: var(--text);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 }
@@ -495,7 +520,7 @@
 }
 
 /* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
-   (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
+   (docs/visual-style-fill.md decision 11; the accent has its own rule in controls.css). */
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;

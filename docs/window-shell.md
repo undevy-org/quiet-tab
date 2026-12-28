@@ -4,7 +4,13 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/confirmations.md`** (run 89): the confirmations and `Size for all tiles` are windows of this shell, so AS-WSH-23 and "Other windows" end for them; decision 4 and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer.
+
+> **Amended by `docs/link-window.md`**: AS-WSH-23 ends for `Add link` and `Edit link`, which are windows of this shell now; rule 6 also keeps a visible error in view after a new size of the page.
+
 > **Amended by `docs/first-run-city.md`** (run 86): decisions 1 and 2: the first screen of the settings has a fourth section, `City`, with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
+
+> **Amended by `docs/weather-window.md`** (run 88): `Edit weather` is a window of this shell now.
 
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
 
@@ -78,7 +84,7 @@ Source: the README of the mockups and the audit of 2026-12-26, whose numbers K1 
    - The two rows of the choice are a group described by the line about the file and then by the text about the marked row. So a screen reader says what the file holds when the focus comes into the step, before `Replace` can be reached. In `docs/grid-backup.md` that line described the window; here the window is already open when the step comes, and its description would not be read again.
    - `Add missing links` shows one button `Add`; `Replace my grid` shows `Export current grid first` and under it `Replace`. There is no `Cancel`. With nothing to add, `Add` is disabled.
    - After a successful import the window closes, the message is on the grid, the focus on the tile `Settings`.
-   - Work that takes longer than 200 ms is told by the button itself: `Exporting…`, `Reading…`, `Adding…`, `Replacing…`. The button is dimmed and keeps its icon and its width. Quick work changes nothing, so nothing flashes.
+   - Work that takes longer than 200 ms is told by the button itself: `Exporting…`, `Reading…`, `Adding…`, `Replacing…`. The button is dimmed (a red one less, to 0.8, so that its words can be read) and keeps its icon and its width; the main button (`primary`) does not answer the pointer while it works. Quick work changes nothing, so nothing flashes.
    - The wait cursor stands over the working button; while the grid is written, over the whole window, its rows too. The other controls that do nothing during an export or a reading keep their cursor: the work is told by the text of the button.
    - While a file is made or read, the controls of the step do nothing; the arrow, the ×, Escape and the backdrop work and drop the result: no download, no next step, no message. While the grid is written, they do nothing either.
 
@@ -153,7 +159,7 @@ const step = {
 | `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` is described by the error while it is shown; a description of its own follows the error and is there again after it). It comes into view, but only as far as the focused control stays whole in view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
 | `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
-| `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look; the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
+| `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look, 0.62, 0.8 on a red button (a `primary` one does not answer the pointer); the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
 
 **Markup.** `div.window[role=dialog][data-step]` > `header.window__head[role=presentation]` (`button.window__back[aria-label=Back]` on inner levels,
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
@@ -181,7 +187,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
    scrolls, the body or the card. A new size of the page keeps the focused control in view if it was in view before; a scroll the person made
-   away from it stays theirs.
+   away from it stays theirs. The same holds for an error that the window shows (`.window__error`): one that was in view stays in view, by the
+   least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked
    out anew when the step changes, in or back; a resize of the page centres the window again.
@@ -203,7 +210,7 @@ Every builder returns the node and sets no listener on the document. Every part 
 | Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `createWindowActions(...buttons)` (`div.window__actions`) they share the row; the icons here: `download` for both exports, `upload` for `Choose file…`, `plus` for `Add`, `refresh` for `Replace`; `data-stack` on it puts them under each other. In the body or in the foot, as the step wants | Everywhere |
 | Text | `createWindowText(text)` | 14px for the explanation at the top of a step, 13px muted (`.window__note`) under what it explains | Everywhere |
 | Description | `describeBy(node, ...texts)` | No look. The texts, nodes of the step, become the description of a group or a control, in this order: a screen reader says them when the focus comes into it. A text that changes stays described. Gives an id to a text without one | Export grid, Import grid; the folders of bookmarks |
-| Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius `--radius-tile` (as the section tiles), the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, later `Edit weather` |
+| Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius `--radius-tile` (as the section tiles), the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, `Edit weather` |
 
 A row is `{ text, note, value, end, open, href, id }`: `open` makes it a button, `href` a link to a new tab, neither a plain line. `value` is a
 text or a node (a colour circle). `end` is a list drawn after the value: `"check"`, `"chevron"`, `"external"`, `"ring"` or an icon name;
@@ -223,8 +230,10 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 | `docs/bookmarks-import.md` | A row in the step `Backup and import`, a step with the text and `Choose file…`, a step with the folders, `lines` above buttons in the body | The list of steps for a browser, the checkbox rows of the folders, reading the file. A chosen file decides by its content which next step opens, from either import step; the arrow returns to the step where the file was chosen |
 | The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`, `back: false`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
 | The link windows | Shell with two levels, `from`, stage, field with `start` and `end`, row group with values, both choices, an option that opens a step, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
+| `Edit weather` (`docs/weather-window.md`) | Shell with one level, stage, `Save` and the error over it in the foot | The draft, the three switches, the reasons, the line about the city |
+| The confirmations (`docs/confirmations.md`) | Shell with one step, stage, buttons, `describeBy` | The two small grids, the picture that goes in a low window, the look while writing |
 
-Windows that are not in this list keep their look: the confirmations, `Edit weather`, `Size for all…`, the Add menu.
+Every window of the page is in this list. The Add menu is not a window of the shell; its look is in `docs/confirmations.md` decision 11.
 
 ## Texts
 
@@ -284,7 +293,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 | Focus ring on the card; on a row; on a row under the pointer | 3 | 4.10; 3.90; 3.76 | 5.94; 5.52; 4.96 |
 | Edge of a chosen picture on the card; of another one | 3 | 18.55; 4.14 | 14.18; 4.39 |
 
-`prefers-contrast: more` changes none of these colours; it adds the edges ("Controls"): 4.14 light, 4.39 dark on the card. The dimmed look of a working or disabled button is not held to 4.5 (WCAG exempts inactive controls); the text of a working button is repeated by nothing, but its end is always told by a line, a step or the closing of the window.
+`prefers-contrast: more` changes none of these colours; it adds the edges ("Controls"): 4.14 light, 4.39 dark on the card. The dimmed look of a disabled button and of a working one of another kind is not held to 4.5 (WCAG exempts inactive controls); the words of a red and of a dark button that works are (`docs/confirmations.md`); the text of a working button is repeated by nothing, but its end is always told by a line, a step or the closing of the window.
 
 ## Acceptance scenarios
 
@@ -389,7 +398,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-17 Slow work
 - Given: a storage that answers after 2 seconds; a storage that answers at once
 - When: export, reading a file, add, replace
-- Then: from 200 ms on the button says `Exporting…`, `Reading…`, `Adding…`, `Replacing…`, is dimmed and as wide as before, and `aria-busy` is `true`; the other controls of the step do nothing. The cursor is `wait` over that button, and during a write over every control of the window. During export and reading the arrow, the ×, Escape and the backdrop work, and afterwards there is no file, no step and no message. During a write they do nothing, and nor does a held or repeated Escape. With the fast storage the text of the button never changes
+- Then: from 200 ms on the button says `Exporting…`, `Reading…`, `Adding…`, `Replacing…`, is dimmed (`Replace`, which is red, to 0.8) and as wide as before, and `aria-busy` is `true`; the other controls of the step do nothing. The cursor is `wait` over that button, and during a write over every control of the window. During export and reading the arrow, the ×, Escape and the backdrop work, and afterwards there is no file, no step and no message. During a write they do nothing, and nor does a held or repeated Escape. With the fast storage the text of the button never changes
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-18 About
@@ -529,3 +538,5 @@ Second pass and the review of the spec by the design lens: a step opens at its t
 After the run of AS-WSH-19 (2026-12-26), two clarifications: the border of rule 6 is 7.5rem and no longer 120px, because with a large font the control that has the focus was higher than the room left for the body; the section tiles and the stage take the radius of a tile of the grid, `--radius-tile`.
 
 After the checkpoint of the design review (2026-12-26), three additions: a new size of the page keeps the focused control in view unless the person scrolled away from it (rule 6); the gap of the choice by icons goes down to 4 in a large font, so that no name stands on the edge; in forced colors the chosen icon has a second line, not only another colour.
+
+With `docs/link-window.md` (2026-12-27): rule 6 also keeps a visible error in view after a new size of the page, in every window of the shell, the first run too.

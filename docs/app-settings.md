@@ -74,7 +74,7 @@ The extension has no place for its own settings. The tile with the gear is calle
 
    | Tile | Icon | A press | `aria-pressed` |
    |---|---|---|---|
-   | `Edit grid` | `grid-3x3` of the vendored Lucide set | turns edit mode on and off | yes, as Settings had |
+   | `Edit grid` | `grid-3x3` of the icon set | turns edit mode on and off | yes, as Settings had |
    | `Add` | `plus` | as now: Add link, or the Add menu in edit mode with a hidden weather tile | no |
    | `Settings` | `settings` (the gear) | opens the window, in and outside edit mode | no |
 

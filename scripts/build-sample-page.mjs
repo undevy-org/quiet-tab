@@ -15,27 +15,29 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createFavoriteForm, createFormRow, createTwoToneTitle, buildDialogContent,
+// createSegmentedOption, createToggleGroup, buildDialogContent,
 // buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
 // step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
-// splitTwoToneTitle, tileFillChannels), and the icons from src/icons.js, imported.
+// tileFillChannels), and the icons from src/icons.js, imported.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
-import { isLightColor } from "../src/colorValue.js";
+import { createGridPair } from "../src/confirmWindows.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
-import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
+import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
 import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
+import { createReasonLabel } from "../src/linkWindow.js";
+import { cityLine, weatherLimits } from "../src/weatherWindow.js";
 import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
   createWindowField, createWindowShell, createWindowText, describeBy
@@ -435,7 +437,7 @@ function row(c, title, make, { note = "" } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Controls (createSegmentedOption, createSegmentedControl, createToggleGroup, createFormRow, createIconButton)
+// Controls (createSegmentedOption, createSegmentedControl, createToggleGroup, createIconButton)
 
 function button(label, { variant = "", iconName = "", state = "", disabled = false, type = "button", attrs = {} } = {}) {
   const cls = ["button", variant].filter(Boolean).join(" ");
@@ -448,22 +450,23 @@ const eyes = () => icon("eye", { size: 16 }) + icon("eyeOff", { size: 16 });
 function segmentedOption(name, { value, text, glyph = "", checked = false, aria = "", hover = false, focus = false, chip = false, type }) {
   const kind = chip ? "eye" : glyph;
   const input = `<input type="${type}" name="${esc(name)}"${A({ value: chip ? undefined : value, checked, "aria-label": aria || undefined })}${S(focus ? "focus" : "")}>`;
-  const mark = kind ? `<i class="${chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`}" aria-hidden="true">${chip ? eyes() : ""}</i>` : "";
+  const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind];
+  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : "";
+  const mark = kind ? `<i class="${markClass}" aria-hidden="true">${chip ? eyes() : eye ? icon(eye, { size: 16 }) : ""}</i>` : "";
   const content = `<i class="segmented__content">${mark}<span>${esc(text)}</span></i>`;
-  const label = `<b class="${kind ? `segmented__label segmented__label--${kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
+  const label = `<b class="${kind ? `segmented__label segmented__label--${eye ? "one-eye" : kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
   return `<label class="${chip ? "chip" : "segmented__option"}"${S(hover ? "hover" : "")}>${input}${label}</label>`;
 }
 
 // options: [value, text, glyph, aria]; selected: value; hover: value | null; focus: whether the selected option's radio has the focus (the ring of the whole group).
-// `field` is the real name of the field (iconMode, backgroundColorSource, size, cityLabel): the stylesheets key on it (`:has(input[name="iconMode"]:checked)`). It is
+// `field` is the real name of the field (size, cityLabel, textAlign): the stylesheets key on it (`:has(input[name="iconMode"]:checked)`). It is
 // used inside a <form>, where a radio group is the form's own; elsewhere the group gets a name of its own, so that two samples never share one.
 function segmented(c, group, options, selected, { hover = null, focus = false, labelId = "", field = "" } = {}) {
   const name = field || c.id(`seg-${group}`);
   const items = options.map(([value, text, glyph, aria]) =>
     segmentedOption(name, { value, text, glyph, aria, type: "radio", checked: value === selected, hover: value === hover, focus: focus && value === selected })
   );
-  const cls = group === "iconMode" || group === "icon" ? "segmented segmented--icon" : "segmented"; // createFavoriteForm adds the class to the Icon row
-  return `<div class="${cls}" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
+  return `<div class="segmented" role="radiogroup"${A({ "aria-labelledby": labelId || undefined })}>${items.join("")}</div>`;
 }
 
 // items: [name, text, aria, checked, state]; state: "" | "hover" | "focus"
@@ -474,29 +477,19 @@ function chipGroup(c, items, { labelId = "" } = {}) {
   return `<div class="chip-group" role="group"${A({ "aria-labelledby": labelId || undefined })}>${chips.join("")}</div>`;
 }
 
-// The option lists of the product (SIZE_OPTIONS and the three createSegmentedControl calls of createFavoriteForm and the weather dialog).
+// The option lists of the product (the lists of src/linkWindow.js and src/weatherWindow.js).
 const sizeOptions = () => [
-  ["1x1", P("1\u00d71"), "size-1x1", P("1\u00d71, 1 wide, 1 high")],
-  ["1x2", P("1\u00d72"), "size-1x2", P("1\u00d72, 1 wide, 2 high")],
-  ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
-  ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
+  ["1x1", P("1\u00d71"), "", P("1\u00d71, 1 wide, 1 high")],
+  ["1x2", P("1\u00d72"), "", P("1\u00d72, 1 wide, 2 high")],
+  ["2x1", P("2\u00d71"), "", P("2\u00d71, 2 wide, 1 high")],
+  ["2x2", P("2\u00d72"), "", P("2\u00d72, 2 wide, 2 high")]
 ];
-const iconOptions = () => [["favicon", P("Site")], ["letter", P("Letter")], ["emoji", P("Emoji")], ["custom", P("Custom")]];
-const colorOptions = () => [["none", P("None")], ["auto", P("Auto")], ["manual", P("Manual")]];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
-const labelOptions = () => [["shown", P("Shown")], ["hidden", P("Hidden")]];
-
-function formRow(c, labelText, control, { extra = "" } = {}) {
-  const labelId = c.id("row-label");
-  const built = typeof control === "function" ? control(labelId) : control;
-  return `<div class="favorite-form__row${extra ? ` ${extra}` : ""}"><span class="favorite-form__row-label" id="${labelId}">${esc(labelText)}</span>${built}</div>`;
-}
+const labelOptions = () => [["shown", P("Shown"), "eyeOpen"], ["hidden", P("Hidden"), "eyeClosed"]];
 
 function textInput({ value = "", placeholder = "", state = "", labelId = "", aria = "", describedBy = "", invalid = false }) {
   return `<input class="favorite-input" type="text"${A({ value: value || undefined, placeholder: placeholder || undefined, "aria-labelledby": labelId || undefined, "aria-label": aria || undefined, "aria-describedby": describedBy || undefined, "aria-invalid": invalid ? "true" : undefined })}${S(state)}>`;
 }
-
-const colorHint = () => P("Softened so the tile reads well in light and dark.");
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Containers that give a control the ancestor its focus rule needs, without floating
@@ -583,13 +576,17 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const toneName = tone ?? model.tone;
   const descId = c.id(`weather-desc-${metric}`);
   const glyph = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="${metric}">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
-  // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
-  const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
+  // No value: the waiting ring stands in its place while the page loads (docs/visual-language-moments.md decision 3), Retry on a tile without data (docs/confirmations.md decision 12).
+  const ring = `<span class="wait-ring" aria-hidden="true"></span>`;
+  const word = `<span>${esc(P("Retry"))}</span>`;
+  const sign = icon("refresh", { size: w === 1 && h === 1 ? 20 : 16 });
+  const again = `<span class="weather-tile__again">${w === 2 ? word + sign : h === 2 ? sign + word : sign}${model.busy ? ring : ""}</span>`;
+  const primary = retryable && !model.stale ? again : model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait">${ring}</span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
   // the city line follows the product (createWeatherMetricTile): a tall tile whose result names a city shows it, an error tile included; a loading tile has no result yet, so no city
   const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : "";
-  // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
-  const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
+  // The corner of a stale tile (it keeps its values): the ring while it retries, otherwise the refresh glyph.
+  const retryGlyph = !retryable || !model.stale ? "" : model.busy ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
   return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${alignAttr(align)}${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
@@ -617,126 +614,8 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Dialogs and surfaces
 
-const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
-  `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
-
-function twoToneTitle(className, text, leadWords, { id = "", tabindex = false, state = "" } = {}) {
-  const { lead, tail } = splitTwoToneTitle(text, leadWords);
-  return `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}><span class="two-tone-title__lead">${esc(lead)}</span> <span class="two-tone-title__tail">${esc(tail)}</span></h2>`;
-}
-
-function footer(...buttons) {
-  return `<div class="favorite-form__footer">${buttons.join("")}</div>`;
-}
-const cancelButton = (state = "") => button(P("Cancel"), { iconName: "x", state });
-
-function errorSlot(id, text = "") {
-  return `<div class="desktop-dialog__error" id="${id}" role="alert" data-dialog-error${text ? "" : " hidden"}>${esc(text)}</div>`;
-}
-
 function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
-}
-
-// `body`: one text, or the list of the Tidy up dialog, which has a paragraph for each and no error slot (buildDialogContent).
-function confirmDialog(c, { title, body, action, scrolls = false }) {
-  const titleId = c.id("desktop-dialog-title");
-  const texts = [body].flat().map((text) => ({ text, id: c.id("desktop-dialog-body") }));
-  const t = title.replace(/^<h2 /, `<h2 id="${titleId}" `);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
-}
-
-// The Emoji row of createFavoriteForm: the field and the hint of macOS under it; invalid: the error is described before the hint (showDialogError).
-function emojiRow(c, { value = "", errorId = "" } = {}) {
-  const hintId = c.id("favorite-form-emoji-hint");
-  const field = (id) => textInput({ value, labelId: id, invalid: Boolean(errorId), describedBy: [errorId, hintId].filter(Boolean).join(" ") });
-  return formRow(c, P("Emoji"), (id) => `<div class="favorite-form__control-column">${field(id)}<p class="favorite-form__emoji-hint" id="${hintId}">${esc(P("Press Control + Command + Space to pick one."))}</p></div>`, { extra: "favorite-form__row--emoji" });
-}
-
-// The row `Picture` (createPictureControl), with its parts hidden as `draw` hides them. kind: "none" before a choice, "picture" a stored picture on the card,
-// "missing" a stored mark without its picture on this computer, "refused" a chosen file that cannot be used, "reading" a file that is being read. `removeState`: the drawn state of Remove picture. `url`: a refused address in the field.
-function pictureRow(c, { kind = "none", errorId = "", url = "", removeState = "" } = {}) {
-  const [rulesId, missingId, staysId, fileErrorId] = ["picture-rules", "picture-missing", "picture-stays", "picture-error"].map((name) => c.id(name));
-  const has = kind === "picture" || kind === "missing";
-  const elsewhere = has ? ` ${P("Another file, or removing the picture, takes it off your other devices too.")}` : "";
-  const stays = `${P("The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.")}${elsewhere}`;
-  const missing = P("This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.");
-  const thumb = kind === "picture" ? `<img alt="" src="${faviconUri}">` : kind === "missing" ? `<span class="favorite-letter" data-icon-source="letter" aria-hidden="true">E</span>` : "";
-  const name = kind === "picture" ? "example.png" : kind === "missing" ? P("Not on this computer") : "";
-  const hint = (className, id, text, hidden) => `<p class="favorite-form__emoji-hint ${className}" id="${id}"${A({ hidden })}>${esc(text)}</p>`;
-  const control = (labelId) => {
-    const input = textInput({ value: url, placeholder: P("https://example.com/icon"), labelId, invalid: Boolean(url), describedBy: url ? errorId : "" });
-    const field = has ? input.replace("<input ", "<input hidden ") : input;
-    const card = `<div class="picture-card"${A({ hidden: !has })}><span class="picture-card__thumb">${thumb}</span><span class="picture-card__name" title="${esc(name)}">${esc(name)}</span><button type="button" class="icon-button"${S(removeState)} aria-label="${esc(P("Remove picture"))}" aria-describedby="${kind === "missing" ? missingId : staysId}">${icon("x")}</button></div>`;
-    const choose = `<button type="button" class="button picture-choose" aria-describedby="${kind === "refused" ? `${fileErrorId} ` : ""}${kind === "missing" ? missingId : `${rulesId} ${staysId}`}"${A({ hidden: kind === "picture", "aria-busy": kind === "reading" ? "true" : undefined })}>${icon("upload")}${esc(P(kind === "reading" ? "Reading the file\u2026" : "Choose file\u2026"))}</button>`;
-    const error = kind === "refused" ? `<p class="picture-error" id="${fileErrorId}" role="alert">${esc(P("Chrome can't open this picture. Choose a PNG, JPEG, WebP, GIF or SVG file."))}</p>` : "";
-    const rules = hint("picture-rules", rulesId, P("PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame."), has);
-    const texts = rules + hint("picture-missing", missingId, missing, kind !== "missing") + hint("picture-stays", staysId, stays, kind === "missing");
-    return `<div class="favorite-form__control-column">${field}${card}<input type="file" accept="image/*" hidden>${choose}${error}${texts}</div>`;
-  };
-  return formRow(c, P("Picture"), control, { extra: "favorite-form__row--custom-icon" });
-}
-
-// The row Color with Manual chosen: the stylesheet shows the row under it only then.
-const colorRow = (c, hintId = c.id("favorite-form-color-hint")) =>
-  formRow(c, P("Color"), (id) => `<div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "color", colorOptions(), "manual", { labelId: id, field: "backgroundColorSource" }).replace('role="radiogroup"', `role="radiogroup" aria-describedby="${hintId}"`)}<p class="favorite-form__hint" id="${hintId}">${esc(colorHint())}</p></div>`);
-
-// The row Manual color (docs/manual-color.md). error: a value that does not read, its text in the place of the preview; picker: false where Chrome has no EyeDropper; states: the state class of a part.
-function manualColorRow(c, { value = "#24292f", text = value, format = "hex", error = false, copied = false, circles = [], marked = "", states = {}, picker = true } = {}) {
-  const errorId = c.id("color-error");
-  const part = (className, name, icons, extra = {}) => `<button type="button" class="icon-button color-button ${className}"${A({ "aria-label": P(name), title: P(name), ...extra })}${S(states[className] ?? "")}>${icons}</button>`;
-  const field = `<input class="favorite-color-input" type="color" value="${value}" aria-label="${esc(P("Manual color"))}"${S(states.swatch ?? "")}>`
-    + `<input class="favorite-input color-value" type="text" value="${esc(text)}"${A({ "aria-label": P("Color value"), "aria-invalid": error ? "true" : null, "aria-describedby": error ? errorId : null })}>`
-    + part("color-copy", "Copy color", icon("copy") + icon("check"), { "aria-disabled": error ? "true" : null, "data-copied": copied ? "" : null });
-  const formats = segmented(c, "colorFormat", [["hex", P("HEX")], ["rgb", P("RGB")], ["hsl", P("HSL")]], format).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Color format"))}"`);
-  const { hue, saturation } = tileFillChannels(value);
-  const preview = `<div class="color-preview" aria-hidden="true" style="--tile-hue:${hue};--tile-saturation:${saturation}"><span class="color-preview__theme" data-sample="light">${esc(P("Light"))}</span><span class="color-preview__theme" data-sample="dark">${esc(P("Dark"))}</span></div>`;
-  const group = c.id("grid-color");
-  const swatches = circles.map((hex) => `<label class="color-swatch"${A({ "data-mark": isLightColor(hex) ? "dark" : null })}${S(states[hex] === "focus" ? "" : states[hex] ?? "")} style="--swatch:${hex}"><input type="radio" name="${group}" value="${hex}" aria-label="${hex}"${A({ checked: hex === marked })}${S(states[hex] === "focus" ? "focus" : "")}>${icon("check", { size: 16 })}</label>`).join("");
-  return formRow(c, P("Manual color"), `<div class="favorite-form__control-column color-control"><div class="color-line">${field}</div><div class="color-line">${formats}${picker ? part("color-pick", "Pick a color from the screen", icon("pipette")) : ""}</div>`
-    + (error ? `<p class="color-error" id="${errorId}">${esc(P("Can't read this color. Use HEX, RGB or HSL."))}</p>` : preview)
-    + (circles.length > 0 ? `<div class="color-swatches" role="radiogroup" aria-label="${esc(P("Colors in your grid"))}">${swatches}</div>` : "") + "</div>", { extra: "favorite-form__row--manual-color" });
-}
-
-// The Icon row with Custom chosen and the row Picture under it, alone in a card as wide as the dialog.
-function pictureSample(c, kind, removeState = "") {
-  const iconRow = formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), "custom", { labelId: id, field: "iconMode" }));
-  return `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${iconRow}${pictureRow(c, { kind, removeState })}</form>`)}</div>`;
-}
-
-// iconMode "custom" or "emoji" shows that row (the form's :has rules); invalid: the field of the chosen row carries the dialog's error (showDialogError).
-function addLinkDialog(c, { iconMode = "favicon", invalid = false, emoji = "" } = {}) {
-  const titleId = c.id("desktop-dialog-title");
-  const hintId = c.id("favorite-form-color-hint");
-  const errorId = c.id("desktop-dialog-error");
-  const emojiInvalid = invalid && iconMode === "emoji";
-  const customInvalid = invalid && !emojiInvalid;
-  const rows = [
-    formRow(c, P("Link"), (id) => textInput({ value: P("https://example.com"), labelId: id })),
-    formRow(c, P("Name"), (id) => textInput({ placeholder: P("Optional"), labelId: id })),
-    formRow(c, P("Icon"), (id) => segmented(c, "iconMode", iconOptions(), iconMode, { labelId: id, field: "iconMode" })),
-    emojiRow(c, { value: emoji, errorId: emojiInvalid ? errorId : "" }),
-    pictureRow(c, { errorId, url: customInvalid ? "icon" : "" }),
-    colorRow(c, hintId),
-    manualColorRow(c),
-    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
-    formRow(c, P("On tile"), (id) => chipGroup(c, [["showName", P("Name"), P("Name on tile"), true, ""], ["showLink", P("Link"), P("Link on tile"), true, ""]], { labelId: id })),
-    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
-  ];
-  const error = invalid ? errorSlot(errorId, emojiInvalid ? P("Enter an emoji") : P("Enter a valid image URL")) : errorSlot(errorId);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="add-link"><h2 class="desktop-dialog__title" id="${titleId}">${esc(P("Add link"))}</h2><form class="favorite-form" data-favorite-form="add" novalidate>${rows.join("")}${error}${footer(cancelButton(), button(P("Add"), { variant: "button--primary", iconName: "check", type: "submit" }))}</form></div>`;
-}
-
-function editWeatherDialog(c) {
-  const titleId = c.id("desktop-dialog-title");
-  const cityLine = `<p class="city-line" data-weather-dialog-city>${esc(P("Weather for ${name}. Change the city in Settings.", { name: "Tbilisi" }))}</p>`;
-  const rows = [
-    cityLine,
-    formRow(c, P("City label"), (id) => segmented(c, "cityLabel", labelOptions(), "shown", { labelId: id, field: "cityLabel" })),
-    formRow(c, P("Size"), (id) => segmented(c, "size", sizeOptions(), "1x1", { labelId: id, field: "size" })),
-    formRow(c, P("Alignment"), (id) => segmented(c, "align", alignOptions(), "center", { labelId: id, field: "textAlign" }))
-  ];
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-dialog="edit-weather"><h2 class="desktop-dialog__title" id="${titleId}">${esc(metricName("temperature"))}</h2><form class="favorite-form" data-weather-size-form novalidate>${rows.join("")}${errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), button(P("Save"), { variant: "button--primary", iconName: "check", disabled: true, type: "submit" }))}</form></div>`;
 }
 
 // The first run (buildOnboardingWizard, cityWizardStep, startersStep): the window shell with the stepper over the title and no cross.
@@ -810,9 +689,8 @@ function wizard(c, step, options = {}, after = () => {}) {
 
 function buttons(c) {
   const variants = [
-    ["Secondary", "", P("Cancel"), "x"],
-    ["Primary", "button--primary", P("Save"), "check"],
-    ["Danger", "button--danger", P("Delete"), "trash2"]
+    ["Secondary", "", P("Tidy up"), "layoutDashboard"],
+    ["Primary", "button--primary", P("Undo")]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -820,11 +698,6 @@ function buttons(c) {
       ...states.map(([name, state]) => fig(c, name, button(label, { variant, iconName, state }))),
       fig(c, "disabled", button(label, { variant, iconName, disabled: true }))
     ])
-  );
-  rows.push(
-    row(c, "Focus in a dialog (soft fill and 2px ring)", () =>
-      variants.map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
-    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page." })
   );
   return rows.join("");
 }
@@ -839,52 +712,28 @@ function fields(c) {
     row(c, "Text field (in a dialog and in the city window)", () => [
       fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" })))
     ]),
-    row(c, "Error under a field and the hint line", () => [
-      fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
-      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`),
-      fig(c, "hint", `<p class="favorite-form__hint" style="display:block">${esc(colorHint())}</p>`)
-    ]),
-    row(c, "Form row", () => [
-      fig(c, "label and control", inDialog(`<div class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label">${esc(P("Link"))}</span>${textInput({ value: P("https://example.com"), aria: P("Link") })}</div></div>`))
+    row(c, "Error under a field", () => [
+      fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
     ])
   ].join("");
 }
 
 function colorInput(c) {
-  const input = (state) => `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Manual color"))}"${S(state)}>`;
-  const circles = ["#ffffff", "#fbbc04", "#34a853", "#ea4335", "#3366cc", "#24292f"];
-  const whole = (options) => `<div style="width:420px;max-width:100%">${inDialog(`<form class="favorite-form" novalidate>${colorRow(c)}${manualColorRow(c, { circles, ...options })}</form>`)}</div>`;
-  return [
-    row(c, "Colour field of the Manual color row", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]),
-    row(c, "The Manual color row", () => [
-      fig(c, "HEX, a colour of the grid is chosen", whole({ value: "#3366cc", marked: "#3366cc" })),
-      fig(c, "HSL, no other link has a manual colour", whole({ value: "#3366cc", text: "hsl(220, 60%, 50%)", format: "hsl", circles: [] })),
-      fig(c, "a value that does not read: Copy is unavailable", whole({ text: "blue-ish", error: true })),
-      fig(c, "hover: Copy and a circle", whole({ states: { "color-copy": "hover", "#34a853": "hover" } })),
-      fig(c, "just copied; focus on the picker", whole({ copied: true, states: { "color-pick": "focus" } })),
-      fig(c, "focus on a circle", whole({ value: "#fbbc04", marked: "#fbbc04", states: { "#fbbc04": "focus" } })),
-      fig(c, "no EyeDropper in this Chrome: the format has the whole line", whole({ picker: false }))
-    ])
-  ].join("");
+  const input = (state) => `<input class="favorite-color-input" type="color" value="#24292f" aria-label="${esc(P("Open the color window"))}"${S(state)}>`;
+  return row(c, "Colour field of the step Custom color", () => [fig(c, "rest", input("")), fig(c, "focus (dialog)", inDialog(input("focus")))]);
 }
 
 function segments(c) {
   const demos = [
-    ["Two options (City label)", "cityLabel", labelOptions(), "shown", "hidden"],
-    ["Three options (Color)", "color", colorOptions(), "none", "auto"],
-    ["Four options (Icon)", "icon", iconOptions(), "favicon", "letter"],
-    ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
+    ["Two options with an eye (City name)", "cityLabel", labelOptions(), "shown", "hidden"],
+    ["Three options (Alignment)", "textAlign", alignOptions(), "center", "left"],
+    ["Four options (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
   const out = demos.map(([title, group, options, selected, other]) =>
     row(c, title, () => [
       fig(c, "selected, rest", `<div style="width:300px">${segmented(c, group, options, selected)}</div>`),
       fig(c, "hover on an unselected option", `<div style="width:300px">${segmented(c, group, options, selected, { hover: other })}</div>`),
       fig(c, "focus in a dialog (ring of the group)", inDialog(`<div style="width:266px">${segmented(c, group, options, selected, { focus: true })}</div>`))
-    ])
-  );
-  out.push(
-    row(c, "The Color row with its hint (Auto or Manual chosen)", () => [
-      fig(c, "hint shown", inDialog(`<form class="favorite-form" style="width:100%"><div class="favorite-form__row"><span class="favorite-form__row-label" id="${c.id("row-label")}">${esc(P("Color"))}</span><div class="favorite-form__control-column favorite-form__color-controls">${segmented(c, "colorrow", colorOptions(), "auto", { field: "backgroundColorSource" })}<p class="favorite-form__hint">${esc(colorHint())}</p></div></div></form>`))
     ])
   );
   return out.join("");
@@ -942,14 +791,6 @@ function fiveComponents(c) {
   ].join("");
 }
 
-function titles(c) {
-  return row(c, "Titles", () => [
-    fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
-    fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
-    fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2)))
-  ]);
-}
-
 function tooltips(c) {
   const stage = (side, tileState) => {
     const tile = weatherTile(c, { metric: "temperature", w: 1, h: 1, state: tileState });
@@ -963,9 +804,12 @@ function tooltips(c) {
 }
 
 function addMenu(c) {
-  const items = () => [["add-link", P("Add link")], ["add-weather", P("Add weather tile\u2026")]];
-  const menu = (itemState) =>
-    `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${items().map(([action, text], i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${esc(text)}</button>`).join("")}</div>`;
+  const menu = (itemState) => {
+    const caption = c.id("add-menu-weather");
+    const item = (action, text, glyph, i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${icon(glyph)}<span>${esc(text)}</span></button>`;
+    const weather = [["precipitation", "droplet"], ["airQuality", "wind"], ["uv", "sun"]].map(([metric, glyph], i) => item("restore", metricName(metric), glyph, i + 1));
+    return `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${item("add-link", P("Add link"), "link", 0)}<div class="add-menu__line" role="separator"></div><div role="group" aria-labelledby="${caption}"><div class="add-menu__caption" id="${caption}">${esc(P("Weather tiles"))}</div>${weather.join("")}</div></div>`;
+  };
   const stage = (itemState) => `<div class="sample-stage sample-stage--menu"><div class="sample-anchor menu">${gridBox(chromeTile("add"), { w: 1, h: 1, edit: true })}${menu(itemState)}</div></div>`;
   return row(c, "Add menu (popover under the Add tile)", () => [
     fig(c, "rest", stage({})),
@@ -1097,6 +941,7 @@ function tiles(c) {
   );
   out.push(
     row(c, "Weather: the retry glyph at every size", () => [
+      fig(c, "error in edit mode", wt({ result: "error", edit: true })),
       fig(c, "2\u00d71 error", wt({ result: "error" }, 2, 1)),
       fig(c, "1\u00d72 error", wt({ result: "error" }, 1, 2)),
       fig(c, "2\u00d72 error", wt({ result: "error" }, 2, 2)),
@@ -1165,8 +1010,8 @@ function tiles(c) {
   return out.join("");
 }
 
-// The dialog of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, four captions in one place.
-function sizeForAllDialog(c, marked) {
+// The parts of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, the words of the sizes, four captions in one place.
+function sizeForAllParts(c, marked) {
   const link = (domain, label, x, w, h) => ({ id: domain, type: "favorite", label, domain, showName: true, showLink: true, grid: { x, y: 0, w, h } });
   const items = [link("example.com", "Example", -5, 2, 1), link("example.org", "Archive", -3, 2, 1), link("example.net", "Notes", -1, 1, 1), { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 0, y: 0, w: 2, h: 1 } }];
   const [w, h] = [Number(marked[0]), Number(marked[2])];
@@ -1175,59 +1020,28 @@ function sizeForAllDialog(c, marked) {
     const tile = item.type === "favorite" ? linkTile({ ...item, w, h }) : weatherTile(c, { metric: "temperature", w, h });
     return tile.replace("--x:0;--y:0;", `--x:${(i % perRow) * w};--y:${Math.floor(i / perRow) * h};`).replace(/ data-(?:widget-id|favorite-id|favorite-action|tooltip-trigger)(?:="[^"]*")?/g, "");
   });
-  const texts = sizeOptions().map(([value]) => {
+  const stage = createNode("div", "size-stage");
+  stage.inert = true;
+  stage.setAttribute("aria-hidden", "true");
+  stage.style.setProperty("--stage-columns", Math.min(pictureTiles.length, perRow) * w);
+  stage.style.setProperty("--stage-rows", Math.ceil(pictureTiles.length / perRow) * h);
+  stage.innerHTML = pictureTiles.join("");
+  const sizes = createNode("div");
+  sizes.innerHTML = segmented(c, "size", sizeOptions().map(([value, text, , name]) => [value, text, null, name]), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
+  const texts = createNode("div", "size-for-all__texts");
+  texts.append(...sizeOptions().map(([value]) => {
     const { name, text } = sizeForAllText(items, { w: Number(value[0]), h: Number(value[2]) }, { columns: 14, rows: 9, city: true });
-    return `<p class="desktop-dialog__body size-for-all__text" data-size="${value}"${value === marked ? ` id="${c.id("size-for-all-text")}"` : " data-off"}>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</p>`;
-  });
-  const titleId = c.id("desktop-dialog-title");
-  const describedBy = texts.join("").match(/id="([^"]+)"/)[1];
-  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(pictureTiles.length, perRow) * w};--stage-rows:${Math.ceil(pictureTiles.length / perRow) * h}">${pictureTiles.join("")}</div>`;
-  const sizes = segmented(c, "size", sizeOptions(), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
-  return cellBox(72, dialogStage(`<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${describedBy}" data-dialog="confirm-size-for-all">${plainTitle("desktop-dialog__title", P("Size for all tiles"), { id: titleId })}${stage}${sizes}<div class="size-for-all__texts">${texts.join("")}</div>${footer(cancelButton(), button(P("Change sizes"), { variant: "button--primary", iconName: "scaling" }))}</div>`));
+    const caption = createWindowText("");
+    caption.className += " size-for-all__text";
+    caption.append(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
+    if (value !== marked) caption.dataset.off = "";
+    return caption;
+  }));
+  return [stage, sizes, texts];
 }
 
 function dialogs(c) {
-  const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
-  const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links and their pictures will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
-  const tidy = confirmDialog(c, {
-    title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
-    body: [
-      P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."),
-      P("The grid changes on all your devices. You will have about 10 seconds to undo it.")
-    ],
-    action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
-  });
-  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   return [
-    row(c, "Dialog card: Add link (a form: rows, chips, footer)", () => [fig(c, "card, backdrop, shadow", dialogStage(addLinkDialog(c)))], { note: "The card is centred over its backdrop inside the frame; in the product both are fixed to the window." }),
-    row(c, "The Picture row (Icon: Custom)", () => [
-      fig(c, "before a choice", pictureSample(c, "none")),
-      fig(c, "a stored picture", pictureSample(c, "picture")),
-      fig(c, "the picture is not on this computer", pictureSample(c, "missing")),
-      fig(c, "a file is refused", pictureSample(c, "refused")),
-      fig(c, "a file is being read (after 300 ms)", pictureSample(c, "reading")),
-      fig(c, "hover on Remove picture", pictureSample(c, "picture", "hover")),
-      fig(c, "focus on Remove picture", pictureSample(c, "picture", "focus"))
-    ]),
-    row(c, "Dialog card: Add link with the Picture row", () => [
-      fig(c, "Custom chosen: the row is in the form", dialogStage(addLinkDialog(c, { iconMode: "custom" }))),
-      fig(c, "Custom chosen, the image link is refused", dialogStage(addLinkDialog(c, { iconMode: "custom", invalid: true })))
-    ]),
-    row(c, "Dialog card: Add link with the Emoji row", () => [
-      fig(c, "Emoji chosen, the field is empty", dialogStage(addLinkDialog(c, { iconMode: "emoji" }))),
-      fig(c, "Emoji chosen, filled", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "\u{1F680}" }))),
-      fig(c, "Emoji chosen, the value is refused", dialogStage(addLinkDialog(c, { iconMode: "emoji", emoji: "A", invalid: true })))
-    ]),
-    row(c, "Dialog card: Edit weather (a line about the city)", () => [fig(c, "card", dialogStage(editWeatherDialog(c)))]),
-    row(c, "Confirm dialogs (title, body, footer)", () => [
-      fig(c, "Delete (danger)", dialogStage(del)),
-      fig(c, "Hide (primary)", dialogStage(hide)),
-      fig(c, "Reset grid (danger)", dialogStage(reset)),
-      fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
-    ]),
-    row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
-    row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
     row(c, "First run", () => [
       fig(c, "step 1: no city", wizardStage(wizard(c, 1))),
       fig(c, "step 1: suggestions", wizardStage(wizard(c, 1, { value: "Ber", found: CITIES }))),
@@ -1275,7 +1089,7 @@ function typography(c) {
       ["title", "--font-size-title", "18px: dialog titles"]
     ].map(([k, token, use]) => fig(c, `${token}, ${use}`, `<span class="sample-type sample-type--${k}">Quiet Tab, \u0422\u0438\u0445\u0430\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0430 0123456789</span>`)), {}),
     row(c, "Weights", () => [
-      ["400", "regular"], ["500", "--font-weight-title-tail"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
+      ["400", "regular"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
     ].map(([w, name]) => fig(c, `${w}, ${name}`, `<span class="sample-type sample-type--md" style="font-weight:${w}">Quiet Tab 0123456789</span>`))),
     row(c, "Digits", () => [
       fig(c, "tabular (--font-numeric): the interface", `<span class="sample-type sample-type--md sample-digits--tabular">1111 0000 1234567890</span>`),
@@ -1471,6 +1285,7 @@ function withFakeDom(make) {
     document: { createElement: (tag) => new FakeElement(tag), activeElement: null, addEventListener() {} },
     window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
     ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
     Node: FakeElement,
     setTimeout: (run) => timers.push(run),
     clearTimeout() {}
@@ -1509,9 +1324,10 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}, { close = true, above = () => null } = {}) {
+function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
+    if (dialog) root.dataset.dialog = dialog; // the sheet keys the parts of a window on its kind
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
     const shell = createWindowShell(root, { onClose() {}, close, above: above() });
@@ -1722,6 +1538,49 @@ function stageSample() {
   stage.show(tile, { w: 2, h: 1 });
   return stage;
 }
+function weatherStage(c, options) {
+  const tile = createNode("div");
+  tile.innerHTML = gridBox(weatherTile(c, options), options);
+  const stage = createTileStage();
+  stage.show(tile, options);
+  return stage;
+}
+
+// A confirmation (src/confirmWindows.js, docs/confirmations.md).
+const confirmSample = (title, word, danger, parts) => ({
+  name: "confirm",
+  title,
+  build({ body, foot }) {
+    body.append(...parts());
+    foot.append(createWindowButton(word, { kind: danger ? "danger" : "primary" }));
+  }
+});
+const deleteSample = (low) => confirmSample(P("Delete link?"), P("Delete"), true, () => [...(low ? [] : [stageSample()]), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
+const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
+// The two small grids, drawn by the code of the product from ten tiles and the fills of the sheet.
+// `long`: links down to the fortieth row, so the grid of today ends under the fade (the height is known only in the browser, so the cut is said here).
+function pairSample(long = false) {
+  const link = (id, x, y, w, h, fill) => ({ id, type: "favorite", grid: { x, y, w, h }, fill });
+  const hue = (value) => `hsl(${value} calc(0.7 * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`;
+  const items = [
+    link("a", -5, 0, 1, 1, hue(210)), link("b", -3, 0, 2, 1, hue(140)), link("c", 1, 1, 1, 1), link("d", 4, 0, 1, 2, hue(20)), link("e", -5, 3, 1, 1), link("f", -2, 3, 1, 1, hue(280)),
+    { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 1, y: 3, w: 2, h: 1 }, fill: "var(--tone-green)" },
+    ...["edit", "add", "settings"].map((role, i) => ({ id: `chrome:${role}`, type: "chrome", role, grid: { x: i - 1, y: 6, w: 1, h: 1 }, fill: role === "edit" ? "var(--color-accent)" : undefined }))
+  ];
+  if (long) for (let y = 9; y <= 40; y += 1) items.push(link(`g${y}`, (y % 5) - 2, y, 1, 1, hue(y * 40)));
+  const { picture, draw } = createGridPair(() => ({ items, columns: 14, rows: long ? 41 : 9, fills: new Map(items.map(({ id, fill = "var(--color-surface-tile)" }) => [id, fill])) }));
+  picture.clientWidth = 318;
+  draw();
+  if (long) picture.children[0].dataset.cut = "true";
+  return picture;
+}
+const tidySample = (long) => confirmSample(P("Tidy up the grid?"), P("Tidy up"), false, () => [
+  pairSample(long),
+  createWindowText(P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.")),
+  createWindowText(P("The grid changes on all your devices. You will have about 10 seconds to undo it."))
+]);
+const sizeSample = (c, marked) => confirmSample(P("Size for all tiles"), P("Change sizes"), false, () => sizeForAllParts(c, marked));
+const resetSample = () => confirmSample(P("Reset grid?"), P("Reset grid"), true, () => [createWindowText(P("Your links and their pictures will be removed."))]);
 function statedButtons() {
   return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
     const button = createWindowButton(text, { kind });
@@ -1757,8 +1616,271 @@ function statedParts(c, state) {
   };
 }
 
+// The parts of Add link and Edit link (src/linkWindow.js): the stage with a tile that has no address yet, the rows with their values and the groups of Size and text.
+function linkStage() {
+  const tile = createNode("button", "favorite-tile");
+  tile.dataset.w = "1";
+  tile.dataset.h = "1";
+  tile.innerHTML = `<span class="link-globe">${icon("globe", { size: 28 })}</span>`;
+  const stage = createTileStage();
+  stage.show(tile, { w: 1, h: 1 });
+  return stage;
+}
+function linkRows() {
+  const value = createNode("span", "row__value link-value");
+  const dot = createNode("span", "link-dot");
+  const { hue, saturation } = tileFillChannels("#3366cc");
+  dot.style.setProperty("--tile-hue", String(hue));
+  dot.style.setProperty("--tile-saturation", String(saturation));
+  value.append(dot, P("Custom"));
+  return createRowGroup([
+    { text: P("Icon"), value: P("Site"), open: () => {} },
+    { text: P("Color"), value, open: () => {} },
+    { text: P("Size and text"), value: P("1\u00d71"), open: () => {} }
+  ], { label: P("Tile") });
+}
+const linkFirstSample = (c) => ({
+  name: "link",
+  title: P("Add link"),
+  build({ body, foot }) {
+    const field = (text, placeholder) => {
+      const input = createNode("input");
+      Object.assign(input, { id: c.id("link-field"), type: "text" });
+      input.setAttribute("placeholder", placeholder);
+      return createWindowField({ label: text, input });
+    };
+    body.append(linkStage(), field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
+    foot.append(createWindowButton(P("Add")));
+  }
+});
+const PICTURE_RULES = "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.";
+const PICTURE_STAYS = "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.";
+const PICTURE_MISSING = "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.";
+const ICON_LINES = { favicon: "The site's own icon. If it has none, the first letter of the name.", letter: "The first letter of the name." };
+// The step Icon with `Site` or `Letter`: the line under the choice; with `Picture`: nothing chosen (with a file that did not fit), a chosen file, a file that is not on this computer; and `Emoji`.
+const linkIconSample = (c, state) => ({
+  name: "icon",
+  title: P("Icon"),
+  build({ body }) {
+    const art = (name, text = "") => createNode("span", `link-art link-art--${name}`, text);
+    const icons = [["favicon", P("Site"), art("favicon", "G")], ["letter", P("Letter"), art("letter", "G")], ["emoji", P("Emoji"), art("emoji", "\u{1F680}")], ["custom", P("Picture"), art("custom")]]
+      .map(([value, text, picture]) => ({ value, text, picture }));
+    const hint = (name, text) => createNode("p", `window__note link-hint link-hint--${name}`, P(text));
+    const button = (text, reading) => {
+      const node = createWindowButton(P(text), { icon: "upload", kind: "soft" });
+      node.toggleAttribute("data-working", reading);
+      return node;
+    };
+    const card = (name, thumb) => {
+      const node = createNode("div", "link-card");
+      const picture = createNode("span", "link-card__thumb");
+      picture.append(thumb);
+      const remove = createNode("button", "icon-button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", P("Remove picture"));
+      remove.innerHTML = icon("x", { size: 18 });
+      node.append(picture, createNode("span", "link-card__name", name), remove);
+      return node;
+    };
+    const input = (text, { placeholder, ...attributes } = {}) => {
+      const node = createNode("input");
+      Object.assign(node, { id: c.id("link-field"), type: "text", ...attributes });
+      if (placeholder) node.setAttribute("placeholder", placeholder);
+      return createWindowField({ label: P(text), input: node });
+    };
+    const choice = createPictureChoice({ look: "icon", legend: P("Icon"), name: "link-icon", options: icons, value: state === "emoji" || ICON_LINES[state] ? state : "custom" });
+    body.append(linkStage(), choice);
+    if (ICON_LINES[state]) {
+      body.append(hint("note", ICON_LINES[state]));
+    } else if (state === "emoji") {
+      const field = input("Emoji", { value: "\u{1F680}" });
+      body.append(field, hint("emoji", "Type or paste one emoji."));
+    } else if (state === "file") {
+      body.append(card("team-logo-final-v3-transparent-background.png", art("custom")), hint("stays", PICTURE_STAYS));
+    } else if (state === "missing") {
+      body.append(card(P("Not on this computer"), createNode("span", "favorite-letter", "G")), hint("missing", PICTURE_MISSING), button("Choose file\u2026", false));
+    } else {
+      const address = input("Picture address", { placeholder: "https://example.com/icon" });
+      const error = createNode("p", "window__note window__error link-file-error", state === "error" ? P("This picture looks empty. Choose another one.") : "");
+      body.append(address, button(state === "reading" ? "Reading the file\u2026" : "Choose file\u2026", state === "reading"), error, hint("rules", PICTURE_RULES));
+    }
+  }
+});
+const linkSizeSample = (c) => ({
+  name: "size",
+  title: P("Size and text"),
+  build({ body }) {
+    const html = (markup) => {
+      const node = createNode("div");
+      node.innerHTML = markup;
+      return node;
+    };
+    const dimmed = (markup) => markup.replaceAll("<input ", "<input disabled ");
+    const label = (text) => {
+      const row = createNode("div", "link-label");
+      row.append(createNode("span", null, text), createNode("span", "link-label__why", P("Not on 1\u00d71")));
+      return row;
+    };
+    const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    body.append(
+      linkStage(),
+      html(segmented(c, "size", sizes, "1x1")),
+      label(P("On tile")),
+      html(dimmed(chipGroup(c, [["showName", P("Name"), P("Name on tile"), true], ["showLink", P("Link"), P("Link on tile"), true]]))),
+      label(P("Alignment")),
+      html(dimmed(segmented(c, "textAlign", [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]], "center")))
+    );
+  }
+});
+
+// The window of Edit weather (src/weatherWindow.js): the tile outside edit mode on the stage, the three switches, Save and the line about the city.
+const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
+  name: "weather",
+  title: P("Temperature"),
+  build({ body, foot, lines }) {
+    // The group is a node of the card, so that its label is found by the id the card gives it; only its options are markup.
+    const radios = (markup, attribute, value) => {
+      const node = createNode("div", "segmented");
+      node.setAttribute("role", "radiogroup");
+      node.setAttribute(attribute, value);
+      node.innerHTML = markup.replace(/^<div[^>]*>|<\/div>$/g, "");
+      return node;
+    };
+    let tile = createNode("div", "weather-tile");
+    if (city) {
+      const model = weatherModel({ metric: "temperature", w, h });
+      Object.assign(tile.dataset, { w: String(w), h: String(h), weatherTone: model.tone });
+      tile.innerHTML = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="temperature">${icon(METRIC_GLYPHS.temperature, { size: 16 })}</span><div class="weather-tile__values"><span class="weather-tile__primary">${esc(model.primary)}</span></div>${h === 2 ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : ""}`;
+    } else {
+      const [, inner] = hintTile(w, h).match(/^<button[^>]*>(.*)<\/button>$/s);
+      tile = createNode("button", "city-hint-tile");
+      Object.assign(tile.dataset, { w: String(w), h: String(h) });
+      tile.innerHTML = inner;
+    }
+    const stage = createTileStage();
+    stage.show(tile, { w, h });
+    const limits = weatherLimits({ w, h, city, hint: !city });
+    const group = (name, text, options, selected, reason) => {
+      const id = `weather-${name}-0`; // made unique by the card
+      const { row, why, room } = createReasonLabel(id, text);
+      room.dataset.longest = name === "cityLabel" ? "Only on tiles 2 high" : "No city yet";
+      why.textContent = reason;
+      const markup = segmented(c, name, options, selected);
+      return [row, radios(reason ? markup.replaceAll("<input ", "<input disabled ") : markup, "aria-labelledby", id)];
+    };
+    const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    body.append(
+      stage,
+      radios(segmented(c, "size", sizes, `${w}x${h}`), "aria-label", P("Size")),
+      ...group("textAlign", P("Alignment"), alignOptions(), "center", limits.align),
+      ...group("cityLabel", P("City name"), labelOptions(), "shown", limits.name)
+    );
+    const line = createNode("p", "city-line", cityLine(city));
+    line.dataset.weatherDialogCity = "";
+    foot.append(lines, createWindowButton(P("Save")), line);
+  }
+});
+
+// The step Color, with the colours of two other links, and the step Custom color: the pair of themes, the switch, the row of the value and its line.
+function linkFill(node, hex) {
+  const { hue, saturation } = tileFillChannels(hex);
+  node.style.setProperty("--tile-hue", String(hue));
+  node.style.setProperty("--tile-saturation", String(saturation));
+  return node;
+}
+const linkColorSample = (c) => ({
+  name: "color",
+  title: P("Color"),
+  build({ body }) {
+    // One group for the rows and the squares, as in the product, so one mark; `writeCard` gives it a name of its own in each card and theme.
+    const name = "backgroundColorSource";
+    const marked = "#2e7d32";
+    // the tile of the stage has the marked colour, as in the product
+    const stage = linkStage();
+    const tile = linkFill(stage.querySelector(".favorite-tile"), marked);
+    tile.dataset.fill = "color";
+    body.append(stage, createRowChoice({
+      legend: P("Color"),
+      name,
+      value: marked,
+      options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto"), note: P("From the site's icon") }, { value: "manual", text: P("Custom color"), open: () => {} }]
+    }));
+    const squares = createNode("div", "link-squares");
+    for (const hex of ["#3366cc", "#2e7d32", "#aa3355"]) {
+      const square = createNode("label", "link-square");
+      const { hue, saturation } = tileFillChannels(hex);
+      const input = createNode("input");
+      Object.assign(input, { type: "radio", name, value: hex, checked: hex === marked });
+      input.setAttribute("aria-label", hex);
+      const fill = createNode("span", "link-dot link-square__fill");
+      fill.style.setProperty("--tile-hue", String(hue));
+      fill.style.setProperty("--tile-saturation", String(saturation));
+      square.append(input, fill, createIconNode("check", { size: 16 }));
+      squares.append(square);
+    }
+    body.append(createNode("div", "link-label", P("In your grid")), squares);
+  }
+});
+const linkCustomSample = (c, error) => ({
+  name: "custom-color",
+  title: P("Custom color"),
+  build({ body }) {
+    const pair = createNode("div", "link-pair");
+    for (const theme of ["light", "dark"]) {
+      const tile = linkFill(createNode("button", "favorite-tile"), "#3366cc");
+      Object.assign(tile.dataset, { w: "1", h: "1", fill: "color" });
+      tile.append(createNode("span", "favorite-letter", "G"));
+      const stage = createTileStage();
+      stage.dataset.sample = theme;
+      stage.show(tile, { w: 1, h: 1 });
+      pair.append(stage);
+    }
+    const label = createNode("label", "link-label", P("Color value"));
+    // the switch as the direct child of the body: its gaps are those of `.segmented`
+    const markup = segmented(c, "colorFormat", [["hex", "HEX"], ["rgb", "RGB"], ["hsl", "HSL"]], "hex");
+    const formats = createNode("div", "segmented");
+    formats.setAttribute("role", "radiogroup");
+    formats.setAttribute("aria-label", P("Color format"));
+    formats.innerHTML = markup.slice(markup.indexOf(">") + 1, markup.lastIndexOf("</div>"));
+    const button = (name, label, glyph) => {
+      const node = createNode("button", `icon-button color-button ${name}`);
+      node.type = "button";
+      node.setAttribute("aria-label", P(label));
+      node.innerHTML = icon(glyph, { size: 18 });
+      return node;
+    };
+    const swatch = createNode("input", "favorite-color-input");
+    Object.assign(swatch, { type: "color" });
+    swatch.setAttribute("value", "#3366cc");
+    swatch.setAttribute("aria-label", P("Open the color window"));
+    const value = createNode("input", "favorite-input color-value");
+    Object.assign(value, { id: c.id("link-color-value"), type: "text" });
+    value.setAttribute("value", error ? "blue-ish" : "#3366cc");
+    if (error) value.setAttribute("aria-invalid", "true");
+    label.htmlFor = value.id;
+    const copy = button("color-copy", "Copy color", "copy");
+    if (error) copy.setAttribute("aria-disabled", "true");
+    const row = createNode("div", "link-color-row");
+    row.append(swatch, value, copy, button("color-pick", "Pick a color from the screen", "pipette"));
+    const line = error
+      ? createNode("p", "window__note window__error link-hint link-color-error", P("Can't read this color. Use HEX, RGB or HSL."))
+      : createNode("p", "window__note link-hint link-color-hint", P("Softened so the tile reads well in light and dark."));
+    body.append(pair, label, formats, row, line);
+  }
+});
+
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
+  const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
+  const confirmCard = (kind, label, step, after) => fig(c, label, cellBox(72, windowCard(c, [step], after, { dialog: kind })));
+  const weatherCard = (label, size) => fig(c, label, windowCard(c, [weatherSample(c, size)], () => {}, { dialog: "edit-weather" }));
+  // As src/linkWindow.js marks a write that has lasted 200ms.
+  const writing = (shown, root, flush, words = P("Adding\u2026")) => {
+    shown.busy(shown.foot.querySelector(".window-button"), words);
+    flush();
+    shown.body.dataset.writing = "";
+    root.setAttribute("aria-busy", "true");
+  };
   const work = (shown, root, flush) => {
     const button = shown.body.querySelector(".window-button");
     shown.busy(button, P("Exporting\u2026"));
@@ -1766,6 +1888,11 @@ function windows(c) {
   };
   const under = [settingsSample(), backupSample()];
   return [
+    row(c, "Edit weather", () => [
+      weatherCard("1\u00d71: both groups dimmed, with the reason", { w: 1, h: 1 }),
+      weatherCard("2\u00d72: everything works", { w: 2, h: 2 }),
+      weatherCard("no city: what needs one is dimmed", { w: 2, h: 2, city: "" })
+    ]),
     row(c, "Steps of Settings", () => [
       card("first screen", [settingsSample()]),
       card("Appearance", [settingsSample(), appearanceSample()]),
@@ -1793,7 +1920,7 @@ function windows(c) {
       })])]),
       card("a choice with an option that opens a step", [partStep(() => [createRowChoice({
         legend: P("Color"), name: "color", value: "manual",
-        options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }, { value: "manual", text: P("Manual"), open: () => {} }]
+        options: [{ value: "none", text: P("None") }, { value: "auto", text: P("Auto") }, { value: "manual", text: P("Custom color"), open: () => {} }]
       })])]),
       card("rows: a ring, a value, a disabled one", [partStep(() => {
         const group = createRowGroup([
@@ -1817,6 +1944,34 @@ function windows(c) {
       })]),
       card("stage with a tile", [partStep(() => [stageSample()])])
     ], { note: "The stage shows one tile at its real size; another size takes 420ms, none with reduced motion." }),
+    row(c, "Add link and Edit link", () => [
+      linkCard("Add link", [linkFirstSample(c)]),
+      linkCard("Add link while it writes", [linkFirstSample(c)], writing),
+      linkCard("Icon: Site", [linkFirstSample(c), linkIconSample(c, "favicon")]),
+      linkCard("Icon: Letter", [linkFirstSample(c), linkIconSample(c, "letter")]),
+      linkCard("Icon: a picture, with a file that did not fit", [linkFirstSample(c), linkIconSample(c, "error")]),
+      linkCard("Icon: a file being read", [linkFirstSample(c), linkIconSample(c, "reading")]),
+      linkCard("Icon: a chosen file", [linkFirstSample(c), linkIconSample(c, "file")]),
+      linkCard("Icon: a file that is not on this computer", [linkFirstSample(c), linkIconSample(c, "missing")]),
+      linkCard("Icon: emoji", [linkFirstSample(c), linkIconSample(c, "emoji")]),
+      linkCard("Color, with the colours of the grid", [linkFirstSample(c), linkColorSample(c)]),
+      linkCard("Custom color", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, false)]),
+      linkCard("Custom color: a value that does not read", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, true)]),
+      linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
+    ]),
+    row(c, "Confirmations", () => [
+      confirmCard("confirm-delete", "Delete link?", deleteSample()),
+      confirmCard("confirm-delete", "Delete link? in a low page, without the picture", deleteSample(true)),
+      confirmCard("confirm-delete", "Delete link? while it writes", deleteSample(), (shown, root, flush) => writing(shown, root, flush, P("Deleting\u2026"))),
+      confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
+      confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
+      confirmCard("confirm-tidy", "Tidy up the grid?", tidySample()),
+      confirmCard("confirm-tidy", "Tidy up the grid? with links far down", tidySample(true)),
+      confirmCard("confirm-tidy", "Tidy up the grid? while it writes", tidySample(), (shown, root, flush) => writing(shown, root, flush, P("Tidying up\u2026"))),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d71 marked", sizeSample(c, "2x1")),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),
+      confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
+    ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
         for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
@@ -1868,7 +2023,7 @@ const SAMPLE_CSS = `
 .sample-anchor.top, .sample-anchor.bottom { margin-top: 8px; }
 .sample-anchor.menu .add-menu { position: absolute; top: calc(100% + 8px); left: 0; }
 .sample-anchor .sample-tilebox { padding: 0; }
-.sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
+.sample-stage--menu { align-items: start; justify-items: start; height: 352px; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
 .sample-fig .grid-bar { position: static; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
@@ -1913,15 +2068,14 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-tokens", "Tokens", 'Every custom property of <code>src/design-tokens.css</code>, in this theme. A value marked <em>as light</em> is not set by the dark block. Swatches are the live colours.', () => tokenTables(c, tokens)],
     ["foundations-type", "Typography", "One family, Onest. Sizes, weights and digits come from the tokens.", () => typography(c)],
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
-    ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
+    ["foundations-icons", "Icons", "The paths of <code>src/icons.js</code> (rules: <code>docs/icons.md</code>), drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
-    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
-    ["field", "Fields", "<code>.favorite-input</code>, <code>.favorite-form__row</code>, <code>.favorite-form__hint</code>.", () => fields(c)],
-    ["color-input", "Colour input", "<code>.favorite-color-input</code> and the parts of its row: <code>.color-value</code>, <code>.color-button</code>, <code>.color-preview</code>, <code>.color-error</code>, <code>.color-swatch</code>.", () => colorInput(c)],
+    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>. Capsules, 40px.", () => buttons(c)],
+    ["field", "Fields", "<code>.favorite-input</code>.", () => fields(c)],
+    ["color-input", "Colour input", "<code>.favorite-color-input</code>; its row with <code>.color-value</code> and <code>.color-button</code> is drawn in the step Custom color below.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],

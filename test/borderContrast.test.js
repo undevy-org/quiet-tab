@@ -104,9 +104,8 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
     // .choice-row and its mark left with docs/window-shell.md decision 6.
     const modalOverlay = [
       ".grid-unreadable .button",
-      // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
-      ".color-button",
-      ".color-swatch",
+      // the squares of the step Color of the link window (docs/link-window.md decision 5): their fill may be near the card
+      ':is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square',
       // the drawn box of a folder that is not marked (docs/bookmarks-import.md)
       ".folder-row__box"
     ];
@@ -166,7 +165,7 @@ describe("AS-SD-07, 08: the soft included chip holds its contrast in both themes
 describe("AS-VSF-01, 02, 13: the filled controls hold their contrast in both themes (docs/visual-style-fill.md decisions 2, 3, 11)", () => {
   const PAIRS = [
     ["--color-text", "--color-fill-soft"], ["--color-text", "--color-fill-soft-strong"], ["--color-text", "--chip-fill-included-hover"], ["--color-text", "--segment-thumb"],
-    ["--color-text-muted", "--color-fill-soft"], ["--color-danger", "--color-fill-soft"], ["--color-danger", "--color-fill-soft-strong"]
+    ["--color-text-muted", "--color-fill-soft"]
   ];
   const resolve = (scope, name) => {
     const own = scope.includes(`${name}:`) ? token(scope, name) : token(light, name);
@@ -178,13 +177,7 @@ describe("AS-VSF-01, 02, 13: the filled controls hold their contrast in both the
       const bad = PAIRS.map(([fg, bg]) => [fg, bg, ratio(resolve(scope, fg), resolve(scope, bg))]).filter(([, , r]) => r < 4.5);
       assert.deepEqual(bad, []);
     });
-    it(`${label}: the red text would fall under 4.5:1 on the shared pressed fill, so a pressed danger button stays one step lighter`, () => {
-      assert.ok(ratio(resolve(scope, "--color-danger"), resolve(scope, "--chip-fill-included-hover")) < 4.5);
-      const pressed = all68.find((r) => r.selector === ".button--danger:active:not(:disabled)");
-      assert.match(pressed.body, /background:\s*var\(--soft-fill-strong\);/);
-    });
   }
-  const all68 = Object.values(sources).flatMap((css) => rules(css));
 });
 
 describe("AS-OSR-04: the starter row stays readable when it is off", () => {

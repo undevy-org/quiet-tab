@@ -1,5 +1,5 @@
 // src/desktopUiState.js — pure UI state for the desktop grid (no DOM, no I/O). Spec § Edit mode, § Escape order (AS-11).
-export const MENU_KINDS = new Set(["add", "restore-weather"]);
+export const MENU_KINDS = new Set(["add"]);
 export const DIALOG_KINDS = new Set(["add-link", "edit-link", "edit-weather", "confirm-delete", "confirm-hide-weather", "confirm-reset-grid", "confirm-tidy", "confirm-size-for-all", "settings", "city"]);
 
 export function createDesktopUiState() {
@@ -101,31 +101,4 @@ export function deskRefreshDecision({ hasState, locked, drawn, blocker, startedF
 export function healNotice({ ensureFailed, shownItems }) {
   const shownEdit = Array.isArray(shownItems) && shownItems.some((item) => item?.id === "chrome:edit");
   return ensureFailed === true && !shownEdit ? "silent" : "reset";
-}
-
-// ---- the second press of a swap in the Add menu (docs/backlog-closeout.md decision 12, Ruling 11 and 13, 183 variant A) --------------------------------
-// The click that moves the Add menu to its second level (`Add weather tile…`) records its point and time; a pointer press that comes at most
-// ADD_MENU_DOUBLE_PRESS_MS later and at most ADD_MENU_DOUBLE_PRESS_SLOP_PX away (straight line) is the second press of a double click and does nothing. 300 ms is the
-// length of the project's other guards (a human double click is mostly under it; the 450 ms recipe of dg-93 stays outside), 4 px is a hand's tremor.
-// `record` is { x, y, t } of the opening click (null when there is none: no swap yet, or a keyboard activation, which records nothing); `press` is { x, y, t }
-// of the pointerdown, both `t` from `event.timeStamp`. A press that is earlier than the record (a clock that does not add up) is never a second press.
-export const ADD_MENU_DOUBLE_PRESS_MS = 300;
-export const ADD_MENU_DOUBLE_PRESS_SLOP_PX = 4;
-export function isSwapSecondPress(record, press) {
-  if (!record || !press) return false;
-  const values = [record.x, record.y, record.t, press.x, press.y, press.t];
-  if (!values.every(Number.isFinite)) return false;
-  const elapsed = press.t - record.t;
-  if (elapsed < 0 || elapsed > ADD_MENU_DOUBLE_PRESS_MS) return false;
-  return Math.hypot(press.x - record.x, press.y - record.y) <= ADD_MENU_DOUBLE_PRESS_SLOP_PX;
-}
-
-// Decision 8 of docs/visual-language-font-glow.md: how far a scrolling dialog moves DOWN so that the whole `Manual color` row and `margin` px are above the top
-// of the sticky footer. Inputs are viewport coordinates (px). 0 when the row is already whole or has no height; never negative; never so far that the row's top
-// leaves the top of the view (a row taller than the room above the footer keeps its top in view).
-export function dialogRowScrollDelta({ rowTop, rowBottom, portTop, footerTop, margin }) {
-  if (!(rowBottom > rowTop)) return 0;
-  const down = rowBottom + margin - footerTop;
-  if (down <= 0) return 0;
-  return Math.min(Math.ceil(down), Math.max(0, Math.floor(rowTop - portTop)));
 }

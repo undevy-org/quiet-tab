@@ -4,6 +4,12 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 5: no title has two tones; the confirmations have one button and no `Cancel`.
+
+> **Amended by `docs/link-window.md`**: what it says about the layout of the link windows (form rows, a footer with two buttons, a scroll to a row) ends: Add link and Edit link are a window with steps.
+
+> **Amended by `docs/weather-window.md`** (run 88): what it says about `Edit weather` ends (rows with labels at the side, a footer with `Cancel`, a `Save` that waits for a change, no `aria-busy` while it writes): it is a window with a stage and three switches.
+
 > **Amended by `docs/tile-groups.md`** (run 77): decision 9: "the filled tiles (none)", they have a shadow now.
 
 Run №62 (`visual-language-controls`), backlog row 193: stage 2 of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06, and his four decisions of 2026-12-11). Stage 1 is merged in two runs: №60 (`docs/visual-language-foundation.md`: colour, shape, the tiles) and №61 (`docs/visual-language-font-glow.md`: the font Onest, the page glow and grain, the icon stroke token, the token-only test, the rewritten `docs/design-system.md`). Both specs deferred the same three things to this stage: capsule buttons, the new capsule track of the segmented control, the two-tone title. This run builds them, and it closes the defects that were attached to stage 2: rows 187, 188 and 189 (old, found by earlier design reviews) and rows 201, 202 and 204 (regressions of run №61 that its reviews found and left for a decision, which Kier gave on 2026-12-11: "yes, in stage 2").
@@ -81,7 +87,7 @@ Taken on `RUN62_BASE` by reading the code and by scripts run in Node on hex valu
 
 Row 201 says a neutral tile in the top left corner differs from the glow under it by 12 levels in one channel (22 on the flat page): the fill difference cannot change without changing the glow or the card colour, so the edge is carried by the shadow, which is what Kier chose (K4).
 
-**5. The plus of the Add tile.** `icons.js` draws `plus` as two straight Lucide lines through `12` of a 24 box. Created at 20px (`icon--lg`), the stroke is 1.5 units = 1.25px and the line's centre is at 10px, on the boundary between two pixel rows: at device scale 1 each of the two rows is covered 62.5 % and no pixel is fully dark. The gear (`settings`) is curved and has fully covered pixels. Row 202 measured the darkest rendered stroke pixel at 9.6:1 for Add against 14.76:1 for Settings. Both tile sizes that matter are even (cell 56, 64, 72), so the 20px icon always stands on a whole pixel (offset 18, 22 or 26) and the half-pixel position is the same on every grid.
+**5. The plus of the Add tile.** `icons.js` draws `plus` as two straight lines through `12` of a 24 box. Created at 20px (`icon--lg`), the stroke is 1.5 units = 1.25px and the line's centre is at 10px, on the boundary between two pixel rows: at device scale 1 each of the two rows is covered 62.5 % and no pixel is fully dark. The gear (`settings`) is curved and has fully covered pixels. Row 202 measured the darkest rendered stroke pixel at 9.6:1 for Add against 14.76:1 for Settings. Both tile sizes that matter are even (cell 56, 64, 72), so the 20px icon always stands on a whole pixel (offset 18, 22 or 26) and the half-pixel position is the same on every grid.
 
 **6. The description of the city window.** `createCityLocationDescription` builds `span "Search for a city or " + button.city-location-link "use your location" + span "."` (the wizard: `"Enter a city, "`, the link, `", or skip for now."`). The button is an inline-block (an atomic inline box); the paragraph has `overflow-wrap: anywhere`. In a window of 318 to 321px the final `.` stands alone on the next line (row 204); at 316 and from 322px the wrap is normal.
 

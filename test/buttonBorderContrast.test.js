@@ -37,16 +37,8 @@ describe("AS-BB-01: .button keeps a 1px border whose colour is --control-edge (d
     assert.ok(button, ".button rule");
     assert.equal(decl(button, "border"), "var(--control-border-width) solid var(--control-edge)");
   });
-  it(".button--primary keeps its own border color; .button--danger has one only inside @media (prefers-contrast: more)", () => {
+  it(".button--primary keeps its own border color", () => {
     assert.equal(decl(controlRules.find((r) => r.selector === ".button--primary"), "border-color"), "var(--primary)");
-    const more = stripped(controlsCss).match(/@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
-    assert.equal(decl(rules(more).find((r) => r.selector === ".button--danger"), "border-color"), "var(--danger)");
-    const outside = rules(stripped(controlsCss).replace(more, "")).filter((r) => /\.button--danger/.test(r.selector) && /border/.test(r.body));
-    assert.deepEqual(outside.map((r) => r.selector), []);
-  });
-  it(".button--danger is declared after .button", () => {
-    const order = controlRules.map((r) => r.selector);
-    assert.ok(order.indexOf(".button--danger") > order.indexOf(".button"));
   });
   it("no .button rule in surfaces.css or newtab.css changes the border color", () => {
     for (const [file, css] of [["surfaces.css", surfacesCss], ["newtab.css", newtabCss]]) {
@@ -70,7 +62,7 @@ describe("AS-BB-01: .button keeps a 1px border whose colour is --control-edge (d
   }
 });
 
-describe("AS-BB-04 (replaced by run 62, docs/visual-language-controls.md decision 1): hover and pressed change the fill, never the edge of a secondary or danger button", () => {
+describe("AS-BB-04 (replaced by run 62, docs/visual-language-controls.md decision 1): hover and pressed change the fill, never the edge of a secondary button", () => {
   it("`.button:hover:not(:disabled)` gives the strong soft fill and no border-color; `.button:active:not(:disabled)` the next fill step and no border-color (docs/visual-style-fill.md decision 2)", () => {
     const hover = rules(controlsCss).find((r) => r.selector === ".button:hover:not(:disabled)");
     const active = rules(controlsCss).find((r) => r.selector === ".button:active:not(:disabled)");
@@ -79,7 +71,7 @@ describe("AS-BB-04 (replaced by run 62, docs/visual-language-controls.md decisio
     assert.equal(decl(hover, "border-color"), undefined);
     assert.equal(decl(active, "border-color"), undefined);
   });
-  it("no rule gives a non-primary button the primary edge on hover or press (a hovered danger button keeps its red edge)", () => {
+  it("no rule gives a non-primary button the primary edge on hover or press", () => {
     for (const [file, css] of Object.entries(sources)) {
       const bad = rules(css).filter((r) => /\.button(?!--primary)[^,]*:(hover|active)/.test(r.selector) && /border-color:\s*var\(--primary\)/.test(r.body));
       assert.deepEqual(bad.map((r) => r.selector), [], file);

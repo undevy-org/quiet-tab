@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: decisions 1, 2 and 4: the `Icon` row and the `Emoji` row are the step `Icon`.
+
 Run №67 (`emoji-icon`). A link tile can show one emoji in place of the site icon, a letter or a custom image.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The meta version stays 3.

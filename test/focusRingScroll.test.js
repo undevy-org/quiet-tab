@@ -29,12 +29,12 @@ describe("window focus ring when focus scrolls (scroll-padding)", () => {
     }
   });
 
-  it("uses no scroll-snap anywhere in src/*.css, and scroll-padding only on html (the chip reserve) and on .desktop-dialog (the sticky footer); the windows of the shell have theirs in windows.css", async () => {
+  it("uses no scroll-snap anywhere in src/*.css, and scroll-padding only on html (the chip reserve); the windows of the shell have theirs in windows.css", async () => {
     // docs/layers-low-window.md decisions 12 and 13
     for (const [name, css] of Object.entries(await allCss())) {
       assert.doesNotMatch(css, /scroll-snap/, name);
       for (const rule of rules(css).filter((r) => /scroll-padding/.test(r.body))) {
-        assert.ok(["html", ".desktop-dialog"].includes(rule.selector), `${name}: scroll-padding in ${rule.selector}`);
+        assert.ok(rule.selector === "html", `${name}: scroll-padding in ${rule.selector}`);
       }
     }
   });

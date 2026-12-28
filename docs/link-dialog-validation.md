@@ -4,6 +4,8 @@
 
 `implemented` — revision 5 (2026-10-16: implementation finding: AS-LDV-12 at 1280×300, see § Accepted exceptions); revision 4 (2026-10-16: spec review 1–3 and spec-gate rounds 1–2 applied: forced-colors outline, edit-mode rule, ring specificity, Add in edit mode; last-of-difference id, label fallback and 8 KB budget, ring as an outer box-shadow layer with its phase kept across re-renders, hidden icon row, AS fixes). Run №43 (`link-dialog-validation`), cluster "Диалог ссылки: проверка и ошибки" of the roadmap (R43). Backlog 31, 32, 33 and 34 were reproduced on `origin/main` (`75f1b11`) and are all fixed here.
 
+> **Amended by `docs/link-window.md`**: where an error stands in Add link and Edit link, when it goes, and which step it opens.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Links already stored with a space, a long URL or a long name are not re-checked on read.
 
 Related: `docs/tile-size-followups.md` (the Add / Edit link dialog), `docs/centered-grid.md` (placement of a new tile), `docs/stale-tab-closeout.md` (`LinkGoneError`), `src/widgetsService.js` (`normalizeFavoriteUrl`, `normalizeNullableImageUrl`, `normalizeLabel`, `addFavorite`, `updateFavorite`), `src/newtab.js` (`createFavoriteForm`, `buildDialogContent`, `showDialogError`, `invalidFieldFor`, `runDesktopMutation`, `closeDesktopDialog`, the Add menu).
