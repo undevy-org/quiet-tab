@@ -53,8 +53,9 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
   - What the tile cannot show is dimmed, with the reason next to its name.
   - There is no `Cancel`: close the window or press Escape. `Save` always works, and with nothing changed it only closes
     the window. The line about the city stands under it.
-- A key held down does one step: Escape closes the window over the grid and no longer turns edit mode off after it, and Enter on a button of a window
-  no longer presses `Edit grid` when the focus goes there.
+- Escape held down closes the window over the grid and no longer turns edit mode off after it. Enter held down on a button of a window no longer presses
+  `Edit grid` when the focus goes there.
+- When a change could not be saved in a low window, the button to try again is in view: `Save`, `Add`, and `Finish` of the first run.
 - `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
   `Manual color` row or their buttons, this is how it looks now.
   - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and

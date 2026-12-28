@@ -214,7 +214,7 @@ content of a tile and its edge on hover, focus and in edit mode are not.
 | `--line-height-control` | `1.2` | Buttons |
 | `--line-height-body` | `1.4` | Status text outside a dialog card (`.status`, `.desktop-status`) |
 | `--line-height-page` | `1.45` | `body`; not the same as `--line-height-body` |
-| `--line-height-whole` | `round(calc(var(--line-height-page) * 1em), 1px)` | Titles, paragraphs (a `.status` there too), the error message, row labels and segment labels of the dialog cards: the page line on a whole pixel, so what stands under them is on one too |
+| `--line-height-whole` | `round(calc(var(--line-height-page) * 1em), 1px)` | Titles, paragraphs (a `.status` there too), the error message and segment labels of the dialog cards: the page line on a whole pixel, so what stands under them is on one too |
 
 The weather type tokens of the grid are in the Grid tokens table below.
 
@@ -583,7 +583,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 ### `.button`
 
 - A capsule: `border-radius: var(--radius-pill)` (**999px**). `min-height: var(--control-height)` (**40px**), padding `0 var(--control-padding-x-button)` (**14px**
-  at the sides) and the icon gap `var(--control-gap-icon)` are as before, so no dialog row and no footer changed height. The fields keep `--radius-control`.
+  at the sides) and the icon gap `var(--control-gap-icon)` are as before, so no footer changed height. The fields keep `--radius-control`.
 - Edge `var(--control-border-width)` solid `var(--control-edge)`: transparent, a line with `prefers-contrast: more` (secondary `var(--color-border-control)`, danger `--color-danger`). `Reset grid` on the unreadable-grid screen keeps a standing `--color-border-control` line and the fills `--color-surface`, `--color-fill-soft`, `--color-fill-soft-strong`: it stands alone on the page
 - Variants and states. Hover and pressed change the fill only:
 
@@ -598,7 +598,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   The main button is the text colour in every window, also in the first run (`docs/first-run-city.md` decision 8): there is no yellow button.
 - Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
-  below), so an idle-disabled button (an unchanged Save) shows the ordinary arrow
+  below), so an idle-disabled button (`Change sizes` with nothing to change) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
 - Modifiers: `.button--primary`, `.button--danger`
 
@@ -633,7 +633,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
 - **State is never colour alone.** The thumb against the track is 1.21:1 in the light theme and 1.50:1 in the dark one (accepted exception, decision K1 of `docs/visual-style-fill.md`). The cues beside it are the weight 600, the text colour and, in the light theme, the shadow; with `prefers-contrast: more` the thumb has a `--color-text` ring. No transition: the thumb appears on the chosen option at once (it does not slide), so reduced motion has nothing to switch off
 - Focus: the ring of the whole group, `0 0 0 2px var(--focus-overlay-ring)` plus a transparent outline for forced colors; it follows the capsule. The option's own inner outline is off in dialogs. Arrow keys move the selection of a radio group
 - **Size shapes.** The size switches of the link window and of Edit weather have words only. In `Size for all…` each Size option carries one solid shape in `currentColor` (`.segmented__glyph`, radius 2.5px, no outline, no field behind it), a unit of **7px**: 7x7, 7x14, 14x7, 14x14, centred in a **14x14** slot, so the texts start at one place inside each option. In windows of 451px and narrower the unit is **5px** and the slot 10x10. Above a 24px browser font the slot shrinks, to 8px (6px in the narrow window) at the least, and in windows of 300px and narrower it is always 6px, because the text of the four sizes needs the room. The shape is drawn as a border, so forced colors keep it (`docs/visual-style-fill.md` decisions 4 and 12)
-- **One eye** (`City name` of Edit weather): `Shown` has `eye`, `Hidden` has `eyeOff`, **16px**, decorative, in `.segmented__eye`; the label is `.segmented__label--one-eye`, whose reserve has the room of the icon. In a window under **5.5rem + 48px** inside (a very narrow page or a strong zoom) the eye is not drawn, so the word stays whole (`docs/weather-window.md` decision 5)
+- **One eye** (`City name` of Edit weather): `Shown` has `eye`, `Hidden` has `eyeOff`, **16px**, decorative, in `.segmented__eye`; the label is `.segmented__label--one-eye`, whose reserve has the room of the icon. In a window under **5.5rem + 60px** inside (a very narrow page or a strong zoom) the eye is not drawn, so the word stays whole and no eye stands nearer to the other word (`docs/weather-window.md` decision 5)
 - Forced colors: the selected option takes `Highlight` and `HighlightText` with `forced-color-adjust: none` (the fill and the shadow do not survive; without the opt-out Chromium paints a Canvas backplate under the label), clipped to the capsule by the track, and the thumb is not drawn.
 - One look: the group exists only in dialogs today and its look is written once in `controls.css`; `surfaces.css` keeps only the focus ring and the forced-colors rules
 
@@ -740,8 +740,8 @@ The title has 12px under it, the picture 14px, the size control 12px, the captio
 - The gap above the row is **16px** (`--modal-actions-margin-top`) and **20px** (`--surface-modal-padding`) is the inset under the buttons: `.desktop-dialog .favorite-form__footer` has `margin-top: 0`, `padding-top: var(--modal-actions-margin-top)` (16px), `padding-bottom: var(--surface-modal-padding)` (20px) and `margin-bottom: calc(-1 * var(--surface-modal-padding))`, so the gap and the inset belong to the row. While the card scrolls (`data-scrolls="true"`, kept by a `ResizeObserver`) the row is `position: sticky` at the bottom edge, on an opaque `--panel` fill, with a 1px `--border` line above it (a real border, it survives forced colors) and its `padding-top` is 15px; a fitting card is drawn as before
 - Commit icons: `trash2` on `button--danger` (Delete), `eyeOff` on primary (Hide), `refresh` on `button--danger` (Reset grid), `scaling` on primary (Change sizes), `layoutDashboard` on primary (Tidy up)
 - No window offers Delete: it lives in edit mode (the minus, then Delete link?)
-- Error text (`.desktop-dialog__error`): `margin: 8px 0 0` (**8px** from the control or last row,
-  **16px** to the actions); in a dialog row the control sits 10px above the row's bottom, so the visible gap is 18px
+- Error text (`.desktop-dialog__error`): `margin: 8px 0 0` (**8px** from what stands over it,
+  **16px** to the actions)
 
 ### `.add-menu__item`
 
@@ -814,7 +814,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 | `.add-menu` | Popover; `--radius-popover`, `--surface-popover-padding`, `--shadow-popover` |
 
 **Whole pixels.** Every card (`.desktop-dialog`, a window with steps, the first run) is centred by `top` and `left` of `round(down, 50%, 1px)` and a `translate` rounded the same way, and its titles,
-paragraphs, error message, row labels and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
+paragraphs, error message and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
 an `h2` or a `p` and not inside a control of a fixed height (a button), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
 Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**) when no subtitle follows (next paragraph). The title of the window with steps stands in its own head. Only `Delete link?` uses the [two-tone title](#the-two-tone-title).
@@ -902,6 +902,7 @@ except the window with steps and the first run (their own sizes).
 | `.icon-button` clear control | **14px** radius, not a capsule | A circle inside a 14px field would not be concentric |
 | A browser font above 150 % | a segmented label can still be cut in the 420px dialog, and at 32px in windows under 366px | As `docs/typography-copy.md` Accepted exception 5; no worse than before run 62 |
 | In the `14.4rem` block | the selected label may pass the thumb's edge by up to 2px each side | The option's side padding is 1px there and the thumb is inset 3px; the label stays inside the track |
+| In a window with a stage under **9rem** inside (320px with a browser font of 32px) | the same label may pass the thumb by up to 3px each side | The options have no side padding there (`@container (width < 9rem)`), so the names of the four sizes stay whole |
 | A disabled button outside a busy container | the arrow cursor | The busy cursor belongs to the container with `aria-busy` |
 | Touch and pen on the tooltip | the same events as the mouse | A touch move hides it as before; a tap on it does nothing |
 | The pressed icon of `.icon-bar` and the `.counter` | yellow beside the pressed Edit grid tile | They are drawn ahead with no consumer yet (`docs/visual-language-moments.md` decision 5); the principle "Yellow is rare" counts them as the only other places, and a screen that builds them answers to this document |

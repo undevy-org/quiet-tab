@@ -105,6 +105,7 @@ export function createWeatherWindow({ item, root, deps }) {
         if (result.ok || result.gone || !result.message) return;
         screen.fail(result.message, button);
         button.focus();
+        button.scrollIntoView({ block: "nearest" }); // it has the focus already, and the message pushed it down
       }
 
       const button = createWindowButton("Save", { press: save });

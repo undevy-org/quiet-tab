@@ -22,6 +22,7 @@ Amends, in the look, the place and the names of the controls; the rules of value
 | `docs/tile-text-align.md` | decision 3 and K7, only for `Edit weather`: the row at the side is a switch under its label, dimmed at 1×1 and without a city |
 | `docs/first-run-city.md` | decision 7: the words of the line stay, its place is under the button, in the middle of the line |
 | `docs/window-shell.md`, `docs/link-window.md` | AS-WSH-23 and AS-LNW-27 end for `Edit weather` |
+| `docs/link-window.md`, `docs/first-run-city.md` | not the look: after a refused write in a low window `Save`, `Add` and `Finish` are whole in view at once, as `Save` here |
 | any other spec that describes this window | its look there ends with this one: rows and labels at the side, the footer with `Cancel`, the shapes of the sizes, the place of the title |
 | `docs/modal-overlay-design.md`, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about `Edit weather` remains there: rows, footer with two buttons |
 
@@ -84,7 +85,7 @@ The window is a form: a line about the city and three rows of equal weight, with
    - "No city" is what the line of decision 6 says. When the stage shows a weather tile although no city is known (the stored city cannot be read), only `City name` is dimmed: the alignment is visible there.
    - If a group with the focus in it is dimmed from outside (the city went away), the focus goes to the marked size.
 
-5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. On a page so narrow, or with a font so large, that the word would be cut with it (the inside of the window under `5.5rem + 48px`: 209 px of page with a font of 16 px, 297 px with one of 32 px), the eye is not drawn. `Shown` is marked unless the tile has `showCity: false`.
+5. **`City name`** is the setting `City label` of today under a name that says what is shown: `Shown` with an eye, `Hidden` with a crossed eye, both 16 px and decorative. On a page so narrow, or with a font so large, that the word would be cut with it or the eye of `Hidden` would stand nearer to `Shown` (the inside of the window under `5.5rem + 60px`: 221 px of page with a font of 16 px, 309 px with one of 32 px), the eye is not drawn. `Shown` is marked unless the tile has `showCity: false`.
 
 6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, as today (on the frame `Long` it has the country too: the text is right). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
@@ -101,7 +102,7 @@ The window is a form: a line about the city and three rows of equal weight, with
 9. **A write that failed** shows the message of today above the button, and the focus is on the button, also when Enter on a choice began the write. The draft is whole. The message goes with the next change of a choice or the next `Save`.
    - A tile that is gone (the storage was cleared in another tab) closes the window, and the message stands on the grid, as today.
 
-10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. While the middle scrolls, a line divides it from the head and from the foot (R8). The line about the city is a part of the foot there too (K9). The control in focus stays in view.
+10. **Narrow and low windows** follow the contract: the card is up to 360 px wide, the middle scrolls between the head and the foot, and the whole card scrolls when the middle would be lower than 7.5rem. While the middle scrolls, a line divides it from the head and from the foot (R8). The line about the city is a part of the foot there too (K9). The control in focus stays in view, also right after a refused write: the message pushes the button down, and the window scrolls to it.
 
 **Ruling** (chosen by the author, not said by Kier; R1, R2 and R6 are K7, K8 and K9 now. R7 and R8 were named to Kier together with the questions of 2026-12-27, no objection came):
 - R3. `Settings` in the line is not a link: Kier saw and accepted a text. A link would throw the draft away or need a question. Cost if wrong: one control and one rule for the draft.

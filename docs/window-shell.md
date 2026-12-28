@@ -8,6 +8,8 @@
 
 > **Amended by `docs/first-run-city.md`** (run 86): decisions 1 and 2: the first screen of the settings has a fourth section, `City`, with its step, and `Backup and import` takes the whole width; AS-WSH-23 ends for the city window, the first run and `Edit weather`.
 
+> **Amended by `docs/weather-window.md`** (run 88): `Edit weather` is a window of this shell now.
+
 Run №85 (`window-shell`), idea 18: the new look and structure of windows. The Settings window becomes a first screen with section tiles and steps inside the same window; the window `Import grid` becomes a step. The shell and the parts it is made of are shared: the import of bookmarks, the first run with the city, and the link windows build on them.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No storage key, field or request is added or changed.
@@ -206,7 +208,7 @@ Every builder returns the node and sets no listener on the document. Every part 
 | Buttons | `createWindowButton(text, { icon, kind, press })`, `kind`: `primary`, `soft`, `danger` | Capsules from 44 high; `primary` is the text colour with the surface on it, `danger` is filled. In `createWindowActions(...buttons)` (`div.window__actions`) they share the row; the icons here: `download` for both exports, `upload` for `Choose file…`, `plus` for `Add`, `refresh` for `Replace`; `data-stack` on it puts them under each other. In the body or in the foot, as the step wants | Everywhere |
 | Text | `createWindowText(text)` | 14px for the explanation at the top of a step, 13px muted (`.window__note`) under what it explains | Everywhere |
 | Description | `describeBy(node, ...texts)` | No look. The texts, nodes of the step, become the description of a group or a control, in this order: a screen reader says them when the focus comes into it. A text that changes stays described. Gives an id to a text without one | Export grid, Import grid; the folders of bookmarks |
-| Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius `--radius-tile` (as the section tiles), the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, later `Edit weather` |
+| Stage | `createTileStage()`; `show(tile, { w, h })` on the result | 176 high, radius `--radius-tile` (as the section tiles), the page colour with `--stage-image`; one tile at its real size in the middle. Another size: 420 ms, `cubic-bezier(0.3, 0.9, 0.3, 1)`, none with reduced motion. `inert` and `aria-hidden` | Link windows, `Edit weather` |
 
 A row is `{ text, note, value, end, open, href, id }`: `open` makes it a button, `href` a link to a new tab, neither a plain line. `value` is a
 text or a node (a colour circle). `end` is a list drawn after the value: `"check"`, `"chevron"`, `"external"`, `"ring"` or an icon name;
@@ -227,7 +229,9 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 | The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`, `back: false`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
 | The link windows | Shell with two levels, `from`, stage, field with `start` and `end`, row group with values, both choices, an option that opens a step, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
 
-Windows that are not in this list keep their look: the confirmations, `Edit weather`, `Size for all…`, the Add menu.
+| `Edit weather` (`docs/weather-window.md`) | Shell with one level, stage, `Save` and the error over it in the foot | The draft, the three switches, the reasons, the line about the city |
+
+Windows that are not in this list keep their look: the confirmations, `Size for all…`, the Add menu.
 
 ## Texts
 

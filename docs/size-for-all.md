@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/weather-window.md`** (run 88): R2: `Save` of `Edit weather` no longer waits for a change, so it is not the example any more; the disabled `Change sizes` stays.
+
 Run №76 (`size-for-all`), idea 9. A second action in the panel of edit mode: every link and every weather tile takes one chosen size, and the grid is packed at once.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.

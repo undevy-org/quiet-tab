@@ -1733,10 +1733,10 @@ const linkSizeSample = (c) => ({
 });
 
 // The window of Edit weather (src/weatherWindow.js): the tile outside edit mode on the stage, the three switches, Save and the line about the city.
-const weatherSample = (c, { w, h }) => ({
+const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
   name: "weather",
   title: P("Temperature"),
-  build({ body, foot }) {
+  build({ body, foot, lines }) {
     // The group is a node of the card, so that its label is found by the id the card gives it; only its options are markup.
     const radios = (markup, attribute, value) => {
       const node = createNode("div", "segmented");
@@ -1745,13 +1745,20 @@ const weatherSample = (c, { w, h }) => ({
       node.innerHTML = markup.replace(/^<div[^>]*>|<\/div>$/g, "");
       return node;
     };
-    const tile = createNode("div", "weather-tile");
-    const model = weatherModel({ metric: "temperature", w, h });
-    Object.assign(tile.dataset, { w: String(w), h: String(h), weatherTone: model.tone });
-    tile.innerHTML = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="temperature">${icon(METRIC_GLYPHS.temperature, { size: 16 })}</span><div class="weather-tile__values"><span class="weather-tile__primary">${esc(model.primary)}</span></div>${h === 2 ? '<span class="weather-tile__city" data-text="Tbilisi">Tbilisi</span>' : ""}`;
+    let tile = createNode("div", "weather-tile");
+    if (city) {
+      const model = weatherModel({ metric: "temperature", w, h });
+      Object.assign(tile.dataset, { w: String(w), h: String(h), weatherTone: model.tone });
+      tile.innerHTML = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="temperature">${icon(METRIC_GLYPHS.temperature, { size: 16 })}</span><div class="weather-tile__values"><span class="weather-tile__primary">${esc(model.primary)}</span></div>${h === 2 ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : ""}`;
+    } else {
+      const [, inner] = hintTile(w, h).match(/^<button[^>]*>(.*)<\/button>$/s);
+      tile = createNode("button", "city-hint-tile");
+      Object.assign(tile.dataset, { w: String(w), h: String(h) });
+      tile.innerHTML = inner;
+    }
     const stage = createTileStage();
     stage.show(tile, { w, h });
-    const limits = weatherLimits({ w, h, city: "Tbilisi", hint: false });
+    const limits = weatherLimits({ w, h, city, hint: !city });
     const group = (name, text, options, selected, reason) => {
       const id = `weather-${name}-0`; // made unique by the card
       const { row, why, room } = createReasonLabel(id, text);
@@ -1767,9 +1774,9 @@ const weatherSample = (c, { w, h }) => ({
       ...group("textAlign", P("Alignment"), alignOptions(), "center", limits.align),
       ...group("cityLabel", P("City name"), labelOptions(), "shown", limits.name)
     );
-    const line = createNode("p", "city-line", cityLine("Tbilisi"));
+    const line = createNode("p", "city-line", cityLine(city));
     line.dataset.weatherDialogCity = "";
-    foot.append(createWindowButton(P("Save")), line);
+    foot.append(lines, createWindowButton(P("Save")), line);
   }
 });
 
@@ -1881,7 +1888,8 @@ function windows(c) {
   return [
     row(c, "Edit weather", () => [
       weatherCard("1\u00d71: both groups dimmed, with the reason", { w: 1, h: 1 }),
-      weatherCard("2\u00d72: everything works", { w: 2, h: 2 })
+      weatherCard("2\u00d72: everything works", { w: 2, h: 2 }),
+      weatherCard("no city: what needs one is dimmed", { w: 2, h: 2, city: "" })
     ]),
     row(c, "Steps of Settings", () => [
       card("first screen", [settingsSample()]),

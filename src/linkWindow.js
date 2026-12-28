@@ -924,6 +924,7 @@ export function createLinkWindow({ item, root, deps }) {
           screen.fail(message, button);
           failedWrite = { screen, draft: JSON.stringify(draft) };
           button.focus();
+          button.scrollIntoView({ block: "nearest" }); // it has the focus already, and the message pushed it down
         }
       }
 

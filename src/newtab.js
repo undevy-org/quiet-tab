@@ -1222,6 +1222,7 @@ function showFinishError(text) {
   renderFavorites();
   screen.fail(text, finish);
   if (locked || !onboardingWizardRoot.contains(document.activeElement)) finish.focus();
+  if (document.activeElement === finish) finish.scrollIntoView({ block: "nearest" }); // the message pushed it down
   arrivalHeld = false;
   void checkArrival();
 }
