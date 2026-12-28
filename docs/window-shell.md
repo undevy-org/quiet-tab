@@ -228,7 +228,6 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 | `docs/bookmarks-import.md` | A row in the step `Backup and import`, a step with the text and `Choose file…`, a step with the folders, `lines` above buttons in the body | The list of steps for a browser, the checkbox rows of the folders, reading the file. A chosen file decides by its content which next step opens, from either import step; the arrow returns to the step where the file was chosen |
 | The first run and the city | `createWindowShell` in the city window and in the first run (`close: false`, `above`, `back: false`), row group, field, buttons; the section tile `City` | The stepper, the starter tiles as switches on a stage of their own height, the suggestions list, saving |
 | The link windows | Shell with two levels, `from`, stage, field with `start` and `end`, row group with values, both choices, an option that opens a step, buttons | The draft, the colour squares, the pair of previews, the dimmed controls with a reason |
-
 | `Edit weather` (`docs/weather-window.md`) | Shell with one level, stage, `Save` and the error over it in the foot | The draft, the three switches, the reasons, the line about the city |
 
 Windows that are not in this list keep their look: the confirmations, `Size for all…`, the Add menu.

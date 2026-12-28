@@ -22,7 +22,7 @@ Amends, in the look, the place and the names of the controls; the rules of value
 | `docs/tile-text-align.md` | decision 3 and K7, only for `Edit weather`: the row at the side is a switch under its label, dimmed at 1×1 and without a city |
 | `docs/first-run-city.md` | decision 7: the words of the line stay, its place is under the button, in the middle of the line |
 | `docs/window-shell.md`, `docs/link-window.md` | AS-WSH-23 and AS-LNW-27 end for `Edit weather` |
-| `docs/link-window.md`, `docs/first-run-city.md` | not the look: after a refused write in a low window `Save`, `Add` and `Finish` are whole in view at once, as `Save` here |
+| `docs/link-window.md`, `docs/first-run-city.md` | not the look: after a refused write in a low window `Save`, `Add` and a pressed `Finish` are whole in view at once, as `Save` here; `Finish` started by Escape or the backdrop leaves the focus and the view where they were |
 | any other spec that describes this window | its look there ends with this one: rows and labels at the side, the footer with `Cancel`, the shapes of the sizes, the place of the title |
 | `docs/modal-overlay-design.md`, `docs/visual-language-controls.md`, `docs/typography-copy.md` | nothing about `Edit weather` remains there: rows, footer with two buttons |
 

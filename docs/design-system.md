@@ -720,7 +720,7 @@ The last line of Edit weather, under `Save`: plain, muted, in the middle, `--fon
 
 ### The picture of Size for all (`.size-stage`)
 
-The dialog `Size for all tiles` (`docs/size-for-all.md`): the title in one tone, the picture, the size control of the tile forms (as wide as the card, named `Size`, no visible label), one caption and the footer.
+The dialog `Size for all tiles` (`docs/size-for-all.md`): the title in one tone, the picture, the size control with shapes (as wide as the card, named `Size`, no visible label), one caption and the footer.
 The title has 12px under it, the picture 14px, the size control 12px, the caption 16px.
 
 - **Frame.** As wide as the card, `--radius-tile`, a 1px `--color-border` outline inside the box (on `::after`, over the tiles and the fade; forced colors keep it), `--stage-image` over `--color-bg`. It is as high as three rows of cells with their gaps plus 8px above and below: **248px** at 72px cells, **224px** at 64, **196px** at 56. In a low window it gets lower, down to one row plus 12px (**84px** at 72px cells, **68px** at 56), so that the size control stays in view above the footer.
