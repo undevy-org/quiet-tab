@@ -117,7 +117,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 
 9. **Presses and keys.**
    - The close button, Escape and a press outside close the window and write nothing.
-   - Enter right after the opening presses the close button: nothing is ever deleted, hidden or reset by one key. A key that is held down does nothing more (the contract), also after the window has closed: it does not press what gets the focus, so the window does not open again and no other one opens.
+   - Enter right after the opening presses the close button: nothing is ever deleted, hidden or reset by one key. A key that is held down does nothing more (the contract), also after the window has closed: it does not press what gets the focus, so the window does not open again and no other one opens. In the menu of `Add` too: the Enter that opened it, still held, presses nothing in it.
    - Within 300 ms after the opening, and for the second click of a double click, the window ignores presses (the contract); a press outside is ignored then too. A press outside that is the second click of a slower double click is ignored in all five windows; today only in `Tidy up the grid?` and `Size for all tiles`.
    - For 300 ms after any of the five windows has closed, a click of the pointer does nothing on the page, so the second click on `Delete` or `Hide` does not reach what was under the window. Today `Delete link?` and `Hide …?` do not have this guard; the other three do. Keys are not held back.
    - **A press outside while the window writes** does not take the focus away (defect 331). It holds for every window of `newtab.js` with a backdrop.

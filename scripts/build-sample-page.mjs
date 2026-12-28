@@ -699,11 +699,6 @@ function buttons(c) {
       fig(c, "disabled", button(label, { variant, iconName, disabled: true }))
     ])
   );
-  rows.push(
-    row(c, "Focus in a dialog (soft fill and 2px ring)", () =>
-      variants.map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
-    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page." })
-  );
   return rows.join("");
 }
 
@@ -718,7 +713,6 @@ function fields(c) {
       fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" })))
     ]),
     row(c, "Error under a field", () => [
-      fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
       fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
     ])
   ].join("");

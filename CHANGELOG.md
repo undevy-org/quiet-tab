@@ -64,7 +64,7 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
     Enter alone deletes, hides or resets nothing (`Size for all tiles` opens on the marked size). `Delete` and `Reset grid` are red.
   - While it writes, the button says so (`Deleting…`, `Tidying up…`) and the window stays open until the answer.
   - For 300 ms after `Delete link?` or `Hide …?` has closed a click on the page does nothing, as after the other windows.
-  - An Enter that is held down closes a window once: it does not open the window again or press the next tile.
+  - An Enter that is held down closes a window once: it does not open the window again or press the next tile. Held down on **Add** in edit mode it opens the menu and no longer presses `Add link` in it.
 - The menu of `Add` is one list: `Add link`, and under `Weather tiles` every hidden weather tile with its icon. A tile comes
   back in one press; `Add weather tile…` is gone.
 - A weather tile without data shows `Retry` where its value would stand, instead of a dash and a small sign in the corner.

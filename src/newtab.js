@@ -2428,7 +2428,7 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
 // `restoreFocusTo`: a widget id, an { id, badge } target, a list of those (first present wins), or null for none.
 // A weather dialog falls back to its metric's tile (the hint that opened it is gone once a city is set), Edit weather then to
 // `Set a city` and `Edit grid` (docs/weather-window.md decision 7).
-// docs/layers-low-window.md decision 7: a close never scrolls the page by itself. `reveal: false` (Cancel, Escape, backdrop, a failed
+// docs/layers-low-window.md decision 7: a close never scrolls the page by itself. `reveal: false` (the ×, Escape, backdrop, a failed
 // write, the close after Add link) focuses the target with preventScroll; `reveal: true` (after a successful write that can move or
 // remove the target: Save, Delete, Hide, a gone-link recovery) also brings the target in by the nearest edge when it is not safely inside.
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
@@ -2820,6 +2820,7 @@ function activateAddTile() {
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Add");
   menu.addEventListener("keydown", onAddMenuKeydown);
+  menu.addEventListener("keydown", ignoreHeldEnter); // the Enter that opened the menu, still held
   menu.addEventListener("click", onAddMenuClick);
   // The focus stays on an item: a press beside the items, or the second one of a double click on Add, does not take it.
   menu.addEventListener("mousedown", (event) => {

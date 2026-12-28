@@ -11,7 +11,7 @@
   pointer-events: none;
 }
 
-/* A button that stays enabled while the dialog works (Cancel, Choose file) would keep its own pointer. Text fields keep theirs: they still work. */
+/* A button that stays enabled while the dialog works (the ×, Choose file) would keep its own pointer. Text fields keep theirs: they still work. */
 .desktop-dialog[aria-busy="true"] button {
   cursor: wait;
 }

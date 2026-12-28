@@ -2915,7 +2915,8 @@ describe("a held Enter (docs/confirmations.md decision 9)", () => {
   it("one listener on the grid and on the two buttons of the panel, none on a tile of its own: whatever gets the focus from a closing window is not pressed", async () => {
     const code = stripComments(await source());
     assert.match(code, /for \(const node of \[favoritesRoot, tidyButton, sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
-    assert.equal(code.split("ignoreHeldEnter").length - 1, 2, "the function and the one place that uses it");
+    assert.match(code, /menu\.addEventListener\("keydown", ignoreHeldEnter\);/, "the menu of Add stands outside the grid");
+    assert.equal(code.split("ignoreHeldEnter").length - 1, 3, "the function and the two places that use it");
   });
 });
 

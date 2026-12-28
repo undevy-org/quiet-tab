@@ -409,7 +409,7 @@ and also the shared tooltip, the page status chip and the page-level `.status` t
 letter, weather values, hint captions) and the glyph sizes, the cell and grid metrics (`--cell-size`, `--grid-gap`, `--grid-pad`), the
 starter icon letter (12px in a fixed 22px box), the emoji of a tile (below), and the control geometry (40px controls, the 420px dialog, the 36px
 icon button): text grows inside it, and where it does not fit the element grows (a segmented option has `min-height`, so a wrapped label
-makes its group taller) or the dialog scrolls (the sticky footer of `docs/layers-low-window.md`).
+makes its group taller) or the body of the window scrolls between its head and its button.
 
 The side padding of a
 segmented option is `clamp(4px, calc(16px - 0.5rem), 8px)`: 8px at 16px, 6px at 20px, 4px at 24px and above, because Onest is wider than the
@@ -593,7 +593,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   In the dark theme the primary button is a light capsule with dark text.
 
   The main button is the text colour in every window, also in the first run (`docs/first-run-city.md` decision 8): there is no yellow button.
-- Focus in a dialog is the soft fill and the 2px `--focus-overlay-ring` (a primary button keeps its fill); elsewhere the 3px `--focus` outline at 2px offset; both follow the capsule. The exception outside a dialog: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
+- No window has this button: its buttons are `.window-button`s. Focus is the 3px `--focus` outline at 2px offset and follows the capsule. The exceptions: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (`Change sizes` with nothing to change) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
@@ -851,11 +851,11 @@ except the window with steps and the first run (their own sizes).
 
 ### How a new dialog is built from these components
 
-1. The card is `.desktop-dialog` (a window with steps takes the shell); the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`).
+1. The card is a window of the shell (`createWindowShell`, `src/windowShell.js`), also with one step; the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`).
 2. Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. The footer of a dialog that has one is exactly two capsule `.button`s, 50/50 (the window with steps has no such footer: it is left by the arrow and the × in its head, and its buttons are `.window-button`s): secondary on the left, the commit on the right (`.button--primary`). A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
-5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring (with the soft fill on a button, with the fill unchanged on a text field); a tile's tooltip is the shared one.
+4. A window is left by the × and the arrow in its head, never by a `Cancel`. At its foot stands one `.window-button` as wide as the body: dark (`.window-button--primary`), or red (`.window-button--danger`) for what deletes. A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
+5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring, the fill of a button and of a text field does not change; a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
 ## Accepted exceptions
