@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 8: `Delete link?` was the last title in two tones, now it has one; the confirmations have one button and no `Cancel`.
+
 Run №68 (`visual-style-fill`).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No stored data changes.

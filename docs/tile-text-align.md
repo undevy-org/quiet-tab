@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): the sign in the corner is only on a tile with old data; without data `Retry` stands where the value of the tile would stand.
+
 > **Amended by `docs/link-window.md`**: the row `Alignment` of the link windows stands in the step `Size and text`; at 1×1 it is dimmed and says why.
 
 > **Amended by `docs/weather-window.md`** (run 88): decision 3 and K7, only for `Edit weather`: `Alignment` is a switch under its label, dimmed at 1×1 and without a city; `Save` does not wait for a change.

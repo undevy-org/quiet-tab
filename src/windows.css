@@ -206,6 +206,9 @@
 .window-button:disabled { opacity: var(--control-disabled-opacity); cursor: default; }
 .window-button[aria-busy="true"] { cursor: wait; }
 .window-button[data-working] { opacity: var(--control-disabled-opacity); }
+/* The least that keeps the words of a red button at 4.5:1 in both themes; a dark one keeps them only without its lighter fill (docs/confirmations.md R8). */
+.window-button--danger[data-working] { opacity: 0.8; }
+.window-button--primary[data-working]:hover:not(:disabled) { background: var(--primary); }
 
 /* While the caller writes: the wait cursor over the whole window. */
 .window[aria-busy="true"],

@@ -285,12 +285,12 @@ const ALLOWLIST = [
     reason: "The circle before the colour of a link (docs/link-window.md): the fill of its tile, by the formula of the row above."
   },
   {
-    file: "controls.css", selector: ".segmented__glyph", property: "border-radius", valueContains: "2.5px",
-    reason: "The corner of a 14 px CSS-drawn glyph of a segmented option, tied to that fixed shape and not to a role; not an icon of the set."
-  },
-  {
     file: "surfaces.css", selector: ".folder-row__box", property: "border-radius", valueContains: "6px",
     reason: "The corner of the fixed 20 px check box of a folder of a bookmarks file (docs/bookmarks-import.md), tied to that size."
+  },
+  {
+    file: "newtab.css", selector: ".grid-pair__map > i", property: "border-radius", valueContains: "calc(0.24 * var(--step))",
+    reason: "The corner of a small tile of Tidy up (docs/confirmations.md decision 5): a share of the step, which is measured for every grid."
   }
 ];
 
@@ -541,9 +541,10 @@ describe("the sheets are token-only (AS-VLG-20)", () => {
   // The number of declarations the scanner reads per sheet must not fall far below what the sheet holds: a parse that skips the rest of a sheet reads fewer.
   // Counts at Task 4 (the floors are chosen from them). When a sheet legitimately shrinks, lower its floor in the same diff and say why;
   // the floors are about 5 % under the counts, so a lost block of a few rules still passes and a lost half of a sheet does not.
-  const FLOORS = { "controls.css": 220, "newtab.css": 470, "surfaces.css": 325, "windows.css": 283 };
+  const FLOORS = { "controls.css": 220, "newtab.css": 470, "surfaces.css": 308, "windows.css": 283 };
 
   it("every sheet parses to the end (depth 0, no open string or parenthesis) and the scanner reads at least the floor of declarations", async () => {
+    // surfaces.css 325 -> 308 (docs/confirmations.md): the footer, the title and the error line of the old dialogs are gone with their last user.
     for (const { file, css } of await sheets()) {
       const r = parse(prepare(css).text);
       assert.deepEqual([file, r.depth, r.openQuote, r.openParens], [file, 0, "", 0]);

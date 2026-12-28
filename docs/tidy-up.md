@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 9: the window has one button and no `Cancel`, opens on the close button, shows the grid now and after, and says while it writes.
+
 > **Amended by `docs/app-settings.md`** (run 70): every place that names the Settings tile as the way into and out of edit mode means `Edit grid`, and
 > the three examples with the system tiles change; see its decision 6.
 >

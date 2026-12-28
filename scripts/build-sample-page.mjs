@@ -15,22 +15,23 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of src/newtab.js (createFavoriteTile, createWeatherMetricTile, createChromeTile, createCityHintTile, createRemoveBadge,
-// createSegmentedOption, createToggleGroup, createTwoToneTitle, buildDialogContent,
+// createSegmentedOption, createToggleGroup, buildDialogContent,
 // buildOnboardingWizard, startersStep, fillAddMenu, showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
 // step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
-// splitTwoToneTitle, tileFillChannels), and the icons from src/icons.js, imported.
+// tileFillChannels), and the icons from src/icons.js, imported.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityNote, createCityPicker, createSuggestion } from "../src/cityPicker.js";
+import { createGridPair } from "../src/confirmWindows.js";
 import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.js";
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
-import { favoriteTileText, favoriteTileName, splitTwoToneTitle } from "../src/favoritesShared.js";
+import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
 import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
@@ -450,7 +451,7 @@ function segmentedOption(name, { value, text, glyph = "", checked = false, aria 
   const kind = chip ? "eye" : glyph;
   const input = `<input type="${type}" name="${esc(name)}"${A({ value: chip ? undefined : value, checked, "aria-label": aria || undefined })}${S(focus ? "focus" : "")}>`;
   const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind];
-  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : `segmented__glyph segmented__glyph--${kind}`;
+  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : "";
   const mark = kind ? `<i class="${markClass}" aria-hidden="true">${chip ? eyes() : eye ? icon(eye, { size: 16 }) : ""}</i>` : "";
   const content = `<i class="segmented__content">${mark}<span>${esc(text)}</span></i>`;
   const label = `<b class="${kind ? `segmented__label segmented__label--${eye ? "one-eye" : kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
@@ -476,12 +477,12 @@ function chipGroup(c, items, { labelId = "" } = {}) {
   return `<div class="chip-group" role="group"${A({ "aria-labelledby": labelId || undefined })}>${chips.join("")}</div>`;
 }
 
-// The option lists of the product (SIZE_OPTIONS and the lists of src/linkWindow.js and src/weatherWindow.js).
+// The option lists of the product (the lists of src/linkWindow.js and src/weatherWindow.js).
 const sizeOptions = () => [
-  ["1x1", P("1\u00d71"), "size-1x1", P("1\u00d71, 1 wide, 1 high")],
-  ["1x2", P("1\u00d72"), "size-1x2", P("1\u00d72, 1 wide, 2 high")],
-  ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
-  ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
+  ["1x1", P("1\u00d71"), "", P("1\u00d71, 1 wide, 1 high")],
+  ["1x2", P("1\u00d72"), "", P("1\u00d72, 1 wide, 2 high")],
+  ["2x1", P("2\u00d71"), "", P("2\u00d71, 2 wide, 1 high")],
+  ["2x2", P("2\u00d72"), "", P("2\u00d72, 2 wide, 2 high")]
 ];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
 const labelOptions = () => [["shown", P("Shown"), "eyeOpen"], ["hidden", P("Hidden"), "eyeClosed"]];
@@ -575,13 +576,17 @@ function weatherTile(c, { metric, w, h, result = "ready", retry = "ready", state
   const toneName = tone ?? model.tone;
   const descId = c.id(`weather-desc-${metric}`);
   const glyph = `<span class="weather-tile__glyph" aria-hidden="true" data-metric="${metric}">${icon(METRIC_GLYPHS[metric], { size: 16 })}</span>`;
-  // No value (loading, an error tile that retries): the waiting ring stands in its place (docs/visual-language-moments.md decision 3).
-  const primary = model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait"><span class="wait-ring" aria-hidden="true"></span></span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
+  // No value: the waiting ring stands in its place while the page loads (docs/visual-language-moments.md decision 3), Retry on a tile without data (docs/confirmations.md decision 12).
+  const ring = `<span class="wait-ring" aria-hidden="true"></span>`;
+  const word = `<span>${esc(P("Retry"))}</span>`;
+  const sign = icon("refresh", { size: w === 1 && h === 1 ? 20 : 16 });
+  const again = `<span class="weather-tile__again">${w === 2 ? word + sign : h === 2 ? sign + word : sign}${model.busy ? ring : ""}</span>`;
+  const primary = retryable && !model.stale ? again : model.primary === null ? `<span class="weather-tile__primary weather-tile__primary--wait">${ring}</span>` : `<span class="weather-tile__primary">${esc(model.primary)}</span>`;
   const values = `<div class="weather-tile__values">${primary}${model.secondary ? `<span class="weather-tile__secondary">${esc(model.secondary)}</span>` : ""}</div>`;
   // the city line follows the product (createWeatherMetricTile): a tall tile whose result names a city shows it, an error tile included; a loading tile has no result yet, so no city
   const cityLine = h === 2 && result !== "loading" ? `<span class="weather-tile__city" data-text="${esc(city)}">${esc(city)}</span>` : "";
-  // Retrying: a stale tile (it keeps its values) shows the ring in the corner, an error tile has its ring in the place of the value; otherwise the refresh glyph.
-  const retryGlyph = !retryable ? "" : model.busy ? (model.primary !== null ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : "") : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
+  // The corner of a stale tile (it keeps its values): the ring while it retries, otherwise the refresh glyph.
+  const retryGlyph = !retryable || !model.stale ? "" : model.busy ? `<span class="wait-ring wait-ring--corner" aria-hidden="true"></span>` : `<span class="weather-tile__retry" aria-hidden="true">${icon("refresh", { size: w === 2 && h === 2 ? 14 : 12 })}</span>`;
   const toneAttr = (toneName && !forceTone) || (forceTone && tone) ? ` data-weather-tone="${esc(toneName)}"` : "";
   return `<${tag} class="${cls}" data-widget-id="${esc(`weather:${metric}`)}"${attrs}${toneAttr}${model.stale ? ' data-stale="true"' : ""}${model.busy ? ' aria-busy="true"' : ""} aria-describedby="${descId}" data-tooltip-trigger style="${place({ w, h })}" data-w="${w}" data-h="${h}"${alignAttr(align)}${S(state)}>${glyph}${values}${cityLine}<span class="sr-only" id="${descId}" data-tooltip-text>${esc(model.description)}</span>${retryGlyph}</${tag}>`;
 }
@@ -609,33 +614,8 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Dialogs and surfaces
 
-const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
-  `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
-
-function twoToneTitle(className, text, leadWords, { id = "", tabindex = false, state = "" } = {}) {
-  const { lead, tail } = splitTwoToneTitle(text, leadWords);
-  return `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}><span class="two-tone-title__lead">${esc(lead)}</span> <span class="two-tone-title__tail">${esc(tail)}</span></h2>`;
-}
-
-function footer(...buttons) {
-  return `<div class="favorite-form__footer">${buttons.join("")}</div>`;
-}
-const cancelButton = (state = "") => button(P("Cancel"), { iconName: "x", state });
-
-function errorSlot(id, text = "") {
-  return `<div class="desktop-dialog__error" id="${id}" role="alert" data-dialog-error${text ? "" : " hidden"}>${esc(text)}</div>`;
-}
-
 function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
-}
-
-// `body`: one text, or the list of the Tidy up dialog, which has a paragraph for each and no error slot (buildDialogContent).
-function confirmDialog(c, { title, body, action, scrolls = false }) {
-  const titleId = c.id("desktop-dialog-title");
-  const texts = [body].flat().map((text) => ({ text, id: c.id("desktop-dialog-body") }));
-  const t = title.replace(/^<h2 /, `<h2 id="${titleId}" `);
-  return `<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${texts.map(({ id }) => id).join(" ")}"${Array.isArray(body) ? ' data-dialog="confirm-tidy"' : ""}${scrolls ? ' data-scrolls="true"' : ""}>${t}${texts.map(({ text, id }) => `<p class="desktop-dialog__body" id="${id}">${esc(text)}</p>`).join("")}${Array.isArray(body) ? "" : errorSlot(c.id("desktop-dialog-error"))}${footer(cancelButton(), action)}</div>`;
 }
 
 // The first run (buildOnboardingWizard, cityWizardStep, startersStep): the window shell with the stepper over the title and no cross.
@@ -709,9 +689,8 @@ function wizard(c, step, options = {}, after = () => {}) {
 
 function buttons(c) {
   const variants = [
-    ["Secondary", "", P("Cancel"), "x"],
-    ["Primary", "button--primary", P("Save"), "check"],
-    ["Danger", "button--danger", P("Delete"), "trash2"]
+    ["Secondary", "", P("Tidy up"), "layoutDashboard"],
+    ["Primary", "button--primary", P("Undo")]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -719,11 +698,6 @@ function buttons(c) {
       ...states.map(([name, state]) => fig(c, name, button(label, { variant, iconName, state }))),
       fig(c, "disabled", button(label, { variant, iconName, disabled: true }))
     ])
-  );
-  rows.push(
-    row(c, "Focus in a dialog (soft fill and 2px ring)", () =>
-      variants.map(([title, variant, label, iconName]) => fig(c, `${title.toLowerCase()} focus`, inDialog(button(label, { variant, iconName, state: "focus" }))))
-    , { note: "In a dialog the focus is the soft fill with a 2px ring; hover, pressed and disabled are the same as on the page." })
   );
   return rows.join("");
 }
@@ -739,7 +713,6 @@ function fields(c) {
       fig(c, "focus in a dialog", inDialog(textInput({ value: P("https://example.com"), aria: P("Link"), state: "focus" })))
     ]),
     row(c, "Error under a field", () => [
-      fig(c, "dialog error", inDialog(`<div class="desktop-dialog__error">${esc(P("Enter a valid URL"))}</div>`)),
       fig(c, "status error", `<p class="status status--error status--full" role="alert">${esc(P("Enter a URL"))}</p>`)
     ])
   ].join("");
@@ -754,7 +727,7 @@ function segments(c) {
   const demos = [
     ["Two options with an eye (City name)", "cityLabel", labelOptions(), "shown", "hidden"],
     ["Three options (Alignment)", "textAlign", alignOptions(), "center", "left"],
-    ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
+    ["Four options (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
   const out = demos.map(([title, group, options, selected, other]) =>
     row(c, title, () => [
@@ -818,14 +791,6 @@ function fiveComponents(c) {
   ].join("");
 }
 
-function titles(c) {
-  return row(c, "Titles", () => [
-    fig(c, "Delete: lead and tail", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2))),
-    fig(c, "another confirm: one tone", inDialog(plainTitle("desktop-dialog__title", P("Reset grid?")))),
-    fig(c, "tail of two lines, then an ellipsis", inDialog(twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "A very long name of a link that does not fit one line and goes on and on" }), 2)))
-  ]);
-}
-
 function tooltips(c) {
   const stage = (side, tileState) => {
     const tile = weatherTile(c, { metric: "temperature", w: 1, h: 1, state: tileState });
@@ -839,9 +804,12 @@ function tooltips(c) {
 }
 
 function addMenu(c) {
-  const items = () => [["add-link", P("Add link")], ["add-weather", P("Add weather tile\u2026")]];
-  const menu = (itemState) =>
-    `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${items().map(([action, text], i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${esc(text)}</button>`).join("")}</div>`;
+  const menu = (itemState) => {
+    const caption = c.id("add-menu-weather");
+    const item = (action, text, glyph, i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1" data-menu-action="${action}"${S(itemState[i] ?? "")}>${icon(glyph)}<span>${esc(text)}</span></button>`;
+    const weather = [["precipitation", "droplet"], ["airQuality", "wind"], ["uv", "sun"]].map(([metric, glyph], i) => item("restore", metricName(metric), glyph, i + 1));
+    return `<div class="add-menu" id="${c.id("add-menu")}" role="menu" aria-label="${esc(P("Add"))}">${item("add-link", P("Add link"), "link", 0)}<div class="add-menu__line" role="separator"></div><div role="group" aria-labelledby="${caption}"><div class="add-menu__caption" id="${caption}">${esc(P("Weather tiles"))}</div>${weather.join("")}</div></div>`;
+  };
   const stage = (itemState) => `<div class="sample-stage sample-stage--menu"><div class="sample-anchor menu">${gridBox(chromeTile("add"), { w: 1, h: 1, edit: true })}${menu(itemState)}</div></div>`;
   return row(c, "Add menu (popover under the Add tile)", () => [
     fig(c, "rest", stage({})),
@@ -973,6 +941,7 @@ function tiles(c) {
   );
   out.push(
     row(c, "Weather: the retry glyph at every size", () => [
+      fig(c, "error in edit mode", wt({ result: "error", edit: true })),
       fig(c, "2\u00d71 error", wt({ result: "error" }, 2, 1)),
       fig(c, "1\u00d72 error", wt({ result: "error" }, 1, 2)),
       fig(c, "2\u00d72 error", wt({ result: "error" }, 2, 2)),
@@ -1041,8 +1010,8 @@ function tiles(c) {
   return out.join("");
 }
 
-// The dialog of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, four captions in one place.
-function sizeForAllDialog(c, marked) {
+// The parts of `Size for all…` (buildDialogContent, syncSizeStage, syncSizeForAllDialog): the picture at the marked size, the words of the sizes, four captions in one place.
+function sizeForAllParts(c, marked) {
   const link = (domain, label, x, w, h) => ({ id: domain, type: "favorite", label, domain, showName: true, showLink: true, grid: { x, y: 0, w, h } });
   const items = [link("example.com", "Example", -5, 2, 1), link("example.org", "Archive", -3, 2, 1), link("example.net", "Notes", -1, 1, 1), { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 0, y: 0, w: 2, h: 1 } }];
   const [w, h] = [Number(marked[0]), Number(marked[2])];
@@ -1051,39 +1020,28 @@ function sizeForAllDialog(c, marked) {
     const tile = item.type === "favorite" ? linkTile({ ...item, w, h }) : weatherTile(c, { metric: "temperature", w, h });
     return tile.replace("--x:0;--y:0;", `--x:${(i % perRow) * w};--y:${Math.floor(i / perRow) * h};`).replace(/ data-(?:widget-id|favorite-id|favorite-action|tooltip-trigger)(?:="[^"]*")?/g, "");
   });
-  const texts = sizeOptions().map(([value]) => {
+  const stage = createNode("div", "size-stage");
+  stage.inert = true;
+  stage.setAttribute("aria-hidden", "true");
+  stage.style.setProperty("--stage-columns", Math.min(pictureTiles.length, perRow) * w);
+  stage.style.setProperty("--stage-rows", Math.ceil(pictureTiles.length / perRow) * h);
+  stage.innerHTML = pictureTiles.join("");
+  const sizes = createNode("div");
+  sizes.innerHTML = segmented(c, "size", sizeOptions().map(([value, text, , name]) => [value, text, null, name]), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
+  const texts = createNode("div", "size-for-all__texts");
+  texts.append(...sizeOptions().map(([value]) => {
     const { name, text } = sizeForAllText(items, { w: Number(value[0]), h: Number(value[2]) }, { columns: 14, rows: 9, city: true });
-    return `<p class="desktop-dialog__body size-for-all__text" data-size="${value}"${value === marked ? ` id="${c.id("size-for-all-text")}"` : " data-off"}>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</p>`;
-  });
-  const titleId = c.id("desktop-dialog-title");
-  const describedBy = texts.join("").match(/id="([^"]+)"/)[1];
-  const stage = `<div class="size-stage" inert aria-hidden="true" style="--stage-columns:${Math.min(pictureTiles.length, perRow) * w};--stage-rows:${Math.ceil(pictureTiles.length / perRow) * h}">${pictureTiles.join("")}</div>`;
-  const sizes = segmented(c, "size", sizeOptions(), marked).replace('role="radiogroup"', `role="radiogroup" aria-label="${esc(P("Size"))}"`);
-  return cellBox(72, dialogStage(`<div class="desktop-dialog" role="dialog" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${describedBy}" data-dialog="confirm-size-for-all">${plainTitle("desktop-dialog__title", P("Size for all tiles"), { id: titleId })}${stage}${sizes}<div class="size-for-all__texts">${texts.join("")}</div>${footer(cancelButton(), button(P("Change sizes"), { variant: "button--primary", iconName: "scaling" }))}</div>`));
+    const caption = createWindowText("");
+    caption.className += " size-for-all__text";
+    caption.append(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
+    if (value !== marked) caption.dataset.off = "";
+    return caption;
+  }));
+  return [stage, sizes, texts];
 }
 
 function dialogs(c) {
-  const del = confirmDialog(c, { title: twoToneTitle("desktop-dialog__title", P("Delete link? ${label}", { label: "Example" }), 2), body: P("This deletes the link from your grid."), action: button(P("Delete"), { variant: "button--danger", iconName: "trash2" }) });
-  const hide = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }) });
-  const reset = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Reset grid?")), body: P("Your links and their pictures will be removed."), action: button(P("Reset grid"), { variant: "button--danger", iconName: "refresh" }) });
-  const tidy = confirmDialog(c, {
-    title: plainTitle("desktop-dialog__title", P("Tidy up the grid?")),
-    body: [
-      P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap."),
-      P("The grid changes on all your devices. You will have about 10 seconds to undo it.")
-    ],
-    action: button(P("Tidy up"), { variant: "button--primary", iconName: "layoutDashboard" })
-  });
-  const scrolling = confirmDialog(c, { title: plainTitle("desktop-dialog__title", P("Hide temperature?")), body: P("This hides the tile from your grid. You can add it again from Add."), action: button(P("Hide"), { variant: "button--primary", iconName: "eyeOff" }), scrolls: true });
   return [
-    row(c, "Confirm dialogs (title, body, footer)", () => [
-      fig(c, "Delete (danger)", dialogStage(del)),
-      fig(c, "Hide (primary)", dialogStage(hide)),
-      fig(c, "Reset grid (danger)", dialogStage(reset)),
-      fig(c, "Tidy up (primary, two texts)", dialogStage(tidy))
-    ]),
-    row(c, "Dialog card: Size for all (a picture of tiles, one place for four captions)", () => [fig(c, "2\u00d71 marked", sizeForAllDialog(c, "2x1")), fig(c, "2\u00d72 marked", sizeForAllDialog(c, "2x2"))]),
-    row(c, "Footer divider (a card that scrolls)", () => [fig(c, "data-scrolls: footer with its line", dialogStage(scrolling))]),
     row(c, "First run", () => [
       fig(c, "step 1: no city", wizardStage(wizard(c, 1))),
       fig(c, "step 1: suggestions", wizardStage(wizard(c, 1, { value: "Ber", found: CITIES }))),
@@ -1131,7 +1089,7 @@ function typography(c) {
       ["title", "--font-size-title", "18px: dialog titles"]
     ].map(([k, token, use]) => fig(c, `${token}, ${use}`, `<span class="sample-type sample-type--${k}">Quiet Tab, \u0422\u0438\u0445\u0430\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0430 0123456789</span>`)), {}),
     row(c, "Weights", () => [
-      ["400", "regular"], ["500", "--font-weight-title-tail"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
+      ["400", "regular"], ["600", "--font-weight-control"], ["700", "--font-weight-title"]
     ].map(([w, name]) => fig(c, `${w}, ${name}`, `<span class="sample-type sample-type--md" style="font-weight:${w}">Quiet Tab 0123456789</span>`))),
     row(c, "Digits", () => [
       fig(c, "tabular (--font-numeric): the interface", `<span class="sample-type sample-type--md sample-digits--tabular">1111 0000 1234567890</span>`),
@@ -1580,6 +1538,49 @@ function stageSample() {
   stage.show(tile, { w: 2, h: 1 });
   return stage;
 }
+function weatherStage(c, options) {
+  const tile = createNode("div");
+  tile.innerHTML = gridBox(weatherTile(c, options), options);
+  const stage = createTileStage();
+  stage.show(tile, options);
+  return stage;
+}
+
+// A confirmation (src/confirmWindows.js, docs/confirmations.md).
+const confirmSample = (title, word, danger, parts) => ({
+  name: "confirm",
+  title,
+  build({ body, foot }) {
+    body.append(...parts());
+    foot.append(createWindowButton(word, { kind: danger ? "danger" : "primary" }));
+  }
+});
+const deleteSample = (low) => confirmSample(P("Delete link?"), P("Delete"), true, () => [...(low ? [] : [stageSample()]), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
+const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
+// The two small grids, drawn by the code of the product from ten tiles and the fills of the sheet.
+// `long`: links down to the fortieth row, so the grid of today ends under the fade (the height is known only in the browser, so the cut is said here).
+function pairSample(long = false) {
+  const link = (id, x, y, w, h, fill) => ({ id, type: "favorite", grid: { x, y, w, h }, fill });
+  const hue = (value) => `hsl(${value} calc(0.7 * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`;
+  const items = [
+    link("a", -5, 0, 1, 1, hue(210)), link("b", -3, 0, 2, 1, hue(140)), link("c", 1, 1, 1, 1), link("d", 4, 0, 1, 2, hue(20)), link("e", -5, 3, 1, 1), link("f", -2, 3, 1, 1, hue(280)),
+    { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 1, y: 3, w: 2, h: 1 }, fill: "var(--tone-green)" },
+    ...["edit", "add", "settings"].map((role, i) => ({ id: `chrome:${role}`, type: "chrome", role, grid: { x: i - 1, y: 6, w: 1, h: 1 }, fill: role === "edit" ? "var(--color-accent)" : undefined }))
+  ];
+  if (long) for (let y = 9; y <= 40; y += 1) items.push(link(`g${y}`, (y % 5) - 2, y, 1, 1, hue(y * 40)));
+  const { picture, draw } = createGridPair(() => ({ items, columns: 14, rows: long ? 41 : 9, fills: new Map(items.map(({ id, fill = "var(--color-surface-tile)" }) => [id, fill])) }));
+  picture.clientWidth = 318;
+  draw();
+  if (long) picture.children[0].dataset.cut = "true";
+  return picture;
+}
+const tidySample = (long) => confirmSample(P("Tidy up the grid?"), P("Tidy up"), false, () => [
+  pairSample(long),
+  createWindowText(P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.")),
+  createWindowText(P("The grid changes on all your devices. You will have about 10 seconds to undo it."))
+]);
+const sizeSample = (c, marked) => confirmSample(P("Size for all tiles"), P("Change sizes"), false, () => sizeForAllParts(c, marked));
+const resetSample = () => confirmSample(P("Reset grid?"), P("Reset grid"), true, () => [createWindowText(P("Your links and their pictures will be removed."))]);
 function statedButtons() {
   return ["", "hover", "pressed", "focus", "disabled"].map((state) => createWindowActions(...[["primary", P("Add")], ["soft", P("Export grid")], ["danger", P("Replace")]].map(([kind, text]) => {
     const button = createWindowButton(text, { kind });
@@ -1871,10 +1872,11 @@ const linkCustomSample = (c, error) => ({
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
   const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
+  const confirmCard = (kind, label, step, after) => fig(c, label, cellBox(72, windowCard(c, [step], after, { dialog: kind })));
   const weatherCard = (label, size) => fig(c, label, windowCard(c, [weatherSample(c, size)], () => {}, { dialog: "edit-weather" }));
   // As src/linkWindow.js marks a write that has lasted 200ms.
-  const writing = (shown, root, flush) => {
-    shown.busy(shown.foot.querySelector(".window-button"), P("Adding\u2026"));
+  const writing = (shown, root, flush, words = P("Adding\u2026")) => {
+    shown.busy(shown.foot.querySelector(".window-button"), words);
     flush();
     shown.body.dataset.writing = "";
     root.setAttribute("aria-busy", "true");
@@ -1957,6 +1959,19 @@ function windows(c) {
       linkCard("Custom color: a value that does not read", [linkFirstSample(c), linkColorSample(c), linkCustomSample(c, true)]),
       linkCard("Size and text at 1\u00d71: dimmed, with the reason", [linkFirstSample(c), linkSizeSample(c)])
     ]),
+    row(c, "Confirmations", () => [
+      confirmCard("confirm-delete", "Delete link?", deleteSample()),
+      confirmCard("confirm-delete", "Delete link? in a low page, without the picture", deleteSample(true)),
+      confirmCard("confirm-delete", "Delete link? while it writes", deleteSample(), (shown, root, flush) => writing(shown, root, flush, P("Deleting\u2026"))),
+      confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
+      confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
+      confirmCard("confirm-tidy", "Tidy up the grid?", tidySample()),
+      confirmCard("confirm-tidy", "Tidy up the grid? with links far down", tidySample(true)),
+      confirmCard("confirm-tidy", "Tidy up the grid? while it writes", tidySample(), (shown, root, flush) => writing(shown, root, flush, P("Tidying up\u2026"))),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d71 marked", sizeSample(c, "2x1")),
+      confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),
+      confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
+    ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
         for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
@@ -2008,7 +2023,7 @@ const SAMPLE_CSS = `
 .sample-anchor.top, .sample-anchor.bottom { margin-top: 8px; }
 .sample-anchor.menu .add-menu { position: absolute; top: calc(100% + 8px); left: 0; }
 .sample-anchor .sample-tilebox { padding: 0; }
-.sample-stage--menu { align-items: start; justify-items: start; padding: 24px 0 0 24px; }
+.sample-stage--menu { align-items: start; justify-items: start; height: 352px; padding: 24px 0 0 24px; }
 .sample-fig .desktop-status { position: relative; left: auto; bottom: auto; transform: none; }
 .sample-fig .grid-bar { position: static; }
 .sample-box { width: 72px; height: 72px; background: var(--color-surface); border: 1px solid var(--color-border); }
@@ -2055,13 +2070,12 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
     ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
-    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
+    ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>. Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>.", () => fields(c)],
     ["color-input", "Colour input", "<code>.favorite-color-input</code>; its row with <code>.color-value</code> and <code>.color-button</code> is drawn in the step Custom color below.", () => colorInput(c)],
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Titles", "One tone; <code>.two-tone-title__lead</code> and <code>.two-tone-title__tail</code> in the Delete dialog only.", () => titles(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],

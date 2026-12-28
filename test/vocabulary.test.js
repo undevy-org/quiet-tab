@@ -321,15 +321,13 @@ const ALLOWED = {
   selector: [
     "#favorites", "#desktop-status", "#desktop-live", '[data-widget-id="', '.desktop-grid > [data-widget-id="',
     '[data-widget-id="chrome:add"]', '[data-widget-id="chrome:edit"]', '[data-widget-id="weather:hint"]', "[data-widget-id]", ".desktop-grid > [data-widget-id]",
-    "[data-widget-id], [data-remove-for]", ':scope > [data-widget-id="', ".desktop-dialog, .desktop-backdrop", ".desktop-backdrop", ".desktop-grid", ".favorite-form__footer",
-    '[data-favorite-action="cancel"]', "[data-favorite-action]"
+    "[data-widget-id], [data-remove-for]", ':scope > [data-widget-id="', ".desktop-dialog, .desktop-backdrop", ".desktop-backdrop", ".desktop-grid", "[data-favorite-action]"
   ],
   "class name": [
-    "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-emoji", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host",
-    "favorite-form__footer", "favorite-input",
-    "favorite-color-input", "desktop-dialog", "desktop-dialog__title", "desktop-dialog__body", "desktop-dialog__error", "desktop-backdrop", "desktop-grid"
+    "desktop-status--info", "button desktop-status__reload", "favorite-letter", "favorite-emoji", "favorite-icon", "favorite-tile", "favorite-tile__text", "favorite-tile__label", "favorite-tile__host", "favorite-input",
+    "favorite-color-input", "desktop-dialog", "desktop-backdrop", "desktop-grid"
   ],
-  id: ["desktop-dialog-title", "desktop-dialog-body", "desktop-dialog-error-"],
+  id: ["desktop-dialog-title"],
   "type value": ["favorite"],
   "lock name": ["quiet-tab:widgets-mutation"],
   // The bookmarks of a browser and the file it exports (docs/bookmarks-import.md), never a link, a tile or the grid. String by string: a new one is judged anew.

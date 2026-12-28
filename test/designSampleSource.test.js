@@ -310,11 +310,12 @@ describe("sample page: the long dash and the product texts", () => {
     }
   });
 
-  it("shows the error tile's value as the product writes it", async () => {
+  it("shows the value of a tile without data in edit mode as the product writes it, and Retry outside it", async () => {
     const { weatherModel } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
     const model = weatherModel({ metric: "temperature", w: 1, h: 1, result: "error" });
     assert.equal(model.primary, LONG_DASH, "the product's value of an error tile");
     const html = await page();
+    assert.match(html, /<span class="weather-tile__again"><span>Retry<\/span>/);
     const values = [...html.matchAll(/<span class="weather-tile__primary">([^<]*)<\/span>/g)].map((m) => m[1]);
     const decoded = values.map((v) => v.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))));
     assert.ok(decoded.includes(model.primary), "an error tile on the page carries the value of the product after decoding");

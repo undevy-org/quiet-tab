@@ -89,7 +89,6 @@
   --segment-track: var(--color-fill-soft); /* the track of a segmented control */
   --segment-thumb: var(--color-surface); /* its selected segment */
   --shadow-thumb: 0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%);
-  --color-title-tail: var(--color-text-muted); /* the second tone of a two-tone dialog title */
 
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
      zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
@@ -185,8 +184,7 @@
   --font-size-md: 0.875rem;
   --font-size-title: 1.125rem;
   --font-weight-control: 600;
-  --font-weight-title: 700; /* the first tone of a two-tone dialog title */
-  --font-weight-title-tail: 500; /* its second tone */
+  --font-weight-title: 700; /* the title of a window or a dialog */
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
@@ -200,9 +198,6 @@
   --control-gap-icon: 6px;
   --control-disabled-opacity: 0.62;
   --form-footer-gap: 8px;
-  --modal-actions-margin-top: 16px;
-  --title-margin-bottom: 12px;
-  --title-group-gap: 4px;
   --surface-modal-padding: 20px;
   --surface-modal-max-width: 420px;
   --window-max-width: 360px; /* the window with steps (docs/window-shell.md) */
@@ -525,7 +520,7 @@
 }
 
 /* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
-   (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
+   (docs/visual-style-fill.md decision 11; the accent has its own rule in controls.css). */
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;
