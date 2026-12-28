@@ -239,7 +239,6 @@ The text of a tile and of a starter tile (the Typography section below says only
 | `--control-gap-icon` | `6px` | Icon and label in `.button` |
 | `--control-disabled-opacity` | `0.62` | `:disabled` on buttons (including primary) |
 | `--form-footer-gap` | `8px` | Gap between the chips of a group |
-| `--modal-actions-margin-top` | `16px` | Part of the room under a focused control of a dialog (`scroll-padding-bottom`) |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |

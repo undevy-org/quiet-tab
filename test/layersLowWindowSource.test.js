@@ -232,11 +232,6 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(hasDecl(rulesFor(await read("surfaces.css"), ".desktop-dialog :is(button, input, a)"), "scroll-margin: 5px;"));
   });
 
-  it("decision 13: .desktop-dialog scroll-padding-bottom is the footer's full box (gap + control + card padding)", async () => {
-    const rules = rulesFor(await allCss(), ".desktop-dialog");
-    assert.ok(hasDecl(rules, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));"));
-  });
-
   it("decision 8: the remove badge offset is 6px at the 56 cell (cells 64 and 72 keep 8px)", async () => {
     const css = await allCss();
     assert.ok(hasDecl(rulesFor(css, ':root[data-cell="56"]'), "--tile-remove-offset: 6px;"), "6px at :root[data-cell=56]");

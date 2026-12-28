@@ -57,9 +57,6 @@
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-modal);
-  /* docs/layers-low-window.md decision 13: the sticky footer covers the lower part of the scrollport, so the room above it for
-     focus() and scrollIntoView is the footer's full box: the 16px gap, one control row and the card padding. */
-  scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));
 }
 
 /* Decision 4: ring room at the top and sides for a focused control (a literal, like the city modal's rule above: the widest ring

@@ -1600,11 +1600,9 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     return match[2];
   };
 
-  it("tokens: --modal-actions-margin-top 16px; the tokens of the form row and --form-footer-padding-y are gone from src/", async () => {
-    const tokens = await read("design-tokens.css");
-    assert.match(tokens, /--modal-actions-margin-top:\s*16px;/);
+  it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
     for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js"]) {
-      assert.doesNotMatch(await read(name), /--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
+      assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
 
