@@ -1915,7 +1915,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* City name of Edit weather: the eye is decoration, and with it the word would be cut. The words grow with the font, the eyes and gaps do not. */
-@container (width < calc(5.5rem + 44px)) {
+@container (width < calc(5.5rem + 48px)) {
   [data-dialog="edit-weather"] .segmented__eye {
     display: none;
   }
