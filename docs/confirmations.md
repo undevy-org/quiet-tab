@@ -173,6 +173,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
 - R9. In a low window `Size for all tiles` shows the lines of the shell over and under a body that scrolls, not the fade of the accepted frame: all windows of the shell scroll alike. Cost if wrong: one rule.
 - R10. (stage 4) At 1280×320 with the usual text `Size for all tiles` opens with its body scrolled by 10 px: the shell keeps 8 px free under the control in focus, and there the body does not fit. The four sizes are whole in view above the button, and that is what the rule is for; so decision 6 no longer says "without scrolling". Cost if wrong: 10 px off the picture at this height.
 - R11. (stage 4) A body that scrolls and holds no control is a stop of Tab, by the browser's own rule, so that its text can be read by keys. Decision 9 names it. Cost if wrong: one attribute.
+- R12. (stage 4) With a text of 24 px or more in a low window the picture of `Size for all tiles` shows its first row whole and the next one under the fade, where the picture of before was higher and showed both: decision 6 says that it gives way first. The picture is decorative (`aria-hidden`), and the caption has the room. In the table "Measured" `Hide …?` at 24 px is 443 px high, not 413: its sentence takes three lines there.
 
 ## Texts
 
@@ -237,7 +238,7 @@ On a stand built on `src/windowShell.js` and the styles of `main` at `89d2462`, 
 | 1280×420 | 382 | 230, no picture | 380 | 256, no picture | 380, picture 84 | 168 |
 | 1280×360 | 190, no picture | 230, no picture | 188, no picture | 256, no picture | 328, scrolls | 168 |
 | 320×320 | 190, no picture | 250, no picture | 188, no picture | 288, scrolls | 288, scrolls | 188 |
-| 1280×800, text 24 px | 445 | 535 | 413 | 571 | 657 | 221 |
+| 1280×800, text 24 px | 445 | 535 | 443 | 571 | 657 | 221 |
 
 - The heights of decision 2: at each of them the picture is there, with one pixel less it is not. `Tidy up` at 1280 px was also taken from 800 to 360 and back while open: the same border both ways; the window stands in the middle each time.
 - `Size for all tiles`: at 1280×320 the sizes end exactly at the edge of the body above the button, at 318 they are 2 px under it.
