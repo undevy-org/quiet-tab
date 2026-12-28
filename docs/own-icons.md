@@ -2,9 +2,9 @@
 
 ## Status
 
-`draft`
+`implemented` (spec gate passed; the final design review is the gate of the merge)
 
-Run №92. The drawings were accepted by the owner on 2026-12-28.
+Run №92. The drawings were accepted by the owner on 2026-12-28; `link` was drawn after it, for run №89.
 
 ## Decisions (owner, 2026-12-28)
 
@@ -16,24 +16,25 @@ Run №92. The drawings were accepted by the owner on 2026-12-28.
 
 1. All 32 drawings of `ICON_PATHS` are replaced. The names, the meanings, the places, the sizes and the stroke rule
    (`docs/design-system.md`, "Icons") stay. The thermometer is wider; vertices of chevrons, arrows and the check are
-   rounded; containers have long smooth corners; the eye, the drop, the bin and the gear are fuller.
+   rounded; containers have long smooth corners; the eye, the drop and the gear are fuller.
 2. The rules of the family are `docs/icons.md`; the whole set on the grid is `docs/icons-guide.html`
    (`node scripts/build-icon-guide.mjs`). `test/iconStyle.test.js` checks the rules a test can check.
 3. The icon line of the README's third-party list and the icon notices of `THIRD_PARTY_LICENSES.md` go. The privacy and
    package tests follow.
-4. Run №89 (`docs/confirmations.md`) takes `trash2` out of the set and adds `link` for `Add link` in the Add menu. After it
-   is merged here, `link` is drawn in this family (two U ends and a bar) and `trash2` leaves `docs/icons.md`, the guide and
-   the tests.
+4. `link` of run №89 (`docs/confirmations.md`, the sign of `Add link` in the Add menu) is drawn in this family: two full
+   arches and a bar. `trash2`, which run №89 stopped using, is gone. This work is merged only after run №89, so no drawing
+   of an earlier set comes back.
 
 Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`). Nothing stored changes.
 
 ## Where the icons are seen
 
-The three system tiles (`grid3x3`, `plus`, `settings`, created at 20px); the weather tiles (`thermometer`, `droplet`,
+The three system tiles (`grid3x3`, `plus`, `settings`, created at 20px) and the hint tile `Set a city`; the weather tiles (`thermometer`, `droplet`,
 `wind`, `sun` at 16px, drawn at 24px on a 2×2 tile) with their `refresh` sign and the `mapPin` of the hint tile; the badge
-of edit mode (`minus` at 12px); the panel of edit mode (`scaling`, `layoutDashboard` and others); the Add menu; every
+of edit mode (`minus` at 12px); the panel of edit mode (`scaling`, `layoutDashboard` and others); the Add menu (`link`
+for `Add link`, the glyphs of the hidden weather tiles); the screen of an unreadable grid; every
 window: `Settings` and its sections, `Add link` and `Edit link`, `Edit weather`, the city picker, `Backup and import`,
-`About`, the first run.
+`About`, the confirmations, the first run.
 
 ## Acceptance scenarios
 
@@ -42,7 +43,8 @@ window: `Settings` and its sections, `Add link` and `Edit link`, `Edit weather`,
 - When: the new tab is open.
 - Then: `Edit grid`, `Add` and `Settings` show their icons in the middle of the tile (the drawing centred to half a unit),
   as large and as heavy as each other; the plus keeps its half pixel nudge and has whole dark pixels.
-- Verified by: design review only (optical size and weight are judged by eye); geometry by `test/iconStyle.test.js`.
+- Verified by: design review only (optical size and weight are judged by eye); `test/iconStyle.test.js` checks the field, not
+  the centring.
 
 ### AS-OI-02 The weather tiles
 - Given: a stored city, tiles 1×1, 2×1 and 2×2, a fresh forecast, and then a failed one.
@@ -50,6 +52,13 @@ window: `Settings` and its sections, `Add link` and `Edit link`, `Edit weather`,
 - Then: the four metric glyphs are told apart without the label (a drop is not a pin), the `refresh` sign at 12 and 14px
   is a circle of two arrows with no blot, and no gap of a glyph closes at 16px.
 - Verified by: design review only; the behaviour by the weather scenarios of `.private/e2e`.
+
+### AS-OI-09 The Add menu
+- Given: a grid with a weather tile hidden.
+- When: the Add menu is open.
+- Then: `Add link` has a chain link of two arches and a bar, told apart at its size, centred beside the words, as heavy as
+  the glyphs of the weather items below.
+- Verified by: design review only; the menu's behaviour by `dg-124` of `.private/e2e`.
 
 ### AS-OI-03 Edit mode
 - Given: edit mode on, links and weather tiles on the grid.
@@ -61,12 +70,12 @@ window: `Settings` and its sections, `Add link` and `Edit link`, `Edit weather`,
 - Given: each window of the list above, in both themes.
 - When: it is open.
 - Then: every icon is drawn (no empty box), centred beside its text or in its square button; `eye` and `eyeOff` share the
-  contour and the pupil, so a switch between them does not move the drawing; the check in a chip reads at 12px.
+  contour and the pupil, so a switch between them does not move the drawing; the check of a starter link of the first run reads at 12px.
 - Verified by: design review only; the windows' behaviour by their scenarios of `.private/e2e`.
 
 ### AS-OI-05 First run and an empty grid
 - Given: a fresh profile.
-- When: the wizard opens and after it is left the grid has only the system tiles.
+- When: the wizard opens and after it is left the grid has the system tiles and the hint tile.
 - Then: the icons of the wizard and of the hint tile are drawn as above.
 - Verified by: design review only; the wizard by its scenarios of `.private/e2e`.
 
@@ -87,7 +96,7 @@ window: `Settings` and its sections, `Add link` and `Edit link`, `Edit weather`,
 - Given: the repository and the package.
 - When: the guide is built and the license list is read.
 - Then: the guide holds every drawing of `src/icons.js`; `THIRD_PARTY_LICENSES.md` and the README list no icon set.
-- Verified by: `test/iconStyle.test.js`, `test/privacyDocs.test.js`.
+- Verified by: `test/iconStyle.test.js` (the guide); the license list and the README by the independent check of the PR.
 
 There is no new text, state or error: the empty, error and large-data paths are those of the features that show the icons.
 
@@ -108,6 +117,6 @@ There is no new text, state or error: the empty, error and large-data paths are 
 
 ## Non-goals
 
-- New icons, other than `link` of run №89.
+- New icons.
 - Changes of sizes, stroke tokens, colours, layout or texts.
 - The icon of the extension and the icons of sites.
