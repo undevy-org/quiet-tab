@@ -1644,18 +1644,24 @@ const settingsStep = {
   build({ body }) {
     const version = appVersion();
     const cityName = () => knownCity()?.name ?? "Not chosen";
+    const section = (step, value, icon, wide = false) => (
+      { name: step.title, value, icon, wide, open: ({ currentTarget }) => desktopShell.choose(step, { from: currentTarget }) }
+    );
+    const sections = [appearanceStep, cityStep, backupStep, aboutStep];
     const tiles = createSectionTiles([
-      { name: "Appearance", value: themeName(), icon: "contrast", open: () => desktopShell.open(appearanceStep) },
-      { name: "City", value: cityName(), icon: "mapPin", open: () => desktopShell.open(cityStep) },
-      { name: "Backup and import", value: "Export, import", icon: "download", wide: true, open: () => desktopShell.open(backupStep) },
-      { name: "About", value: version ? `Version ${version}` : "", icon: "info", wide: true, open: () => desktopShell.open(aboutStep) }
+      section(appearanceStep, themeName(), "contrast"),
+      section(cityStep, cityName(), "mapPin"),
+      section(backupStep, "Export, import", "download", true),
+      section(aboutStep, version ? `Version ${version}` : "", "info", true)
     ]);
     body.append(tiles);
     return {
+      first: () => ({ step: appearanceStep, tile: tiles.firstElementChild }),
+      current: (name) => tiles.setCurrent(sections.find((step) => step.name === name)?.title ?? null),
       update() {
         tiles.setValue("Appearance", themeName());
         tiles.setValue("City", cityName());
-        if (desktopShell.step === "settings") dropShownCity();
+        if (desktopShell.step === "settings" || desktopShell.look === "wide") dropShownCity(); // the tile City is in view
       }
     };
   }
@@ -1799,7 +1805,8 @@ const fileStep = (name, title, text, label, icon, press, lines = []) => ({
     list.append(...lines.map((line) => createNode("li", null, line)));
     const button = createWindowButton(label, { icon, press: (node) => press(screen, node) });
     describeBy(button, about, ...list.children); // the focus skips the text
-    screen.body.append(about, ...(lines.length ? [list] : []), createWindowActions(button));
+    screen.body.append(about, ...(lines.length ? [list] : []));
+    screen.act(button);
   }
 });
 const exportStep = fileStep("export", "Export grid", "The file holds your links, their pictures and your city as plain text \u2014 keep it private.", "Export grid", "download", exportGrid);
@@ -1945,7 +1952,7 @@ async function importGrid(screen, content, replace, button) {
       onFailure: (message) => {
         renderFavorites();
         if (!screen.current()) return;
-        screen.fail(message, button);
+        screen.fail(message, button, { write: true });
         button.scrollIntoView({ block: "nearest" }); // an error above the button pushes it down
       }
     });
@@ -2088,9 +2095,8 @@ const foldersStep = ({ name, content, stored, room }) => ({
     // What is in the file and what will be added is heard with the first control. The arrow is one node for all steps.
     const first = boxes[0]?.box ?? save ?? screen.arrow;
     for (const node of boxes.length ? [list] : [first, add]) describeBy(node, file, about);
-    const actions = createWindowActions(...[save, add].filter(Boolean));
-    actions.dataset.stack = "";
-    screen.body.append(...[file, boxes.length && list, about, screen.lines, actions].filter(Boolean));
+    screen.body.append(...[file, boxes.length && list, about, screen.lines].filter(Boolean));
+    screen.act(...[save, add].filter(Boolean), { text: about }).dataset.stack = "";
     return {
       focus: () => first, // never Add: everything is marked and there is no undo
       leave: () => screen.arrow.removeAttribute("aria-describedby")
@@ -2335,7 +2341,7 @@ function buildDialogContent(root, dialog) {
     }
     case "city":
     case "settings":
-      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
+      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, wide: dialog.kind === "settings" ? "nav" : null });
       return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);

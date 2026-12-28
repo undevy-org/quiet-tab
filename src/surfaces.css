@@ -347,6 +347,8 @@
   }
 }
 
+.window[data-look="wide"] .folder-list { max-height: none; overflow-y: visible; } /* the right column scrolls, no scroll inside it */
+
 .row.folder-row {
   position: relative;
   min-height: 42px;
