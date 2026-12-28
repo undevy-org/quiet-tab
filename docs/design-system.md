@@ -321,7 +321,7 @@ with the page: the panel stays under the backdrop, the strip is not painted.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--icon-stroke` | `2` | `stroke-width` of every Lucide icon (unitless: the line scales with the icon, in the 24 by 24 user units of its viewBox) |
+| `--icon-stroke` | `2` | `stroke-width` of every icon (unitless: the line scales with the icon, in the 24 by 24 user units of its viewBox) |
 | `--icon-stroke-lg` | `1.5` | The same for an icon created at 20 px or more (the class `icon--lg`) |
 
 ### Page texture
@@ -563,13 +563,15 @@ test, nothing announced). The centre of the page stays flat: the four ellipses a
 
 ## Icons
 
-Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with `stroke="currentColor"`, round caps and joins, no fill.
+Every icon is a drawing of this project in `src/icons.js`: a 24 by 24 viewBox, `stroke="currentColor"`, round
+caps and joins, no fill (`contrast` fills its left half). **Before adding or changing an icon read [`icons.md`](icons.md)**: the rules of
+the family, the recipe for a new icon and the check before it is taken. [`icons-guide.html`](icons-guide.html) shows the whole set.
 `createIconNode(name, { size, className })` creates it. The stroke width is not written in the SVG or in JavaScript: `.icon svg` in
 `newtab.css` sets `stroke-width: var(--icon-stroke)` (`2`), and `.icon--lg svg` sets `var(--icon-stroke-lg)` (`1.5`).
 
 **The rule goes by the size the icon is created with** (`LARGE_ICON_MIN = 20`), not by the size CSS draws it at: an icon created at 20 px or
 more gets the class `icon--lg` (the Edit grid, Add and Settings tiles, created at 20px). A weather glyph is created at 16px and drawn at 24px on a 2x2
-tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph, the sign of `Retry` in a tile without data, and the eyes of the `On tile` chips, of `City name` in Edit weather and of the switch `Grid lines`), 12 and 14px (retry glyph,
+tile by CSS; it keeps stroke 2. The sizes used: 18px by default (also the pin of the hint tile on a 1x2 tile), 16px (weather metric glyph, the sign of `Retry` in a tile without data, and the eyes of the `On tile` chips, of `City name` in Edit weather and of the switch `Grid lines`), 12px (the check on a starter tile of the first run), 12 and 14px (retry glyph,
 remove badge), 20px (the system tiles: `grid3x3`, `plus`, `settings`, and the sign of `Retry` alone on a 1×1 tile without data), 28px (the globe of the tile on the stage of the link window while it has no address, `.link-globe`: created at 28px, so stroke `1.5`, muted; CSS draws it 32px at 1×2 and 40px at 2×2, as the icon of that size). `src/icons.js` holds no `stroke-width`; `test/tokenOnly.test.js` pins that.
 `scaling` is used once, at 18px: on `Size for all…` in the panel. `link` is the sign of `Add link` in the Add menu.
 

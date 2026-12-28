@@ -54,7 +54,7 @@ saved to a file and read back (`docs/grid-backup.md`).
 | `src/weatherPresentation.js` | Formats readings and picks each tile's color tone. |
 | `src/weatherTiles.js` | Pure presentation of one weather tile (label, primary and secondary text, tone, description) for the loading, ready, stale and error states; for error and stale it also carries the retry phase (`ready`, `retrying`, `cooldown`) and the busy text. |
 | `src/weatherUiState.js` | Pure state of the weather tiles: the retry sub-state (attempt in flight, earliest next attempt, outcome of a result), `weatherRefreshDue` (when a returning tab refreshes the weather), `hasShownWeatherTile` and `weatherAppearanceDecision`, `rememberOnline` and `onlineReplayDecision` (the memory of an `online` that arrived while a load or an attempt was in flight). |
-| `src/icons.js` | Vendored, static SVG icon set. |
+| `src/icons.js` | The static SVG icons, drawn by this project (`docs/icons.md`). |
 | `src/mutationLock.js` | Serializes mutations with the Web Locks API, with a promise-chain fallback. |
 | `src/storeUtils.js` | Shared validation, cloning and value-equality (`isSameValue`) helpers. |
 
@@ -649,7 +649,7 @@ nothing needs to be reconciled). Do not remove it from the repository.
   message of Chrome is never shown. An exported file is not encrypted.
 - User-provided text (favorite labels, city names) is rendered with DOM text
   nodes, never `innerHTML`. The only `innerHTML` use is `icons.js` inserting
-  its own static, vendored SVG paths.
+  its own static SVG paths.
 - Favorite and custom-icon URLs must use `http:` or `https:`; anything else
   is rejected during normalization.
 - The text of the colour field is not trusted (`docs/manual-color.md` decision 3):

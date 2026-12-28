@@ -179,7 +179,7 @@ src/bookmarksFile.js   The bookmarks file of a browser: read, its folders, the l
 src/iconPicture.js     A chosen file redrawn into a link's picture
 src/iconPictureStore.js  The pictures of links kept on this computer
 src/weather*.js        Weather persistence, service, API client, presentation, shared constants
-src/icons.js           Vendored SVG icon set
+src/icons.js           The icons, drawn by this project (docs/icons.md)
 src/fonts/             The vendored font Onest (four woff2 files) and its license
 src/mutationLock.js    Serializes concurrent storage writes
 src/storeUtils.js      Shared storage-validation and value-comparison helpers
@@ -190,7 +190,6 @@ docs/                  Architecture and privacy documentation
 ## Third-Party
 
 - **Onest** (the interface font, vendored in `src/fonts/`, never requested from the network): SIL Open Font License, Version 1.1. Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest). The license text is `src/fonts/OFL.txt`.
-- **Lucide** (the icon set vendored in `src/icons.js`): ISC License, Copyright (c) Lucide Icons and Contributors.
 - **Open-Meteo** (the weather data, requested from its public APIs): weather data by [Open-Meteo](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Quiet Tab changes the data: it shows a selection of the values, works out the highest chance of rain for the rest of the day and the hour it is expected from, rounds the PM2.5 value, and adds level names and tile colors.
 
 ## License

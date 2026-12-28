@@ -169,7 +169,7 @@ All paragraphs of the dialog are its description (`aria-describedby`). They are 
 | Confirm | `Cancel`, `Tidy up` | as in every dialog | as in every dialog |
 | Strip button | `Undo` | 36 px high (`.action-strip`) | the contract of `.action-strip`; the soft ring |
 
-The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; this feature's own rules set only the surface of the panel (tokens of the popover), the soft ring of the overlays on its button and on `Undo`, and the 8 px between the paragraphs of this dialog, never the look of a button. The new icon is `layout-dashboard` of the vendored Lucide set.
+The looks come from the shared components and tokens. If those change (run №68 replaces the line of a secondary button by a fill), the panel and the dialog change with them; this feature's own rules set only the surface of the panel (tokens of the popover), the soft ring of the overlays on its button and on `Undo`, and the 8 px between the paragraphs of this dialog, never the look of a button. The new icon is `layout-dashboard` of the icon set.
 
 ## Acceptance scenarios
 
