@@ -18,26 +18,8 @@
   opacity: 0.45;
 }
 
-.favorite-form__footer {
-  display: flex;
-  align-items: center;
-  gap: var(--form-footer-gap);
-  margin-top: var(--modal-actions-margin-top);
-}
-
-.favorite-form__footer .button {
-  flex: 1;
-  min-width: 0; /* equal halves at every font size: a label wider than its half wraps inside the button instead of pushing it out of the card (docs/backlog-closeout.md decision 8) */
-  min-height: var(--control-height);
-  justify-content: center;
-  gap: var(--form-footer-gap);
-}
-
-/* The side of the slot of the Size shape and its unit, half of the slot (docs/visual-style-fill.md decision 4): read by .segmented__glyph and by the reserve (--glyph-room); the 451 px block of surfaces.css has smaller ones. --segment-thumb-inset is the
-   gap between the thumb and the track: the thumb rule reads it as its `inset`. */
+/* --segment-thumb-inset is the gap between the thumb and the track: the thumb rule reads it as its `inset`. */
 .segmented {
-  --glyph-long: clamp(8px, 50px - 1.5rem, 14px); /* 14px up to a 24px browser font; smaller above it, where the text of the four sizes needs the room */
-  --glyph-short: calc(var(--glyph-long) / 2);
   --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
@@ -199,11 +181,6 @@
   display: none;
 }
 
-/* The room of the shape glyph in the reserve: the slot of .segmented__glyph below plus the gap of .segmented__content. */
-.segmented__label[class*="--size-"] {
-  --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
-}
-
 /* The one eye of a segment (City name of Edit weather): a slot of the icon's own 16 px, and its room in the reserve. */
 .segmented__label--one-eye {
   --glyph-room: calc(16px + var(--control-gap-icon));
@@ -231,26 +208,6 @@
     font-weight: var(--font-weight-control);
   }
 }
-
-/* The Size shape: a solid box of --w by --h, centred by its margins in a square slot of --glyph-long, so the text of every option starts at the same place.
-   It is painted by one thick border and not by a background: forced colors drop a background colour and keep a border in currentColor. */
-.segmented__glyph {
-  --w: var(--glyph-short);
-  --h: var(--glyph-short);
-  flex: none;
-  box-sizing: border-box;
-  width: var(--w);
-  height: var(--h);
-  margin: calc((var(--glyph-long) - var(--h)) / 2) calc((var(--glyph-long) - var(--w)) / 2);
-  border: 0 solid currentColor;
-  border-top-width: var(--h);
-  border-radius: 2.5px;
-}
-
-.segmented__glyph--size-2x1,
-.segmented__glyph--size-2x2 { --w: var(--glyph-long); }
-.segmented__glyph--size-1x2,
-.segmented__glyph--size-2x2 { --h: var(--glyph-long); }
 
 .segmented__option input,
 .chip input {

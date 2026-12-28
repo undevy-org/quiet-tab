@@ -236,11 +236,10 @@ The text of a tile and of a starter tile (the Typography section below says only
 | `--control-border-width` | `1px` | Standard control border |
 | `--control-padding-x` | `12px` | Text inputs |
 | `--control-padding-x-button` | `14px` | Buttons |
-| `--control-gap-icon` | `6px` | Icon and label in `.button` (modal action buttons use `--form-footer-gap`, 8px) |
+| `--control-gap-icon` | `6px` | Icon and label in `.button` |
 | `--control-disabled-opacity` | `0.62` | `:disabled` on buttons (including primary) |
-| `--form-footer-gap` | `8px` | Gap between the two modal action buttons and between a modal action button's icon and label |
-| `--modal-actions-margin-top` | `16px` | From the last content, row or error text to the top of the modal actions row: the `padding-top` of the row in a dialog (see Modal actions) |
-| `--title-margin-bottom` | `12px` | Space below a modal title that has no subtitle |
+| `--form-footer-gap` | `8px` | Gap between the chips of a group |
+| `--modal-actions-margin-top` | `16px` | Part of the room under a focused control of a dialog (`scroll-padding-bottom`) |
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
@@ -802,7 +801,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 paragraphs, error message and segment labels have a whole line (`--line-height-whole`). On a fraction of a pixel a text and the icon beside it drift apart by up to a pixel. A new text in a card, if it is not
 an `h2` or a `p` and not inside a control of a fixed height (a button), takes the same token. Chrome before 125 has no `round()` and keeps the older centring (`docs/visual-style-fill.md` decision 13).
 
-Modal titles: `--font-size-title`, `--font-weight-title`, `margin: 0 0 var(--title-margin-bottom)` (**12px**). The title of the window with steps stands in its own head.
+The title of a window stands in the head of the shell: `--font-size-title`, `--font-weight-title`.
 
 **A title and its subtitle are one group** (`docs/title-group-spacing.md`): the distance between them is smaller than the distance from the group to the content. The one window with a
 subtitle is step 2 of the first run: the line stands 4px under the title, which is in the head of the window, and 20px over the tiles (see [The first run](#the-first-run-onboarding-wizard)).

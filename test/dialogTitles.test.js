@@ -71,17 +71,6 @@ describe("the titles are one text (newtab.js)", () => {
 });
 
 describe("the titles are styled by tokens", () => {
-  it("the dialog title rule takes the weight token and keep their size and margin", async () => {
-    const rules = cssRules(await read("surfaces.css"));
-    for (const selector of [".desktop-dialog__title"]) {
-      const found = rules.filter((r) => r.selector === selector);
-      assert.equal(found.length, 1, selector);
-      assert.match(found[0].body, /font-weight: var\(--font-weight-title\);/, selector);
-      assert.match(found[0].body, /font-size: var\(--font-size-title\);/, selector);
-      assert.match(found[0].body, /margin: 0 0 var\(--title-margin-bottom\);/, selector);
-    }
-  });
-
   it("the title of a window (the city window and the wizard) takes the same weight and size tokens; its margin is the shell's", async () => {
     const found = cssRules(await read("windows.css")).filter((r) => r.selector === ".window__title");
     assert.equal(found.length, 1);

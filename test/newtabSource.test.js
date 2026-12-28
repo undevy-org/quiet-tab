@@ -200,12 +200,13 @@ describe("newtab favorites source", () => {
     assert.match(css, /prefers-reduced-motion: reduce/);
     assert.match(css, /outline: 2px dashed/);
   });
-  it("never stacks a window on a window, and Cancel respects favoritesBusy", async () => {
+  it("never stacks a window on a window, and there is no Cancel: the close button, Escape and the backdrop leave a window", async () => {
     const code = await source();
     // The city window is a desktop dialog, so one guard covers it; the first run never opens over a dialog.
     assert.match(code, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
     assert.match(code, /if \(onboardingWizardRoot \|\| desktopDialogRoot \|\| !document\.body\) return false;/);
-    assert.match(code, /\[data-favorite-action="cancel"\]'\)\?\.addEventListener\("click", \(\) => \{\s+if \(!favoritesBusy\) closeDesktopDialog\(\);/);
+    assert.doesNotMatch(code, /data-favorite-action="cancel"|"Cancel"/);
+    assert.match(code, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);/, "a press on the backdrop does nothing during a write");
   });
   it("renders everything into the one desktop root; the settings panel root is gone", async () => {
     const code = await source();
@@ -380,11 +381,11 @@ describe("newtab favorites source", () => {
     assert.match(code, /function closeDesktopDialog\(/);
     assert.match(code, /root\.setAttribute\("aria-modal", "true"\);/);
     assert.match(code, /case "add-link":/);
-    assert.match(code, /async function runDesktopMutation\(action, \{ dialogRoot = null, renderPending = true, onFailure = null \} = \{\}\)/);
+    assert.match(code, /async function runDesktopMutation\(action, \{ renderPending = true, onFailure = null \} = \{\}\)/);
     assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/); // saveLink
     assert.match(code, /function announce\(text, \{ inWindow = false \} = \{\}\)/);
     assert.match(code, /querySelector\("#desktop-live"\)/);
-    assert.match(code, /error\.setAttribute\("role", "alert"\);/);
+    assert.match(await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8"), /role: "alert"|"role", "alert"/, "the error line of a window is the shell's");
   });
 
   it("clears the page status after 8 s or at the next action; the ensure failure is exempt from the timer only", async () => {
@@ -396,7 +397,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(widgetsEnsureFailed\) showDesktopStatus\(ENSURE_FAILED_MESSAGE, \{ persist: true \}\);/);
   });
 
-  it("gives the dialog action buttons a leading icon; Delete lives only in the confirm", async () => {
+  it("Delete lives only in the confirm", async () => {
     const code = await source();
     // AS-MO-02/03: Delete lives only in the confirm-delete dialog.
     const bodyOf = (name) => {
@@ -405,7 +406,6 @@ describe("newtab favorites source", () => {
       return code.slice(start, code.indexOf("\n}\n", start));
     };
     assert.match(bodyOf("buildDialogContent"), /action: "delete",\s*words: \["Delete", "Deleting\\u2026"\],\s*danger: true,/);
-    assert.match(code, /createIconButton\("button", "Cancel", "x"\)/);
     assert.doesNotMatch(code, /\[data-favorite-action="delete"\]/);
     assert.doesNotMatch(code, /Delete inside the edit dialog/);
   });
@@ -1028,7 +1028,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(shell, /innerHTML/);
     const open = fn(code, "openDesktopDialog");
     assert.match(open, /if \(!\["city", "settings"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(open, /if \(desktopShell\) ignoreSecondClick\(backdrop\);/); // the shell guards its own steps
+    assert.match(open, /\n  ignoreSecondClick\(backdrop\);/); // the shell guards its own steps
     // the labels of the options too (docs/size-for-all.md decision 3, docs/window-shell.md)
     assert.match(shell, /early\(event\) && event\.target\.closest\("button, a\[href\], label, input"\)/);
     assert.match(code, /closest\('\[data-chrome-role="settings"\]'\)\) \{\s*if \(!favoritesBusy\) openSettings\(\);\s*return;/);
@@ -1040,7 +1040,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     // One place after the whole boot, so also after its first branch: without chrome.storage there is no widgetsService (AS-SET-12).
     assert.match(code, /if \(!widgetsService\) \{\s*favoritesError = "Chrome APIs for the grid are unavailable\.";\s*renderFavorites\(\);\s*return;/);
     assert.match(code, /\n  \}\)\(\)\.then\(\(\) => \{\s*(?:\/\/[^\n]*\s*)*if \(openedAsOptions\) openSettings\(\);\s*\}\);/);
-    assert.match(fn(code, "closeDesktopDialog"), /if \(wasShell\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
+    assert.match(fn(code, "closeDesktopDialog"), /if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
   });
 
   it("the switch of edit mode is chrome:edit; no SETTINGS_TILE name is left in src/ (docs/app-settings.md R1)", async () => {
@@ -1206,13 +1206,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "handleEditModeClick"), /confirm-hide-weather/);
     // Size radiogroup: one shared control, values 1x1|1x2|2x1|2x2 (docs/tile-size-1x2.md decision 1).
     assert.match(
-      code,
-      /const SIZE_OPTIONS = \[\s*\["1x1", "1×1", "size-1x1", "1×1, 1 wide, 1 high"\],\s*\["1x2", "1×2", "size-1x2", "1×2, 1 wide, 2 high"\],\s*\["2x1", "2×1", "size-2x1", "2×1, 2 wide, 1 high"\],\s*\["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"\]\s*\];/
-    ); // docs/tile-size-followups.md decisions 1-2: shape glyph and an accessible name that starts with the visible text
-    assert.match(fn(code, "createSizeControl"), /createSegmentedControl\("size", SIZE_OPTIONS,/);
+      await readFile(new URL("../src/linkWindow.js", import.meta.url), "utf8"),
+      /export const SIZES = \[\s*\["1x1", "1×1", null, "1×1, 1 wide, 1 high"\],\s*\["1x2", "1×2", null, "1×2, 1 wide, 2 high"\],\s*\["2x1", "2×1", null, "2×1, 2 wide, 1 high"\],\s*\["2x2", "2×2", null, "2×2, 2 wide, 2 high"\]\s*\];/
+    ); // one list for the three windows; docs/tile-size-followups.md decision 2: an accessible name that starts with the visible text
+    assert.match(fn(code, "buildDialogContent"), /createSegmentedControl\("size", SIZES,/);
     // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather says a failed write in the role=alert line of its window.
     assert.match(weather, /screen\.fail\(result\.message, button\);\s*button\.focus\(\);/);
-    assert.match(fn(code, "createDialogErrorSlot"), /error\.setAttribute\("role", "alert"\);\s*error\.dataset\.dialogError = "";/);
     // Add menu: role=menu named Add; one list with the hidden metrics by name; one menu per activation.
     assert.match(code, /menu\.setAttribute\("role", "menu"\);\s*menu\.setAttribute\("aria-label", "Add"\);/);
     assert.match(fn(code, "fillAddMenu"), /hiddenMetrics\(\)\.map\(\(\{ id \}\) => entry\(metricName\(id\), METRIC_GLYPHS\[weatherMetricKey\(id\)\], "restore", id\)\)/);
@@ -1325,7 +1324,6 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       }
     }
     assert.match(css, /\.desktop-status \{[^}]*width: max-content;[^}]*max-width: min\(560px, calc\(100vw - 32px\)\);/s);
-    assert.match(styles, /\.desktop-dialog__error \{\s*margin: 8px 0 0;/);
     assert.doesNotMatch(css, /--metric-(on|off)/);
     assert.doesNotMatch(css, /z-index 40/);
   });
@@ -1407,25 +1405,18 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(await css(), /\.weather-tile\[data-w="1"\]\[data-h="2"\] \.weather-tile__city\s*\{[^}]*overflow-wrap: anywhere;/s);
   });
 
-  it("pins the Size shape glyphs and accessible names (docs/tile-size-followups.md decisions 1-3)", async () => {
+  it("the Size switches have words only, each with an accessible name (docs/tile-size-followups.md decision 2; the shapes of decisions 1 and 3 are gone with the old Edit weather)", async () => {
     const code = await source();
-    const controls = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
-    const surfaces = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    // the slot and the unit of docs/visual-style-fill.md decision 4: 14px and 7px (10px and 5px in the 451px block) at the usual browser fonts, smaller above 24px so that the text of the four sizes is not cut
-    assert.match(controls, /\.segmented \{\s*--glyph-long: clamp\(8px, 50px - 1\.5rem, 14px\);[^\n]*\n\s*--glyph-short: calc\(var\(--glyph-long\) \/ 2\);/);
-    assert.match(controls, /\.segmented__glyph \{\s*--w: var\(--glyph-short\);\s*--h: var\(--glyph-short\);[^}]*width: var\(--w\);\s*height: var\(--h\);/s);
-    assert.match(controls, /\.segmented__glyph \{[^}]*border: 0 solid currentColor;\s*border-top-width: var\(--h\);\s*border-radius: 2\.5px;/s, "solid, painted by a border: forced colors drop a background");
-    assert.doesNotMatch(controls.match(/\.segmented__glyph \{[^}]*\}/)[0], /background/);
-    assert.match(controls, /\.segmented__glyph--size-2x1,\s*\.segmented__glyph--size-2x2 \{ --w: var\(--glyph-long\); \}/);
-    assert.match(controls, /\.segmented__glyph--size-1x2,\s*\.segmented__glyph--size-2x2 \{ --h: var\(--glyph-long\); \}/);
+    for (const name of ["newtab.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+      assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
+    }
     // The segment rule lives in its own 451px block.
+    const surfaces = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
     const narrow = surfaces.slice(surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(narrow, /\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
-    assert.match(narrow, /\.segmented \{\s*--glyph-long: clamp\(6px, 34px - 1rem, 10px\);\s*\}/); // the unit follows: it is half of the slot
-    assert.match(surfaces, /@media \(max-width: 300px\) \{\s*\.segmented \{\s*--glyph-long: 6px;\s*\}\s*\}/, "no room for the slots beside the text at a large browser font");
   });
 
   it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6, docs/visual-language-controls.md decision 2): Highlight on HighlightText, and the thumb is not drawn", async () => {
@@ -1615,26 +1606,6 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js"]) {
       assert.doesNotMatch(await read(name), /--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
-  });
-
-  it("modal action rows: margin from the token, no border-top, no padding, 50/50 buttons, no margin-right:auto on danger", async () => {
-    const controls = await read("controls.css");
-    const surfaces = await read("surfaces.css");
-    const footer = ruleBody(controls, ".favorite-form__footer");
-    assert.match(footer, /margin-top: var\(--modal-actions-margin-top\);/);
-    assert.match(footer, /gap: var\(--form-footer-gap\);/);
-    assert.doesNotMatch(footer, /border|padding/);
-    const btn = ruleBody(controls, ".favorite-form__footer .button");
-    assert.match(btn, /flex: 1;/);
-    assert.match(btn, /min-height: var\(--control-height\);/);
-    assert.match(btn, /justify-content: center;/);
-    assert.match(btn, /gap: var\(--form-footer-gap\);/);
-    assert.doesNotMatch(stripCss(surfaces), /data-dialog="confirm-delete"\] \.favorite-form__footer/);
-  });
-
-  it("dialog error spacing: margin 8px 0 0", async () => {
-    const surfaces = await read("surfaces.css");
-    assert.match(ruleBody(surfaces, ".desktop-dialog__error"), /margin: 8px 0 0;/);
   });
 
   it("removed rules: .city-modal__current, .desktop-dialog__city*, .text-button, .city-modal__dialog--compact", async () => {
@@ -2206,8 +2177,8 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     assert.ok(hide.indexOf("onboardingWizardRoot.remove();") > -1 && hide.indexOf("onboardingWizardRoot.remove();") < hide.indexOf("armPostCloseClickGuard();"), "armed after the node is removed");
     const close = functionText(code, "closeDesktopDialog");
     const removal = close.indexOf("forEach((node) => node.remove());");
-    const shell = close.indexOf("if (wasShell) {\n    armPostCloseClickGuard();");
-    assert.ok(removal > -1 && shell > removal, "a window of the shell (city, settings) arms it after the node is removed");
+    const shell = close.indexOf("if (wasOpen) {\n    armPostCloseClickGuard();");
+    assert.ok(removal > -1 && shell > removal, "every window arms it after the node is removed");
   });
 
   it("AS-OWP-14: a step change guards the next press too (a double click on Skip/Continue/Back)", async () => {
@@ -2316,22 +2287,11 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
     }
   });
 
-  it("the error slot has a stable id, showDialogError writes into it and focuses the submit button (decision 3)", async () => {
-    const code = await source();
-    assert.match(functionText(code, "createDialogErrorSlot"), /error\.id = /);
-    const show = functionText(code, "showDialogError");
-    assert.match(show, /^function showDialogError\(root, message\)/);
-    assert.match(show, /slot\.textContent = message;\s*slot\.hidden = false;/);
-    assert.match(show, /root\.querySelector\('button\[type="submit"\]'\)/);
-  });
-
-  it("runDesktopMutation shows the message and clears the slot through clearDialogError (the one clearing, decision 5 of run 64)", async () => {
-    const code = await source();
-    const run = functionText(code, "runDesktopMutation");
-    assert.match(run, /showDialogError\(dialogRoot, message\)/);
-    assert.match(run, /clearDialogError\(dialogRoot\);/, "the next submit clears through the shared function");
-    assert.equal(/slot\.hidden = true/.test(run), false, "runDesktopMutation keeps no copy of the clearing");
-    assert.match(functionText(code, "clearDialogError"), /slot\.textContent = "";\s*slot\.hidden = true;/);
+  it("a failed write says its message in the chip, or hands it to the window that asked (onFailure)", async () => {
+    const run = functionText(await source(), "runDesktopMutation");
+    assert.match(run, /showDesktopStatus\(message\);/);
+    assert.match(run, /onFailure/);
+    assert.doesNotMatch(run, /dialogRoot|showDialogError/, "the old error slot of a dialog is gone");
   });
 
   it("the Add tile carries aria-controls = the menu id while the menu is open and drops it when it closes", async () => {
@@ -2887,12 +2847,12 @@ describe("typography and copy source pins (run 49)", () => {
     // the label is a grid whose one cell holds the visible text and the hidden bold copy; the text itself is one textContent node (createNode's third argument)
     assert.match(segmented, /label\.dataset\.text = text;/);
     assert.match(segmented, /createNode\("i", "segmented__content"\)/);
-    assert.match(segmented, /createNode\("b", kind \? `segmented__label segmented__label--\$\{kind\}` : "segmented__label"\)/);
+    assert.match(segmented, /createNode\("b", chip \? "segmented__label segmented__label--eye" : eye \? "segmented__label segmented__label--one-eye" : "segmented__label"\)/);
     assert.match(segmented, /content\.appendChild\(mark\);\s*\}\s*content\.appendChild\(createNode\("span", null, text\)\);/);
     assert.doesNotMatch(segmented, /innerHTML/);
     assert.match(controls, /\.segmented__label \{\s*position: relative;\s*z-index: 1;[^\n]*\n\s*display: grid;\s*font-weight: inherit;/);
     assert.match(controls, /\.segmented__content \{\s*grid-area: 1 \/ 1;\s*font-style: normal;[^}]*display: flex;[^}]*justify-self: center;\s*align-self: center;/);
-    assert.match(controls, /\.segmented__label\[class\*="--size-"\] \{\s*--glyph-room: calc\(var\(--glyph-long\) \+ var\(--control-gap-icon\)\);\s*\}/, "one slot for the four shapes (docs/visual-style-fill.md decision 4)");
+    assert.match(controls, /\.segmented__label--one-eye \{\s*--glyph-room: calc\(16px \+ var\(--control-gap-icon\)\);\s*\}/, "the room of the one eye in the reserve");
     // the reserve: only outside the nowrap block, in the exact complement of its query, bold in every state, hidden, no alternative text
     const reserve = controls.slice(controls.indexOf("@media not all and (max-width: 451px)"));
     assert.match(reserve, /^@media not all and \(max-width: 451px\) \{\s*\.segmented__label::after \{\s*grid-area: 1 \/ 1;\s*content: attr\(data-text\);\s*content: attr\(data-text\) \/ "";\s*padding-inline-start: var\(--glyph-room, 0\);\s*visibility: hidden;\s*font-weight: var\(--font-weight-control\);\s*\}\s*\}/);
@@ -3229,7 +3189,7 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
     assert.match(shell, /addEventListener\("mousedown", \(event\) => \(early\(event\) \|\| heldAt\(event\.target\)\) && event\.preventDefault\(\), captured\);/);
     assert.match(topLevelFunction(src, "openConfirm"), /createConfirmWindow\(root, confirm, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy \}\);\s*desktopShell = shell;/);
     const close = topLevelFunction(src, "closeDesktopDialog");
-    assert.match(close, /if \(wasShell\) \{\s*armPostCloseClickGuard\(\);[\s\S]*?favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
+    assert.match(close, /if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);[\s\S]*?favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
     // the close button, Escape and the backdrop all end in closeDesktopDialog, and so does the catch of resetGrid
     assert.match(topLevelFunction(src, "resetGrid"), /catch \{[^\n]*\n\s*if \(generation === favoritesGeneration\) setFavoritesBusy\(false\);\s*closeDesktopDialog\(\{ restoreFocusTo: null \}\);/);
   });
@@ -3328,34 +3288,6 @@ describe("run 53: code with no visible effect is pinned (AS-QDL-06, decision 6)"
 describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", () => {
   const stripped = async (name) => topLevelFunction(stripComments(await source()), name);
   const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-
-  it("decision 1: the resize listener calls followDialogErrorOnResize itself, before and outside the animation frame", async () => {
-    const code = stripComments(await source());
-    const start = code.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
-    assert.ok(start > -1);
-    const handler = code.slice(start, code.indexOf("\n});\n", start));
-    assert.ok(handler.indexOf("followDialogErrorOnResize();") > handler.indexOf("cancelDrag();"), "after the drag is cancelled");
-    assert.ok(handler.indexOf("followDialogErrorOnResize();") < handler.indexOf("requestAnimationFrame("), "in the resize event itself, not in the frame callback");
-    assert.equal(code.split("followDialogErrorOnResize(").length - 1, 2, "defined once, called once");
-  });
-
-  it("decision 1: followDialogErrorOnResize works only on the open .desktop-dialog with a shown slot that scrolls and sits under the footer, with the submit button as the target", async () => {
-    const follow = await stripped("followDialogErrorOnResize");
-    assert.match(follow, /const root = desktopDialogRoot;\s*if \(!root\?\.isConnected\) return;\s*syncDialogScrolls\(root\);/);
-    assert.match(follow, /if \(!slot \|\| slot\.hidden \|\| root\.dataset\.scrolls !== "true"\) return;/);
-    assert.match(follow, /slot\.getBoundingClientRect\(\)\.bottom \+ DIALOG_SCROLL_MARGIN_PX <= footerTop\) return;/, "a slot above the footer moves nothing");
-    assert.match(follow, /const \{ footerTop \} = dialogEdges\(root\);/, "the footer's edge comes from the shared dialogEdges (run 61 task 5 fix)");
-    assert.equal(follow.split("getBoundingClientRect()").length - 1, 1, "the slot's rectangle is read once");
-    assert.match(follow, /scrollDialogErrorIntoView\(root, slot, root\.querySelector\('button\[type="submit"\]'\)\);/, "the same function as the error's first scroll, to the same target");
-    assert.doesNotMatch(follow, /invalidFieldFor\(|focus\(|aria-invalid|setAttribute|textContent/, "no recomputing of the target, no focus, no attribute or text change");
-  });
-
-  it("decision 1: showDialogError scrolls to the target it focused; the content observer (watchDialogScrolls) does not scroll", async () => {
-    const show = await stripped("showDialogError");
-    assert.match(show, /scrollDialogErrorIntoView\(root, slot, target\);/);
-    assert.doesNotMatch(await stripped("watchDialogScrolls"), /scrollDialogErrorIntoView|followDialogErrorOnResize/);
-    assert.doesNotMatch(await stripped("syncDialogScrolls"), /scrollTop|scrollDialogErrorIntoView/);
-  });
 
   it("decision 2: showDesktopStatus writes --status-reserve at once for a non-empty text, after the text and the unhide; the hide path writes nothing there", async () => {
     const show = await stripped("showDesktopStatus");
@@ -3461,7 +3393,7 @@ describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decis
     assert.match(option, /option\.append\(input, createOptionLabel\(text, kind\)\);/);
     assert.doesNotMatch(option, /optionClass/);
     const label = stripComments(topLevelFunction(code, "createOptionLabel"));
-    assert.match(label, /createNode\("i", chip \? "chip__glyph" : `segmented__glyph segmented__glyph--\$\{kind\}`\)/);
+    assert.match(label, /createNode\("i", chip \? "chip__glyph" : "segmented__eye"\)/);
     assert.match(label, /mark\.setAttribute\("aria-hidden", "true"\);/);
     assert.match(label, /if \(chip\) mark\.append\(createIconNode\("eye", \{ size: 16 \}\), createIconNode\("eyeOff", \{ size: 16 \}\)\);/);
     const control = stripComments(topLevelFunction(code, "createSegmentedControl"));
@@ -3821,12 +3753,8 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
     return cssRules(text).filter((r) => r.selector === selector);
   };
 
-  it("decision 8: the two footer buttons share the row: flex: 1 on the dialogs' and on the window's, and min-width: 0 on the dialogs'", async () => {
-    const controls = await readCss("controls.css");
-    const dialog = topRules(controls, ".favorite-form__footer .button");
-    assert.equal(dialog.length, 1, "one dialog footer button rule");
-    assert.ok(decls(dialog[0]).includes("flex: 1"));
-    assert.ok(decls(dialog[0]).includes("min-width: 0"));
+  it("decision 8: the buttons of a window share the row: flex: 1 (the footer of the old dialogs is gone)", async () => {
+    assert.doesNotMatch(await readCss("controls.css") + await readCss("surfaces.css"), /favorite-form__footer/);
     const own = topRules(await readCss("windows.css"), ".window-button");
     assert.equal(own.length, 1, "one window button rule");
     assert.ok(decls(own[0]).includes("flex: 1"));
@@ -3843,13 +3771,13 @@ describe("run 59 task 6: the 50/50 footer buttons may shrink and the dialog segm
       [".desktop-dialog .chip", ["padding-inline: 4px"]]
     ], "the side padding only: a font of 33 px and more makes 14.4rem wider than 451 px, and the vertical 4 px of the wide block must survive");
     assert.doesNotMatch(enlarged.inner, /padding:/, "no shorthand in the block");
-    // the 451 px block: the segments' 5 px padding and no wrapping, the glyph unit, and the chips' 8 px (docs/visual-language-controls.md decision 3, Ruling 14)
+    // the 451 px block: the segments' 5 px padding and no wrapping, and the chips' 8 px (docs/visual-language-controls.md decision 3, Ruling 14)
     const base = cssRules(narrow.inner).find((r) => r.selector === ".desktop-dialog .segmented__option");
     assert.deepEqual(decls(base), ["padding: 0 5px", "white-space: nowrap"]);
     const chip = cssRules(narrow.inner).filter((r) => r.selector === ".desktop-dialog .chip");
     assert.equal(chip.length, 1, "one chip rule in the 451 px block");
     assert.deepEqual(decls(chip[0]), ["padding-inline: 8px", "white-space: nowrap"], "8px at 451px, a label never wraps in a chip below it");
-    assert.equal(cssRules(narrow.inner).length, 3, "the 451 px block has the segment's rule, the unit of the shapes and the chip's rule");
+    assert.equal(cssRules(narrow.inner).length, 2, "the 451 px block has the segment's rule and the chip's rule");
   });
 
   it("decision 9 (run 62 Task 3): the chips and the segments take their side padding from the same two thresholds, with no .segmented--toggle override; the chip's 14px is the base rule", async () => {
@@ -4068,16 +3996,6 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.match(fn, /"empty"/);
     assert.match(fn, /pageMomentTaken/, "a flag that the first state was taken");
   });
-});
-
-describe("the scroll of a desktop dialog (run 61 task 5, decision 8)", () => {
-
-  it("DIALOG_SCROLL_MARGIN_PX is declared once and read by scrollDialogErrorIntoView", async () => {
-    const code = stripComments(await source());
-    assert.equal((code.match(/const DIALOG_SCROLL_MARGIN_PX = 5;/g) ?? []).length, 1);
-    assert.match(topLevelFunction(code, "scrollDialogErrorIntoView"), /DIALOG_SCROLL_MARGIN_PX/);
-  });
-
 });
 
 
@@ -4509,14 +4427,6 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
 
   // The list over a card that does not scroll reaches past its bottom edge, which counts in its scrollHeight, so data-scrolls says "true" there after a resize. A row pinned then
   // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
-  it("the error scroll of the dialogs is one calculation that reads the edges of its footer", async () => {
-    const code = stripComments(await source());
-    assert.match(topLevelFunction(code, "dialogEdges"), /^function dialogEdges\(root\) \{\s*const footer = root\.querySelector\("\.favorite-form__footer"\);/);
-    const scroll = topLevelFunction(code, "scrollDialogErrorIntoView");
-    assert.match(scroll, /dialogEdges\(root\)/);
-    assert.equal((code.match(/function scrollDialogErrorIntoView\(/g) ?? []).length, 1, "one calculation");
-  });
-
   it("a window scrolls to an error where one appears: the shell reveals it, and the city picker puts it before the focused control", async () => {
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
     assert.match(shell, /if \(!quiet && current\(\) && top\(\) === entry\) reveal\(node\);/);
@@ -5156,6 +5066,6 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
 
   // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
   it("closing the settings window, from any step, guards the next click", async () => {
-    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasShell = desktopShell !== null;[\s\S]*?if \(wasShell\) \{\s*armPostCloseClickGuard\(\);/);
+    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasOpen = desktopDialogRoot !== null;[\s\S]*?if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);/);
   });
 });

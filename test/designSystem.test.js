@@ -14,7 +14,6 @@ describe("design system wiring", () => {
     const css = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(css, /--control-height:\s*40px;/);
     assert.match(css, /--radius-control:\s*14px;/);
-    assert.match(css, /--title-margin-bottom:\s*12px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
 });
@@ -109,11 +108,6 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(row, /padding: 8px 12px;/);
     assert.match(row, /min-height: 48px;/);
     assert.match(windows, /\.row__words \{[^}]*overflow-wrap: anywhere;/);
-  });
-
-  it("modal titles use title-margin-bottom token in surfaces.css", async () => {
-    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    assert.match(css, /\.desktop-dialog__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
   });
 
   it("the title of step 2 of the first run and the line under it are one group (docs/title-group-spacing.md)", async () => {
@@ -993,7 +987,6 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
     assert.match(await sheet("surfaces.css"), /\.desktop-dialog :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
     assert.match(await sheet("windows.css"), /\.window__text,\s*\.window__note \{[^}]*line-height: var\(--line-height-whole\);/);
     assert.match(await sheet("windows.css"), /\.window__title \{[^}]*line-height: var\(--line-height-whole\);/);
-    assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
     const controls = await sheet("controls.css");
     assert.match(controls, /\n\.segmented__label \{[^}]*line-height: var\(--line-height-whole\);/);
   });

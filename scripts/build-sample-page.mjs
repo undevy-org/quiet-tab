@@ -451,7 +451,7 @@ function segmentedOption(name, { value, text, glyph = "", checked = false, aria 
   const kind = chip ? "eye" : glyph;
   const input = `<input type="${type}" name="${esc(name)}"${A({ value: chip ? undefined : value, checked, "aria-label": aria || undefined })}${S(focus ? "focus" : "")}>`;
   const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind];
-  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : `segmented__glyph segmented__glyph--${kind}`;
+  const markClass = chip ? "chip__glyph" : eye ? "segmented__eye" : "";
   const mark = kind ? `<i class="${markClass}" aria-hidden="true">${chip ? eyes() : eye ? icon(eye, { size: 16 }) : ""}</i>` : "";
   const content = `<i class="segmented__content">${mark}<span>${esc(text)}</span></i>`;
   const label = `<b class="${kind ? `segmented__label segmented__label--${eye ? "one-eye" : kind}` : "segmented__label"}" data-text="${esc(text)}">${content}</b>`;
@@ -477,12 +477,12 @@ function chipGroup(c, items, { labelId = "" } = {}) {
   return `<div class="chip-group" role="group"${A({ "aria-labelledby": labelId || undefined })}>${chips.join("")}</div>`;
 }
 
-// The option lists of the product (SIZE_OPTIONS and the lists of src/linkWindow.js and src/weatherWindow.js).
+// The option lists of the product (the lists of src/linkWindow.js and src/weatherWindow.js).
 const sizeOptions = () => [
-  ["1x1", P("1\u00d71"), "size-1x1", P("1\u00d71, 1 wide, 1 high")],
-  ["1x2", P("1\u00d72"), "size-1x2", P("1\u00d72, 1 wide, 2 high")],
-  ["2x1", P("2\u00d71"), "size-2x1", P("2\u00d71, 2 wide, 1 high")],
-  ["2x2", P("2\u00d72"), "size-2x2", P("2\u00d72, 2 wide, 2 high")]
+  ["1x1", P("1\u00d71"), "", P("1\u00d71, 1 wide, 1 high")],
+  ["1x2", P("1\u00d72"), "", P("1\u00d72, 1 wide, 2 high")],
+  ["2x1", P("2\u00d71"), "", P("2\u00d71, 2 wide, 1 high")],
+  ["2x2", P("2\u00d72"), "", P("2\u00d72, 2 wide, 2 high")]
 ];
 const alignOptions = () => [["left", P("Left")], ["center", P("Center")], ["right", P("Right")]];
 const labelOptions = () => [["shown", P("Shown"), "eyeOpen"], ["hidden", P("Hidden"), "eyeClosed"]];
@@ -614,18 +614,6 @@ const dropHighlight = (x, valid) => `<div class="drop-highlight" aria-hidden="tr
 // ---------------------------------------------------------------------------------------------------------------------------
 // Dialogs and surfaces
 
-const plainTitle = (className, text, { id = "", tabindex = false, state = "" } = {}) =>
-  `<h2 class="${className}"${A({ id: id || undefined, tabindex: tabindex ? "-1" : undefined })}${S(state)}>${esc(text)}</h2>`;
-
-function footer(...buttons) {
-  return `<div class="favorite-form__footer">${buttons.join("")}</div>`;
-}
-const cancelButton = (state = "") => button(P("Cancel"), { iconName: "x", state });
-
-function errorSlot(id, text = "") {
-  return `<div class="desktop-dialog__error" id="${id}" role="alert" data-dialog-error${text ? "" : " hidden"}>${esc(text)}</div>`;
-}
-
 function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
 }
@@ -701,8 +689,8 @@ function wizard(c, step, options = {}, after = () => {}) {
 
 function buttons(c) {
   const variants = [
-    ["Secondary", "", P("Cancel"), "x"],
-    ["Primary", "button--primary", P("Save"), "check"]
+    ["Secondary", "", P("Tidy up"), "layoutDashboard"],
+    ["Primary", "button--primary", P("Undo")]
   ];
   const states = [["rest", ""], ["hover", "hover"], ["pressed", "pressed"], ["focus", "focus"]];
   const rows = variants.map(([title, variant, label, iconName]) =>
@@ -745,7 +733,7 @@ function segments(c) {
   const demos = [
     ["Two options with an eye (City name)", "cityLabel", labelOptions(), "shown", "hidden"],
     ["Three options (Alignment)", "textAlign", alignOptions(), "center", "left"],
-    ["Four options with the footprint glyph (Size)", "size", sizeOptions(), "1x1", "2x1"]
+    ["Four options (Size)", "size", sizeOptions(), "1x1", "2x1"]
   ];
   const out = demos.map(([title, group, options, selected, other]) =>
     row(c, title, () => [
@@ -807,10 +795,6 @@ function fiveComponents(c) {
       note: "<code>.counter</code>: the accent with <code>--color-on-accent</code>, the digits of one width. A counter does not wrap."
     })
   ].join("");
-}
-
-function titles(c) {
-  return row(c, "Titles", () => [fig(c, "a dialog", inDialog(plainTitle("desktop-dialog__title", metricName("temperature"))))]);
 }
 
 function tooltips(c) {
@@ -2093,7 +2077,6 @@ function themeContainer(theme, registry, tokens) {
     ["segmented", "Segmented control", "<code>.segmented</code>, <code>.segmented__option</code>: a capsule track with a thumb.", () => segments(c)],
     ["chip", "Chip group", "<code>.chip-group</code>, <code>.chip</code>: the On tile row.", () => chips(c)],
     ["five", "Components drawn ahead", "<code>.icon-bar</code>, <code>.action-strip</code>, <code>.tag</code> and <code>.counter</code> are drawn ahead: the strip has its first screen, \"Grid tidied.\" with Undo; no screen of the product builds the other three yet, and the words here are placeholders.", () => fiveComponents(c)],
-    ["title", "Titles", "One text in one tone; a window with steps has <code>.window__title</code>.", () => titles(c)],
     ["tooltip", "Tooltip", "<code>.tooltip</code>.", () => tooltips(c)],
     ["add-menu", "Add menu", "<code>.add-menu</code>, <code>.add-menu__item</code>.", () => addMenu(c)],
     ["status", "Status chip", "<code>.desktop-status</code>.", () => statusChips(c)],

@@ -167,23 +167,6 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.match(inside, /clientHeight\s*-/, "the safe bottom edge is the window height minus the reserve while a chip is shown");
   });
 
-  it("AS-LLW-06 / decision 6: showDialogError focuses with preventScroll, then scrolls the slot instantly (never smooth)", async () => {
-    const code = await js();
-    const body = fn(code, "showDialogError");
-    const focusAt = body.search(/\.focus\(\{\s*preventScroll:\s*true\s*\}\)/);
-    assert.notEqual(focusAt, -1, "the field is focused with preventScroll: true");
-    assert.doesNotMatch(body, /\.focus\(\)/, "no plain focus() left in the function");
-    // The scroll lives in a helper the function calls after the focus (the spec fixes the order, not the function boundary).
-    const callAt = body.search(/scrollDialogErrorIntoView\(/);
-    assert.ok(callAt > focusAt, "the scroll helper is called after the focus");
-    const helper = fn(code, "scrollDialogErrorIntoView");
-    assert.match(helper, /scrollTop\s*=|scrollTo\(|scrollBy\(|scrollIntoView\(/, "the dialog is scrolled by code");
-    assert.doesNotMatch(helper, /smooth/, "the scroll is instant");
-    assert.match(helper, /slot/, "the slot is what is scrolled to");
-    assert.match(helper, /dialogEdges\(root\)/, "the sticky footer is the lower bound, read through the shared dialogEdges (run 61 task 5 fix)");
-    assert.match(fn(code, "dialogEdges"), /\.favorite-form__footer/, "dialogEdges reads the sticky footer");
-  });
-
   it("decision 7: focusWidgetTarget focuses the opener with preventScroll: true and reveals a neighbour by the nearest edge, instant", async () => {
     const focus = fn(await js(), "focusWidgetTarget");
     assert.match(focus, /preventScroll:\s*true/, "the opener is focused without scrolling the page");
@@ -226,7 +209,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 8, "exactly backdrop, Cancel, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 7, "exactly backdrop, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     const add = calls(fn(code, "finishLinkSave"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.join("") === "{ reveal: Boolean(item) }", "no reveal after a successful Add link (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");
@@ -252,35 +235,6 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
   it("decision 13: .desktop-dialog scroll-padding-bottom is the footer's full box (gap + control + card padding)", async () => {
     const rules = rulesFor(await allCss(), ".desktop-dialog");
     assert.ok(hasDecl(rules, "scroll-padding-bottom: calc(var(--modal-actions-margin-top) + var(--control-height) + var(--surface-modal-padding));"));
-  });
-
-  it("decision 13: .desktop-dialog .favorite-form__footer has the padding recipe; the sticky layer (z-index 1), the opaque panel and the divider belong to a scrolling dialog only, with 5px of room under a shown error", async () => {
-    const css = await allCss();
-    const rules = rulesFor(css, ".desktop-dialog .favorite-form__footer");
-    assert.ok(rules.length > 0, "the selector exists");
-    for (const decl of ["padding-bottom: var(--surface-modal-padding);", "margin-bottom: calc(-1 * var(--surface-modal-padding));", "margin-top: 0;"]) {
-      assert.ok(hasDecl(rules, decl), decl);
-    }
-    assert.ok(rules.some((r) => /padding-top: var\(--modal-actions-margin-top\);/.test(r.body)), "the 16px gap moves into the footer's padding-top");
-    // Replaced, not weakened (checkpoint L2-01 and its follow-up): position sticky and the opaque panel used to sit on the resting rule.
-    // They painted over 0.34px of a fitting confirm dialog's card edge (up to 9 per channel) and re-rasterised a button's text at a
-    // fractional position (1 level), so a fitting dialog was not pixel-equal to origin/main. The resting rule must have neither.
-    assert.ok(!rules.some((r) => /background|position:|z-index|(?<![-\w])bottom:/.test(r.body)), "a fitting dialog's footer has no sticky layer and no background of its own");
-    const scrolling = rulesFor(css, '.desktop-dialog[data-scrolls="true"] .favorite-form__footer');
-    for (const decl of ["position: sticky;", "bottom: calc(-1 * var(--surface-modal-padding));", "z-index: 1;"]) assert.ok(hasDecl(scrolling, decl), `${decl} (Chromium measures sticky from the container's content box, so the card padding is added back: 20px under the buttons)`);
-    assert.ok(hasAnyDecl(scrolling, ["background: var(--panel);", "background-color: var(--panel);"]), "opaque --panel background while the dialog scrolls");
-    const room = rulesFor(css, '.desktop-dialog[data-scrolls="true"] .desktop-dialog__error:not([hidden])');
-    assert.ok(hasDecl(room, "margin-bottom: 5px;"), "a shown error keeps 5px above the footer even at the end of the scroll (checkpoint L2-02: the scroll position cannot, it is at its maximum)");
-    // Retired (docs/window-shell.md decision 6): the same room for the result line of the old window Import grid; the lines of a step are the shell's.
-    const paid = rulesFor(css, '.desktop-dialog[data-scrolls="true"] .desktop-dialog__error:not([hidden]) + .favorite-form__footer');
-    assert.ok(hasDecl(paid, "padding-top: calc(var(--modal-actions-margin-top) - 6px);"), "the 5px come out of the footer's padding-top: the error-to-buttons distance stays 16px (dg-58 AS-MO-18); the adjacent-sibling selector also matches the confirm dialogs, whose footer is a direct child of .desktop-dialog (review of task 5)");
-  });
-
-  it("decision 13: the divider is a real 1px border-top in --border on the footer (a scrolling dialog only; the mechanism is the plan's)", async () => {
-    const css = await allCss();
-    const divider = cssRules(css).filter((r) => r.selectors.some((s) => s.includes(".desktop-dialog") && s.includes(".favorite-form__footer")) && /border-top: 1px solid var\(--border\);/.test(r.body));
-    assert.ok(divider.length > 0, "a footer rule draws border-top: 1px solid var(--border)");
-    assert.ok(divider.every((r) => !r.selectors.includes(".desktop-dialog .favorite-form__footer")), "not on the resting footer rule: a fitting dialog has no divider");
   });
 
   it("decision 8: the remove badge offset is 6px at the 56 cell (cells 64 and 72 keep 8px)", async () => {
