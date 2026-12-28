@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Icons
 
 - All 32 icons are redrawn in one soft outline style of Quiet Tab: the same meaning and composition as before, rounder
-  vertices of chevrons, arrows and the check, smooth corners of containers, a fuller eye, drop, bin and gear. The
+  vertices of chevrons, arrows and the check, smooth corners of containers, a fuller eye, drop and gear, a `link` of two full arches. The
   thermometer is wider. Sizes and stroke are unchanged. The rules of the style are in `docs/icons.md`.
 - The icons are drawn by this project on a grid of its own, so `THIRD_PARTY_LICENSES.md` lists no icon set.
 
@@ -63,6 +63,20 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 - Escape held down closes the window over the grid and no longer turns edit mode off after it. Enter held down on a button of a window no longer presses
   `Edit grid` when the focus goes there.
 - When a change could not be saved in a low window, the button that was pressed stays in view: `Save`, `Add`, and `Finish` of the first run.
+- `Delete link?`, `Hide …?`, `Tidy up the grid?`, `Size for all tiles` and `Reset grid?` are new windows (`docs/confirmations.md`).
+  Where an entry below describes their buttons, their title or their focus, this is how it looks now.
+  - The window shows what it is about: the tile that goes, or for `Tidy up` your grid now and after. In a low window
+    there is no picture.
+  - One button and no `Cancel`: close the window, press Escape or click outside. The window opens on its close button, so
+    Enter alone deletes, hides or resets nothing (`Size for all tiles` opens on the marked size). `Delete` and `Reset grid` are red.
+  - While it writes, the button says so (`Deleting…`, `Tidying up…`) and the window stays open until the answer.
+  - For 300 ms after `Delete link?` or `Hide …?` has closed a click on the page does nothing, as after the other windows.
+  - An Enter that is held down closes a window once: it does not open the window again or press the next tile. Held down on **Add** in edit mode it opens the menu and no longer presses `Add link` in it.
+- The menu of `Add` is one list: `Add link`, and under `Weather tiles` every hidden weather tile with its icon. A tile comes
+  back in one press; `Add weather tile…` is gone. In a low page the arrows and the wheel scroll the menu, not the page under it.
+- A weather tile without data shows `Retry` where its value would stand, instead of a dash and a small sign in the corner.
+- A red button that works, `Replace` of the settings too, is dimmed less, so its words can be read, and a main
+  button that works no longer changes its color under the pointer.
 - `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
   `Manual color` row or their buttons, this is how it looks now.
   - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and
@@ -429,6 +443,7 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 
 ### Fixed
 
+- A press outside a window while it saves no longer takes the focus out of it.
 - In the first run and in the windows with steps, an error that is in view stays in view when the window becomes smaller.
   One that you scrolled away from stays where it is.
 - The city field on step 1 of the first run has the same focus ring as the fields of the other windows
@@ -515,7 +530,6 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
   restore your layout. Reload this tab." message shows, instead of the add error and a stale desk; a retry no longer adds anything.
 - Link tile labels fit one line at the narrowest cell (56 px, windows up to 360 px): on a 1×2 tile the side padding is 3 px and the label 10 px
   ("YouTube", "ChatGPT", "Amazon" no longer break in the middle of the word); the 2×1 label is 12 px ("ChatGPT" no longer overflows by a pixel).
-
 - A focused tile keeps its focus ring inside the window: tiles carry `scroll-margin: 6px`, so focusing a tile at the window edge scrolls enough to show the ring (except Settings after Finish, which is focused without scrolling since run 42).
 - The failure message of a stale tab that could not restore its layout now has a **Reload** button and goes away on Escape; the notice `Your layout was reset in another tab.` is shown in a neutral colour (errors stay red). Finishing the first-run wizard on a storage another tab cleared now keeps the starter links and restores Settings and Add. After such a restore the tab drops a weather city it still held in memory (the hint tile stands in the first cell, as after a reload). Low-window and rejected-second-write cases are specified and covered (docs/stale-tab-closeout.md). E2E `dg-71-stale-tab-closeout.mjs`.
 - A tab that was open while another tab cleared the extension storage no longer stays broken when it hides or restores a weather tile, saves a weather tile's size or adds a link: those actions now heal the layout like a deleted-link recovery does (Settings and Add come back, an added link is kept) and say `Your layout was reset in another tab.`. If another tab healed the storage in the meantime the tab shows that layout. If the heal fails, the tab shows `Couldn't restore your layout. Reload this tab.` (stays until you reload or act), leaves edit mode and puts focus on the desk instead of `body` (docs/stale-tab-recovery-followups.md). E2E `dg-70-stale-tab-recovery-followups.mjs`.

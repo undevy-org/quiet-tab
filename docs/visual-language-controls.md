@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): decision 5: no title has two tones; the confirmations have one button and no `Cancel`.
+
 > **Amended by `docs/link-window.md`**: what it says about the layout of the link windows (form rows, a footer with two buttons, a scroll to a row) ends: Add link and Edit link are a window with steps.
 
 > **Amended by `docs/weather-window.md`** (run 88): what it says about `Edit weather` ends (rows with labels at the side, a footer with `Cancel`, a `Save` that waits for a change, no `aria-busy` while it writes): it is a window with a stage and three switches.

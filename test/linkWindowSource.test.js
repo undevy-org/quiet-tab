@@ -72,7 +72,9 @@ describe("the link window source", () => {
     const css = await read("src/newtab.css");
     const start = css.indexOf("the window of Add link and Edit link");
     assert.notEqual(start, -1, "the heading of the section");
-    const rules = css.slice(start).match(/^[^\n/@}{ ][^{}]*(?=\{)/gm) ?? [];
+    const end = css.indexOf("---- the confirmations (docs/confirmations.md)", start);
+    assert.ok(end > start, "the heading of the next section");
+    const rules = css.slice(start, end).match(/^[^\n/@}{ ][^{}]*(?=\{)/gm) ?? [];
     assert.ok(rules.length > 0, "the section has rules");
     for (const rule of rules) {
       assert.match(rule, /data-dialog="add-link"|\.link-(globe|value|dot)|\.favorite-tile\[data-/, rule.trim());
@@ -113,7 +115,7 @@ describe("the link window source", () => {
 
   it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
     const code = await read("src/newtab.js");
-    assert.equal(code.match(/cleanTileCopy\(/g).length, 4, "the function, the stage of a link, the stage of the weather and the picture of the sizes");
+    assert.equal(code.match(/cleanTileCopy\(/g).length, 4, "the function, the stage of a link, the stage of a weather tile and the picture of the sizes");
     assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
     assert.match(code, /function createWeatherMetricTile\(item, cell, view, editing = desktopUi\.editMode\) \{/);
     assert.match(code, /function createCityHintTile\(cell, item, editing = desktopUi\.editMode\) \{/);

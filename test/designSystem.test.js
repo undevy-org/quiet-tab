@@ -14,8 +14,6 @@ describe("design system wiring", () => {
     const css = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(css, /--control-height:\s*40px;/);
     assert.match(css, /--radius-control:\s*14px;/);
-    assert.match(css, /--title-margin-bottom:\s*12px;/);
-    assert.match(css, /--title-group-gap:\s*4px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
 });
@@ -98,16 +96,10 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(css, /\.segmented__option \{[^}]*(?<![-\w])min-height:\s*calc\(var\(--control-height\) - 2 \* var\(--control-border-width\)\)/s);
     assert.doesNotMatch(css, /\.segmented__option \{[^}]*(?<![-\w])height\s*:/si, ".segmented__option has no standalone height (neither height: 38px nor height: calc(...) beside the min-height)");
     assert.doesNotMatch(css, /height:\s*34px/);
-    assert.doesNotMatch(css, /min-height:\s*44px/);
+    // the item of the Add menu is 44px high (docs/confirmations.md decision 11), nothing else here
+    assert.match(css, /\.add-menu__item \{[^}]*min-height: 44px;/);
+    assert.doesNotMatch(css.replace(/\.add-menu__item \{[^}]*\}/, ""), /min-height:\s*44px/);
     assert.doesNotMatch(css, /\.add-menu__item[^}]*min-height:\s*36px/);
-  });
-
-  it("declares .button--danger after .button so the modifier wins the equal-specificity cascade", async () => {
-    const css = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
-    const base = css.search(/^\.button \{/m);
-    const danger = css.search(/^\.button--danger \{/m);
-    assert.ok(base > -1 && danger > base, `.button at ${base}, .button--danger at ${danger}`);
-    assert.match(css.slice(danger, css.indexOf("}", danger)), /\{\s*color: var\(--danger\);/);
   });
 
   it("keeps vertical padding on suggestion rows so a wrapped city name does not touch the row edges", async () => {
@@ -118,15 +110,8 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(windows, /\.row__words \{[^}]*overflow-wrap: anywhere;/);
   });
 
-  it("modal titles use title-margin-bottom token in surfaces.css", async () => {
+  it("the title of step 2 of the first run and the line under it are one group (docs/title-group-spacing.md)", async () => {
     const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    assert.match(css, /\.desktop-dialog__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
-  });
-
-  it("a title and the paragraph right under it are one group in every window (docs/title-group-spacing.md)", async () => {
-    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    assert.match(body(".desktop-dialog h2:has(+ p)"), /^\s*margin-bottom: var\(--title-group-gap\);\s*$/, "by structure, for windows to come too");
     // docs/first-run-city.md, Distances: the line of step 2 stands 4 px under its title (the body of a window pads by 20 px) and 20 px over the tiles.
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(tokens, /--surface-modal-padding:\s*20px;/);
@@ -705,14 +690,12 @@ describe("visual language tokens of run 62 (controls)", () => {
     ["--control-edge", "transparent", null],
     ["--control-edge-selected", "transparent", null],
     ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
-    ["--color-title-tail", "var(--color-text-muted)", null],
     ["--font-weight-title", "700", null],
-    ["--font-weight-title-tail", "500", null],
     ["--tooltip-gap", "8px", null]
   ];
 
   it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
-    assert.equal(NEW.length, 9);
+    assert.equal(NEW.length, 7);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);
@@ -1004,7 +987,6 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
     assert.match(await sheet("surfaces.css"), /\.desktop-dialog :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
     assert.match(await sheet("windows.css"), /\.window__text,\s*\.window__note \{[^}]*line-height: var\(--line-height-whole\);/);
     assert.match(await sheet("windows.css"), /\.window__title \{[^}]*line-height: var\(--line-height-whole\);/);
-    assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
     const controls = await sheet("controls.css");
     assert.match(controls, /\n\.segmented__label \{[^}]*line-height: var\(--line-height-whole\);/);
   });

@@ -4,6 +4,8 @@
 
 `implemented` (spec gate and final design review passed; merged in `b0da6ef`)
 
+> **Amended by `docs/confirmations.md`** (run 89): decisions 2 and 15: a tile without data shows `Retry` in the place of the dash and nothing in the corner; a tile with old data keeps the sign in the corner.
+
 > **Amended by `docs/tile-text-align.md`** (run 75): at `Right` in a 1×2 and a 2×2 tile the refresh sign of decision 2 stands in the left upper corner, at the same offsets.
 
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 3 and Ruling 11):** the hover border. An error tile in the `ready` phase shows the 1 px edge `--tile-edge` on hover (an outline, not a border colour), a stale tile (it keeps its dashed border, now in `--tile-edge`) shows no change on hover, and in `retrying` and `cooldown` nothing changes. The retry behaviour, the corner glyph and the phases hold.

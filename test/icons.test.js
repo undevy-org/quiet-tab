@@ -13,7 +13,7 @@ const ICON_NAMES = [
   "plus",
   "check",
   "x",
-  "trash2",
+  "link",
   "refresh"
 ];
 

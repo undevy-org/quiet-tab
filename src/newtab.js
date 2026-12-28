@@ -14,13 +14,14 @@ import { readColor } from "./colorValue.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
 import { readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, splitTwoToneTitle, toEmoji } from "./favoritesShared.js";
+import { favoriteTileName, favoriteTileText, toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
-  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createWindowActions, createWindowButton, createWindowShell,
-  createWindowText, describeBy
+  createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
+  createWindowShell, createWindowText, describeBy
 } from "./windowShell.js";
-import { createLinkWindow, startWriting } from "./linkWindow.js";
+import { createConfirmWindow, createGridPair } from "./confirmWindows.js";
+import { createLinkWindow, SIZES, startWriting } from "./linkWindow.js";
 import { createWeatherWindow } from "./weatherWindow.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
@@ -37,7 +38,6 @@ import {
   deskRefreshBlocker,
   deskRefreshDecision,
   healNotice,
-  isSwapSecondPress,
   openDialog,
   openMenu,
   startDrag,
@@ -629,25 +629,21 @@ function createSegmentedOption(input, text, glyph, variant = "segment") {
   return option;
 }
 
-// The label of an option: the slot of its glyph and its text, one unit. `eye` is the mark of a chip (docs/grid-lines.md decisions 4 and 11), shared by the chips of `On tile` and the switch
+// The label of an option: the slot of its eye, if it has one, and its text, one unit. `eye` is the mark of a chip (docs/grid-lines.md decisions 4 and 11), shared by the chips of `On tile` and the switch
 // `Grid lines`: both eyes are in the slot and the style shows one of them.
 function createOptionLabel(text, kind) {
   const chip = kind === "eye";
   const eye = { eyeOpen: "eye", eyeClosed: "eyeOff" }[kind]; // a segment with one eye (City name)
   const content = createNode("i", "segmented__content");
   if (kind) {
-    const mark = createNode("i", chip ? "chip__glyph" : `segmented__glyph segmented__glyph--${kind}`);
+    const mark = createNode("i", chip ? "chip__glyph" : "segmented__eye");
     mark.setAttribute("aria-hidden", "true");
     if (chip) mark.append(createIconNode("eye", { size: 16 }), createIconNode("eyeOff", { size: 16 }));
-    if (eye) {
-      mark.className = "segmented__eye";
-      mark.append(createIconNode(eye, { size: 16 }));
-    }
+    if (eye) mark.append(createIconNode(eye, { size: 16 }));
     content.appendChild(mark);
   }
   content.appendChild(createNode("span", null, text));
-  const label = createNode("b", kind ? `segmented__label segmented__label--${kind}` : "segmented__label");
-  if (eye) label.className = "segmented__label segmented__label--one-eye";
+  const label = createNode("b", chip ? "segmented__label segmented__label--eye" : eye ? "segmented__label segmented__label--one-eye" : "segmented__label");
   label.dataset.text = text;
   label.appendChild(content);
   return label;
@@ -713,30 +709,6 @@ function createColorButton(className, name, icon) {
   button.title = name; // the tooltip layer of the page serves the grid only
   button.append(createIconNode(icon));
   return button;
-}
-
-// The dialog's write/validation message slot (spec § Write failures: inside the open modal, above its buttons).
-let dialogErrorSlotSeq = 0;
-function createDialogErrorSlot() {
-  const error = createNode("div", "desktop-dialog__error", "");
-  error.id = `desktop-dialog-error-${dialogErrorSlotSeq++}`; // one per dialog
-  error.setAttribute("role", "alert");
-  error.dataset.dialogError = "";
-  error.hidden = true;
-  return error;
-}
-
-// Each option: value, visible label, shape glyph (docs/tile-size-followups.md decision 1), accessible name (decision 2).
-const SIZE_OPTIONS = [
-  ["1x1", "1×1", "size-1x1", "1×1, 1 wide, 1 high"],
-  ["1x2", "1×2", "size-1x2", "1×2, 1 wide, 2 high"],
-  ["2x1", "2×1", "size-2x1", "2×1, 2 wide, 1 high"],
-  ["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"]
-];
-
-// Size radiogroup (name "size", values 1x1|1x2|2x1|2x2) shared by Edit weather and Size for all.
-function createSizeControl({ w, h }) {
-  return createSegmentedControl("size", SIZE_OPTIONS, `${w}x${h}`);
 }
 
 // The size the tile is shown at: its cell in the displayed layout (an item whose stored grid is missing or malformed
@@ -867,14 +839,6 @@ const HIDE_COPY = {
   uv: { title: "Hide UV index?", done: "UV index hidden" }
 };
 const METRIC_GLYPHS = { temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" };
-
-// The two-tone title of the Delete dialog, the only one (docs/visual-style-fill.md decision 8): `heading` keeps its id, classes and tabindex and holds the dark lead,
-// one space and the grey tail on its own line, so its textContent is `text`. Strings go through text nodes only.
-function createTwoToneTitle(heading, text, leadWords) {
-  const { lead, tail } = splitTwoToneTitle(text, leadWords);
-  heading.replaceChildren(createNode("span", "two-tone-title__lead", lead), document.createTextNode(" "), createNode("span", "two-tone-title__tail", tail));
-  return heading;
-}
 
 let onboardingWizardShownThisLoad = false;
 let onboardingWizardRoot = null;
@@ -1453,7 +1417,6 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   if (editing) {
     tile.type = "button";
     tile.setAttribute("aria-label", `Edit ${METRIC_LABELS[weatherMetricKey(item.id)]}`);
-    tile.addEventListener("keydown", ignoreHeldEnter); // the Enter that saved in the window, still held
   } else if (retryable) {
     tile.type = "button";
     tile.classList.add("weather-tile--retry");
@@ -1479,11 +1442,21 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   tile.appendChild(glyph);
 
   const values = createNode("div", "weather-tile__values");
-  // No value (the first load, an error tile that retries): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
-  const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
-  if (model.primary === null) primary.appendChild(createWaitRing());
-  else primary.textContent = model.primary;
-  values.appendChild(primary);
+  if (retryable && !model.stale) {
+    // Nothing to show: Retry in the place of the value. While it tries again the ring stands over it and the box keeps its size, so nothing moves (docs/confirmations.md decision 12).
+    const again = createNode("span", "weather-tile__again");
+    const parts = [createIconNode("refresh", { size: size === "square" ? 20 : 16 })];
+    if (size !== "square") parts[size === "wide" ? "unshift" : "push"](createNode("span", null, "Retry"));
+    if (model.busy) parts.push(createWaitRing());
+    again.append(...parts);
+    values.appendChild(again);
+  } else {
+    // No value (the first load): the waiting ring stands in its place, in a box of one line of the value (docs/visual-language-moments.md decision 3).
+    const primary = createNode("span", model.primary === null ? "weather-tile__primary weather-tile__primary--wait" : "weather-tile__primary");
+    if (model.primary === null) primary.appendChild(createWaitRing());
+    else primary.textContent = model.primary;
+    values.appendChild(primary);
+  }
   if (model.secondary) values.appendChild(createNode("span", "weather-tile__secondary", model.secondary));
   tile.appendChild(values);
   const cityName = view?.location?.name;
@@ -1495,12 +1468,10 @@ function createWeatherMetricTile(item, cell, view, editing = desktopUi.editMode)
   tile.setAttribute("aria-describedby", description.id);
   tile.dataset.tooltipTrigger = "";
   tile.appendChild(description);
-  if (retryable) {
-    if (model.busy) {
-      // An attempt is running. A tile with values shows the ring in the corner, in the box of the glyph it replaces; an error tile has its ring in the place of the value and
-      // nothing in the corner (docs/visual-language-moments.md decision 3). Edit mode is not retryable: its corner stays empty.
-      if (model.primary !== null) tile.appendChild(createWaitRing("corner"));
-    } else {
+  if (retryable && model.stale) {
+    // The corner of a tile with old values: the ring while an attempt runs, in the box of the glyph it replaces. Edit mode is not retryable: its corner stays empty.
+    if (model.busy) tile.appendChild(createWaitRing("corner"));
+    else {
       // A direct child of the tile (never of .weather-tile__values, which clips): the corner glyph that says "press to try again".
       const retryGlyph = createNode("span", "weather-tile__retry");
       retryGlyph.setAttribute("aria-hidden", "true");
@@ -1532,7 +1503,6 @@ function createCityHintTile(cell, item, editing = desktopUi.editMode) {
   button.dataset.widgetId = "weather:hint";
   button.dataset.metricId = item.id;
   button.setAttribute("aria-label", "Set a city");
-  button.addEventListener("keydown", ignoreHeldEnter);
   if (cell.w === 2) button.textContent = "Set a city";
   else if (cell.h === 2) button.append(createIconNode("mapPin", { size: 18 }), createNode("span", "city-hint-tile__text", "Set a city"));
   else button.appendChild(createIconNode("mapPin"));
@@ -1563,8 +1533,6 @@ function createChromeTile(item) {
     button.setAttribute("aria-expanded", String(addMenuRoot !== null));
     if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
   }
-  // The Enter that pressed a button of the closing window, still held, does not press the tile the focus goes to.
-  if (item.role !== "add") button.addEventListener("keydown", ignoreHeldEnter);
   button.appendChild(createIconNode(icon, { size: 20 }));
   return button;
 }
@@ -1631,32 +1599,17 @@ function revealAddedTile(id) {
   tile.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
 }
 
-const DIALOG_SCROLL_MARGIN_PX = 5; // the scroll-margin of a dialog control (surfaces.css); the wizard's layout keeps 6px of room above its row so that the whole-pixel rounding of scrollTop never leaves less than these 5
 const ADD_TILE_SELECTOR = '[data-widget-id="chrome:add"]';
-const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens, and so do the two buttons of the Reset grid and Tidy up dialogs (guardDialogPresses)
+const DIALOG_BACKDROP_GUARD_MS = 300; // the backdrop ignores clicks this long after a dialog opens
 let desktopDialogRoot = null;
 let desktopShell = null; // of the open window, if its kind has one
 let linkWindow = null; // the open Add link or Edit link window (docs/link-window.md)
 let weatherWindow = null; // the open Edit weather window (docs/weather-window.md)
 let desktopDialogOpener = null; // { id, badge } of the tile or − badge that opened the dialog, looked up again at close
 let desktopDialogOpenedAt = 0;
-let desktopDialogScrollObserver = null; // keeps data-scrolls on the open dialog equal to "it scrolls" (docs/layers-low-window.md decision 13)
 
 const itemById = (id) => widgetsState?.items.find((item) => item.id === id) ?? null;
 const metricName = (id) => METRIC_LABELS[weatherMetricKey(id)];
-
-function createDialogFooter(...buttons) {
-  const footer = createNode("div", "favorite-form__footer");
-  footer.append(...buttons);
-  return footer;
-}
-
-function createDialogCancel() {
-  const cancel = createIconButton("button", "Cancel", "x");
-  cancel.type = "button";
-  cancel.dataset.favoriteAction = "cancel"; // openDesktopDialog wires every Cancel the same way
-  return cancel;
-}
 
 // The window of the Settings tile (docs/app-settings.md decisions 7 to 9).
 const ABOUT_LINKS = [
@@ -2233,7 +2186,7 @@ function openWeatherWindow(root, item) {
     deps: {
       title: metricName(item.id),
       size: displayedSize(item),
-      drawTile: ({ w, h, ...choices }) => createWeatherStageTile({ ...item, ...choices }, { w, h }),
+      drawTile: ({ w, h, ...choices }) => createStageMetric({ ...item, ...choices }, { w, h }),
       city: () => knownCity()?.name ?? "",
       hint: () => effectiveWeatherResult()?.status === "no-location",
       segmented: createSegmentedControl,
@@ -2243,14 +2196,7 @@ function openWeatherWindow(root, item) {
     }
   });
   desktopShell = weatherWindow.shell;
-}
-
-// The tile of the stage: the one of the grid outside edit mode, or `Set a city` without a city.
-function createWeatherStageTile(item, size) {
-  if (!weatherService) return null;
-  const view = effectiveWeatherResult();
-  const tile = view?.status === "no-location" ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false);
-  return tile && cleanTileCopy(tile, size);
+  return weatherWindow.step;
 }
 
 // { ok, message, gone }: after a stored write the window is closed here; no message: the page was busy with another write.
@@ -2258,7 +2204,7 @@ async function saveWeather(root, item, input) {
   let message = "";
   const ok = await runDesktopMutation(
     (columns) => widgetsService.updateWeatherMetric(item.id, input, { columns }),
-    { dialogRoot: root, renderPending: false, onFailure: (text) => { message = text; } }
+    { renderPending: false, onFailure: (text) => { message = text; } }
   );
   if (message) renderFavorites(); // a render during the write has left the tiles disabled
   const gone = !root.isConnected; // the gone-tile recovery of the write has closed the window already
@@ -2272,7 +2218,7 @@ async function saveLink(root, item, payload) {
   let failure = null;
   const ok = await runDesktopMutation(
     (columns) => (item ? widgetsService.updateFavorite(item.id, payload, { columns }) : widgetsService.addFavorite(payload, { columns })),
-    { dialogRoot: root, renderPending: false, onFailure: (message, field) => { failure = { ok: false, message, field }; } }
+    { renderPending: false, onFailure: (message, field) => { failure = { ok: false, message, field }; } }
   );
   if (failure) renderFavorites(); // a render during the write (a resize, a weather answer) has left the tiles disabled
   if (!ok) return failure ?? { ok: false, gone: !root.isConnected };
@@ -2289,11 +2235,26 @@ function finishLinkSave(item, id) {
   if (!item && id && healed) revealAddedTile(id);
 }
 
-// One branch per dialog kind (desktopUiState DIALOG_KINDS). Strings only through text nodes.
-function buildDialogContent(root, dialog) {
-  const title = createNode("h2", "desktop-dialog__title");
-  title.id = "desktop-dialog-title";
+// A weather tile for a stage, as the grid shows it outside edit mode; `Set a city` stands for it while there is no city.
+function createStageMetric(item, size) {
+  const view = weatherService ? effectiveWeatherResult() : undefined;
+  return cleanTileCopy(view?.status === "no-location" ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false), size);
+}
 
+function stageOf(tile, size) {
+  const stage = createTileStage();
+  stage.show(tile, size);
+  return stage;
+}
+
+function openConfirm(root, confirm) {
+  const { shell, step } = createConfirmWindow(root, confirm, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
+  desktopShell = shell;
+  return step;
+}
+
+// One branch per dialog kind (desktopUiState DIALOG_KINDS); a window of the shell gives its first step back. Strings only through text nodes.
+function buildDialogContent(root, dialog) {
   switch (dialog.kind) {
     case "add-link":
       openLinkWindow(root, null);
@@ -2307,91 +2268,92 @@ function buildDialogContent(root, dialog) {
     case "confirm-delete": {
       const item = itemById(dialog.id);
       if (item?.type !== "favorite") throw new Error("Link not found");
-      createTwoToneTitle(title, `Delete link? ${item.label.trim() || item.domain}`, 2);
-      const body = createNode("p", "desktop-dialog__body", "This deletes the link from your grid.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const remove = createIconButton("button button--danger", "Delete", "trash2");
-      remove.type = "button";
-      remove.dataset.dialogAction = "delete";
-      remove.addEventListener("click", () => void confirmDeleteFavorite(item.id));
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), remove));
-      break;
-    }
-    case "confirm-reset-grid": {
-      title.textContent = "Reset grid?";
-      const body = createNode("p", "desktop-dialog__body", "Your links and their pictures will be removed.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const reset = createIconButton("button button--danger", "Reset grid", "refresh");
-      reset.type = "button";
-      reset.dataset.dialogAction = "reset-grid";
-      reset.addEventListener("click", () => void resetGrid());
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), reset));
-      break;
-    }
-    case "confirm-tidy": {
-      title.textContent = "Tidy up the grid?"; // one text in one tone (docs/tidy-up.md decision 9)
-      const bodies = TIDY_COPY.map((text, i) => {
-        const body = createNode("p", "desktop-dialog__body", text);
-        body.id = `tidy-text-${i}`;
-        return body;
+      const size = displayedSize(item);
+      return openConfirm(root, {
+        title: "Delete link?",
+        picture: stageOf(createStageTile(item, size, copyDrawnIcon(item)), size),
+        parts: [createNode("p", "confirm__name", item.label.trim() || item.domain), createWindowText("This deletes the link from your grid.")],
+        action: "delete",
+        words: ["Delete", "Deleting\u2026"],
+        danger: true,
+        run: () => confirmDeleteFavorite(item.id)
       });
-      root.setAttribute("aria-describedby", bodies.map((body) => body.id).join(" "));
-      const tidy = createIconButton("button button--primary", "Tidy up", "layoutDashboard");
-      tidy.type = "button";
-      tidy.dataset.dialogAction = "tidy";
-      tidy.addEventListener("click", () => void confirmTidy());
-      root.append(title, ...bodies, createDialogFooter(createDialogCancel(), tidy));
-      syncTidyDialog(root);
-      break;
+    }
+    case "confirm-reset-grid":
+      return openConfirm(root, {
+        title: "Reset grid?",
+        parts: [createWindowText("Your links and their pictures will be removed.")],
+        action: "reset-grid",
+        words: ["Reset grid", "Resetting\u2026"],
+        danger: true,
+        run: resetGrid
+      });
+    case "confirm-tidy": {
+      const { picture, draw } = createGridPair(() => ({ items: widgetsState.items, columns: currentColumns(), rows: windowRows(), fills: drawnFills() }));
+      const parts = TIDY_COPY.map((text) => createWindowText(text));
+      return openConfirm(root, {
+        title: "Tidy up the grid?",
+        picture,
+        parts,
+        action: "tidy",
+        words: ["Tidy up", "Tidying up\u2026"],
+        sync() {
+          draw();
+          // The line about a narrow window; an empty one adds nothing to the description.
+          parts[2].hidden = currentColumns() >= 12;
+          parts[2].textContent = parts[2].hidden ? "" : TIDY_COPY[2];
+        },
+        run: () => confirmTidy()
+      });
     }
     case "confirm-size-for-all": {
-      title.textContent = "Size for all tiles";
       const texts = createNode("div", "size-for-all__texts");
-      for (const [value] of SIZE_OPTIONS) {
-        const text = createNode("p", "desktop-dialog__body");
+      for (const [value] of SIZES) {
+        const text = createWindowText("");
         text.classList.add("size-for-all__text");
         text.dataset.size = value;
         texts.append(text);
       }
-      const change = createIconButton("button button--primary", "Change sizes", "scaling");
-      change.type = "button";
-      change.dataset.dialogAction = "size-for-all";
-      change.addEventListener("click", () => void confirmTidy(readSize(root.querySelector('[name="size"]:checked').value)));
       const stage = createNode("div", "size-stage"); // only a picture (docs/size-for-all.md decision 4)
       stage.inert = true;
       stage.setAttribute("aria-hidden", "true");
-      const sizes = createSizeControl(commonSize(widgetsState.items, currentColumns()));
+      const { w, h } = commonSize(widgetsState.items, currentColumns());
+      const sizes = createSegmentedControl("size", SIZES, `${w}x${h}`);
       sizes.setAttribute("aria-label", "Size");
-      root.append(title, stage, sizes, texts, createDialogFooter(createDialogCancel(), change));
-      root.addEventListener("change", () => syncSizeForAllDialog(root, true));
-      syncSizeForAllDialog(root);
-      break;
+      sizes.addEventListener("change", () => syncSizeForAllDialog(root, true));
+      const marked = () => sizes.querySelector(":checked");
+      return openConfirm(root, {
+        title: "Size for all tiles",
+        parts: [stage, sizes, texts],
+        texts: [], // the caption of the marked size, see syncSizeForAllDialog
+        action: "size-for-all",
+        words: ["Change sizes", "Changing\u2026"],
+        focus: marked,
+        sync: () => syncSizeForAllDialog(root),
+        run: () => confirmTidy(readSize(marked().value))
+      });
     }
     case "city":
     case "settings":
       desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
-      break;
+      return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      title.textContent = HIDE_COPY[weatherMetricKey(item.id)].title;
-      const body = createNode("p", "desktop-dialog__body", "This hides the tile from your grid. You can add it again from Add.");
-      body.id = "desktop-dialog-body";
-      root.setAttribute("aria-describedby", body.id);
-      const hide = createIconButton("button button--primary", "Hide", "eyeOff");
-      hide.type = "button";
-      hide.dataset.dialogAction = "hide";
-      hide.addEventListener("click", () => void hideWeatherMetric(item.id));
-      root.append(title, body, createDialogErrorSlot(), createDialogFooter(createDialogCancel(), hide));
-      break;
+      const size = displayedSize(item);
+      return openConfirm(root, {
+        title: HIDE_COPY[weatherMetricKey(item.id)].title,
+        picture: stageOf(createStageMetric(item, size), size),
+        parts: [createWindowText("This hides the tile from your grid. You can add it again from Add.")],
+        action: "hide",
+        words: ["Hide", "Hiding\u2026"],
+        run: () => hideWeatherMetric(item.id)
+      });
     }
     case "edit-weather": {
       const item = itemById(dialog.id);
       if (item?.type !== "weather-metric" || item.enabled !== true) throw new Error("Weather tile not found");
-      openWeatherWindow(root, item);
-      break;
+      return openWeatherWindow(root, item);
     }
     default:
       throw new Error(`Unknown dialog: ${dialog.kind}`);
@@ -2401,24 +2363,6 @@ function buildDialogContent(root, dialog) {
 // This tab has learned of a city, or of none: an open window follows.
 function syncCityShown() {
   desktopShell?.update();
-}
-
-// Decision 13: `data-scrolls="true"` on the dialog while its content is taller than its box, which draws the footer's divider. A ResizeObserver on the dialog and its form
-// covers every change of height: open, resize and zoom, the error slot, a font load. The attribute changes no size (the divider replaces 1px of
-// padding; a shown error's 5px margin and the footer's padding-top minus 6px net to zero), so it cannot loop.
-function syncDialogScrolls(root) {
-  if (root.classList.contains("window")) return; // the shell keeps its own
-  root.dataset.scrolls = root.scrollHeight > root.clientHeight ? "true" : "false";
-}
-
-function watchDialogScrolls(root) {
-  desktopDialogScrollObserver?.disconnect();
-  const sync = () => syncDialogScrolls(root);
-  sync();
-  if (typeof ResizeObserver !== "function") return;
-  desktopDialogScrollObserver = new ResizeObserver(sync);
-  desktopDialogScrollObserver.observe(root);
-  for (const content of root.querySelectorAll("form")) desktopDialogScrollObserver.observe(content);
 }
 
 // The second click of a double click on a backdrop does not close; its press does not take the focus either.
@@ -2440,8 +2384,9 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   root.setAttribute("aria-modal", "true");
   root.setAttribute("aria-labelledby", "desktop-dialog-title");
   root.dataset.dialog = dialog.kind;
+  let step;
   try {
-    buildDialogContent(root, dialog);
+    step = buildDialogContent(root, dialog);
   } catch (error) {
     desktopUi = closeDialog(desktopUi);
     desktopDialogOpener = null;
@@ -2451,92 +2396,63 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   live.dataset.live = "";
   live.setAttribute("role", "status");
   root.prepend(live);
-  if (dialog.kind === "confirm-reset-grid") {
-    guardDialogPresses(root);
-    quietUnreadableAlert();
-  }
+  if (dialog.kind === "confirm-reset-grid") quietUnreadableAlert();
   const backdrop = createNode("div", "desktop-backdrop");
   backdrop.addEventListener("click", () => {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
     closeDesktopDialog();
   });
-  if (dialog.kind === "confirm-tidy" || dialog.kind === "confirm-size-for-all" || desktopShell) {
-    // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener lands on a control here or on the backdrop
-    if (!desktopShell) guardDialogPresses(root); // the shell guards its own steps
-    ignoreSecondClick(backdrop);
-  }
+  // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener can land on the backdrop; the shell guards its own steps
+  ignoreSecondClick(backdrop);
   // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
   // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
-  // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched.
-  const keepFocusAtOpen = (event) => {
-    if (Date.now() - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS) return;
+  // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched. The same while a window writes (docs/confirmations.md decision 9).
+  const keepFocus = (event) => {
+    if (!favoritesBusy && Date.now() - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target && !target.closest("input, button, label, select, textarea, a")) event.preventDefault();
   };
-  backdrop.addEventListener("mousedown", keepFocusAtOpen);
-  root.addEventListener("mousedown", keepFocusAtOpen);
-  root.querySelector('[data-favorite-action="cancel"]')?.addEventListener("click", () => {
-    if (!favoritesBusy) closeDesktopDialog();
-  });
+  backdrop.addEventListener("mousedown", keepFocus);
+  root.addEventListener("mousedown", keepFocus);
   desktopDialogRoot = root;
   desktopDialogOpenedAt = Date.now();
   hideTooltip();
   favoritesRoot.inert = true;
   gridBar.inert = true;
   document.body.append(backdrop, root);
-  if (desktopShell) {
-    if (linkWindow) linkWindow.focus();
-    else if (weatherWindow) desktopShell.open(weatherWindow.step);
-    else desktopShell.open(dialog.kind === "city" ? cityWindowStep : settingsStep); // it puts the focus itself
-    return true;
-  }
-  watchDialogScrolls(root);
-  // The first enabled control. In a confirm it is Cancel of the sticky footer, always in view: no scroll, so a dialog
-  // taller than the window opens at its title.
-  // The sizes dialog opens on the marked option.
-  const first = root.querySelector(dialog.kind === "confirm-size-for-all" ? '[name="size"]:checked' : "input:not(:disabled), button:not(:disabled)");
-  first?.focus({ preventScroll: dialog.kind.startsWith("confirm-") });
+  if (linkWindow) linkWindow.focus();
+  else desktopShell.open(step); // it puts the focus itself
   return true;
 }
 
 // `restoreFocusTo`: a widget id, an { id, badge } target, a list of those (first present wins), or null for none.
 // A weather dialog falls back to its metric's tile (the hint that opened it is gone once a city is set), Edit weather then to
 // `Set a city` and `Edit grid` (docs/weather-window.md decision 7).
-// docs/layers-low-window.md decision 7: a close never scrolls the page by itself. `reveal: false` (Cancel, Escape, backdrop, a failed
+// docs/layers-low-window.md decision 7: a close never scrolls the page by itself. `reveal: false` (the ×, Escape, backdrop, a failed
 // write, the close after Add link) focuses the target with preventScroll; `reveal: true` (after a successful write that can move or
 // remove the target: Save, Delete, Hide, a gone-link recovery) also brings the target in by the nearest edge when it is not safely inside.
 function closeDesktopDialog({ restoreFocusTo = desktopDialogOpener, reveal = false } = {}) {
   colorPick?.abort();
   const fallback = [desktopUi.dialog?.id ?? null, desktopUi.dialog?.kind === "city" ? EDIT_TILE_ID : null]; // the metric of Set a city may be gone by the save (docs/city-modal-focus-copy.md decision 1)
   if (desktopUi.dialog?.kind === "edit-weather") fallback.push("weather:hint", EDIT_TILE_ID);
-  const wasResetConfirm = desktopUi.dialog?.kind === "confirm-reset-grid";
   const panelButton = { "confirm-tidy": tidyButton, "confirm-size-for-all": sizeForAllButton }[desktopUi.dialog?.kind]; // the one that opened a confirm of the panel
-  const wasShell = desktopShell !== null;
+  const wasOpen = desktopDialogRoot !== null;
   const tooltip = desktopUi.dialog?.kind === "city"; // Set a city says its name again after a close from the keyboard (docs/typography-copy.md decision 6)
   if (linkWindow) linkWindow.dispose(); // its shell too
   else desktopShell?.dispose();
   desktopShell = null;
   linkWindow = null;
   weatherWindow = null;
-  desktopDialogScrollObserver?.disconnect();
-  desktopDialogScrollObserver = null;
   document.querySelectorAll(".desktop-dialog, .desktop-backdrop").forEach((node) => node.remove());
   desktopDialogRoot = null;
   if (favoritesRoot) favoritesRoot.inert = false;
   gridBar.inert = false;
   desktopUi = closeDialog(desktopUi);
   desktopDialogOpener = null;
-  if (wasResetConfirm) {
-    // Every close of the Reset grid dialog (Cancel, Escape, the backdrop, the refused removal): the second click of a double click lands on the screen's
-    // button under it, so the post-close guard swallows it (decision 5 (d)); the focus goes to that button, looked up now (a render may have replaced the node).
-    armPostCloseClickGuard();
-    favoritesRoot?.querySelector('[data-grid-action="reset"]')?.focus({ preventScroll: true });
-  }
   if (panelButton) {
-    armPostCloseClickGuard();
     panelButton.focus({ preventScroll: true });
   }
-  if (wasShell) {
+  if (wasOpen) {
     armPostCloseClickGuard();
     if (openedAsOptions && location.search) history.replaceState(history.state, "", location.pathname); // a reload does not open the window again
     // Without the tile (an unreadable grid) the focus goes to the button of that screen; the tile, when there is one, takes it below.
@@ -2556,35 +2472,15 @@ function quietUnreadableAlert() {
   message?.removeAttribute("aria-live");
 }
 
-// A double click on the screen's Reset grid button must neither confirm nor flip the dialog (docs/unreadable-grid-reset.md decision 5): the dialog is
-// centered like the screen's block, so the lower part of the screen button lies under the dialog's own two buttons. A pointer click in the first
-// 300 ms after the dialog opened, and any click with detail > 1 (the second click of a slow double click), does nothing on a button of the dialog,
-// and the press of such a click does not move the focus off Cancel. The Tidy up dialog has it too: in a low window it opens over the button (docs/tidy-up.md decision 9). A keyboard activation (detail 0) is never delayed; after 300 ms a single click decides.
-function guardDialogPresses(root) {
-  const guarded = (event) =>
-    (event.detail > 1 || (event.detail > 0 && Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS)) &&
-    event.target instanceof Element &&
-    event.target.closest("button, a[href], [role=radiogroup] label") !== null;
-  root.addEventListener("click", (event) => {
-    if (guarded(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }, true);
-  root.addEventListener("mousedown", (event) => {
-    if (guarded(event)) event.preventDefault();
-  }, true);
-}
-
 // The Reset grid confirm (docs/unreadable-grid-reset.md decision 6): the one removal, then a reload on any result, which runs the normal first load. A
 // failing get or remove closes the dialog (with the post-close guard) and says so in the page status line; the screen stays.
 async function resetGrid() {
   if (favoritesBusy) return;
   const generation = startFavoritesAction({ render: false });
-  desktopDialogRoot?.setAttribute("aria-busy", "true");
   try {
     await resetUnreadableWidgets(syncStorageArea, { onReset: () => iconPictures?.sweep(new Set()) });
     location.reload();
+    return true; // the window stays held until the page is gone
   } catch {
     // The busy flag is released without a render (docs/layers-weather-polish.md decision 5): the screen is not rebuilt and its alert is not inserted again.
     if (generation === favoritesGeneration) setFavoritesBusy(false);
@@ -2646,13 +2542,9 @@ const gridStrip = document.querySelector("#grid-strip");
 let tidyStrip = null;
 const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
 
-// The line about a narrow window follows a resize; an empty one adds nothing to the description.
-function syncTidyDialog(root = desktopDialogRoot) {
-  const line = root?.querySelector("#tidy-text-2");
-  if (!line) return;
-  line.hidden = currentColumns() >= 12;
-  line.textContent = line.hidden ? "" : TIDY_COPY[2];
-}
+// The fill of every tile the grid draws, by the id of its item: `Set a city` stands in the place of a weather tile (docs/confirmations.md decision 5).
+const drawnFills = () => new Map([...favoritesRoot.querySelectorAll(".desktop-grid > [data-widget-id]")]
+  .map((tile) => [tile.dataset.metricId ?? tile.dataset.widgetId, getComputedStyle(tile).backgroundColor]));
 
 // The icon as the grid has drawn it, so the picture requests nothing; the letter while the image has not come (docs/size-for-all.md decision 4).
 function copyDrawnIcon(item) {
@@ -2664,10 +2556,11 @@ function copyDrawnIcon(item) {
 // The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, with no id and only the data of the look. A new size keeps a tile's
 // node, so its box moves (CSS), and its first child while the fresh copy equals it, so an icon is not loaded again.
 function syncSizeStage(stage, size, columns) {
+  applyGridMetrics(); // the grid does it a frame after a resize, when the shell has already put the window in the middle by the height of the picture
   const view = weatherService ? effectiveWeatherResult() : undefined;
   const noCity = view?.status === "no-location"; // as the grid
   const tiles = sampleTiles(widgetsState.items, columns, !noCity)
-    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item) : createWeatherMetricTile(item, size, view)])
+    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false)])
     .filter(([, fresh]) => fresh);
   const shown = tiles.map(([item, fresh]) => item.id + fresh.className).join();
   if (stage.dataset.tiles !== shown) stage.replaceChildren(); // a narrower window reads the grid in another order
@@ -2690,8 +2583,7 @@ function syncSizeStage(stage, size, columns) {
 }
 
 // The dialog of `Size for all…` (docs/size-for-all.md decisions 3 to 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
-function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
-  if (root?.dataset.dialog !== "confirm-size-for-all") return;
+function syncSizeForAllDialog(root, spoken = false) {
   const marked = root.querySelector('[name="size"]:checked');
   const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
   const change = root.querySelector('[data-dialog-action="size-for-all"]');
@@ -2708,7 +2600,7 @@ function syncSizeForAllDialog(root = desktopDialogRoot, spoken = false) {
     }
     node.id = "size-for-all-text";
     root.setAttribute("aria-describedby", node.id);
-    change.disabled = same;
+    if (!favoritesBusy) change.disabled = same; // a button that works keeps the focus
     if (spoken && told) announce(told);
   }
   if (held && change.disabled) marked.focus({ preventScroll: true }); // docs/size-for-all.md decision 3
@@ -2737,8 +2629,6 @@ function pressTidy() {
 // `size`: the one of `Size for all…`; without it the tiles keep theirs.
 async function confirmTidy(size = null) {
   if (favoritesBusy) return;
-  desktopDialogRoot.setAttribute("aria-busy", "true");
-  if (size) desktopDialogRoot.querySelector('[role="radiogroup"]').inert = true; // no other choice during the write
   let result = null;
   const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
   const ok = await runDesktopMutation(async (columns) => {
@@ -2907,9 +2797,11 @@ function handleEditModeClick(target) {
 // ---- Add tile and Add menu (spec § Add menu (edit mode), AS-30) ----
 let addMenuRoot = null;
 let addMenuDismissPress = null; // the pointerdown that closed the menu: it never also exits edit mode
-let addMenuSwap = null; // { x, y, t } of the pointer click that moved the menu to its second level (docs/backlog-closeout.md decision 12); null for a keyboard activation
 
-const hiddenMetrics = () => (widgetsState?.items ?? []).filter((item) => item.type === "weather-metric" && item.enabled !== true);
+// Always temperature, precipitation, air quality, UV index (docs/confirmations.md decision 11).
+const hiddenMetrics = () => Object.keys(METRIC_LABELS)
+  .map((key) => widgetsState?.items.find((item) => item.type === "weather-metric" && weatherMetricKey(item.id) === key))
+  .filter((item) => item && item.enabled !== true);
 
 // Normal mode, or nothing hidden: the add-link dialog. Edit mode with >= 1 hidden metric: the Add menu. A second
 // activation while the menu is open keeps the one menu (Review focus 3).
@@ -2923,63 +2815,84 @@ function activateAddTile() {
     focusMenuItem(0);
     return;
   }
+  // A key pressed on Add after the page was scrolled away from it: the tile comes back first, the menu stands at it.
+  const tile = favoritesRoot.querySelector(ADD_TILE_SELECTOR);
+  const box = tile?.getBoundingClientRect();
+  if (box && (box.bottom <= 0 || box.top >= window.innerHeight)) tile.scrollIntoView({ block: "center" });
   const menu = createNode("div", "add-menu");
   menu.id = "add-menu";
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Add");
   menu.addEventListener("keydown", onAddMenuKeydown);
+  menu.addEventListener("keydown", ignoreHeldEnter); // the Enter that opened the menu, still held
   menu.addEventListener("click", onAddMenuClick);
+  // The focus stays on an item: a press beside the items, or the second one of a double click on Add, does not take it.
+  menu.addEventListener("mousedown", (event) => {
+    if (event.detail > 1 || !event.target.closest('[role="menuitem"]')) event.preventDefault();
+  });
   addMenuRoot = menu;
   hideTooltip();
   document.body.appendChild(menu);
   syncAddTileExpanded();
-  fillAddMenu("add");
-}
-
-function fillAddMenu(kind) {
-  const entries =
-    kind === "add"
-      ? [["add-link", "Add link", null], ["add-weather", "Add weather tile…", null]]
-      : hiddenMetrics().map((item) => ["restore", metricName(item.id), item.id]);
-  if (entries.length === 0) {
-    closeAddMenu({ focusAdd: true });
-    return;
-  }
-  desktopUi = openMenu(desktopUi, kind);
-  addMenuRoot.setAttribute("aria-label", kind === "add" ? "Add" : "Add weather tile"); // spec Copy: the sub-flow's title
-  addMenuRoot.replaceChildren(
-    ...entries.map(([action, text, metricId]) => {
-      const entry = createNode("button", "add-menu__item", text);
-      entry.type = "button";
-      entry.tabIndex = -1;
-      entry.setAttribute("role", "menuitem");
-      entry.dataset.menuAction = action;
-      if (metricId) entry.dataset.metricId = metricId;
-      return entry;
-    })
-  );
+  desktopUi = openMenu(desktopUi, "add");
+  fillAddMenu();
   placeAddMenu();
   focusMenuItem(0);
 }
 
-const menuItems = () => (addMenuRoot ? [...addMenuRoot.querySelectorAll('[role="menuitem"]')] : []);
-
-function focusMenuItem(index) {
-  const items = menuItems();
-  if (items.length > 0) items[((index % items.length) + items.length) % items.length].focus();
+// One list (docs/confirmations.md decision 11): Add link, a line, the hidden weather tiles under their caption.
+function fillAddMenu() {
+  const entry = (text, icon, action, metricId) => {
+    const node = createNode("button", "add-menu__item");
+    node.type = "button";
+    node.tabIndex = -1;
+    node.setAttribute("role", "menuitem");
+    node.dataset.menuAction = action;
+    if (metricId) node.dataset.metricId = metricId;
+    node.append(createIconNode(icon, { size: 18 }), createNode("span", null, text));
+    return node;
+  };
+  const line = createNode("div", "add-menu__line");
+  line.setAttribute("role", "separator");
+  const group = createNode("div");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", "add-menu-weather");
+  const caption = createNode("div", "add-menu__caption", "Weather tiles");
+  caption.id = "add-menu-weather";
+  group.append(caption, ...hiddenMetrics().map(({ id }) => entry(metricName(id), METRIC_GLYPHS[weatherMetricKey(id)], "restore", id)));
+  addMenuRoot.append(entry("Add link", "link", "add-link"), line, group);
 }
 
+const menuItems = () => (addMenuRoot ? [...addMenuRoot.querySelectorAll('[role="menuitem"]')] : []);
+
 const MENU_GAP_PX = 6;
-// Anchored to the Add tile: below it, or above when there is no room below; kept inside the viewport horizontally.
+const MENU_MARGIN_PX = 8;
+// How far `box` is out of the lines, 0 between them.
+const nearestScroll = (box, top, bottom) => Math.min(0, box.top - top) + Math.max(0, box.bottom - bottom);
+
+// Only the menu scrolls to the item: a scroll of the page by the browser would take the menu over its edge (docs/confirmations.md decision 11).
+// The page moves when the menu is not in it: someone has scrolled away from the open menu.
+function focusMenuItem(index) {
+  const items = menuItems();
+  if (items.length === 0) return;
+  const item = items[((index % items.length) + items.length) % items.length];
+  item.focus({ preventScroll: true });
+  const menu = addMenuRoot.getBoundingClientRect();
+  addMenuRoot.scrollTop += nearestScroll(item.getBoundingClientRect(), menu.top + MENU_GAP_PX, menu.bottom - MENU_GAP_PX);
+  window.scrollBy(0, nearestScroll(menu, MENU_MARGIN_PX, window.innerHeight - MENU_MARGIN_PX));
+}
+
+// Anchored to the Add tile: below it, or above when there is no room below; where neither has room, moved into the page. Kept inside the viewport horizontally.
 function placeAddMenu() {
   const anchor = favoritesRoot?.querySelector(ADD_TILE_SELECTOR);
   if (!addMenuRoot || !anchor) return;
   const a = anchor.getBoundingClientRect();
   const m = addMenuRoot.getBoundingClientRect();
-  const margin = 8;
+  const margin = MENU_MARGIN_PX;
   const above = a.top - MENU_GAP_PX - m.height;
   const below = a.bottom + MENU_GAP_PX;
-  const top = below + m.height > window.innerHeight - margin && above >= margin ? above : below;
+  const lowest = window.innerHeight - margin - m.height; // not under `margin`: the sheet keeps the menu lower than the page
+  const top = Math.max(margin, Math.min(lowest, below > lowest && above >= margin ? above : below));
   const left = Math.max(margin, Math.min(a.left, document.documentElement.clientWidth - m.width - margin));
   addMenuRoot.style.left = `${left + window.scrollX}px`;
   addMenuRoot.style.top = `${top + window.scrollY}px`;
@@ -2998,7 +2911,6 @@ function closeAddMenu({ focusAdd = false } = {}) {
   if (!addMenuRoot) return;
   addMenuRoot.remove();
   addMenuRoot = null;
-  addMenuSwap = null;
   desktopUi = closeMenu(desktopUi);
   syncAddTileExpanded();
   if (focusAdd) focusWidgetTarget("chrome:add");
@@ -3018,12 +2930,8 @@ function onAddMenuKeydown(event) {
 function onAddMenuClick(event) {
   const entry = event.target instanceof Element ? event.target.closest('[role="menuitem"]') : null;
   if (!(entry instanceof HTMLElement) || favoritesBusy) return;
+  if (event.detail > 1) return; // the second click of a double click on Add, in a menu that has come up under the pointer
   const action = entry.dataset.menuAction;
-  if (action === "add-weather") {
-    addMenuSwap = event.detail > 0 ? { x: event.clientX, y: event.clientY, t: event.timeStamp } : null; // a pointer click only: the second press of a double click does nothing
-    fillAddMenu("restore-weather");
-    return;
-  }
   closeAddMenu();
   if (action === "add-link") openDesktopDialog({ kind: "add-link" }, { opener: { id: "chrome:add", badge: false } });
   else if (action === "restore") {
@@ -3039,12 +2947,6 @@ document.addEventListener(
   "pointerdown",
   (event) => {
     if (!addMenuRoot) return;
-    // The second press of a double click on `Add weather tile…` (within 300 ms and 4 px of the click that opened the second level, on the menu or outside it) does
-    // nothing: the post-close guard swallows its click, cancels its mousedown and keeps the background press from leaving edit mode (docs/backlog-closeout.md decision 12).
-    if (isSwapSecondPress(addMenuSwap, { x: event.clientX, y: event.clientY, t: event.timeStamp })) {
-      armPostCloseClickGuard();
-      return;
-    }
     if (!(event.target instanceof Element)) return;
     if (addMenuRoot.contains(event.target) || event.target.closest(ADD_TILE_SELECTOR)) return;
     addMenuDismissPress = event;
@@ -3053,65 +2955,6 @@ document.addEventListener(
   },
   true
 );
-
-// The error of a write in Edit weather or a confirm: in the alert slot, the focus on the submit button where there is one.
-function showDialogError(root, message) {
-  const slot = root.querySelector("[data-dialog-error]");
-  if (!slot) return;
-  slot.textContent = message;
-  slot.hidden = false;
-  const target = root.querySelector('button[type="submit"]');
-  if (target instanceof HTMLElement && !target.matches(":disabled")) target.focus({ preventScroll: true });
-  scrollDialogErrorIntoView(root, slot, target);
-}
-
-// The edges of the visible part of a scrolling card (viewport coordinates): the top and bottom of its scrollport and the top of its sticky footer (never below the port's bottom).
-// The one read of them for every scroll that keeps a control above the footer.
-function dialogEdges(root) {
-  const footer = root.querySelector(".favorite-form__footer");
-  const portTop = root.getBoundingClientRect().top + root.clientTop;
-  const portBottom = portTop + root.clientHeight;
-  const footerTop = footer ? Math.min(footer.getBoundingClientRect().top, portBottom) : portBottom;
-  return { portTop, portBottom, footerTop };
-}
-
-// A window resize (a zoom fires it too) while the open `.desktop-dialog` shows its error slot (docs/layers-weather-polish.md decision 1): `data-scrolls`
-// is synchronised at once (the size observer runs a frame later) and, when the slot's bottom plus its 5px margin lies below the footer's top, the dialog
-// scrolls by the rule of `scrollDialogErrorIntoView`, the submit button being the target as when the error appeared. A slot already above
-// the footer moves nothing; the wizard, the city modal alone, the Reset grid screen and a drag are not a `.desktop-dialog`.
-function followDialogErrorOnResize() {
-  const root = desktopDialogRoot;
-  if (!root?.isConnected) return;
-  syncDialogScrolls(root);
-  const slot = root.querySelector("[data-dialog-error]");
-  if (!slot || slot.hidden || root.dataset.scrolls !== "true") return;
-  const { footerTop } = dialogEdges(root);
-  if (slot.getBoundingClientRect().bottom + DIALOG_SCROLL_MARGIN_PX <= footerTop) return;
-  scrollDialogErrorIntoView(root, slot, root.querySelector('button[type="submit"]'));
-}
-
-// docs/layers-low-window.md decision 6: after the focus (which did not scroll) the dialog scrolls instantly so the alert slot is above
-// the sticky footer; when the focused field's top and the slot's bottom (5px margins) fit in the visible height together, both are
-// in view, otherwise the slot wins and the field may be out of view. The dialog moves down only as far as the footer requires and
-// up when the field (both fit) or the slot is above the top edge; what must be visible already is, nothing moves.
-function scrollDialogErrorIntoView(root, slot, target) {
-  syncDialogScrolls(root); // the error may have made the dialog scroll: its 5px room above the divider must be in the layout now
-  const { portTop, footerTop } = dialogEdges(root);
-  const slotRect = slot.getBoundingClientRect();
-  const fieldRect = target instanceof HTMLElement ? target.getBoundingClientRect() : null;
-  const margin = DIALOG_SCROLL_MARGIN_PX;
-  const slotDown = slotRect.bottom + margin - footerTop; // > 0: the slot is under the footer
-  let delta;
-  if (fieldRect && slotRect.bottom - fieldRect.top + 2 * margin <= footerTop - portTop) {
-    const fieldLimit = Math.floor(fieldRect.top - margin - portTop); // the most the dialog may scroll down before the field leaves the top
-    delta = Math.min(Math.max(0, Math.ceil(slotDown)), fieldLimit);
-  } else if (slotDown > 0) {
-    delta = Math.ceil(slotDown);
-  } else {
-    delta = Math.min(0, slotRect.top - margin - portTop);
-  }
-  if (delta !== 0) root.scrollTop = root.scrollTop + delta;
-}
 
 const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab.";
 const UNREADABLE_GRID_MESSAGE = "Your grid couldn't be read.";
@@ -3276,22 +3119,13 @@ async function recoverFromGoneLink(generation, error) {
   else focusWidgetTarget(neighbours, { preventScroll: true, reveal: true });
 }
 
-// Clears the alert slot of an open dialog: the next write does it.
-function clearDialogError(dialogRoot) {
-  const slot = dialogRoot?.querySelector("[data-dialog-error]");
-  if (!slot) return;
-  slot.textContent = "";
-  slot.hidden = true;
-}
-
 // Every explicit mutation goes through here. On failure nothing is persisted and the UI returns to the stored state.
 // `renderPending: false` skips the busy re-render (a drop keeps its tile on the target while the write runs);
 // `onFailure(message)` then owns the failure UI instead of the immediate re-render.
-async function runDesktopMutation(action, { dialogRoot = null, renderPending = true, onFailure = null } = {}) {
+async function runDesktopMutation(action, { renderPending = true, onFailure = null } = {}) {
   if (favoritesBusy) return false;
   showDesktopStatus("");
   endTidyStrip();
-  clearDialogError(dialogRoot);
   const generation = startFavoritesAction({ render: renderPending });
   const notice = healNoticeFor(widgetsState);
   try {
@@ -3320,8 +3154,7 @@ async function runDesktopMutation(action, { dialogRoot = null, renderPending = t
       return false;
     }
     finishFavoritesAction(generation, () => {});
-    if (dialogRoot?.isConnected) showDialogError(dialogRoot, message);
-    else showDesktopStatus(message);
+    showDesktopStatus(message);
     return false;
   }
 }
@@ -3756,9 +3589,6 @@ function restoreKeyboardTooltip(id) {
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelDrag(); // Review focus 1: a viewport change cancels an active drag (tile returns, nothing written)
-  syncTidyDialog();
-  syncSizeForAllDialog();
-  followDialogErrorOnResize();
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     if (!widgetsState || widgetsNewer || renderedColumns === 0) return; // nothing is rendered yet: the first render (after the first-run decision) lays the grid out
@@ -4347,6 +4177,8 @@ if (favoritesRoot) {
   }
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
+  // The Enter that pressed a button of a closing window, still held, does not press what gets the focus.
+  for (const node of [favoritesRoot, tidyButton, sizeForAllButton]) node.addEventListener("keydown", ignoreHeldEnter);
 
   new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps (docs/tidy-up.md decision 3)
 

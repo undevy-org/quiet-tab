@@ -11,7 +11,7 @@ The rules of the icon family of Quiet Tab. Read this before you add or change an
 
 **Plain shapes, drawn soft and full.** An icon shows the thing people expect for its meaning, built from few large parts, so
 it is known at once. The form is generous and round: vertices without points, long smooth corners, a wide eye, a drop with a
-round belly, an arched handle. Calm and friendly, never sharp, never decorative. Outline only: no duotone, and no fill except
+round belly, a link of two full arches. Calm and friendly, never sharp, never decorative. Outline only: no duotone, and no fill except
 the left half of `contrast`.
 
 Every icon is drawn here, on the grid below, from its numbers. Do not paste a path of another icon set.
@@ -51,10 +51,10 @@ corner.
 | Panel, side 5 | 2.5 | 0.16 | `layoutDashboard` |
 | Elbow of an arrow | 2 | 0.45 | `scaling`, `refresh` |
 
-The bottom of a tray or a bin is a full quarter: `c0 4.7 2 6.5 6.75 6.5`.
+The bottom of a tray is a full quarter: `c0 4.7 2 6.5 6.75 6.5`.
 
-**U ends and loops** (a handle, a link of a chain) are one full arch with no straight piece across. Half width 3.75, going up:
-`c0-2.4 1.4-4 3.75-4s3.75 1.6 3.75 4` (the handle of `trash2`). Scale the numbers with the half width; for a slanted U
+**U ends and loops** (a link of a chain) are one full arch with no straight piece across. Half width 3.75, going up:
+`c0-2.4 1.4-4 3.75-4s3.75 1.6 3.75 4` (an end of `link`, before it is turned). Scale the numbers with the half width; for a slanted U
 turn each pair of numbers by the same angle. The straight legs are as long as the field allows.
 
 ## Vertices and tips
@@ -110,7 +110,7 @@ Each of these was drawn once and passed a structural check. Only a picture showe
 | `search` | search | `info` | About |
 | `contrast` | appearance | `plus`, `minus` | add, remove |
 | `check` | chosen, done | `x` | close, clear |
-| `trash2` | delete | `thermometer` | temperature |
+| `link` | add a link | `thermometer` | temperature |
 | `droplet` | precipitation | `wind` | air quality |
 | `sun` | UV | `eye`, `eyeOff` | shown, hidden |
 | `refresh` | retry, replace, reset | `layoutDashboard` | tidy up |

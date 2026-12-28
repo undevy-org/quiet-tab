@@ -66,7 +66,7 @@ function guide() {
   return page("Quiet Tab icons", [
     "<h1>Quiet Tab icons</h1>",
     "<p>Plain shapes, drawn soft and full. The rules with their numbers are in <code>docs/icons.md</code>. Grid: 24 units, blue: the keylines (2.25..21.75, 3.25..20.75, circle of radius 9.5), red: the centre.</p>",
-    section("Keylines", "A square container stands on 3.25..20.75, a full circle has radius 9.5, tall and wide objects reach 2.25..21.75.", `<div class="cards">${pick("grid3x3", "info", "trash2", "eye")}</div>`),
+    section("Keylines", "A square container stands on 3.25..20.75, a full circle has radius 9.5, tall and wide objects reach 2.25..21.75.", `<div class="cards">${pick("grid3x3", "info", "droplet", "eye")}</div>`),
     section("Soft vertices", "Two arms that meet have no point: the curve starts 2.1 before the meeting point along each arm.", `<div class="cards">${pick("chevronRight", "chevronDown", "arrowLeft", "check")}</div>`),
     section("Smooth corners and tips", "Long curves for containers; the tip of an object is rounded.", `<div class="cards">${pick("layoutDashboard", "upload", "droplet", "mapPin")}</div>`),
     section("Pairs", "Icons seen together share their parts.", `<div class="cards">${pick("eye", "eyeOff", "upload", "download", "scaling", "externalLink")}</div>`),

@@ -443,16 +443,11 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   margin-bottom: 16px;
 }
 
-/* The paragraphs of the dialog Tidy up the grid? */
-[data-dialog="confirm-tidy"] .desktop-dialog__body + .desktop-dialog__body {
-  margin-top: 8px;
-}
-
-/* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 316px is the height of the rest of the window. */
+/* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 21rem is the height of the rest of the window. */
 .size-stage {
   position: relative;
-  height: clamp(var(--cell-size) + 12px, 100vh - 316px, 3 * var(--cell-size) + 2 * var(--grid-gap) + 16px);
-  margin-bottom: 14px;
+  height: clamp(var(--cell-size) + 12px, 100vh - 21rem, 3 * var(--cell-size) + 4 * var(--grid-gap));
+  margin-bottom: 16px;
   overflow: hidden;
   border-radius: var(--radius-tile);
   background: var(--stage-image), var(--color-bg);
@@ -462,7 +457,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   --step: calc(var(--cell-size) + var(--grid-gap));
   position: absolute;
   box-sizing: border-box;
-  top: calc(max(8px, (100% + var(--grid-gap) - var(--stage-rows) * var(--step)) / 2) + var(--y) * var(--step));
+  top: calc(max(var(--grid-gap), (100% + var(--grid-gap) - var(--stage-rows) * var(--step)) / 2) + var(--y) * var(--step));
   left: calc((100% + var(--grid-gap) - var(--stage-columns) * var(--step)) / 2 + var(--x) * var(--step));
   width: calc(var(--w) * var(--step) - var(--grid-gap));
   height: calc(var(--h) * var(--step) - var(--grid-gap));
@@ -494,6 +489,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 .size-for-all__text {
   grid-area: 1 / 1;
+  margin: 0;
 }
 
 .size-for-all__text b {
@@ -1178,7 +1174,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   }
 }
 
-/* Retry: an error or stale tile in normal mode is one native button; the corner glyph says "press to try again".
+/* Retry: an error or stale tile in normal mode is one native button; on a stale one the corner glyph says "press to try again".
    The glyph is a direct child of the tile (never of .weather-tile__values, which clips) and takes no space from the content. */
 .weather-tile--retry {
   cursor: pointer;
@@ -1214,8 +1210,58 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   height: 14px;
 }
 
-.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
+.weather-tile--retry[data-retry="cooldown"] :is(.weather-tile__retry, .weather-tile__again) {
   opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
+}
+
+/* A tile without data (docs/confirmations.md decision 12): Retry in the place of the value; the ring stands over it, and its box keeps the size. */
+.weather-tile__again {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.weather-tile__again .icon {
+  flex: none;
+}
+
+.weather-tile[data-w="1"][data-h="1"] .weather-tile__again {
+  height: 22px;
+  margin-top: 3px;
+}
+
+.weather-tile[data-w="1"][data-h="2"] .weather-tile__again {
+  flex-direction: column;
+  align-items: var(--align-side, center);
+  gap: 4px;
+  font-size: 12px;
+}
+
+/* As high as the line of the value, so the icon over it and the city under it stand where they stand with a value. */
+.weather-tile[data-w="2"][data-h="2"] .weather-tile__again {
+  --value-size: var(--font-size-weather-primary-2x2-cell-72);
+  height: calc(var(--line-height-page) * var(--value-size));
+  font-size: 15px;
+}
+
+:root[data-cell="64"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-64); }
+:root[data-cell="56"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-56); }
+
+.weather-tile--retry[data-retry="retrying"] .weather-tile__again > :not(.wait-ring) {
+  visibility: hidden;
+}
+
+.weather-tile__again > .wait-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 /* The waiting ring (docs/visual-language-moments.md decision 3): the conic image cut to a ring by the radial mask (both names, as the grain's), one turn in 1.6 s, endless. The phase of every ring
@@ -1665,7 +1711,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > [hidden] {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog^="confirm-"]) .window__body > [hidden] {
   display: none;
 }
 
@@ -1930,4 +1976,105 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-value {
     padding-inline: 4px;
   }
+}
+
+/* ---- the confirmations (docs/confirmations.md) ------------------------------------------------------------------------------ */
+
+/* A picture that does not fit leaves nothing in its place. */
+[data-dialog^="confirm-"] .window__body > :is(.tile-stage, .grid-pair)[hidden] + :not(:empty) {
+  margin-top: 0;
+}
+
+/* The name of the link, whole on as many lines as it takes, close to its sentence. */
+[data-dialog^="confirm-"] .window__body > .confirm__name {
+  color: var(--text);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}
+
+[data-dialog^="confirm-"] .window__body > .confirm__name + .window__text {
+  margin-top: 2px;
+}
+
+/* Tidy up the grid?: the grid now and after, one small rectangle for every tile (decision 5). --step is one cell with its gap. */
+.grid-pair {
+  position: relative;
+  display: grid;
+  grid-template: 100% / 1fr 1fr; /* a long copy does not stretch the row */
+  height: 176px;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--stage-image), var(--color-bg);
+}
+
+/* The thin edge lies over the fades. */
+.grid-pair::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+  content: "";
+}
+
+.window__body > .grid-pair:not([hidden]) + .window__text {
+  margin-top: 16px;
+}
+
+.window__body > .grid-pair ~ .window__text + .window__text:not(:empty) {
+  margin-top: 8px;
+}
+
+.grid-pair__half {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.grid-pair__half + .grid-pair__half {
+  border-left: 1px solid var(--color-border);
+}
+
+.grid-pair__name {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+}
+
+.grid-pair__map {
+  position: relative;
+  flex: none;
+  width: calc(var(--columns) * var(--step));
+  height: calc(var(--rows) * var(--step));
+  margin-block: auto;
+}
+
+/* The outline is only for forced colors, which take the fill away. */
+.grid-pair__map > i {
+  position: absolute;
+  top: calc(var(--y) * var(--step));
+  left: calc(var(--x) * var(--step));
+  width: calc((var(--w) - 0.1) * var(--step));
+  height: calc((var(--h) - 0.1) * var(--step));
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  border-radius: calc(0.24 * var(--step));
+  box-shadow: var(--shadow-tile-near);
+}
+
+.grid-pair__half[data-cut="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 32px;
+  background: var(--stage-fade);
+  content: "";
 }
