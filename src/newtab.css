@@ -1581,11 +1581,11 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* The body ends with a switch: 4px of the 16px over the button are its own, or it would cut the ring of the switch. While it scrolls it has more (windows.css). */
-[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__body {
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > :where(.window__main) > .window__body {
   padding-bottom: 4px;
 }
 
-[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__foot {
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > :where(.window__main) > .window__foot {
   padding-top: 12px;
 }
 
@@ -1593,7 +1593,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 /* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
 /* With the line of a scrolling card the stage stays 20px under the head (11 + 1 + 8): it does not move when a choice makes the card scroll. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"])[data-scrolls="true"] > .window__body {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"])[data-scrolls="true"] > :where(.window__main) > .window__body {
   padding-top: 8px;
 }
 

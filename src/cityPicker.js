@@ -256,12 +256,6 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     take(found, list.firstChild);
   }
 
-  // What scrolls: the middle of the window, or the whole card of a very low one.
-  function scroller() {
-    const card = node.closest(".window");
-    return card.dataset.low === "true" ? card : screen.body;
-  }
-
   function endWork() {
     clearTimeout(workTimer);
     working = null;
@@ -275,28 +269,28 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     change();
     if (!screen.current()) return;
     // The shell keeps the control with the focus in view; the error matters more.
-    const port = scroller().getBoundingClientRect();
+    const port = screen.scroller().getBoundingClientRect();
     const box = screen.lines.querySelector(".window__error").getBoundingClientRect();
     const by = Math.min(box.bottom + RING_PX - port.bottom, box.top - RING_PX - port.top);
-    if (by > 0) scroller().scrollTop += Math.ceil(by);
+    if (by > 0) screen.scroller().scrollTop += Math.ceil(by);
   }
 
   // After the observer of the shell, which is older: the window has its new height and its new place.
   const sizes = new ResizeObserver(() => {
     if (!node.isConnected) return;
-    const port = scroller().getBoundingClientRect();
+    const port = screen.scroller().getBoundingClientRect();
     if (taken) {
       taken = false;
       const over = port.top + RING_PX - chosen.getBoundingClientRect().top;
-      const below = scroller().contains(document.activeElement) ? port.bottom - document.activeElement.getBoundingClientRect().bottom : -1;
+      const below = screen.scroller().contains(document.activeElement) ? port.bottom - document.activeElement.getBoundingClientRect().bottom : -1;
       const room = below < 0 ? over : below - RING_PX; // a control with the focus that is in view stays in view
       const by = Math.min(over, room);
-      if (by > 0) scroller().scrollTop -= Math.ceil(by);
+      if (by > 0) screen.scroller().scrollTop -= Math.ceil(by);
     }
     if (!appeared || list.hidden) return;
     appeared = false;
     const first = list.firstChild.getBoundingClientRect();
-    if (first.top < port.top || first.bottom > port.bottom) scroller().scrollTop += Math.floor(field.getBoundingClientRect().top - port.top - RING_PX);
+    if (first.top < port.top || first.bottom > port.bottom) screen.scroller().scrollTop += Math.floor(field.getBoundingClientRect().top - port.top - RING_PX);
   });
   sizes.observe(list);
 

@@ -1220,7 +1220,10 @@ class FakeElement {
   get textContent() { return this.children.map((child) => (typeof child === "string" ? child : child.textContent)).join(""); }
   set textContent(value) { this.replaceChildren(...(value === "" ? [] : [String(value)])); }
   get parentNode() { return this.parent; }
-  get childElementCount() { return this.children.filter((child) => typeof child !== "string").length; }
+  get childNodes() { return this.children; }
+  get firstChild() { return this.children[0] ?? null; }
+  get nextSibling() { return this.parent?.children[this.parent.children.indexOf(this) + 1] ?? null; }
+  get childElementCount() { return this.children.filter((child) => typeof child !== "string" && child.tagName !== "#comment").length; }
   getAttribute(name) { return this.attrs.get(name) ?? null; }
   setAttribute(name, value) { this.attrs.set(name, String(value)); }
   removeAttribute(name) { this.attrs.delete(name); }
@@ -1245,6 +1248,14 @@ class FakeElement {
     for (const child of this.children) if (typeof child !== "string") child.parent = null;
     this.children = [];
     this.append(...nodes);
+  }
+  insertBefore(node, before) {
+    const [adopted] = this.adopt([node]);
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, adopted);
+  }
+  after(...nodes) {
+    const adopted = this.parent.adopt(nodes);
+    this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, ...adopted);
   }
   remove() {
     if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
@@ -1282,7 +1293,7 @@ for (const property of BOOLEAN) {
 function withFakeDom(make) {
   const timers = [];
   const fake = {
-    document: { createElement: (tag) => new FakeElement(tag), activeElement: null, addEventListener() {} },
+    document: { createElement: (tag) => new FakeElement(tag), createComment: () => new FakeElement("#comment"), activeElement: null, addEventListener() {} },
     window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
     ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
     MutationObserver: class { observe() {} disconnect() {} },
@@ -1314,6 +1325,7 @@ function writeCard(c, root) {
   };
   const write = (node) => {
     if (typeof node === "string") return esc(node);
+    if (node.tagName === "#comment") return "";
     const attrs = [...node.attrs].sort(([a], [b]) => (b === "class") - (a === "class"));
     if (node.styles.size) attrs.push(["style", [...node.styles].map(([k, v]) => `${k}:${v}`).join(";")]);
     const written = attrs.map(([key, text]) => (text === "" && !["value", "data-working"].includes(key) ? ` ${key}` : ` ${key}="${esc(value(node, key, text))}"`)).join("");

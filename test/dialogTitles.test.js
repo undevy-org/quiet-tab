@@ -56,7 +56,7 @@ describe("the titles are one text (newtab.js)", () => {
   it("the city window's title stays one text node (City), written by the shell as text", async () => {
     const code = stripJsComments(await read("newtab.js"));
     assert.match(code, /const cityWindowStep = \{\s*name: "city",\s*title: "City",/);
-    assert.match(stripJsComments(await read("windowShell.js")), /title\.textContent = entry\.step\.title;/);
+    assert.match(stripJsComments(await read("windowShell.js")), /if \(node\.textContent !== text\) node\.textContent = text;[\s\S]*?setText\(title, [^;]*\.step\.title\);\s*setText\(name, named \? entry\.step\.title : ""\);/);
   });
 
   it("HIDE_COPY keeps the whole titles and the announcements", async () => {

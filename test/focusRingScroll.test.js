@@ -19,10 +19,10 @@ async function allCss() {
 const rules = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), body: m[2] }));
 
 describe("window focus ring when focus scrolls (scroll-padding)", () => {
-  it("the card and the body of a window keep a scroll-padding of at least ring + 1 px, so a focused control keeps its ring whole", async () => {
+  it("what scrolls in a window (the card, the body, in the wide look the left column and the right one) keeps a scroll-padding of at least ring + 1 px, so a focused control keeps its ring whole", async () => {
     const all = rules(strip(await read("../src/windows.css")));
     const ring = 2 + 3; // the widest ring of a window: the outline of a starter tile, width 2 + offset 3
-    for (const selector of [".window.window", ".window__body"]) {
+    for (const selector of [".window.window", ".window__body", ".window__side-body", '.window[data-look="wide"] > .window__main']) {
       const value = all.find((r) => r.selector === selector && /scroll-padding/.test(r.body))?.body.match(/scroll-padding:\s*(\d+(?:\.\d+)?)px\s*;/);
       assert.ok(value, `${selector}: scroll-padding is a px literal`);
       assert.ok(Number(value[1]) >= ring + 1, `${selector}: ${value[1]}px is below ring (${ring}) + 1`);

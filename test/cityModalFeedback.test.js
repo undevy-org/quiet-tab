@@ -24,7 +24,7 @@ describe("city picker error feedback", () => {
   it("the error slot keeps role=alert on one node that is emptied, never rebuilt, and has no aria-live", async () => {
     const shell = await read("windowShell.js");
     assert.match(shell, /error\.setAttribute\("role", "alert"\);/);
-    assert.match(shell, /const clear = \(\) => \{\s*note\.textContent = "";\s*error\.textContent = "";/);
+    assert.match(shell, /const clear = \(\) => \{\s*note\.textContent = "";[\s\S]*?fault = null;\s*tellFault\(\);/);
     assert.doesNotMatch(shell + (await picker()), /aria-live/);
   });
 

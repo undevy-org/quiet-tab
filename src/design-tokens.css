@@ -201,6 +201,9 @@
   --surface-modal-padding: 20px;
   --surface-modal-max-width: 420px;
   --window-max-width: 360px; /* the window with steps (docs/window-shell.md) */
+  --window-wide-width: 45rem; /* its wide look (docs/wide-windows.md decision 3) */
+  --window-wide-height: 27.5rem;
+  --window-side-width: 21rem;
   --radius-section-icon: 10px;
   --danger-hover: color-mix(in srgb, var(--color-danger) 88%, var(--color-text));
   /* The pictures of the two themes: the same in both, so they repeat values of the two palettes. */

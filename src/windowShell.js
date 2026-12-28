@@ -7,6 +7,8 @@ const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
+// The page holds the wide look (docs/wide-windows.md decision 2). In em: a large font of the browser keeps the narrow window.
+export const WIDE = "(min-width: 48em) and (min-height: 24.5em)";
 const CONTROL = "button, a[href], input, select, textarea";
 // for the default focus: enabled, and not in an inert part
 const FREE = ':not(:disabled, [aria-disabled="true"], [inert] *)';
@@ -27,6 +29,22 @@ function describeError(control, errorId, on) {
   else control.removeAttribute("aria-describedby");
 }
 
+// Only a node out of its place moves: a moved one loses its focus and its scroll, and starts its animation again.
+function put(parent, node, before = null) {
+  if (node.parentNode !== parent || node.nextSibling !== before) parent.insertBefore(node, before);
+}
+
+// `nodes` and nothing else, in this order; an empty place is left out.
+function fill(parent, ...nodes) {
+  const wanted = nodes.filter(Boolean);
+  for (const child of [...parent.childNodes]) if (!wanted.includes(child)) child.remove();
+  wanted.forEach((node, i) => parent.childNodes[i] !== node && parent.insertBefore(node, parent.childNodes[i] ?? null));
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
 function createHeadButton(className, name, icon, press) {
   const button = createNode("button", `icon-button ${className}`);
   button.type = "button";
@@ -36,8 +54,15 @@ function createHeadButton(className, name, icon, press) {
   return button;
 }
 
-export function createWindowShell(root, { onClose, isBusy = () => false, close = true, above = null }) {
-  const stack = []; // { step, screen, body, foot, hooks, opener, scroll, working }
+// `wide`: what stands on the left of the wide look. "nav": the body of the first step, whose tiles choose the step on the right;
+// "stage": the title of the first step and the `side` of the shown one; "step": the title and the `side` of the shown one.
+// null: the window has no wide look.
+export function createWindowShell(root, { onClose, isBusy = () => false, close = true, above = null, wide = null }) {
+  const stack = []; // { step, body, foot, lines, writeError, tellFault, side, act, hooks, opener, scroll, working }
+  let look = "narrow";
+  let shown = null; // the entry that stands in the window
+  let byItself = false; // the section on the right was opened by the change of the look, not by a person
+  let turning = false; // while the look changes
   let changedAt = Date.now();
   let pressedAt = 0; // the first press of the last series of clicks
   let home = null; // the top edge the window was opened at
@@ -49,16 +74,23 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   root.classList.add("window");
   const title = createNode("h2", "window__title");
   title.id = root.getAttribute("aria-labelledby");
+  const name = createNode("h3", "window__title window__name"); // of the right column
+  name.id = `${title.id}-name`;
   const head = createNode("header", "window__head");
   head.setAttribute("role", "presentation"); // else a landmark `banner` inside the dialog
   const backButton = createHeadButton("window__back", "Back", "arrowLeft", () => back());
-  head.append(title);
-  if (close) head.append(createHeadButton("window__close", "Close", "x", () => !isBusy() && onClose()));
-  root.replaceChildren(...[above, head].filter(Boolean));
+  const closeButton = close ? createHeadButton("window__close", "Close", "x", () => !isBusy() && onClose()) : null;
+  fill(head, title, closeButton);
+  const side = createNode("div", "window__side");
+  const sideBody = createNode("div", "window__side-body");
+  const main = createNode("div", "window__main");
+  root.replaceChildren(...[above, head, main].filter(Boolean));
 
   const top = () => stack.at(-1);
+  const sections = () => wide === "nav" && look === "wide"; // the first step stands on the left, the others on the right
+  const least = () => (sections() ? 2 : 1); // the levels that stay: the arrow and Escape go no further back
   const held = () => isBusy() || top()?.working > 0;
-  const heldAt = (target) => held() && (isBusy() || !head.contains(target)); // `busy` leaves the arrow and the ×
+  const heldAt = (target) => held() && (isBusy() || !(head.contains(target) || side.contains(target))); // `busy` leaves the arrow, the × and the left column
 
   // Presses that must do nothing: right after a step change, and the rest of a series of clicks that changed the step or went on
   // a button that acts or a link. Quick presses on rows, tiles and switches all count.
@@ -80,7 +112,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   // and Enter and Space do nothing on a control of the body or the foot (a choice acts on Enter itself, not through a click).
   const CONTROLS = `:is(.window__body, .window__foot) :is(${CONTROL})`;
   root.addEventListener("keydown", (event) => {
-    if ((event.key === "Enter" || event.key === " ") && held() && event.target.closest(CONTROLS)) {
+    if ((event.key === "Enter" || event.key === " ") && heldAt(event.target) && event.target.closest(CONTROLS)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -91,33 +123,49 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   }, captured);
   root.addEventListener("beforeinput", (event) => held() && event.preventDefault(), captured); // no typing, pasting or cutting during work
 
+  // What scrolls under a line: the left column by itself; else the body, or with the foot when the body would be too low
+  // (the whole card in the narrow look, all under the right head in the wide one).
+  const scroller = (line) => {
+    if (line && side.contains(line)) return sideBody;
+    if (root.dataset.low !== "true") return top().body;
+    return look === "wide" ? main : root;
+  };
+
   function place() {
     if (!root.isConnected || !top()) return;
     const { body, foot } = top();
-    const scrolled = [body.scrollTop, root.scrollTop];
+    const scrolled = [body, main, root].map((node) => [node, node.scrollTop]);
     // Measured from the same state each time, or the two attributes would turn each other on and off.
     root.dataset.scrolls = "false";
+    if (look === "wide") root.dataset.low = "false";
     const free = window.innerHeight - root.offsetHeight;
     home ??= Math.max(EDGE_PX, Math.floor(free / 2));
     topEdge = Math.max(EDGE_PX, Math.min(home, topEdge, free - EDGE_PX)); // never down again within a step: the rows stay under the pointer
     root.style.setProperty("--window-top", `${topEdge}px`);
-    // the most the body could get
-    const room = () => window.innerHeight - 2 * EDGE_PX - (root.offsetHeight - root.clientHeight) - (above?.offsetHeight ?? 0) - head.offsetHeight - foot.offsetHeight;
-    const over = body.scrollHeight > room();
+    // the most the body could get: the wide card has one height, the narrow one grows with its content
+    const room = () => (look === "wide"
+      ? main.clientHeight - foot.offsetHeight
+      : window.innerHeight - 2 * EDGE_PX - (root.offsetHeight - root.clientHeight) - (above?.offsetHeight ?? 0) - head.offsetHeight - foot.offsetHeight);
+    const over = body.scrollHeight > (look === "wide" ? body.clientHeight : room());
     root.dataset.scrolls = String(over); // the two lines take room of their own
     const low = over && room() < BODY_MIN_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
     root.dataset.low = String(low);
     root.dataset.scrolls = String(over && !low);
-    [body.scrollTop, root.scrollTop] = scrolled; // a layout without the lines can clamp them
+    for (const [node, at] of scrolled) node.scrollTop = at; // a layout without the lines can clamp them
   }
-  const center = () => {
-    home = null;
-    topEdge = Infinity;
+  // The place is worked out anew; the focused control and the error stay in view if they were.
+  const settle = () => {
     place();
     const [line, fault] = [focusedLine(), shownFault()];
     if (line && inView) reveal(line); // the page may have shrunk over it
     if (fault && faultInView) reveal(fault, inView);
     note();
+  };
+  const center = () => {
+    syncLook();
+    home = null;
+    topEdge = Infinity;
+    settle();
   };
   // Whether the focused control is in view, as whole as it fits: noted before the page changes its size, because after a
   // person has scrolled it away the scroll is theirs.
@@ -129,7 +177,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   };
   const shownFault = () => [...root.querySelectorAll(".window__error:not(:empty)")].find((node) => node.getClientRects().length > 0);
   const seen = (line) => {
-    const port = (root.dataset.low !== "true" && top().body.contains(line) ? top().body : root).getBoundingClientRect();
+    const port = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
     const box = line.getBoundingClientRect();
     return Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
   };
@@ -142,22 +190,38 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (line) inView = seen(line);
     noteFault();
   };
-  root.addEventListener("focusin", note, { signal });
+  root.addEventListener("focusin", () => turning || note(), { signal });
   root.addEventListener("scroll", note, captured); // of the body and of the card: the event does not bubble
-  const sizes = new ResizeObserver(place);
+  const sizes = new ResizeObserver(() => (look === "wide" && top() ? settle() : place()));
   sizes.observe(root);
-  const texts = new MutationObserver(noteFault); // an error comes without a scroll and without a focus
+  // The narrow card has a new size when its content has one, or its body has at the height limit. The wide card and its body never do:
+  // there every part of the body and the foot is watched.
+  let watched = [];
+  function watch() {
+    const { body, foot, lines } = shown;
+    const now = look === "wide" ? [body, foot, ...body.children, ...lines.children] : [body];
+    const gone = watched.filter((node) => !now.includes(node));
+    const come = now.filter((node) => !watched.includes(node));
+    for (const node of gone) sizes.unobserve(node);
+    for (const node of come) sizes.observe(node);
+    watched = now;
+    return gone.length + come.length > 0;
+  }
+  const texts = new MutationObserver(() => {
+    if (look === "wide" && shown && watch()) settle(); // nothing is told about the size of a part that has gone
+    noteFault(); // an error comes without a scroll and without a focus
+  });
   texts.observe(root, { childList: true, characterData: true, subtree: true });
   window.addEventListener("resize", center, { signal });
 
   // A line comes into view by the least amount, but the focused control stays whole in view (`keep`: unless a person scrolled it away).
   function reveal(line, keep = true) {
     place();
-    const scroller = root.dataset.low === "true" ? root : top().body;
-    if (!scroller.contains(line)) return;
-    const port = scroller.getBoundingClientRect();
+    const pane = scroller(line);
+    if (!pane.contains(line)) return;
+    const port = pane.getBoundingClientRect();
     const box = line.getBoundingClientRect();
-    const focused = keep && scroller.contains(document.activeElement) && document.activeElement !== scroller ? document.activeElement.getBoundingClientRect() : null;
+    const focused = keep && pane.contains(document.activeElement) && document.activeElement !== pane ? document.activeElement.getBoundingClientRect() : null;
     let by = Math.ceil(box.bottom + RING_PX - port.bottom);
     if (by > 0) {
       by = Math.min(by, Math.max(0, Math.floor(box.top - RING_PX - port.top)));
@@ -166,27 +230,102 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       by = Math.min(0, Math.floor(box.top - RING_PX - port.top));
       if (focused) by = Math.max(by, Math.min(0, Math.ceil(focused.bottom + RING_PX - port.bottom)));
     }
-    scroller.scrollTop += by;
+    pane.scrollTop += by;
+  }
+
+  // The parts of a step that have one place in the narrow look and another in the wide one.
+  function arrange(entry) {
+    const { body, foot, lines, writeError, act } = entry;
+    const isWide = look === "wide";
+    if (isWide) fill(sideBody, sections() ? stack[0].body : entry.side?.node);
+    else if (entry.side?.narrow) put(body, entry.side.node, body.firstChild === entry.side.node ? entry.side.node.nextSibling : body.firstChild);
+    else entry.side?.node.remove();
+    for (const { node, place } of act ?? []) {
+      if (!isWide && place.nextSibling !== node) place.after(node);
+      if (isWide && node.parentNode !== foot) foot.append(node);
+    }
+    const buttons = act?.at(-1).node ?? [...foot.children].find((node) => node !== writeError);
+    if (isWide && buttons && !foot.contains(lines)) put(foot, writeError, buttons);
+    else writeError.remove();
+    entry.tellFault();
+    fill(main, body, foot.childElementCount > 0 && foot);
+  }
+
+  function layOut(entry) {
+    shown = entry;
+    const isWide = look === "wide";
+    const named = isWide && wide !== "step" && stack.length > 1; // the first screen would repeat the title on the left
+    root.dataset.step = entry.step.name;
+    setText(title, (isWide && wide !== "step" ? stack[0] : entry).step.title);
+    setText(name, named ? entry.step.title : "");
+    entry.body.setAttribute("aria-labelledby", (named ? name : title).id);
+    if (isWide) {
+      fill(side, title, sideBody);
+      put(root, side, head);
+    } else {
+      side.remove();
+      if (above) put(root, above, head);
+    }
+    fill(head, stack.length > least() && entry.step.back !== false && backButton, isWide ? named && name : title, isWide && above, closeButton);
+    for (const node of root.querySelectorAll(":scope > :is(.window__body, .window__foot)")) node.remove(); // a caller has measured them here
+    arrange(entry);
+    stack[0].hooks.current?.(sections() ? stack[1].step.name : null);
+    watch();
   }
 
   function show(entry) {
-    root.dataset.step = entry.step.name;
-    title.textContent = entry.step.title;
-    if (stack.length > 1 && entry.step.back !== false) head.prepend(backButton);
-    else backButton.remove();
-    for (const node of root.querySelectorAll(":scope > :is(.window__body, .window__foot)")) {
-      sizes.unobserve(node);
-      node.remove();
-    }
-    root.append(entry.body);
-    if (entry.foot.childElementCount) root.append(entry.foot);
-    sizes.observe(entry.body); // at the height limit its content changes without a change of the card
+    delete root.dataset.turned;
+    layOut(entry);
     changedAt = Date.now();
     topEdge = Infinity;
     place();
     entry.body.scrollTop = entry.scroll.body;
+    main.scrollTop = entry.scroll.main;
     root.scrollTop = entry.scroll.card;
   }
+
+  // The first step alone is no wide window: the section it names stands beside it. Returns its tile.
+  function openFirst() {
+    if (!sections() || stack.length > 1) return null;
+    const { step, tile } = stack[0].hooks.first();
+    stack[0].opener = tile;
+    enter(step);
+    return tile;
+  }
+
+  // The only rule of the look, and the only place that writes it down.
+  const media = wide ? matchMedia(WIDE) : null;
+  const wanted = () => (media?.matches ? "wide" : "narrow");
+  function syncLook() {
+    const next = wanted();
+    if (root.dataset.look === next) return;
+    const focused = root.contains(document.activeElement) ? document.activeElement : null;
+    const onRight = focused && (head.contains(focused) || main.contains(focused));
+    const leaves = sections() && byItself && stack.length === 2 && !onRight;
+    root.dataset.look = look = next;
+    if (!top()) return;
+    turning = true;
+    root.dataset.turned = ""; // nothing fades in, and the presses are not held back: this is no change of a step
+    const at = shown.body.scrollTop;
+    if (openFirst()) byItself = true;
+    else if (leaves) {
+      stack.pop().hooks.leave?.();
+      top().hooks.update?.();
+    }
+    if (look === "narrow") byItself = false;
+    const same = shown === top();
+    layOut(top());
+    if (same) shown.body.scrollTop = at;
+    if (focused && document.activeElement !== focused) {
+      if (root.contains(focused)) focused.focus({ preventScroll: true });
+      if (document.activeElement !== focused) {
+        focusDefault(top())?.focus({ preventScroll: true }); // it is not there in this look
+        inView = true;
+      }
+    }
+    turning = false;
+  }
+  media?.addEventListener("change", center, { signal }); // a new font size of the browser is no `resize`
 
   function createScreen(entry) {
     const { body, foot } = entry;
@@ -196,21 +335,33 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const error = createNode("p", "window__note window__error");
     error.setAttribute("role", "alert");
     error.id = `window-error-${entry.step.name}`;
-    let described = null; // the control of the shown error
+    // A write that failed: in the wide look over the buttons of the foot (docs/wide-windows.md decision 3), else in the line of any error.
+    const writeError = createNode("p", "window__note window__error");
+    writeError.setAttribute("role", "alert");
+    writeError.id = `window-write-error-${entry.step.name}`;
+    let fault = null; // the shown error: { text, control, write }
+    // The line it stands in. After a change of the look this may be the other one.
+    function tellFault() {
+      const line = fault?.write && foot.contains(writeError) ? writeError : error;
+      const other = line === error ? writeError : error;
+      setText(other, "");
+      setText(line, fault?.text ?? "");
+      if (!fault?.control) return line;
+      describeError(fault.control, other.id, false);
+      describeError(fault.control, line.id, true);
+      return line;
+    }
     const clear = () => {
       note.textContent = "";
-      error.textContent = "";
-      if (described) describeError(described, error.id, false);
-      described = null;
+      if (fault?.control) for (const { id } of [error, writeError]) describeError(fault.control, id, false);
+      fault = null;
+      tellFault();
     };
     const lines = createNode("div", "window__lines");
     lines.append(note, error);
-    entry.lines = lines;
+    Object.assign(entry, { lines, writeError, tellFault });
     const current = () => stack.includes(entry) && root.isConnected;
-    const show = (node, text, quiet) => {
-      node.textContent = text;
-      if (!quiet && current() && top() === entry) reveal(node);
-    };
+    const show = (node, quiet) => !quiet && current() && top() === entry && reveal(node);
     return {
       body,
       foot,
@@ -218,15 +369,35 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       arrow: backButton,
       current,
       clear,
+      scroller: () => scroller(),
+      // What stands on the left in the wide look; in the narrow one first in the body, or with `narrow: false` nowhere.
+      side(node, { narrow = true } = {}) {
+        entry.side = { node, narrow };
+        if (shown === entry) layOut(entry);
+      },
+      // The buttons of a step that stand here in the body, and in the wide look in the foot. The last argument may be { text }:
+      // a line that goes with them, over them; it may stand in the body already, and comes back to that place.
+      act(...buttons) {
+        const { text = null } = buttons.at(-1) instanceof Node ? {} : buttons.pop();
+        const row = createWindowActions(...buttons);
+        entry.act = [text, row].filter(Boolean).map((node) => {
+          const place = document.createComment("");
+          if (node.parentNode === body) body.insertBefore(place, node);
+          else body.append(place, node);
+          return { node, place };
+        });
+        if (shown === entry) layOut(entry);
+        return row;
+      },
       say(text, { quiet = false } = {}) {
         clear();
-        show(note, text, quiet);
+        note.textContent = text;
+        show(note, quiet);
       },
-      fail(text, control) {
+      fail(text, control, { write = false } = {}) {
         clear();
-        described = control ?? null;
-        if (described) describeError(described, error.id, true);
-        show(error, text, false);
+        fault = { text, control, write };
+        show(tellFault());
       },
       busy(button, text, { hold = true } = {}) {
         const label = button.querySelector(".window-button__text");
@@ -263,26 +434,49 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return asked === null ? null : (asked ?? first(entry.body) ?? first(entry.foot));
   }
 
-  function open(step, { from = document.activeElement } = {}) {
+  function enter(step) {
     const under = top();
-    if (under) {
-      under.scroll = { body: under.body.scrollTop, card: root.scrollTop };
-      under.opener = from;
-    }
-    const entry = { step, hooks: {}, body: createNode("div", "window__body"), foot: createNode("div", "window__foot"), scroll: { body: 0, card: 0 }, working: 0 };
+    if (under) under.scroll = { body: under.body.scrollTop, main: main.scrollTop, card: root.scrollTop };
+    const entry = { step, hooks: {}, body: createNode("div", "window__body"), foot: createNode("div", "window__foot"), scroll: { body: 0, main: 0, card: 0 }, working: 0 };
     entry.body.setAttribute("role", "group");
     entry.body.setAttribute("aria-labelledby", title.id);
     stack.push(entry);
     entry.hooks = step.build(createScreen(entry)) ?? {};
     if (!entry.lines.parentNode) entry.body.append(entry.lines);
-    show(entry);
-    const control = focusDefault(entry);
+  }
+
+  function open(step, { from = document.activeElement } = {}) {
+    if (top()) top().opener = from;
+    byItself = false;
+    enter(step);
+    const tile = openFirst();
+    show(top());
+    const control = tile ?? focusDefault(top());
     control?.focus({ preventScroll: true });
     control?.scrollIntoView({ block: "nearest" }); // the step opens at its top, or as far down as this control needs
   }
 
+  // A press on the tile of a section. In the wide look the section takes the place of the shown one, and the focus stays on the tile.
+  function choose(step, { from = document.activeElement } = {}) {
+    if (!sections()) {
+      open(step, { from });
+      return;
+    }
+    byItself = false;
+    const again = stack[1].step.name === step.name;
+    if (again && stack.length === 2) return;
+    while (stack.length > (again ? 2 : 1)) stack.pop().hooks.leave?.();
+    if (again) top().hooks.update?.();
+    else {
+      top().opener = from;
+      enter(step);
+    }
+    show(top());
+    if (root.contains(from)) from.focus({ preventScroll: true });
+  }
+
   function back() {
-    if (stack.length < 2 || isBusy()) return false;
+    if (stack.length <= least() || isBusy()) return false;
     stack.pop().hooks.leave?.();
     const entry = top();
     entry.hooks.update?.();
@@ -292,8 +486,11 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return true;
   }
 
+  syncLook(); // before the first step: the first frame already has its look
+
   return {
     open,
+    choose,
     back,
     escape() {
       if (!isBusy() && !back()) onClose();
@@ -306,6 +503,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       texts.disconnect();
       listeners.abort();
       while (stack.length) stack.pop().hooks.leave?.();
+    },
+    get look() {
+      return look;
     },
     get step() {
       return top()?.step.name;
@@ -345,6 +545,7 @@ export function createWindowActions(...buttons) {
 export function createSectionTiles(tiles) {
   const grid = createNode("div", "section-tiles");
   const values = new Map();
+  const buttons = new Map();
   for (const { name, value, icon, wide = false, open } of tiles) {
     const tile = createNode("button", "section-tile");
     tile.type = "button";
@@ -357,10 +558,18 @@ export function createSectionTiles(tiles) {
     tile.append(square, words);
     tile.addEventListener("click", open);
     values.set(name, second);
+    buttons.set(name, tile);
     grid.append(tile);
   }
   grid.setValue = (name, text) => {
     values.get(name).textContent = text;
+  };
+  // The tile of the section that stands beside the tiles; null: none does.
+  grid.setCurrent = (name) => {
+    for (const [own, tile] of buttons) {
+      if (own === name) tile.setAttribute("aria-current", "true");
+      else tile.removeAttribute("aria-current");
+    }
   };
   return grid;
 }

@@ -64,6 +64,11 @@
   margin-left: 8px;
 }
 
+/* Holds the body and the foot. In the narrow look it is no box: they are parts of the card. */
+.window__main {
+  display: contents;
+}
+
 /* The body scrolls between the head and the foot. Its padding holds the rings of the controls at its edges. */
 .window__body {
   container-type: inline-size;
@@ -88,15 +93,15 @@
   border-bottom: 1px solid var(--border);
 }
 
-.window[data-scrolls="true"] > .window__body {
+.window[data-scrolls="true"] > :where(.window__main) > .window__body {
   padding-top: 12px;
 }
 
-.window[data-scrolls="true"] > .window__body:has(+ .window__foot) {
+.window[data-scrolls="true"] > :where(.window__main) > .window__body:has(+ .window__foot) {
   padding-bottom: 12px;
 }
 
-.window[data-scrolls="true"] > .window__foot {
+.window[data-scrolls="true"] > :where(.window__main) > .window__foot {
   padding-top: 11px;
   border-top: 1px solid var(--border);
 }
@@ -106,8 +111,86 @@
   overflow-y: auto;
 }
 
-.window[data-low="true"] > * {
+.window[data-low="true"] > *,
+.window[data-low="true"] > .window__main > * {
   flex: none;
+}
+
+/* ---- the wide look (docs/wide-windows.md decision 3): a column that stays, and a head, a body and a foot of their own on the right */
+.window.window[data-look="wide"] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / calc(var(--surface-modal-padding) + var(--window-side-width)) minmax(0, 1fr);
+  width: var(--window-wide-width);
+  height: min(var(--window-wide-height), calc(100vh - 2 * var(--viewport-margin)));
+  overflow: hidden;
+}
+
+.window__side {
+  display: flex;
+  grid-row: 1 / -1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--surface-modal-padding) 0 var(--surface-modal-padding) var(--surface-modal-padding);
+}
+
+.window__side > .window__title {
+  flex: none;
+}
+
+/* It scrolls by itself. Its padding holds the rings of what is as wide as the column. */
+.window__side-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 12px -4px -4px;
+  padding: 4px;
+  scroll-padding: 8px;
+}
+
+.window__side-body > .window__body {
+  overflow: visible;
+  padding: 0;
+}
+
+/* As high without a name as with one: the body stands in one place on every step. */
+.window[data-look="wide"] > .window__head::before {
+  content: "";
+  height: var(--line-height-whole);
+  margin-right: -8px;
+  font-size: var(--font-size-title);
+}
+
+.window[data-look="wide"] > .window__head > :last-child:not(.window__name) {
+  margin-left: auto;
+}
+
+.window[data-look="wide"] > .window__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  scroll-padding: 8px;
+}
+
+.window[data-look="wide"] > .window__main > .window__body {
+  flex-grow: 1;
+}
+
+/* Too low for a foot that stays: it scrolls with the body, under the head. */
+.window[data-look="wide"][data-low="true"] > .window__main {
+  overflow-y: auto;
+}
+
+.window__foot > .window__text {
+  margin: 0 0 12px;
+}
+
+.window__foot > .window__error {
+  margin: 0;
+}
+
+.window__foot > .window__error:not(:empty) {
+  margin-bottom: 12px;
 }
 
 .window__body > * {
@@ -147,9 +230,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .window__body > :not([data-still]),
-  .window__lines > *,
-  .window__foot {
+  :where(.window:not([data-turned]) > .window__main) > .window__body > :not([data-still]),
+  :where(.window:not([data-turned]) > .window__main) .window__lines > *,
+  :where(.window:not([data-turned]) > .window__main) > .window__foot {
     animation: window-step 120ms ease-out;
   }
 }
@@ -284,6 +367,24 @@
 .section-tile__words { min-width: 0; overflow-wrap: anywhere; }
 .section-tile__name { display: block; font-weight: var(--font-weight-control); }
 .section-tile__value { display: block; color: var(--muted); font-size: var(--font-size-xs); }
+
+/* In the wide look the tiles are a column, and one of them is the section on the right. */
+.window__side .section-tiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.window__side .section-tile {
+  grid-column: auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 64px;
+}
+
+.section-tile[aria-current="true"] {
+  padding: 12px;
+  border: 2px solid var(--text);
+}
 
 /* One column where the body has no room for two (a narrow page or a large font). */
 @container (width < 18rem) {

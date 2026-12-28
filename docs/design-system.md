@@ -243,6 +243,9 @@ The text of a tile and of a starter tile (the Typography section below says only
 | `--surface-modal-padding` | `20px` | Inner padding of dialog cards |
 | `--surface-modal-max-width` | `420px` | `min()` with the viewport margin |
 | `--window-max-width` | `360px` | The window with steps (`docs/window-shell.md`): `min()` with the viewport margin |
+| `--window-wide-width` | `45rem` | Its wide look (`docs/wide-windows.md`), 720px |
+| `--window-wide-height` | `27.5rem` | 440px, `min()` with the viewport margin |
+| `--window-side-width` | `21rem` | Its left column, 336px |
 | `--viewport-margin` | `16px` | Modal viewport inset, scroll margins |
 | `--surface-popover-padding` | `6px` | Inner padding of the menu |
 | `--tooltip-gap` | `8px` | Between a tile and its tooltip, and the height of the tooltip's bridge strip; equal to the default `gap` of `placeTooltip` (a unit test pins the equality) |
@@ -757,18 +760,25 @@ four has a visible edge in the system colour, the pressed icon takes `Highlight`
 
 One window with a head, a body and steps that open inside it (`docs/window-shell.md`, "Contract": the API, the rules and the scenarios). The tile `Settings` opens it, and Add link, Edit link and Edit weather are windows of the same kind (`docs/link-window.md`, `docs/weather-window.md`); `src/windowShell.js` builds the shell and every part below, `src/windows.css` draws them. The shell and the parts hold no text of a feature, so another window takes them as they are.
 
-**The shell.** `div.window[role="dialog"][data-step]` holds `header.window__head` (`button.window__back` named `Back` on every step but the first, `h2.window__title`, `button.window__close` named `Close`; both buttons `.icon-button`, **36x36px**, no line at rest), `div.window__body` (a group named by the title) and, when a step has buttons that stay, `div.window__foot`.
+**The shell.** `div.window[role="dialog"][data-step]` holds `header.window__head` (`button.window__back` named `Back` on every step but the first, `h2.window__title`, `button.window__close` named `Close`; both buttons `.icon-button`, **36x36px**, no line at rest), and `div.window__main` with `div.window__body` (a group named by the title) and, when a step has buttons that stay, `div.window__foot`. In the narrow look `.window__main` is no box of its own (`display: contents`).
 
 - **Size:** `--window-max-width` (**360px**) or the window less `--viewport-margin` on each side, at most the height of the window less the same; `--radius-modal`, `--shadow-modal`, padding `--surface-modal-padding`, a 1px `--color-border` edge. No row of buttons is required.
 - **Scrolling:** content higher than the window scrolls in the body between the head and the foot, which then take a 1px line (`data-scrolls="true"`). Where less than **7.5rem** would be left for the body, the whole card scrolls instead (`data-low="true"`); the border grows with the browser font. A new size of the page brings the focused control back into view only if it was in view before it; a scroll the person made stays theirs.
 - **Place:** the window opens in the middle; within a step its top edge stays or moves up, never down.
 - **Step change:** the body and the foot fade in over **120ms**, the head changes at once; a child of the body with `data-still` does not fade; none with reduced motion.
 
+**The wide look** (`docs/wide-windows.md`) is for a window that asks for it (`wide`) on a page of at least 48em x 24.5em (768x392px): `data-look="wide"` on the window, `narrow` everywhere else. No rule asks the page for its size, all hang on `data-look`.
+
+- **Frame:** `--window-wide-width` x `--window-wide-height` (**720x440px**), at most the height of the window less `--viewport-margin` on each side; one height for every step. On the left `div.window__side` holds `h2.window__title` and, **16px** under it, `div.window__side-body` (`--window-side-width`, **336px**), which stays while the steps change and scrolls by itself. On the right, **20px** away and **322px** wide, the head, the body and the foot at the lower edge.
+- **Right head:** the arrow only deeper than the first screen of the right column, `h3.window__name` (the title of the shown step, which names the body), the close button at the end. It is as high without a name as with one.
+- **Scrolling:** the right body scrolls between its head and its foot with the same two lines; where less than **7.5rem** would be left for it, `.window__main` scrolls, the foot with it. The window never scrolls as a whole.
+- **A change of the look** (`data-turned`) fades nothing and keeps the step, the focus and the scroll.
+
 **The parts.**
 
 | Part | Size and shape | Tokens and rules |
 |------|----------------|------------------|
-| Section tiles (`.section-tiles`, `.section-tile`, `.section-tile__icon`, `.section-tile__words`, `.section-tile__name`, `.section-tile__value`) | Two columns, **10px** apart, a tile from **112px** high; `data-wide` takes the row, from **64px**, the icon at the left. Where the body has less than `18rem` every tile is wide | `--color-fill-soft`, hover `--color-fill-soft-strong`, `--radius-tile`; the icon in a **32px** square of `--color-surface` with `--radius-section-icon`; the second line `--font-size-xs`, muted |
+| Section tiles (`.section-tiles`, `.section-tile`, `.section-tile__icon`, `.section-tile__words`, `.section-tile__name`, `.section-tile__value`) | Two columns, **10px** apart, a tile from **112px** high; `data-wide` takes the row, from **64px**, the icon at the left. Where the body has less than `18rem` every tile is wide; in the left column of a wide window they stand one under another, all wide | `--color-fill-soft`, hover `--color-fill-soft-strong`, `--radius-tile`; the icon in a **32px** square of `--color-surface` with `--radius-section-icon`; the second line `--font-size-xs`, muted. The tile of the section on the right has `aria-current="true"` and a **2px** `--color-text` edge |
 | Row group (`.row-group`, `.row`, `.row__words`, `.row__name`, `.row__note`, `.row__end`, `.row__value`) | One ground, rows from **48px** with a 1px `--color-border` line between; a row opens a step (button), is a link to a new tab or a plain line | `--color-fill-soft`, `--radius-control`; a note `--font-size-xs`, muted. A disabled row has `aria-disabled`, is dimmed (`--control-disabled-opacity`) and keeps the focus. `data-active="true"` gives a row the look it has under the pointer |
 | Ring (`.ring`) | **16px**, at the end of a row: something is still being looked for | One turn in **900ms**; still with reduced motion |
 | Row choice (`.row-choice`, `.choice`, `.choice__input`) | The rows of a group over native radio buttons; the marked one has a check at its end, an option that opens a step a chevron after it | A `fieldset` with a hidden `legend`: one Tab stop, the arrows choose. The radio covers its row and takes the press, the focus and the scroll |

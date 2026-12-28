@@ -38,7 +38,9 @@ describe("windowShell.js: DOM only (AS-WSH-24)", () => {
   it("builds the markup of the window: the head, the group of the body, the two buttons with their names", async () => {
     const text = await code();
     assert.match(text, /createNode\("h2", "window__title"\);\s*title\.id = root\.getAttribute\("aria-labelledby"\);/);
+    assert.match(text, /createNode\("h3", "window__title window__name"\);\s*name\.id = `\$\{title\.id\}-name`;/);
     assert.match(text, /createNode\("header", "window__head"\)/);
+    for (const part of ["side", "side-body", "main"]) assert.ok(text.includes(`createNode("div", "window__${part}")`), part);
     assert.match(text, /createHeadButton\("window__back", "Back", "arrowLeft"/);
     assert.match(text, /createHeadButton\("window__close", "Close", "x"/);
     assert.match(text, /body\.setAttribute\("role", "group"\);\s*entry\.body\.setAttribute\("aria-labelledby", title\.id\);/);
