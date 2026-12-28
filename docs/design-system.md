@@ -486,7 +486,7 @@ Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 betwe
 - An error or stale weather tile in normal mode is a native `<button>` with the class `weather-tile--retry` and
   `data-retry="ready|retrying|cooldown"`; the box, border, background and focus rule are the ordinary `.weather-tile` ones.
 - **Without data** (an error tile, `docs/confirmations.md` decision 12) `span.weather-tile__again` stands in the place of the value and the corner is empty. On 1×1 it is the sign alone, **20px**; on 2×1 `Retry`
-  (**14px**, 600) and the sign (**16px**), 6px between; on 1×2 the sign over `Retry` (**12px**), 4px between; on 2×2 `Retry` (**15px**) and the sign (**16px**). It follows `Alignment` as the value does. In edit mode the tile shows the dash.
+  (**14px**, 600) and the sign (**16px**), 6px between; on 1×2 the sign over `Retry` (**12px**), 4px between; on 2×2 `Retry` (**15px**) and the sign (**16px**), in a box as high as the line of the value, so the city does not move. It follows `Alignment` as the value does. In edit mode the tile shows the dash.
 - **With old data** (a stale tile) the refresh glyph is `span.weather-tile__retry`, a direct child of the tile (never inside the clipping `.weather-tile__values`),
   absolutely placed in the top-right corner: **12px** icon at 4px offset in a 1-high tile and in a 1×2 tile, **14px** at 6px in a 2×2 tile, whatever the
   cell size. At the alignment `Right` in a tile 2 high it is in the top-left corner at the same offsets (the metric glyph is at the right there). Colour `var(--text)`.

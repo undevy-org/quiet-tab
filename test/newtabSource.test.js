@@ -4643,6 +4643,10 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
     const list = await rules();
     assert.match(ruleFor(list, '.weather-tile--retry[data-retry="retrying"] .weather-tile__again > :not(.wait-ring)')[0].body, /visibility: hidden;/);
     assert.match(ruleFor(list, ".weather-tile__again > .wait-ring")[0].body, /position: absolute;/);
+    // On 2×2 its box is the line of the value in every cell size, so the city does not move.
+    const large = '.weather-tile[data-w="2"][data-h="2"] .weather-tile__again';
+    assert.match(ruleFor(list, large)[0].body, /--value-size: var\(--font-size-weather-primary-2x2-cell-72\);\s*height: calc\(var\(--line-height-page\) \* var\(--value-size\)\);/);
+    for (const cell of [64, 56]) assert.match(ruleFor(list, `:root[data-cell="${cell}"] ${large}`)[0].body, new RegExp(`--value-size: var\\(--font-size-weather-primary-2x2-cell-${cell}\\);`));
   });
 
   it("the phase of every ring is a function of the document clock: a negative animation-delay of the clock's remainder of one turn, set at creation, no style flush", async () => {

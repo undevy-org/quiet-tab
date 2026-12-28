@@ -1244,10 +1244,15 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   font-size: 12px;
 }
 
+/* As high as the line of the value, so the icon over it and the city under it stand where they stand with a value. */
 .weather-tile[data-w="2"][data-h="2"] .weather-tile__again {
-  height: 32px;
+  --value-size: var(--font-size-weather-primary-2x2-cell-72);
+  height: calc(var(--line-height-page) * var(--value-size));
   font-size: 15px;
 }
+
+:root[data-cell="64"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-64); }
+:root[data-cell="56"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-56); }
 
 .weather-tile--retry[data-retry="retrying"] .weather-tile__again > :not(.wait-ring) {
   visibility: hidden;
