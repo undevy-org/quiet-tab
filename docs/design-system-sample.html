@@ -726,10 +726,6 @@ button.chip[data-sample-state~="focus"] {
   text-align: left;
   cursor: pointer;
 }
-.add-menu__item > :last-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .add-menu__item .icon {
   flex: none;
   color: var(--muted);
@@ -972,6 +968,7 @@ a)[data-sample-state~="focus"] {
   flex-direction: column;
   box-sizing: border-box;
   width: 220px;
+  min-width: min-content;
   max-height: calc(100vh - 16px);
   overflow-y: auto;
   padding: var(--surface-popover-padding);

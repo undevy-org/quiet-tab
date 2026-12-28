@@ -444,11 +444,6 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
   cursor: pointer;
 }
 
-.add-menu__item > :last-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .add-menu__item .icon {
   flex: none;
   color: var(--muted);
