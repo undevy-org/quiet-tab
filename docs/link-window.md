@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-27 (run №87)
 
+> **Amended by `docs/weather-window.md`** (run 88): AS-LNW-27 ends for `Edit weather`, which is a window of the same kind now; `startWriting` and the label with a reason are shared with it.
+
 Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, two fields, three rows that open steps, one button. `Edit weather` is not part of this run.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version. The names in the storage stay too: `iconMode: "custom"` is shown as `Picture`, `backgroundColorSource: "manual"` as `Custom color`.
