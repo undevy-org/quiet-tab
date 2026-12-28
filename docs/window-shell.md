@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/wide-windows.md`** (run 91): on a page of 768 x 392 px and more the settings, the link windows, `Edit weather` and the first run have a wide look of 720 x 440 px in two columns with two head rows: the size and place (rule 6), the order of Tab (rule 2), Escape on a section (rule 3), the section tiles as a column beside the shown section (rule 1), a step change that fades the right column only, and the result of an export and the error of a file over their button (decisions 2 and 4).
+
 > **Amended by `docs/confirmations.md`** (run 89): the confirmations and `Size for all tiles` are windows of this shell, so AS-WSH-23 and "Other windows" end for them; decision 4 and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer.
 
 > **Amended by `docs/link-window.md`**: AS-WSH-23 ends for `Add link` and `Edit link`, which are windows of this shell now; rule 6 also keeps a visible error in view after a new size of the page.

@@ -18,7 +18,8 @@ saved to a file and read back (`docs/grid-backup.md`).
 | --- | --- |
 | `src/newtab.js` | Renders the desktop grid (links, weather tiles, the "Set a city" hint tile, the Edit grid, Add and Settings tiles), the steps of the settings window, edit mode (jiggle, − badges, pointer drag with drop highlight and autoscroll, the action panel with the switch `Grid lines` and its choice in `localStorage`), the opening of Add link and Edit link (no Delete button there) with what their window needs from the page (`linkWindow.js`), the desktop dialogs (weather edit; what the five confirmations of `confirmWindows.js` show and write), the Add menu, the page status line, the shared tooltip layer, the city window, the first run and the saving of a picked city, and wires them to the services. The only file that touches the page DOM, apart from `windowShell.js` and `linkWindow.js`, which work inside the card they are given, and `cityPicker.js`, which works inside its own block (`icons.js` only builds icon nodes). |
 | `src/cityPicker.js` | The city picker (`docs/first-run-city.md`), one block in the city window, in the settings and in the first run: the row of the chosen city, the field with its suggestions and lines, `Use my location`, the keyboard, the roles and what a screen reader hears. It searches and looks up a position through `weatherApi.js`; it stores nothing, a pick goes to the caller. Also `cityLabel`, `suggestionParts`, `createSuggestion` and `cityNote` (the line under the block in the settings). |
-| `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
+| `src/windowShell.js` | The window with steps (`docs/window-shell.md`): `createWindowShell` (the head, the steps one level in another and the way back, focus, Escape, quick presses, work, size and place; with `wide` also the look of two columns on a page of at least 48em x 24.5em, `docs/wide-windows.md`), the builders of the parts of a step (section tiles, row group, row choice, picture choice, field, buttons, text, stage) and `describeBy`; `createNode` for the whole page. DOM only: no storage, no state of the app, no text of a feature; imports `icons.js` only. Its look is `src/windows.css`, linked after `surfaces.css`, tokens only. |
+| `src/gridPreview.js` | The picture of the grid in the wide first run (`docs/wide-windows.md` decision 7): the island of the marked starters from `onboardingLayout.js`, scaled into its place, and the motion of its tiles. It draws no tile itself: `newtab.js` gives it `drawTile`. No storage, no request. |
 | `src/linkWindow.js` | The window of Add link and Edit link (`docs/link-window.md`), in the shell of `windowShell.js`: the first screen with the live tile, the fields, three rows and the one button, the steps `Icon`, `Color`, `Custom color` and `Size and text`, the errors and where they are shown, the read of a chosen file, the wait and the write. DOM only: the tile, storage, announcements, the file reader and the screen picker are handed in by `newtab.js`. |
 | `src/confirmWindows.js` | The five confirmations (`docs/confirmations.md`), one step each in the shell of `windowShell.js`: the one button and its look while it writes, the picture that goes in a low window, and the two small grids of `Tidy up the grid?` (`gridPair` and `pairStep` are pure). DOM only: the tile, the texts and the write are handed in by `newtab.js`. |
 | `src/weatherWindow.js` | The window of Edit weather (`docs/weather-window.md`), in the same shell: the live tile on a stage, the switches of the size, `Alignment` and `City name`, `Save` and the line about the city; what cannot be shown (`weatherLimits`) and what a save sends (`changed`). Takes the sizes, the alignments, the caption with a reason from `linkWindow.js`. DOM only: the tile, the city, storage and the look of a write are handed in by `newtab.js`; it asks for no forecast. |
@@ -383,7 +384,9 @@ remembers nothing (`docs/backlog-closeout.md` decision 2). The automatic attempt
   opens, `#onboarding-wizard` shows step 1 (city) then step 2 (starter links) in a window of
   `windowShell.js` without a close button, with a stepper of two marks over the title; step 2 is a
   deeper step with its own `Back` button and no arrow. The starter links are tiles, each a native
-  checkbox. Finish
+  checkbox. In the wide look the left column shows the grid that Finish will write for the marked
+  links (`src/gridPreview.js`); a value of the weather appears there only from what the grid itself
+  holds, so the preview makes no request of its own. Finish
   writes `quietTabOnboardingWizardComplete` and never writes the weather dismissed flag.
   Reload or a new tab before completion reopens step 1 (no persisted step or checkbox
   draft), unless links or the synced mark have arrived meanwhile. Spec: `docs/onboarding-wizard.md`.
@@ -548,6 +551,13 @@ button named `Close`) over the body of that step. The first screen holds four se
 file that was read opens the choice as a next step, not a dialog of its own; both import steps take both kinds of file) and `About` with four rows: `Version` (read from `chrome.runtime.getManifest()`), and the
 links `Privacy policy`, `Source code` and `Weather data by Open-Meteo`, which open a new tab. The steps are objects in
 `newtab.js` that the shell builds when they are opened; a step under a deeper one is kept with its nodes, scroll and focus.
+
+**The wide look** (`docs/wide-windows.md`). On a page of at least 768 x 392 px (in `em`, so the line moves with the browser font)
+the settings, the link windows, `Edit weather` and the first run are 720 x 440 px in two columns. In the settings the four tiles
+stay on the left and a tile puts its section on the right (`shell.choose`), `Appearance` from the start; in the link and weather
+windows the live tile stands on the left, in the first run a preview of the grid. The shell alone knows the line: it sets
+`data-look` on the card and moves the same nodes between the two layouts, so a draft, a focus and a running work outlive a new
+size of the page. The city window and the confirmations are always narrow.
 
 Opening the window writes nothing and makes no request. The focus starts on the first control of the step; Tab goes round the
 arrow, the close button and the controls of the step. Escape goes one step back and closes on the first screen; the close button
