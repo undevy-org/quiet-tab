@@ -593,7 +593,7 @@ All heights are **border-box** (`box-sizing: border-box` globally).
   In the dark theme the primary button is a light capsule with dark text.
 
   The main button is the text colour in every window, also in the first run (`docs/first-run-city.md` decision 8): there is no yellow button.
-- No window has this button: its buttons are `.window-button`s. Focus is the 3px `--focus` outline at 2px offset and follows the capsule. The exceptions: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline.
+- No window has this button: its buttons are `.window-button`s. Focus is the 3px `--focus` outline at 2px offset and follows the capsule. The exceptions: the two buttons and the switch `Grid lines` of the edit-mode panel and `Undo` in the strip (`.grid-bar :is(.button, .chip):focus-visible`) take the 2px `--focus-overlay-ring` with a transparent outline; `Reload` of the status chip (`.desktop-status__reload`) and the button on the page of an unreadable grid (`.grid-unreadable .button`) take the same ring on the fill `--soft-fill-strong`.
 - Disabled: `opacity: var(--control-disabled-opacity)` (**0.62**) and `cursor: default`. The busy cursor is not the button's: it belongs to the busy container (see **Busy**
   below), so an idle-disabled button (`Change sizes` with nothing to change) shows the ordinary arrow
 - Forced colors: the system draws the border and the text; nothing sets a colour there
@@ -792,7 +792,7 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 | Surface | Key rules |
 |---------|-----------|
 | `.desktop-backdrop` | Fixed full screen, z-index 100, `--surface-backdrop` |
-| `.desktop-dialog` | Centred dialog card, z-index 101, modal padding, radius and shadow, max-height `100vh - 32px`, scroll |
+| `.desktop-dialog` | Centred dialog card, z-index 101; every one is also `.window`, which sets its own padding, height and scroll |
 | `.onboarding-wizard` | The first run: fixed full screen, z-index 100, a clear backdrop and the card of the window with steps |
 | `.add-menu` | Popover; `--radius-popover`, `--surface-popover-padding`, `--shadow-popover` |
 
@@ -854,8 +854,8 @@ except the window with steps and the first run (their own sizes).
 1. The card is a window of the shell (`createWindowShell`, `src/windowShell.js`), also with one step; the heading is an `h2` of `--font-size-title`, one text in one tone. A name of the user's own stands in the body, not in the title (`Delete link?`, `docs/confirmations.md`).
 2. Text goes in `.favorite-input` (40px, 14px radius, 3:1 edge); it, and in the link window the colour field and the squares of colours, are the only lines in a form. Every other control of a form has no line of its own at rest: a secondary button, the segmented track and an excluded chip are filled with `--color-fill-soft`, an included chip with `--color-fill-soft-strong`, the primary button with `--color-primary`. What more contrast adds to each is in its section above.
 3. One choice out of several in a form is a `.segmented` capsule track with a thumb; in the window with steps it is a row choice (`.row-choice`) or a picture choice (`.picture-choice`). Independent on/off choices are separate capsule chips in a `.chip-group`. Never a track for two checkboxes, and no yellow in a form: a choice is told by its mark or thumb and the weight 600, never by the fill alone.
-4. A window is left by the × and the arrow in its head, never by a `Cancel`. At its foot stands one `.window-button` as wide as the body: dark (`.window-button--primary`), or red (`.window-button--danger`) for what deletes. A request that runs sets `aria-busy="true"` on the container, so the busy cursor and the blocked presses come from it.
-5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring, the fill of a button and of a text field does not change; a tile's tooltip is the shared one.
+4. A window is left by the × and the arrow in its head, never by a `Cancel`. At its foot stands one `.window-button` as wide as the body: dark (`.window-button--primary`), or red (`.window-button--danger`) for what deletes. While a request runs the shell holds every press (`isBusy` of `createWindowShell`) and the container has `aria-busy="true"`, which gives the busy cursor.
+5. Every colour, radius, shadow and length comes from a token (`var(--...)`); a new one is a token with a row in this document. Focus is the 2px overlay ring; the fill of a `.window-button` and of a text field does not change, an icon button (the arrow, the ×, the cross in a field) also takes `--soft-fill-strong`; a tile's tooltip is the shared one.
 6. A new string uses the words link, tile and grid (`test/vocabulary.test.js`).
 
 ## Accepted exceptions
