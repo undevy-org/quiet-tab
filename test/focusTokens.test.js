@@ -78,7 +78,6 @@ describe("no focus rule hides the outline without a visible replacement (fix wav
     ".desktop-dialog :is(button, input, a):focus-visible": [
       // .settings-close and .settings-row are retired with the old settings window (docs/window-shell.md decision 6)
       ".desktop-dialog .favorite-input:focus-visible",
-      ".desktop-dialog .button:focus-visible",
       ".desktop-dialog .favorite-color-input:focus-visible",
       ".desktop-dialog .color-button:focus-visible",
       ".desktop-dialog .segmented:has(input:focus-visible)"
