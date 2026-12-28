@@ -1572,7 +1572,24 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   }
 }
 
-/* ---- the window of Add link and Edit link (docs/link-window.md) ------------------------------------------------------------ */
+/* Edit weather (docs/weather-window.md): the line about the city, in the middle under the button. */
+[data-dialog="edit-weather"] .city-line {
+  margin-top: 12px;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-whole);
+  text-align: center;
+}
+
+/* The body ends with a switch: 4px of the 16px over the button are its own, or it would cut the ring of the switch. While it scrolls it has more (windows.css). */
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__body {
+  padding-bottom: 4px;
+}
+
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > .window__foot {
+  padding-top: 12px;
+}
+
+/* ---- the window of Add link and Edit link (docs/link-window.md); Edit weather takes some of its parts ----------------------- */
 
 /* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
 /* With the line of a scrolling card the stage stays 20px under the head (11 + 1 + 8): it does not move when a choice makes the card scroll. */
@@ -1581,16 +1598,16 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 :is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__body > .tile-stage + :not(:empty),
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__body > .link-label {
   margin-top: 16px;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-label + :not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__body > .link-label + :not(:empty) {
   margin-top: 6px;
 }
 
 /* A failed write above the button of a window: 12px over it and 16px under it. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__foot .window__error:not(:empty) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__foot .window__error:not(:empty) {
   margin: -4px 0 16px;
 }
 
@@ -1599,7 +1616,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   line-height: var(--line-height-whole);
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label {
   display: flex;
   align-items: center; /* a reason in a smaller size must not make the line, and so the card, taller */
   justify-content: space-between;
@@ -1611,12 +1628,12 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 }
 
 /* The caption stays in one line; the reason beside it takes what is left and wraps. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label > span:not(.link-label__why) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label > span:not(.link-label__why) {
   flex: none;
   white-space: nowrap;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why {
   display: grid;
   align-items: center;
   justify-items: end;
@@ -1625,22 +1642,23 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   text-align: end;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why > span,
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why > span,
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why[data-longest]::after {
   grid-area: 1 / 1;
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-label__why[data-longest]::after {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why[data-longest]::after {
   content: attr(data-longest);
   visibility: hidden;
 }
 
 /* What the size cannot show keeps its place and its choice. */
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented):has(input:disabled) {
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) :is(.chip, .segmented):has(input:disabled) {
   opacity: var(--control-disabled-opacity);
 }
 
-:is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.chip, .segmented__option):has(input:disabled) {
+/* Not while the window writes: the wait cursor of the card stands over every choice (decision 10). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]):not([aria-busy="true"]) :is(.chip, .segmented__option):has(input:disabled) {
   cursor: default;
 }
 
@@ -1937,8 +1955,15 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 /* The narrowest page with the largest font: the names of the four sizes take the whole track. */
 @container (width < 9rem) {
-  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .segmented__option {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .segmented__option {
     padding-inline: 0;
+  }
+}
+
+/* City name of Edit weather: the eye is decoration, and with it the word would be cut or the eye would stand nearer to the other word. The words grow with the font, the eyes and gaps do not. */
+@container (width < calc(5.5rem + 60px)) {
+  [data-dialog="edit-weather"] .segmented__eye {
+    display: none;
   }
 }
 

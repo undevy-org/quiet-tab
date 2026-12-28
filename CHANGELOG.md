@@ -46,6 +46,16 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
 
 ### Changed
 
+- `Edit weather` is a new window (`docs/weather-window.md`). Where an entry below describes its rows or its buttons,
+  this is how it looks now.
+  - It shows the tile as your grid has it, and the choices under it change the tile at once: the size, `Alignment` and
+    `City name` (`Shown` or `Hidden`, was `City label`).
+  - What the tile cannot show is dimmed, with the reason next to its name.
+  - There is no `Cancel`: close the window or press Escape. `Save` always works, and with nothing changed it only closes
+    the window. The line about the city stands under it.
+- Escape held down closes the window over the grid and no longer turns edit mode off after it. Enter held down on a button of a window no longer presses
+  `Edit grid` when the focus goes there.
+- When a change could not be saved in a low window, the button that was pressed stays in view: `Save`, `Add`, and `Finish` of the first run.
 - `Delete link?`, `Hide …?`, `Tidy up the grid?`, `Size for all tiles` and `Reset grid?` are new windows (`docs/confirmations.md`).
   Where an entry below describes their buttons, their title or their focus, this is how it looks now.
   - The window shows what it is about: the tile that goes, or for `Tidy up` your grid now and after. In a low window

@@ -8,6 +8,8 @@
 
 > **Amended by `docs/link-window.md`**: what it says about the layout of the link windows (form rows, a footer with two buttons, a scroll to a row) ends: Add link and Edit link are a window with steps.
 
+> **Amended by `docs/weather-window.md`** (run 88): what it says about `Edit weather` ends (rows with labels at the side, a footer with `Cancel`, a `Save` that waits for a change, no `aria-busy` while it writes): it is a window with a stage and three switches.
+
 > **Amended by `docs/tile-groups.md`** (run 77): decision 9: "the filled tiles (none)", they have a shadow now.
 
 Run №62 (`visual-language-controls`), backlog row 193: stage 2 of the redesign of the visual language after the Dafi references (idea 10 of the private idea list, decisions of Kier 1 to 15 of 2026-12-06, and his four decisions of 2026-12-11). Stage 1 is merged in two runs: №60 (`docs/visual-language-foundation.md`: colour, shape, the tiles) and №61 (`docs/visual-language-font-glow.md`: the font Onest, the page glow and grain, the icon stroke token, the token-only test, the rewritten `docs/design-system.md`). Both specs deferred the same three things to this stage: capsule buttons, the new capsule track of the segmented control, the two-tone title. This run builds them, and it closes the defects that were attached to stage 2: rows 187, 188 and 189 (old, found by earlier design reviews) and rows 201, 202 and 204 (regressions of run №61 that its reviews found and left for a decision, which Kier gave on 2026-12-11: "yes, in stage 2").

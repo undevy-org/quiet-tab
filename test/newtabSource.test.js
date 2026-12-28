@@ -66,6 +66,8 @@ async function allSrc() {
   return Promise.all(names.map(async (name) => ({ name, text: await readFile(new URL(name, dir), "utf8") })));
 }
 
+const weatherWindowSource = async () => stripComments(await readFile(new URL("../src/weatherWindow.js", import.meta.url), "utf8"));
+
 describe("newtab favorites source", () => {
   // docs/grid-lines.md decisions 1 to 3.
   it("draws the grid lines as one masked layer of the grid, only in edit mode, with -webkit-mask before mask, and the forced-colors tokens after the contrast ones", async () => {
@@ -421,10 +423,10 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(css, /\.favorites-panel__footer/);
   });
 
-  it("links each form row's label to its control for assistive tech", async () => {
-    const code = await source();
-    assert.match(code, /labelSpan\.id = `favorite-form-row-label-\$\{formRowIdSeq\+\+\}`;/);
-    assert.match(code, /setAttribute\("aria-labelledby", labelSpan\.id\)/);
+  it("links each switch of Edit weather to its visible label for assistive tech, and names the sizes, which have none", async () => {
+    const code = await weatherWindowSource();
+    assert.match(code, /choices\.setAttribute\("aria-labelledby", id\);/);
+    assert.match(code, /sizes\.setAttribute\("aria-label", "Size"\);/);
   });
 
   it("the bootstrap has no migration step: early newer check, then ensureWidgetsLayout, then getState (AS-RM-05)", async () => {
@@ -1186,13 +1188,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(build, /title: "Delete link\?",\s*picture: stageOf\(createStageTile\(item, size, copyDrawnIcon\(item\)\), size\),\s*parts: \[createNode\("p", "confirm__name", item\.label\.trim\(\) \|\| item\.domain\), createWindowText\("This deletes the link from your grid\."\)\],/);
     assert.match(fn(code, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
-    assert.match(build, /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
-    assert.match(build, /save\.disabled = true; \/\/ enabled only when the size, the city label or the alignment differs from what the dialog opened with/);
+    assert.match(fn(code, "saveWeather"), /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
+    const weather = await weatherWindowSource();
+    assert.match(weather, /const input = changed\(draft, opened\);\s*if \(!input\) return deps\.close\(\);/, "an unchanged Save writes nothing (docs/weather-window.md decision 7)");
     // docs/first-run-city.md decision 7: Edit weather names the city in one line and changes it nowhere.
-    const sync = fn(code, "syncWeatherDialogCity");
-    assert.match(sync, /`Weather for \$\{city\.name\}\. Change the city in Settings\.`/);
-    assert.match(sync, /"No city yet\. Choose one in Settings\."/);
-    assert.match(build, /const cityLine = createNode\("p", "city-line"\);\s*cityLine\.dataset\.weatherDialogCity = "";/);
+    assert.match(weather, /`Weather for \$\{city\}\. Change the city in Settings\.`/);
+    assert.match(weather, /"No city yet\. Choose one in Settings\."/);
+    assert.match(weather, /const line = createNode\("p", "city-line"\);[\s\S]*?line\.dataset\.weatherDialogCity = "";/);
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
     assert.match(code, /aria-labelledby/);
     // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, Hide, announcement.
@@ -1208,8 +1210,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       /const SIZE_OPTIONS = \[\s*\["1x1", "1×1", "size-1x1", "1×1, 1 wide, 1 high"\],\s*\["1x2", "1×2", "size-1x2", "1×2, 1 wide, 2 high"\],\s*\["2x1", "2×1", "size-2x1", "2×1, 2 wide, 1 high"\],\s*\["2x2", "2×2", "size-2x2", "2×2, 2 wide, 2 high"\]\s*\];/
     ); // docs/tile-size-followups.md decisions 1-2: shape glyph and an accessible name that starts with the visible text
     assert.match(fn(code, "createSizeControl"), /createSegmentedControl\("size", SIZE_OPTIONS,/);
-    // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather carries the role=alert slot.
-    assert.match(build, /createFormRow\("Size", createSizeControl\(size\)\)[\s\S]*createDialogErrorSlot\(\)/);
+    // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather says a failed write in the role=alert line of its window.
+    assert.match(weather, /screen\.fail\(result\.message, button\);\s*button\.focus\(\);/);
     assert.match(fn(code, "createDialogErrorSlot"), /error\.setAttribute\("role", "alert"\);\s*error\.dataset\.dialogError = "";/);
     // Add menu: role=menu named Add; one list with the hidden metrics by name; one menu per activation.
     assert.match(code, /menu\.setAttribute\("role", "menu"\);\s*menu\.setAttribute\("aria-label", "Add"\);/);
@@ -1268,8 +1270,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const build = fn(code, "buildDialogContent");
     assert.doesNotMatch(build, /item\.grid\.[wh]/);
-    assert.match(build, /const size = displayedSize\(item\);\s*const initialSize = `\$\{size\.w\}x\$\{size\.h\}`;/);
-    assert.match(build, /createFormRow\("Size", createSizeControl\(size\)\)/);
+    const open = fn(code, "openWeatherWindow");
+    assert.doesNotMatch(open, /item\.grid\.[wh]/);
+    assert.match(open, /size: displayedSize\(item\),/);
+    assert.match(await weatherWindowSource(), /size: `\$\{deps\.size\.w\}x\$\{deps\.size\.h\}`,/);
     assert.match(fn(code, "displayedSize"), /displayLayout\(widgetsState\.items, currentColumns\(\)\)\.get\(item\.id\)/);
     assert.match(fn(code, "displayedSize"), /cell \? \{ w: cell\.w, h: cell\.h \} : \{ w: 1, h: 1 \}/);
   });
@@ -1417,15 +1421,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(controls.match(/\.segmented__glyph \{[^}]*\}/)[0], /background/);
     assert.match(controls, /\.segmented__glyph--size-2x1,\s*\.segmented__glyph--size-2x2 \{ --w: var\(--glyph-long\); \}/);
     assert.match(controls, /\.segmented__glyph--size-1x2,\s*\.segmented__glyph--size-2x2 \{ --h: var\(--glyph-long\); \}/);
-    // The segment rule lives in its own 451px block; the row wrapping stays in the row-stacking block (since run 49 its query is
-    // `@media (max-width: 400px), (max-width: 25rem)`: 400 px at the default font size, 600 px at 150 %).
+    // The segment rule lives in its own 451px block.
     const narrow = surfaces.slice(surfaces.indexOf("@media (max-width: 451px)"));
     assert.match(narrow, /\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
     assert.match(narrow, /\.segmented \{\s*--glyph-long: clamp\(6px, 34px - 1rem, 10px\);\s*\}/); // the unit follows: it is half of the slot
     assert.match(surfaces, /@media \(max-width: 300px\) \{\s*\.segmented \{\s*--glyph-long: 6px;\s*\}\s*\}/, "no room for the slots beside the text at a large browser font");
-    const wrap = surfaces.slice(surfaces.indexOf("@media (max-width: 400px), (max-width: 25rem)"), surfaces.indexOf("@media (max-width: 451px)"));
-    assert.match(wrap, /flex-wrap: wrap;/);
-    assert.doesNotMatch(wrap, /segmented__option/);
   });
 
   it("pins the forced-colors rule for the selected dialog segment (docs/tile-size-followups.md decision 6, docs/visual-language-controls.md decision 2): Highlight on HighlightText, and the thumb is not drawn", async () => {
@@ -1609,21 +1609,12 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
     return match[2];
   };
 
-  it("tokens: --modal-actions-margin-top 16px, --form-row-padding-y 10px, --form-footer-padding-y gone from src/", async () => {
+  it("tokens: --modal-actions-margin-top 16px; the tokens of the form row and --form-footer-padding-y are gone from src/", async () => {
     const tokens = await read("design-tokens.css");
     assert.match(tokens, /--modal-actions-margin-top:\s*16px;/);
-    assert.match(tokens, /--form-row-padding-y:\s*10px;/);
     for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js"]) {
-      assert.doesNotMatch(await read(name), /--form-footer-padding-y/, name);
+      assert.doesNotMatch(await read(name), /--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
-  });
-
-  it("dialog rows have no border-top and use the row padding token", async () => {
-    const controls = await read("controls.css");
-    const row = ruleBody(controls, ".favorite-form__row");
-    assert.doesNotMatch(row, /border/);
-    assert.match(row, /padding: var\(--form-row-padding-y\) 0;/);
-    assert.doesNotMatch(stripCss(controls), /\.favorite-form__row:first-child/);
   });
 
   it("modal action rows: margin from the token, no border-top, no padding, 50/50 buttons, no margin-right:auto on danger", async () => {
@@ -2638,9 +2629,9 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   });
 
   it("AS-CMF-11: with no city the line of Edit weather says so and where to choose one", async () => {
-    const sync = topLevelFunction(await strippedSource(), "syncWeatherDialogCity");
-    assert.match(sync, /const text = city \? `Weather for \$\{city\.name\}\. Change the city in Settings\.` : "No city yet\. Choose one in Settings\.";/);
-    assert.match(sync, /\[data-weather-dialog-city\]/, "on the dialog's line");
+    const code = await weatherWindowSource();
+    assert.match(code, /export const cityLine = \(city\) => \(city \? `Weather for \$\{city\}\. Change the city in Settings\.` : "No city yet\. Choose one in Settings\."\);/);
+    assert.match(code, /line\.dataset\.weatherDialogCity = "";/, "on the window's line");
   });
 
   // ---- Decision 6 / AS-CMF-13..15: the description becomes the status while locating ----
@@ -2889,17 +2880,6 @@ describe("typography and copy source pins (run 49)", () => {
     assert.doesNotMatch(css, /html[^{}]*\{[^}]*(?<![-\w])font-size/, "html keeps the browser's root size: rem stays 16 px at the default");
   });
 
-  it("the row-stacking query is exactly `@media (max-width: 400px), (max-width: 25rem)`, once; the bare 400 px query is gone (S0-01, backlog 144 R3-03)", async () => {
-    const css = await read("surfaces.css");
-    assert.equal(css.split("@media (max-width: 400px), (max-width: 25rem) {").length - 1, 1, "the new query appears exactly once");
-    assert.doesNotMatch(css, /@media \(max-width: 400px\) \{/, "the bare 400 px query is replaced, not kept beside it");
-    const stack = css.slice(css.indexOf("@media (max-width: 400px), (max-width: 25rem) {"), css.indexOf("@media (max-width: 451px)"));
-    assert.match(stack, /\.desktop-dialog \.favorite-form__row \{\s*flex-wrap: wrap;\s*row-gap: 6px;\s*\}/);
-    // run 53 (docs/layers-weather-polish.md decision 12): the row label has 4 px of vertical room beside its control (controls.css), none where it stands above it
-    assert.match(stack, /\.desktop-dialog \.favorite-form__row-label \{\s*width: 100%;\s*padding-block: 0;\s*\}/);
-    assert.doesNotMatch(stack, /segmented__option/, "the segment rule stays in the 451 px block");
-  });
-
   it("a segmented option keeps a bold-face reserve above 451 px and 4 px of vertical room; the nowrap block has no reserve (run 53, decision 12)", async () => {
     const controls = (await readFile(new URL("../src/controls.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     const surfaces = (await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
@@ -2922,9 +2902,8 @@ describe("typography and copy source pins (run 49)", () => {
     const declarations = (text) => text.match(/segmented__label::after \{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
     assert.equal(declarations(twin.slice(twin.indexOf(".grid-actions .chip .segmented__label::after"))), declarations(reserve), "the panel's copy of the reserve is the one of controls.css");
     assert.doesNotMatch(surfaces, /segmented__label/, "the nowrap block (surfaces.css) has no rule of the reserve: it has no reserve");
-    // 4 px above and below a label that wraps: the option and, beside its control, the row label; 0 where the label stands above its control
+    // 4 px above and below a label that wraps
     assert.match(controls, /\.segmented__option \{[^}]*padding: 4px clamp\(4px, calc\(16px - 0\.5rem\), 8px\);/s);
-    assert.match(controls, /\.favorite-form__row-label \{[^}]*padding-block: 4px;/s);
     assert.match(surfaces, /@media \(max-width: 451px\) \{\s*\.desktop-dialog \.segmented__option \{\s*padding: 0 5px;\s*white-space: nowrap;\s*\}/);
   });
 
@@ -3530,22 +3509,14 @@ describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decis
 });
 
 describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-options.md decision 5, AS-TTO-12..14)", () => {
-  it("Edit weather (run 58, decision 5; run 75, docs/tile-text-align.md decisions 3 and 4): the rows stand City, City label, Size, Alignment; City label is a Shown/Hidden radiogroup preselected from showCity; Save compares the size, the label and the alignment with the opening values; the payload carries only what changed (w and h when the size changed, showCity as a boolean when the label changed)", async () => {
-    const build = topLevelFunction(await source(), "buildDialogContent");
-    const edit = build.slice(build.indexOf('case "edit-weather"'), build.indexOf("default:", build.indexOf('case "edit-weather"')));
-    const order = ['cityLine,', 'createFormRow("City label"', 'createFormRow("Size", createSizeControl(size))', "createTextAlignRow(item)", "createDialogErrorSlot()"].map((needle) => edit.indexOf(needle));
-    assert.ok(order.every((i, k) => i !== -1 && (k === 0 || order[k - 1] < i)), `the order of the rows: ${order}`);
-    assert.match(edit, /createFormRow\("City label", createSegmentedControl\("cityLabel", \[\["shown", "Shown"\], \["hidden", "Hidden"\]\], initialLabel\)\)/);
-    assert.match(edit, /const initialLabel = item\.showCity === false \? "hidden" : "shown";/);
-    assert.match(edit, /save\.disabled = data\.get\("size"\) === initialSize && data\.get\("cityLabel"\) === initialLabel && data\.get\("textAlign"\) === initialAlign;/);
-    assert.match(edit, /const initialAlign = item\.textAlign \?\? "center";/);
-    assert.match(edit, /if \(data\.get\("textAlign"\) !== initialAlign\) input\.textAlign = data\.get\("textAlign"\);/);
-    // a stale tab that changes one thing must not overwrite the other thing another tab wrote since the dialog opened: an absent key leaves the stored value alone
-    assert.match(edit, /const input = \{\};/);
-    assert.match(edit, /if \(data\.get\("size"\) !== initialSize\) \{ input\.w = picked\.w; input\.h = picked\.h; \}/);
-    assert.match(edit, /if \(data\.get\("cityLabel"\) !== initialLabel\) input\.showCity = data\.get\("cityLabel"\) !== "hidden";/);
-    assert.doesNotMatch(edit, /\.\.\.size, showCity|\{ \.\.\.size/, "the payload is never the whole form");
-    assert.match(edit, /if \(!picked \|\| save\.disabled\) return;/, "the double Save and the unchanged Save write nothing");
+  it("Edit weather (docs/weather-window.md decisions 1, 5 and 7): the stage, the sizes, Alignment and City name stand in this order; City name is Shown/Hidden preselected from showCity; Save is never disabled and sends only what changed", async () => {
+    const code = await weatherWindowSource();
+    assert.match(code, /screen\.body\.append\(stage, sizes, alignment\.row, alignment\.choices, cityName\.row, cityName\.choices\);/);
+    assert.match(code, /const CITY_NAME = \[\["shown", "Shown", "eyeOpen"\], \["hidden", "Hidden", "eyeClosed"\]\];/);
+    assert.match(code, /cityLabel: item\.showCity === false \? "hidden" : "shown"/);
+    assert.match(code, /textAlign: item\.textAlign \?\? "center",/);
+    assert.doesNotMatch(code, /button\.disabled/, "Save always works; changed() (test/weatherWindow.test.js) says what it writes");
+    assert.match(code, /if \(writing\) return;/, "a second Save during a write writes nothing");
   });
 });
 
@@ -3760,13 +3731,15 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.doesNotMatch(applyReadDeskText(all), /widgetsEnsureFailed|hasEverySystemTile/, "applyReadDesk itself is untouched");
   });
 
-  it("decision 4: syncWeatherDialogCity leaves an unchanged line alone (nothing is written) and follows the replaced and gone branches of retryWeather", async () => {
+  it("decision 4: the window leaves an unchanged line alone, and follows the replaced and gone branches of retryWeather, every render of the weather tiles and the end of a pause", async () => {
     const all = await code();
-    assert.match(topLevelFunction(all, "syncWeatherDialogCity"), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
+    assert.match(await weatherWindowSource(), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
     const retry = topLevelFunction(all, "retryWeather");
     assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !desktopStatusPersistent\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
     assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncCityShown\(\);/, "the replaced branch");
-    assert.match(topLevelFunction(all, "syncCityShown"), /syncWeatherDialogCity\(\);/);
+    assert.match(topLevelFunction(all, "syncCityShown"), /desktopShell\?\.update\(\);/);
+    assert.match(topLevelFunction(all, "renderFavorites"), /weatherWindow\?\.sync\(\);/);
+    assert.match(topLevelFunction(all, "endWeatherRetryCooldown"), /weatherWindow\?\.sync\(\);/);
   });
 
   it("decision 4: a load at open that applies a city also syncs an open Edit weather dialog's city row", async () => {
