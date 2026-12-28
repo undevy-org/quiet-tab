@@ -2861,9 +2861,14 @@ function fillAddMenu() {
 
 const menuItems = () => (addMenuRoot ? [...addMenuRoot.querySelectorAll('[role="menuitem"]')] : []);
 
+// Only the menu scrolls to the item: the page would take the menu with it, over its own edge (docs/confirmations.md decision 11).
 function focusMenuItem(index) {
   const items = menuItems();
-  if (items.length > 0) items[((index % items.length) + items.length) % items.length].focus();
+  if (items.length === 0) return;
+  const item = items[((index % items.length) + items.length) % items.length];
+  item.focus({ preventScroll: true });
+  const [menu, row] = [addMenuRoot, item].map((node) => node.getBoundingClientRect());
+  addMenuRoot.scrollTop += Math.min(0, row.top - menu.top - MENU_GAP_PX) + Math.max(0, row.bottom - menu.bottom + MENU_GAP_PX);
 }
 
 const MENU_GAP_PX = 6;

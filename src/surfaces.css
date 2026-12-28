@@ -187,6 +187,7 @@
   min-width: min-content; /* a word of large text stays whole */
   max-height: calc(100vh - 16px); /* higher than the page: it scrolls inside itself */
   overflow-y: auto;
+  overscroll-behavior: contain; /* its end does not scroll the page, which would take the menu along */
   padding: var(--surface-popover-padding);
   border: var(--control-border-width) solid var(--border);
   border-radius: var(--radius-popover);

@@ -66,7 +66,7 @@ place yourself. Not everything in this section is in 0.2.0: the License part abo
   - For 300 ms after `Delete link?` or `Hide …?` has closed a click on the page does nothing, as after the other windows.
   - An Enter that is held down closes a window once: it does not open the window again or press the next tile. Held down on **Add** in edit mode it opens the menu and no longer presses `Add link` in it.
 - The menu of `Add` is one list: `Add link`, and under `Weather tiles` every hidden weather tile with its icon. A tile comes
-  back in one press; `Add weather tile…` is gone.
+  back in one press; `Add weather tile…` is gone. In a low page the arrows and the wheel scroll the menu, not the page under it.
 - A weather tile without data shows `Retry` where its value would stand, instead of a dash and a small sign in the corner.
 - A red button that works, `Replace` of the settings too, is dimmed less, so its words can be read, and a main
   button that works no longer changes its color under the pointer.

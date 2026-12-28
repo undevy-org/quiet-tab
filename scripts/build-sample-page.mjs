@@ -1558,7 +1558,8 @@ const confirmSample = (title, word, danger, parts) => ({
 const deleteSample = () => confirmSample(P("Delete link?"), P("Delete"), true, () => [stageSample(), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
 const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
 // The two small grids, drawn by the code of the product from ten tiles and the fills of the sheet.
-function pairSample() {
+// `long`: links down to the fortieth row, so the grid of today ends under the fade (the height is known only in the browser, so the cut is said here).
+function pairSample(long = false) {
   const link = (id, x, y, w, h, fill) => ({ id, type: "favorite", grid: { x, y, w, h }, fill });
   const hue = (value) => `hsl(${value} calc(0.7 * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness))`;
   const items = [
@@ -1566,13 +1567,15 @@ function pairSample() {
     { id: "weather:temperature", type: "weather-metric", enabled: true, grid: { x: 1, y: 3, w: 2, h: 1 }, fill: "var(--tone-green)" },
     ...["edit", "add", "settings"].map((role, i) => ({ id: `chrome:${role}`, type: "chrome", role, grid: { x: i - 1, y: 6, w: 1, h: 1 }, fill: role === "edit" ? "var(--color-accent)" : undefined }))
   ];
-  const { picture, draw } = createGridPair(() => ({ items, columns: 14, rows: 9, fills: new Map(items.map(({ id, fill = "var(--color-surface-tile)" }) => [id, fill])) }));
+  if (long) for (let y = 9; y <= 40; y += 1) items.push(link(`g${y}`, (y % 5) - 2, y, 1, 1, hue(y * 40)));
+  const { picture, draw } = createGridPair(() => ({ items, columns: 14, rows: long ? 41 : 9, fills: new Map(items.map(({ id, fill = "var(--color-surface-tile)" }) => [id, fill])) }));
   picture.clientWidth = 318;
   draw();
+  if (long) picture.children[0].dataset.cut = "true";
   return picture;
 }
-const tidySample = () => confirmSample(P("Tidy up the grid?"), P("Tidy up"), false, () => [
-  pairSample(),
+const tidySample = (long) => confirmSample(P("Tidy up the grid?"), P("Tidy up"), false, () => [
+  pairSample(long),
   createWindowText(P("All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.")),
   createWindowText(P("The grid changes on all your devices. You will have about 10 seconds to undo it."))
 ]);
@@ -1962,6 +1965,7 @@ function windows(c) {
       confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
       confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
       confirmCard("confirm-tidy", "Tidy up the grid?", tidySample()),
+      confirmCard("confirm-tidy", "Tidy up the grid? with links far down", tidySample(true)),
       confirmCard("confirm-tidy", "Tidy up the grid? while it writes", tidySample(), (shown, root, flush) => writing(shown, root, flush, P("Tidying up\u2026"))),
       confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d71 marked", sizeSample(c, "2x1")),
       confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),

@@ -137,7 +137,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
     - One list: `Add link` with a new line icon (`link` of the vendored Lucide set), a thin line, the caption `Weather tiles`, and one item for every hidden weather tile with the icon of that tile. The order is always temperature, precipitation, air quality, UV index.
     - A press on a weather item closes the menu and brings the tile back, as today: the tile takes its place and the focus.
     - **Look.** 220 px wide (wider only when a word of a large text does not fit: words are never broken), the padding 6 px and the radius of a popover; an item is at least 44 px high with a radius of 14 px, an icon of 18 px and 10 px to the word. The item in focus has the soft fill and a ring of 2 px. A larger text makes an item higher, never cut.
-    - **Place.** Under the tile, or above it when there is no room below, 6 px away, never nearer than 8 px to the side of the page, as today. When there is room neither below nor above, the menu is moved so that it stays 8 px inside the page, and where it is higher than the page it scrolls inside itself.
+    - **Place.** Under the tile, or above it when there is no room below, 6 px away, never nearer than 8 px to the side of the page, as today. When there is room neither below nor above, the menu is moved so that it stays 8 px inside the page, and where it is higher than the page it scrolls inside itself. While it is open, the arrows, `Home`, `End` and the wheel at the end of the menu do not move the page, so the menu stays where it opened.
     - **Keys.** The focus goes to `Add link`. Up and Down go round all items and pass over the line and the caption, Home and End go to the ends, Escape closes and gives the focus back to `Add`, Tab closes too: as today. Enter and Space press an item.
     - **For assistive technology** the menu is named `Add`; the line is a separator; the weather items are a group named by the caption.
     - **Double click.** The second click of a double click on `Add` does nothing in a menu that has come up under the pointer. The guard after a tile is brought back stays (`docs/wizard-trap-add-dblclick.md` decision 2). The guard of the exchange of the two levels goes with the second level.
@@ -218,7 +218,7 @@ Gone: `Cancel` in these windows, `Add weather tile…`, `Add weather tile`.
 
 | Control | Name | Target | Focus | Contrast needed |
 |---|---|---|---|---|
-| Close button | `Close` | 40×40 px | ring and fill of the contract | 3:1 icon and ring |
+| Close button | `Close` | 36×36 px, as in every window of the shell | ring and fill of the contract | 3:1 icon and ring |
 | Main button | its words; while it writes, the words of decision 8 | the whole width, 44 px high | ring outside | 4.5:1 text on the dark and on the red fill, both themes, also while it writes |
 | Size | as today: `1×1, 1 wide, 1 high` and its sisters, in the group `Size` | a quarter of the width, 40 px high | ring of the switch | 4.5:1 text |
 | Menu item | its words | 206×44 px | soft fill and a ring of 2 px | 4.5:1 text, 3:1 icon and ring |
@@ -372,7 +372,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 
 ### AS-CNF-26 The place of the menu
 - When: it is opened with `Add` in the last row at 1280×800, at 320×640 and at 1280×320, with text of 16 and 24 px, at 1280×320 also of 32 px
-- Then: it stands above the tile when there is no room below, at least 8 px from every side of the page; at 1280×320 it scrolls inside itself if it must, and the item in focus is in view; the second click of a double click on `Add` presses nothing in it
+- Then: it stands above the tile when there is no room below, at least 8 px from every side of the page; at 1280×320 it scrolls inside itself if it must, and the item in focus is in view; the arrows, `Home`, `End` and the wheel over the menu leave the menu and the page where they are; the second click of a double click on `Add` presses nothing in it
 
 ### AS-CNF-27 `Retry` in the place of the dash
 - Given: weather that cannot be reached and no older data, tiles of all four sizes at cells of 72, 64 and 56 px
