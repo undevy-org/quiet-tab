@@ -2220,7 +2220,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   it("AS-OWP-13: after the commit there is no way Back, so the error stays, and Finish takes the focus", async () => {
     const code = await source();
     assert.match(functionText(code, "lockStarters"), /back\.disabled = true;/);
-    assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
+    assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish, \{ write: true \}\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
   });
 
   it("AS-OWP-09: the progress is an image with a step label, not hidden", async () => {

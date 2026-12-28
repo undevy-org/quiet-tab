@@ -894,7 +894,8 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
 
 /* Row 202 (docs/visual-language-controls.md decision 10, step a): the 1.25px line of the plus sits on a pixel boundary at device scale 1 and is drawn as two grey rows;
    half a CSS pixel in both axes puts it on whole pixels. The plus of the Add tile only. */
-.chrome-tile[data-widget-id="chrome:add"] .icon svg {
+.chrome-tile[data-widget-id="chrome:add"] .icon svg,
+.grid-preview__slot[data-tile="chrome:add"] .icon svg {
   transform: translate(0.5px, 0.5px);
 }
 
@@ -2083,4 +2084,40 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   height: 32px;
   background: var(--stage-fade);
   content: "";
+}
+
+/* ---- the preview of the grid (docs/wide-windows.md decision 7): drawn with the cell of 72 px on every page, then scaled */
+.grid-preview {
+  /* the sizes of that cell, also on a page whose grid has the cell of 64 px */
+  --font-size-weather-primary-cell-64: 18px;
+  --font-size-weather-secondary-cell-64: 11px;
+}
+.grid-preview .weather-tile[data-w="1"][data-h="2"] { --font-size-weather-primary-cell-64: 20px; }
+
+.grid-preview__figure { position: absolute; top: 50%; left: 50%; }
+.grid-preview__slot { position: absolute; }
+.grid-preview__slot > * { width: 100%; height: 100%; }
+.grid-preview__slot[data-away] { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid-preview__figure { transition: scale 550ms cubic-bezier(0.25, 1.25, 0.4, 1); }
+  .grid-preview__slot { transition: translate 550ms cubic-bezier(0.25, 1.25, 0.4, 1), width 550ms cubic-bezier(0.25, 1.25, 0.4, 1), height 550ms cubic-bezier(0.25, 1.25, 0.4, 1), opacity 550ms cubic-bezier(0.25, 1.25, 0.4, 1); }
+}
+
+/* A weather tile without a value: the icon and the name, 10 px so that `Temperature` fits one cell. */
+.weather-tile.grid-preview__metric { gap: 4px; padding: 0 4px; justify-content: center; font-size: 10px; font-weight: var(--font-weight-control); white-space: nowrap; }
+.weather-tile.grid-preview__metric[data-w="2"] { gap: 8px; }
+
+.grid-preview__city {
+  position: absolute;
+  inset: auto 12px 14px;
+  min-height: 1lh;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

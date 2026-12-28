@@ -69,6 +69,7 @@ import {
   defaultStarterChecks,
   onboardingFinishErrorForAddFailure
 } from "./onboardingWizard.js";
+import { createGridPreview } from "./gridPreview.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
 import { ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags } from "./onboardingStore.js";
 import { ARRIVAL_RECHECK_MS, ARRIVAL_WAIT_MS, arrivalDecision, hasLinks, snapshotArea } from "./onboardingSync.js";
@@ -937,6 +938,30 @@ function holdWizard(screen, button, text) {
   };
 }
 
+// The picture of the grid on the left of the wide first run (docs/wide-windows.md decision 7). `icon`: of the same link, drawn before.
+function drawPreviewTile(key, size, icon) {
+  if (key.startsWith("chrome:")) return cleanTileCopy(createChromeTile({ id: key, role: key.slice("chrome:".length) }), size);
+  if (key.startsWith("weather:")) return createPreviewMetric(key, size);
+  return createStageTile({ ...ONBOARDING_STARTER_LINKS[Number(key.slice("starter:".length))], id: key, iconMode: "favicon" }, size, icon);
+}
+
+// The value the grid shows now, on step 2 alone; else the icon and the name. Made as in edit mode: a picture has nothing to press, so no sign of a retry.
+function createPreviewMetric(id, size) {
+  const view = wizardShell.depth && weatherService ? effectiveWeatherResult() : null;
+  const tile = createWeatherMetricTile({ id }, size, view, true);
+  if (!/^(ready|stale)$/.test(view?.status)) {
+    tile.classList.add("grid-preview__metric");
+    tile.replaceChildren(tile.querySelector(".weather-tile__glyph"), createNode("span", null, METRIC_LABELS[weatherMetricKey(id)]));
+  }
+  return cleanTileCopy(tile, size);
+}
+
+let wizardPreview = null;
+function showWizardPreview() {
+  if (wizardShell.depth) wizardPreview.show(onboardingStarterChecks.flatMap((on, index) => (on ? [index] : [])));
+  else wizardPreview.show([], { city: cityPicker?.city ? cityLabel(cityPicker.city) : "" });
+}
+
 function createWizardButton(action, text, options) {
   const button = createWindowButton(text, options);
   button.dataset.onboardingAction = action;
@@ -958,11 +983,16 @@ const cityWizardStep = {
         cityPicker.accept(city, `${cityLabel(city)}, chosen`);
         if (inBlock) next.focus({ preventScroll: true });
       },
-      change: () => (next.disabled = !cityPicker?.city)
+      change() {
+        next.disabled = !cityPicker?.city;
+        showWizardPreview();
+      }
     });
     cityPicker = picker;
     next.disabled = !picker.city;
     wizardCityStep = { screen, next };
+    screen.side(wizardPreview.node, { narrow: false });
+    showWizardPreview();
     screen.body.append(picker.node, createNode("p", "window__note sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it."));
     screen.foot.append(createWindowActions(createWizardButton("skip", "Skip", { kind: "secondary", press: showStarters }), next));
     let opened = false;
@@ -972,6 +1002,7 @@ const cityWizardStep = {
         opened = true;
         return null; // the address bar keeps it
       },
+      update: showWizardPreview,
       leave() {
         cityPicker = null;
         picker.destroy();
@@ -1041,6 +1072,7 @@ const startersStep = {
         onboardingStarterChecks[index] = box.checked;
         screen.clear();
         tile.scrollIntoView({ block: "nearest" }); // one that an edge of the window cut is whole after its press (docs/small-defects.md decision 1)
+        showWizardPreview();
       });
       const check = createNode("span", "starter-tile__check");
       check.append(createIconNode("check", { size: 12 }));
@@ -1051,6 +1083,8 @@ const startersStep = {
     const finish = createWizardButton("finish", "Finish", { press: () => void finishOnboardingWizard() });
     screen.body.append(createNode("p", "window__text starter-text", "Keep the ones you want on your grid."), tiles);
     screen.foot.append(createWindowActions(back, finish));
+    screen.side(wizardPreview.node, { narrow: false });
+    showWizardPreview();
     wizardStartersStep = { screen, back, finish, tiles };
   }
 };
@@ -1091,7 +1125,8 @@ function buildOnboardingWizard() {
   root.addEventListener("focusin", () => {
     onboardingWizardHadFocus = true;
   });
-  wizardShell = createWindowShell(card, { close: false, above: progress });
+  wizardShell = createWindowShell(card, { close: false, above: progress, wide: "step" });
+  wizardPreview = createGridPreview({ drawTile: drawPreviewTile });
   return root;
 }
 
@@ -1104,6 +1139,8 @@ function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   wizardShell = wizardWorks = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
+  wizardPreview.dispose();
+  wizardPreview = null;
   arrivalWake?.();
   armPostCloseClickGuard();
   onboardingWizardHadFocus = false;
@@ -1184,7 +1221,7 @@ function showFinishError(text) {
   setFavoritesBusy(false);
   wizardWorks();
   renderFavorites();
-  screen.fail(text, finish);
+  screen.fail(text, finish, { write: true });
   if (locked || !onboardingWizardRoot.contains(document.activeElement)) finish.focus();
   if (document.activeElement === finish) finish.scrollIntoView({ block: "nearest" }); // the message pushed it down
   arrivalHeld = false;
@@ -3536,6 +3573,7 @@ function renderDesktop() {
     if (dragSession?.started) updateDragTarget(dragSession);
   }
   alignJiggle(grid);
+  wizardPreview?.refresh(); // its weather tiles say what those of the grid say
   restoreKeyboardTooltip(keyboardTooltipId); // last: the tile's rectangle is read after the page is put back
 }
 

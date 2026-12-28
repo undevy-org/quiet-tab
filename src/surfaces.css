@@ -451,7 +451,10 @@
 .onboarding-wizard__pill:first-child,
 .onboarding-wizard[data-onboarding-step="2"] .onboarding-wizard__pill { background: var(--text); }
 
-.onboarding-wizard .window__head { padding-top: 16px; }
+.onboarding-wizard > :not([data-look="wide"]) > .window__head { padding-top: 16px; }
+
+.onboarding-wizard > [data-look="wide"] .onboarding-wizard__progress { padding: 0; }
+.onboarding-wizard > [data-look="wide"] .onboarding-wizard__pill { flex: none; width: 24px; }
 
 /* The field, as in the dialogs: the card is not one. */
 .onboarding-wizard .favorite-input:focus-visible {
@@ -466,6 +469,7 @@
 
 /* ---- the starter tiles (its decision 9) */
 .window[data-scrolls="false"] .starter-text { margin-top: -16px; } /* 4 px under the title; under the line of a head that stays, the shell's distance */
+.window[data-look="wide"] .starter-text { margin-top: 0; }
 .window__body > .starter-text + .starter-tiles { margin-top: 20px; }
 .starter-text { font-size: var(--font-size-sm); }
 
@@ -526,6 +530,8 @@
 }
 /* docs/favicon-outline.md decision 2: only on a marked tile */
 :where(.starter-tile:has(:checked)) .starter-tile__icon { box-shadow: 0 0 0 1px var(--icon-outline); }
+
+.window[data-look="wide"] .starter-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* The letter, and the place of the favicon while it is not known which of the two it will be (docs/favicon-letter-pending.md): the picture is out of the box. */
 .starter-tile__icon:is(span, [data-icon-check="pending"]) { border-radius: 50%; background: var(--soft-fill-strong); box-shadow: none; object-position: 100px 0; }

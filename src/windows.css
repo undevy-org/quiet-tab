@@ -153,7 +153,7 @@
 }
 
 /* A stage, or two in its place, has the whole height; it is dimmed with the body while the window writes. */
-.window__side-body > :is(.tile-stage, .link-pair) {
+.window__side > .window__side-body > :is(.tile-stage, .link-pair) {
   height: 100%;
   margin-inline: 0;
 }
@@ -197,7 +197,7 @@
   overflow-y: auto;
 }
 
-.window__foot > .window__text {
+.window__foot > :is(.window__text, .window__note:not(.window__error)) {
   margin: 0 0 12px;
 }
 

@@ -33,6 +33,7 @@ import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.j
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
 import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
+import { createGridPreview } from "../src/gridPreview.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
@@ -667,6 +668,34 @@ const cityWizardSample = (options) => {
     }
   };
 };
+// The picture of the grid on the left of the wide first run (drawPreviewTile, showWizardPreview): the marked starters, or on step 1 the line of the city.
+function previewSample(c, { marked = [], city = null, value = false }) {
+  const tile = (markup) => { // a tile of the grid without what cleanTileCopy takes off
+    const [, tag, attributes, inner] = markup.match(/^<(\w+)([^>]*)>(.*)<\/\w+>$/s);
+    const node = createNode(tag);
+    for (const [, name, text] of attributes.matchAll(/ ([\w-]+)="([^"]*)"/g)) if (/^(class|style|data-(w|h|fill|tile-text|weather-tone|stale))$/.test(name)) node.setAttribute(name, text);
+    node.innerHTML = inner.replace(/<span class="sr-only".*?<\/span>/s, "");
+    return node;
+  };
+  const preview = createGridPreview({
+    drawTile(key, { w, h }) {
+      const [kind, name] = key.split(":");
+      if (kind === "chrome") return tile(chromeTile(name));
+      if (kind === "starter") return tile(linkTile({ ...ONBOARDING_STARTER_LINKS[Number(name)], w, h }));
+      const node = tile(weatherTile(c, { metric: name, w, h }));
+      if (value) return node;
+      delete node.dataset.weatherTone;
+      node.classList.add("grid-preview__metric");
+      node.innerHTML = `<span class="weather-tile__glyph" data-metric="${name}">${icon(METRIC_GLYPHS[name], { size: 16 })}</span><span>${esc(metricName(name))}</span>`;
+      return node;
+    }
+  });
+  // what the page would measure
+  Object.assign(preview.node, { clientWidth: 336, clientHeight: 356 });
+  preview.node.querySelector(".grid-preview__city").offsetTop = 324;
+  preview.show(marked, { city });
+  return preview.node;
+}
 function wizard(c, step, options = {}, after = () => {}) {
   const progress = () => {
     const node = createNode("div", "onboarding-wizard__progress");
@@ -680,7 +709,12 @@ function wizard(c, step, options = {}, after = () => {}) {
     if (options.locked) screen.fail(P("Couldn't save setup. Try again."), screen.foot.querySelector(".window-button--primary"));
     after(screen, root, flush);
   };
-  const card = windowCard(c, [step === 1 ? cityWizardSample(options) : startersSample(options)], shown, { close: false, above: progress });
+  const sample = step === 1 ? cityWizardSample(options) : startersSample(options);
+  const withPreview = { ...sample, build(screen) {
+    screen.side(previewSample(c, options.preview), { narrow: false });
+    return sample.build(screen);
+  } };
+  const card = windowCard(c, [options.preview ? withPreview : sample], shown, { close: false, above: progress, wide: options.preview ? "step" : null });
   return `<div class="onboarding-wizard" data-onboarding-step="${step}"><div class="onboarding-wizard__backdrop"></div>${card}</div>`;
 }
 
@@ -1052,7 +1086,12 @@ function dialogs(c) {
       }))),
       fig(c, "step 2: starter links", wizardStage(wizard(c, 2))),
       fig(c, "step 2: the links are written, the setup is not", wizardStage(wizard(c, 2, { locked: true })))
-    ])
+    ]),
+    row(c, "First run on a wide page", () => [
+      fig(c, "step 1: a marked city", wizardStage(wizard(c, 1, { city: BERLIN, preview: { city: "Berlin, Germany" } })), "sample-fig--wide"),
+      fig(c, "step 2: before the forecast", wizardStage(wizard(c, 2, { preview: { marked: [0, 1, 2] } })), "sample-fig--wide"),
+      fig(c, "step 2: with the forecast", wizardStage(wizard(c, 2, { preview: { marked: [0, 1, 2], value: true } })), "sample-fig--wide")
+    ], { note: "The preview shows the grid that Finish makes. With more links the whole figure is scaled down, never up." })
   ].join("");
 }
 
@@ -1206,7 +1245,8 @@ class FakeElement {
     this.raw = "";
     this.scrollTop = 0;
     this.isConnected = false; // the shell measures and scrolls only what is on a screen
-    this.style = { setProperty: (name, value) => this.styles.set(name, String(value)) };
+    const setProperty = (name, value) => this.styles.set(name, String(value));
+    this.style = new Proxy({ setProperty }, { set: (_, key, value) => (setProperty(dashed(key), value), true) });
     this.classList = { add: (...names) => (this.className = [this.className, ...names].filter(Boolean).join(" ")) };
     this.dataset = new Proxy({}, {
       get: (_, key) => this.attrs.get(`data-${dashed(key)}`),
@@ -1222,6 +1262,7 @@ class FakeElement {
   get parentNode() { return this.parent; }
   get childNodes() { return this.children; }
   get firstChild() { return this.children[0] ?? null; }
+  get firstElementChild() { return this.children.find((child) => typeof child !== "string") ?? null; }
   get nextSibling() { return this.parent?.children[this.parent.children.indexOf(this) + 1] ?? null; }
   get childElementCount() { return this.children.filter((child) => typeof child !== "string" && child.tagName !== "#comment").length; }
   getAttribute(name) { return this.attrs.get(name) ?? null; }
@@ -2032,6 +2073,7 @@ const SAMPLE_CSS = `
 .sample-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; margin: 0; min-width: 0; }
 .sample-fig--wide { width: 100%; }
 .sample-scroll { max-width: 100%; overflow-x: auto; }
+.sample-fig--wide > .sample-stage--modal { overflow-x: auto; }
 .sample-state { font-size: 11px; line-height: 1.3; color: var(--color-text-muted); }
 .sample-tilebox { padding: 12px 12px 12px; }
 .sample-tilebox .desktop { min-height: 0; padding: 0; }
