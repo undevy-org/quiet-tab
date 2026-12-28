@@ -63,7 +63,7 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 
 The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title.
 
-The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write: also that of `Finish`, of `Add` and `Replace` of an import, and of `Add` of the folders. A step without buttons in the foot keeps such an error in the body, as today (the theme, the city in the settings), and the city block keeps every message of its own in its place, also on step 1 of the first run. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
+The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write: also that of `Finish`, of `Add` and `Replace` of an import, of `Add` of the folders, and of a file that replaces a starter grid at once (the step `Import grid`). A step without buttons in the foot keeps such an error in the body, as today (the theme, the city in the settings), and the city block keeps every message of its own in its place, also on step 1 of the first run. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. So the text about what will be added (`54 links will be added. There's no undo.`) stands in the foot too, over its buttons: it is in view whenever `Add` is. In the choice between `Add` and `Replace` that text stays in the body, under the two rows. The order in a foot is the text, the error of a write, the buttons. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
 A step that changes fades its right body and foot, 120 ms, as today; the left column does not blink.
 
@@ -103,10 +103,11 @@ In the narrow look there is no preview, and the first run is as today.
 **The preview** takes the whole height of the left column under the title. It is a picture: `inert`, `aria-hidden`, no request to any service. Its tiles are drawn with the 72 px cell and 8 px gap on every page and then scaled.
 
 - It draws the island of the grid (the table `ISLANDS` of `src/onboardingLayout.js`; `docs/app-settings.md` decision 4) for `k` links: the same cells, sizes and places of the weather tiles, the links and `Edit grid`, `Add`, `Settings`. On step 1 `k` is 0; on step 2 it is the number of marked starters, and the links stand in the order of the list, as `Finish` writes them.
-- **What a tile shows.** A link and a system tile look as the grid draws them after `Finish` at the same size: the link has its icon and the text lines of its size, `Edit grid`, `Add` and `Settings` their icons. A weather tile with a value looks as on the grid too. A weather tile without a value has no colour of a value: it shows the icon of the metric and its name (`Temperature`, `Precipitation`, `Air quality`, `UV index`), beside each other on a tile two cells wide, the name under the icon on a tile one cell wide. The name is 10 px in a cell of 72 px, one line, whole, never cut or broken; like the text of the tiles of the grid it does not grow with the browser font. A link shows its letter until its icon is there, as on the grid.
-- **When there is a value.** On step 1 never, also with a stored city. On step 2 a weather tile shows what the same tile of the grid would show at that moment: the value of the forecast the page holds, else icon and name. While the first request runs there is no value, also when an old forecast is stored; the old one appears when the request has failed, with its value and the dashed edge as on the grid, without the sign of a retry. A forecast that comes while the step is open is taken when the grid takes it, that is within its wait of 15 s; a later answer changes nothing in the open window. The city is the one the tiles of the grid stand for: never an earlier one, and never one only marked in the block (`Skip` saves nothing).
+- **What a tile shows.** A link and a system tile look as the grid draws them after `Finish` at the same size: the link has its icon and the text lines of its size, `Edit grid`, `Add` and `Settings` their icons. A weather tile with a value looks as on the grid too. A weather tile without a value has no colour of a value: it shows the icon of the metric and its name (`Temperature`, `Precipitation`, `Air quality`, `UV index`), beside each other on a tile two cells wide, the name under the icon on a tile one cell wide. A link shows its letter until its icon is there, as on the grid.
+- **The name of a metric** is a rule of the preview alone: a tile of the grid with one cell has no text line of its own that the preview could take, and the line of a tile 1 × 2 (11 px) would break `Temperature`. It is 10 px on all four tiles, at every size and for every `k`, on both steps, with at least 4 px to the edge of the tile: one line, whole, never cut or broken. Like the text of the tiles of the grid it does not grow with the browser font. The narrowest place is `Temperature` on one cell: 60.4 px in the 64 px it has.
+- **When there is a value.** On step 1 never, also with a stored city. On step 2 a weather tile shows what the same tile of the grid would show at that moment: the value of the forecast the page holds, else icon and name. While the first request runs there is no value, also when an old forecast is stored; the old one appears when the request has failed, with its value and the dashed edge as on the grid, without the sign of a retry. A forecast that comes while the step is open is taken when the grid takes it, that is within its wait of 15 s; a later answer changes nothing in the open window. The city is the one the tiles of the grid show in this tab, never one only marked in the block (`Skip` saves nothing).
 - **The city.** Under the figure of step 1 stands the name of the city marked in the city block, also of one stored before (`Berlin, Germany`): one line, centred, 14 px from the lower edge of the preview, 12 px type at the usual font size, cut with an ellipsis when it is too long. No city marked, no line. Step 2 has none.
-- **Fit.** On step 1 the room of this line, and 8 px over it, is kept free with and without a city, so the figure does not move when a city is marked; the figure stands in the middle of the preview on both steps. The figure is scaled down, never up, so that at rest it keeps at least 12 px to every edge of the preview; a small island keeps its size and has more. The largest island is 5 × 5 cells.
+- **Fit.** On step 1 the room of this line, and 8 px over it, is kept free with and without a city, so the figure does not move when a city is marked; the figure stands in the middle of the preview on both steps. The figure is scaled down, never up, so that at rest it keeps at least 12 px to every edge of the preview; a small island keeps its size where this room allows it, and has more. The largest island is 5 × 5 cells.
 - **Motion.** When `k` changes, every tile that stays moves, and grows or shrinks, from its old cell to its new one in 550 ms with a slight overshoot (`cubic-bezier(0.25, 1.25, 0.4, 1)`, the curve of the accepted frames: it reaches its place before half of the time and passes it by 2% of the way at most); a new link appears from the middle of the figure, a removed one goes back there; the scale changes in the same time. The words and icons inside a tile are not stretched while it changes its size. With reduced motion every change is at once. A press while something moves takes it from where it is.
 
 ### 8. The grid after `Finish`
@@ -140,14 +141,14 @@ Every visible string exists already. New for a screen reader: nothing.
 | Reading a file, a slow search, a refused position | as today, in the right column; the left column does not change |
 | No city | the city section and `Edit weather` as today; the preview of step 1 has no name of a city under the figure |
 | No starter marked | the preview shows the island of no links; `Finish` works |
-| Many bookmark folders, a long error | the right body scrolls, the foot stays |
+| Many bookmark folders, a long error | the right body scrolls, the foot stays, with the text about what will be added over its buttons |
 
 ## Amends
 
 | Document | What changes |
 |---|---|
-| `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the section tiles as a column, a step change fades the right column only; in the wide settings the first screen stays in the document beside the shown section (rule 1); the order of Tab (rule 2); Escape on a section closes although the stack has a level under it (rule 3) |
-| `docs/bookmarks-import.md` | decision 4: in the wide look the buttons stand in the foot and the list is not limited by the page |
+| `docs/window-shell.md` | the size (rule 6), two columns with two head rows instead of one `header`, the result of an export and the error of a file above their button and not under it (decisions 2 and 4), the section tiles as a column, a step change fades the right column only; in the wide settings the first screen stays in the document beside the shown section (rule 1); the order of Tab (rule 2); Escape on a section closes although the stack has a level under it (rule 3) |
+| `docs/bookmarks-import.md` | decision 3: in the wide look the error of a file stands over the button; decision 4: there the buttons and the text about what will be added stand in the foot, and the list is not limited by the page |
 | `docs/link-window.md`, `docs/weather-window.md` | the stage of 176 px grows and the card is wider than 360 px in the wide look (decision 13 of the first, 10 of the second) |
 | `docs/first-run-city.md` | in the wide look the stepper stands in the right head row and there is a preview |
 
@@ -177,19 +178,20 @@ Every visible string exists already. New for a screen reader: nothing.
 ### AS-WDW-04 Settings: sections
 - Given: 1280×800, a stored city.
 - When: the settings are opened; `City`, `Backup and import`, `About`, `Appearance` are pressed.
-- Then: `Appearance` is shown first with the focus on its tile; each press, 300 ms or more after the one before, shows the section on the right with `aria-current` on its tile and the focus kept; the window does not change size or place.
+- Then: `Appearance` is shown first with the focus on its tile; each press, 300 ms or more after the one before, shows the section on the right with `aria-current` on its tile and the focus kept; the window does not change size or place. When `Dark` is chosen in `Appearance`, the tile `Appearance` on the left says so at once.
 
 ### AS-WDW-05 Settings: a deeper step
-- Given: the section `Backup and import`.
+- Given: 1280×800, the section `Backup and import`.
 - When: `Import grid` is opened and Escape is pressed twice.
 - Then: the first Escape returns to the section with the focus on the control that opened the step, the second closes the window.
 
 ### AS-WDW-06 Settings: crossing from the narrow look
 - Given: 600×800, the settings on their first screen; then 1280×800.
 - Then: `Appearance` is shown on the right. From `About` in the wide look to 600 px: `About` stays, its arrow leads to the four tiles. From the four tiles with the focus on `City` to the wide look and back, with nothing pressed: the four tiles again, the focus on `City`.
+- A control that goes away: in the wide look the focus is on the tile `About`, the page becomes 600 px: the focus is on the first control of `About`. At 600 px `About` is open and the focus is on its arrow back, the page becomes 1280 px: there is no arrow, the focus is on the first control of `About`. Never on the page itself.
 
 ### AS-WDW-07 Tiles during a work
-- Given: a slow export; a slow reading of a chosen file; `City` with a slow save of a picked city; an import being written.
+- Given: 1280×800; a slow export; a slow reading of a chosen file; `City` with a slow save of a picked city; an import being written.
 - When: another section tile is pressed.
 - Then: in the first three the other section is shown at once. The export downloads no file and says nothing; the file that was read opens no step and says nothing; the city is saved, its tile on the left shows the new name, and a save that fails is told on the grid after the window is closed. During the write of the import a press does nothing until it ends.
 
@@ -199,23 +201,24 @@ Every visible string exists already. New for a screen reader: nothing.
 - Then: the title and the stage stay on the left through all steps and the tile shows each choice; on `Custom color` the pair of light and dark stands in the place of the stage, at its height, and the stage is back on the next step; `Add` and `Save` are at the lower edge; on the first screen nothing scrolls; the stored link is the same as after the same actions on `main`.
 
 ### AS-WDW-09 A failed write
-- Given: the storage refuses a write.
+- Given: 1280×800, the storage refuses a write.
 - When: `Save` is pressed in `Edit link` and in `Edit weather`, `Finish` in the first run, `Add` with 40 folders and `Replace` with a grid file.
 - Then: the message stands in the foot above the button, in view without a scroll, the focus is on the button, the draft, the marks and the choice are whole. At 600 px each message is where it is on `main`.
+- A starter grid and a good file, the write refused: the same in the step `Import grid`. A file that is not of Quiet Tab there, and a finished `Export grid`: the message stands in the body, over the foot, in view without a scroll, and describes the button.
 
 ### AS-WDW-10 Edit weather
-- Given: a 2×2 weather tile, a city.
+- Given: 1280×800, a 2×2 weather tile, a city.
 - When: the size and alignment are changed and saved.
 - Then: the stage on the left follows each choice; the grid shows the saved tile.
 
 ### AS-WDW-11 First run, step 1
 - Given: a fresh profile, 1280×800.
-- Then: the preview shows the island of no links, the weather tiles without values; the address bar keeps the focus; no request to Open-Meteo is made before `Continue`. No name of a city stands under the figure; after a city is marked its name stands there and the figure has not moved, a long one ends with an ellipsis, and on a page of 1280×392 the figure and the name do not touch. On step 2 there is no name.
+- Then: the preview shows the island of no links, the weather tiles without values; the address bar keeps the focus; no request to Open-Meteo is made before `Continue`. No name of a city stands under the figure; after a city is marked its name stands there and the figure has not moved, a city stored before has its name there from the start, a long one ends with an ellipsis, and on a page of 1280×392 at least 8 px stay between the figure and the name. On step 2 there is no name.
 
 ### AS-WDW-12 First run, the preview
-- Given: step 2.
+- Given: 1280×800, step 2.
 - When: 0, 1, 3 and 8 starters are marked, one is unmarked.
-- Then: at rest the preview is the island of that number of links, whole inside the preview with at least 12 px to every edge, and not larger than the grid draws it; a moving tile is seen between its places after a tenth of the time; with reduced motion there is no motion. Without a forecast every name of a metric is whole, also in the island of eight links and with a browser font of 24 px.
+- Then: at rest the preview is the island of that number of links, whole inside the preview with at least 12 px to every edge, and never scaled above its 72 px cells; a moving tile is seen between its places after a tenth of the time; with reduced motion there is no motion. Without a forecast, for every number of links from 0 to 8, the four names are 10 px before the figure is scaled, one line each, whole and not cut, also with a browser font of 24 px; when the forecast comes, the tile becomes that of the grid in the same place.
 
 ### AS-WDW-13 The grid matches the preview
 - Given: a fresh profile with a chosen city; 0, 3 and 8 starters marked, at 1280×800.
@@ -239,15 +242,15 @@ Every visible string exists already. New for a screen reader: nothing.
 
 ### AS-WDW-18 A low wide page
 - Given: 1280×400 px; the folders of an import with 40 folders, and `Edit link` with a write error.
-- Then: the foot is whole, the body scrolls between the two lines, a focused checkbox is never under the foot, the stage of `Edit link` is whole.
+- Then: the foot is whole, the body scrolls between the two lines, a focused checkbox is never under the foot, the text about what will be added is whole over the buttons from the start and after a mark is changed (also at 1280×800, with 4 folders and with 40), the stage of `Edit link` is whole.
 
 ### AS-WDW-20 Crossing the line during a slow work
-- Given: 1280×800; `Adding…` of the first run, and a city search, each slowed past the time a button shows its working text.
+- Given: 1280×800; `Adding…` of the first run; a city search in the settings; `Exporting…` of `Export grid`; `Adding…` of the folders of an import; each slowed past the time a button shows its working text.
 - When: the page becomes 600 px wide while it works.
-- Then: the work ends with the same result, message and focus as without the resize; the window is held as long as before.
+- Then: the work ends with the same result, message and focus as without the resize; the window is held as long as before. A button that moves between the foot and the content is in the window once and keeps its working text. The same when the page becomes 1280 px again before the work ends.
 
 ### AS-WDW-21 A slow forecast in the preview
-- Given: the first run, the city already stored (it came by Chrome Sync), no stored forecast, the answer with the forecast held back.
+- Given: 1280×800, the first run, the city already stored (it came by Chrome Sync), no stored forecast, the answer with the forecast held back.
 - When: `Continue`; starters are marked while it waits; then the forecast arrives, less than 15 s after it was asked for.
 - Then: step 2 opens at once; before the answer the weather tiles show their icon and name and `Finish` works; after it the values appear, no tile moves and the focus stays.
 - Later than 15 s: the answer comes, and is a good one, after the wait of the page has ended. Step 2 keeps icons and names, no tile moves, the focus stays, `Finish` works.
