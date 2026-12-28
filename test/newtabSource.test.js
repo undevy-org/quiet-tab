@@ -1113,7 +1113,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(tile, /showCity === true|showCity \? /, "a missing field means shown: the test is `!== false`, never `=== true`");
   });
 
-  it("leads every weather tile with its decorative metric glyph from the vendored icons, sized by CSS per tile size", async () => {
+  it("leads every weather tile with its decorative metric glyph from the icons of the project, sized by CSS per tile size", async () => {
     const code = await source();
     assert.match(code, /const METRIC_GLYPHS = \{ temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" \};/);
     const tile = fn(code, "createWeatherMetricTile");
