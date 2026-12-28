@@ -4,7 +4,7 @@
 
 `draft`
 
-The product code of this spec starts after these runs are on `main`: the link window, the weather window and the confirmations (`docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`). The first-run city run is on `main`.
+The windows this spec builds on are on `main`: the first run and the city, the link window, the weather window and the confirmations (`docs/first-run-city.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`).
 
 Moving a window aside (`docs/movable-windows.md`) comes after this spec and builds on it (Kier, 2026-12-27). This run adds no handle, no drag and no menu.
 
@@ -155,7 +155,7 @@ Every visible string exists already. New for a screen reader: nothing.
 
 ## Acceptance scenarios
 
-Until the plan names the E2E file, "Verified by" is `E2E dg-<NN>-wide-windows.mjs` for every scenario unless it says otherwise.
+"Verified by" is `E2E dg-126-wide-windows.mjs` for every scenario unless it says otherwise.
 
 ### AS-WDW-01 The line between narrow and wide
 - Given: pages 767×800, 768×800, 1280×391, 1280×392 px, usual font.
