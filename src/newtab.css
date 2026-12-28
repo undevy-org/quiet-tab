@@ -887,7 +887,7 @@ body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   flex: 0 0 auto;
 }
 
-/* The stroke of every Lucide icon is a token (docs/visual-language-font-glow.md decision 5): 2, and 1.5 for an icon created at 20 px or more. */
+/* The stroke of every icon is a token (docs/visual-language-font-glow.md decision 5): 2, and 1.5 for an icon created at 20 px or more. */
 .icon svg {
   stroke-width: var(--icon-stroke);
 }

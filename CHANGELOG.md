@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Icons
+
+- All 32 icons are redrawn in one soft outline style of Quiet Tab: the same meaning and composition as before, rounder
+  vertices of chevrons, arrows and the check, smooth corners of containers, a fuller eye, drop, bin and gear. The
+  thermometer is wider. Sizes and stroke are unchanged. The rules of the style are in `docs/icons.md`.
+- The icons are drawn by this project on a grid of its own, so `THIRD_PARTY_LICENSES.md` lists no icon set.
+
 ### License
 
 - Quiet Tab is now source-available under PolyForm Strict 1.0.0 instead of MIT, with a permission for anyone to use

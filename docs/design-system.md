@@ -325,7 +325,7 @@ with the page: the panel stays under the backdrop, the strip is not painted.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--icon-stroke` | `2` | `stroke-width` of every Lucide icon (unitless: the line scales with the icon, in the 24 by 24 user units of its viewBox) |
+| `--icon-stroke` | `2` | `stroke-width` of every icon (unitless: the line scales with the icon, in the 24 by 24 user units of its viewBox) |
 | `--icon-stroke-lg` | `1.5` | The same for an icon created at 20 px or more (the class `icon--lg`) |
 
 ### Page texture
@@ -564,7 +564,9 @@ test, nothing announced). The centre of the page stays flat: the four ellipses a
 
 ## Icons
 
-Every icon is a Lucide path in `src/icons.js`, drawn in a 24 by 24 viewBox with `stroke="currentColor"`, round caps and joins, no fill.
+Every icon is a drawing of this project in `src/icons.js`: a 24 by 24 viewBox, `stroke="currentColor"`, round
+caps and joins, no fill (`contrast` fills its left half). **Before adding or changing an icon read [`icons.md`](icons.md)**: the rules of
+the family, the recipe for a new icon and the check before it is taken. [`icons-guide.html`](icons-guide.html) shows the whole set.
 `createIconNode(name, { size, className })` creates it. The stroke width is not written in the SVG or in JavaScript: `.icon svg` in
 `newtab.css` sets `stroke-width: var(--icon-stroke)` (`2`), and `.icon--lg svg` sets `var(--icon-stroke-lg)` (`1.5`).
 

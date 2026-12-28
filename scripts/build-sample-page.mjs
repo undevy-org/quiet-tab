@@ -2053,7 +2053,7 @@ function themeContainer(theme, registry, tokens) {
     ["foundations-tokens", "Tokens", 'Every custom property of <code>src/design-tokens.css</code>, in this theme. A value marked <em>as light</em> is not set by the dark block. Swatches are the live colours.', () => tokenTables(c, tokens)],
     ["foundations-type", "Typography", "One family, Onest. Sizes, weights and digits come from the tokens.", () => typography(c)],
     ["foundations-shape", "Radius and shadow", "", () => radiiAndShadows(c)],
-    ["foundations-icons", "Icons", "Lucide paths of <code>src/icons.js</code>, drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
+    ["foundations-icons", "Icons", "The paths of <code>src/icons.js</code> (rules: <code>docs/icons.md</code>), drawn at the creation size: stroke 2, and 1.5 from 20 px.", () => iconsSection(c)],
     ["foundations-page", "Page layers", "", () => pageFrames(c) + wallpaperFrames(c)],
     ["button", "Buttons", "<code>.button</code>, <code>.button--primary</code>, <code>.button--danger</code>. Capsules, 40px.", () => buttons(c)],
     ["field", "Fields", "<code>.favorite-input</code>.", () => fields(c)],
