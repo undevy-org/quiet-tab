@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-28 (run №89)
 
 Run №89 (`confirmations`), idea 21. Five confirmations, the Add menu and the weather tile without data get the look that Kier accepted on 2026-12-26. `Edit weather` is not part of this run (run №88).
 
