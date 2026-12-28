@@ -2815,6 +2815,10 @@ function activateAddTile() {
     focusMenuItem(0);
     return;
   }
+  // A key pressed on Add after the page was scrolled away from it: the tile comes back first, the menu stands at it.
+  const tile = favoritesRoot.querySelector(ADD_TILE_SELECTOR);
+  const box = tile?.getBoundingClientRect();
+  if (box && (box.bottom <= 0 || box.top >= window.innerHeight)) tile.scrollIntoView({ block: "center" });
   const menu = createNode("div", "add-menu");
   menu.id = "add-menu";
   menu.setAttribute("role", "menu");
@@ -2861,28 +2865,34 @@ function fillAddMenu() {
 
 const menuItems = () => (addMenuRoot ? [...addMenuRoot.querySelectorAll('[role="menuitem"]')] : []);
 
-// Only the menu scrolls to the item: the page would take the menu with it, over its own edge (docs/confirmations.md decision 11).
+const MENU_GAP_PX = 6;
+const MENU_MARGIN_PX = 8;
+// How far `box` is out of the lines, 0 between them.
+const nearestScroll = (box, top, bottom) => Math.min(0, box.top - top) + Math.max(0, box.bottom - bottom);
+
+// Only the menu scrolls to the item: a scroll of the page by the browser would take the menu over its edge (docs/confirmations.md decision 11).
+// The page moves when the menu is not in it: someone has scrolled away from the open menu.
 function focusMenuItem(index) {
   const items = menuItems();
   if (items.length === 0) return;
   const item = items[((index % items.length) + items.length) % items.length];
   item.focus({ preventScroll: true });
-  const [menu, row] = [addMenuRoot, item].map((node) => node.getBoundingClientRect());
-  addMenuRoot.scrollTop += Math.min(0, row.top - menu.top - MENU_GAP_PX) + Math.max(0, row.bottom - menu.bottom + MENU_GAP_PX);
+  const menu = addMenuRoot.getBoundingClientRect();
+  addMenuRoot.scrollTop += nearestScroll(item.getBoundingClientRect(), menu.top + MENU_GAP_PX, menu.bottom - MENU_GAP_PX);
+  window.scrollBy(0, nearestScroll(menu, MENU_MARGIN_PX, window.innerHeight - MENU_MARGIN_PX));
 }
 
-const MENU_GAP_PX = 6;
 // Anchored to the Add tile: below it, or above when there is no room below; where neither has room, moved into the page. Kept inside the viewport horizontally.
 function placeAddMenu() {
   const anchor = favoritesRoot?.querySelector(ADD_TILE_SELECTOR);
   if (!addMenuRoot || !anchor) return;
   const a = anchor.getBoundingClientRect();
   const m = addMenuRoot.getBoundingClientRect();
-  const margin = 8;
+  const margin = MENU_MARGIN_PX;
   const above = a.top - MENU_GAP_PX - m.height;
   const below = a.bottom + MENU_GAP_PX;
-  const lowest = window.innerHeight - margin - m.height; // not under 0: the sheet keeps the menu lower than the page
-  const top = below <= lowest ? below : above >= margin ? above : lowest;
+  const lowest = window.innerHeight - margin - m.height; // not under `margin`: the sheet keeps the menu lower than the page
+  const top = Math.max(margin, Math.min(lowest, below > lowest && above >= margin ? above : below));
   const left = Math.max(margin, Math.min(a.left, document.documentElement.clientWidth - m.width - margin));
   addMenuRoot.style.left = `${left + window.scrollX}px`;
   addMenuRoot.style.top = `${top + window.scrollY}px`;

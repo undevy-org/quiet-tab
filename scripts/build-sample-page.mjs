@@ -1555,7 +1555,7 @@ const confirmSample = (title, word, danger, parts) => ({
     foot.append(createWindowButton(word, { kind: danger ? "danger" : "primary" }));
   }
 });
-const deleteSample = () => confirmSample(P("Delete link?"), P("Delete"), true, () => [stageSample(), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
+const deleteSample = (low) => confirmSample(P("Delete link?"), P("Delete"), true, () => [...(low ? [] : [stageSample()]), createNode("p", "confirm__name", "Example"), createWindowText(P("This deletes the link from your grid."))]);
 const hideSample = (c) => confirmSample(P("Hide temperature?"), P("Hide"), false, () => [weatherStage(c, { metric: "temperature", w: 2, h: 1 }), createWindowText(P("This hides the tile from your grid. You can add it again from Add."))]);
 // The two small grids, drawn by the code of the product from ten tiles and the fills of the sheet.
 // `long`: links down to the fortieth row, so the grid of today ends under the fade (the height is known only in the browser, so the cut is said here).
@@ -1961,6 +1961,7 @@ function windows(c) {
     ]),
     row(c, "Confirmations", () => [
       confirmCard("confirm-delete", "Delete link?", deleteSample()),
+      confirmCard("confirm-delete", "Delete link? in a low page, without the picture", deleteSample(true)),
       confirmCard("confirm-delete", "Delete link? while it writes", deleteSample(), (shown, root, flush) => writing(shown, root, flush, P("Deleting\u2026"))),
       confirmCard("confirm-hide-weather", "Hide temperature?", hideSample(c)),
       confirmCard("confirm-hide-weather", "Hide temperature? while it writes", hideSample(c), (shown, root, flush) => writing(shown, root, flush, P("Hiding\u2026"))),
