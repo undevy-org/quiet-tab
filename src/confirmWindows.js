@@ -88,8 +88,8 @@ export function createConfirmWindow(root, { title, picture = null, parts, texts 
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour, { signal: listeners.signal });
   const shell = createWindowShell(root, { onClose, isBusy });
 
+  // The shell lets no second press through while the write goes on.
   async function press(button) {
-    if (isBusy()) return;
     const end = startWriting(root, screen, button, working);
     let stays = false;
     try {
