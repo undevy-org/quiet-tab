@@ -1661,15 +1661,16 @@ function linkRows() {
 const linkFirstSample = (c) => ({
   name: "link",
   title: P("Add link"),
-  build({ body, foot }) {
+  build(screen) {
     const field = (text, placeholder) => {
       const input = createNode("input");
       Object.assign(input, { id: c.id("link-field"), type: "text" });
       input.setAttribute("placeholder", placeholder);
       return createWindowField({ label: text, input });
     };
-    body.append(linkStage(), field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
-    foot.append(createWindowButton(P("Add")));
+    screen.side(linkStage());
+    screen.body.append(field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
+    screen.foot.append(createWindowButton(P("Add")));
   }
 });
 const PICTURE_RULES = "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.";
@@ -1756,7 +1757,7 @@ const linkSizeSample = (c) => ({
 const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
   name: "weather",
   title: P("Temperature"),
-  build({ body, foot, lines }) {
+  build({ body, foot, lines, side }) {
     // The group is a node of the card, so that its label is found by the id the card gives it; only its options are markup.
     const radios = (markup, attribute, value) => {
       const node = createNode("div", "segmented");
@@ -1788,8 +1789,8 @@ const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
       return [row, radios(reason ? markup.replaceAll("<input ", "<input disabled ") : markup, "aria-labelledby", id)];
     };
     const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    side(stage);
     body.append(
-      stage,
       radios(segmented(c, "size", sizes, `${w}x${h}`), "aria-label", P("Size")),
       ...group("textAlign", P("Alignment"), alignOptions(), "center", limits.align),
       ...group("cityLabel", P("City name"), labelOptions(), "shown", limits.name)
@@ -1843,7 +1844,7 @@ const linkColorSample = (c) => ({
 const linkCustomSample = (c, error) => ({
   name: "custom-color",
   title: P("Custom color"),
-  build({ body }) {
+  build({ body, side }) {
     const pair = createNode("div", "link-pair");
     for (const theme of ["light", "dark"]) {
       const tile = linkFill(createNode("button", "favorite-tile"), "#3366cc");
@@ -1884,7 +1885,8 @@ const linkCustomSample = (c, error) => ({
     const line = error
       ? createNode("p", "window__note window__error link-hint link-color-error", P("Can't read this color. Use HEX, RGB or HSL."))
       : createNode("p", "window__note link-hint link-color-hint", P("Softened so the tile reads well in light and dark."));
-    body.append(pair, label, formats, row, line);
+    side(pair);
+    body.append(label, formats, row, line);
   }
 });
 
@@ -1929,7 +1931,10 @@ function windows(c) {
     ]),
     row(c, "Wide windows", () => [
       wideCard("Settings, Appearance", "nav", [settingsSample(), appearanceSample()]),
-      wideCard("Settings, the folders of a bookmarks file", "nav", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))])
+      wideCard("Settings, the folders of a bookmarks file", "nav", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))]),
+      wideCard("Add link", "stage", [linkFirstSample(c)], () => {}, { dialog: "add-link" }),
+      wideCard("Custom color", "stage", [linkFirstSample(c), linkCustomSample(c, false)], () => {}, { dialog: "add-link" }),
+      wideCard("Edit weather", "stage", [weatherSample(c, { w: 2, h: 2 })], () => {}, { dialog: "edit-weather" })
     ], { note: "On a page of 48em by 24.5em and more. What stays is on the left, the step is on the right, the buttons are at the lower edge." }),
     row(c, "Field", () => [
       card("field at rest", [partStep(() => [sampleField(c)])]),

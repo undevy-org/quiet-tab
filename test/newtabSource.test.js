@@ -3442,7 +3442,7 @@ describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decis
 describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-options.md decision 5, AS-TTO-12..14)", () => {
   it("Edit weather (docs/weather-window.md decisions 1, 5 and 7): the stage, the sizes, Alignment and City name stand in this order; City name is Shown/Hidden preselected from showCity; Save is never disabled and sends only what changed", async () => {
     const code = await weatherWindowSource();
-    assert.match(code, /screen\.body\.append\(stage, sizes, alignment\.row, alignment\.choices, cityName\.row, cityName\.choices\);/);
+    assert.match(code, /screen\.side\(stage\);\s*screen\.body\.append\(sizes, alignment\.row, alignment\.choices, cityName\.row, cityName\.choices\);/);
     assert.match(code, /const CITY_NAME = \[\["shown", "Shown", "eyeOpen"\], \["hidden", "Hidden", "eyeClosed"\]\];/);
     assert.match(code, /cityLabel: item\.showCity === false \? "hidden" : "shown"/);
     assert.match(code, /textAlign: item\.textAlign \?\? "center",/);

@@ -152,6 +152,16 @@
   padding: 0;
 }
 
+/* A stage, or two in its place, has the whole height; it is dimmed with the body while the window writes. */
+.window__side-body > :is(.tile-stage, .link-pair) {
+  height: 100%;
+  margin-inline: 0;
+}
+
+.window:has(> .window__main > [data-writing]) > .window__side > .window__side-body > * {
+  opacity: var(--control-disabled-opacity);
+}
+
 /* As high without a name as with one: the body stands in one place on every step. */
 .window[data-look="wide"] > .window__head::before {
   content: "";

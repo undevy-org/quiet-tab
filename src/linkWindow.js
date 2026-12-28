@@ -95,7 +95,7 @@ export function createLinkWindow({ item, root, deps }) {
   window.addEventListener("mousedown", () => { pressed = true; }, capture);
   for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
-  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
+  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, wide: "stage" });
   // Asked at every draw, which follows a change of the draft; the address of the link is drawn after a pause, so typing it asks too.
   function forgetWriteError() {
     if (!failedWrite || JSON.stringify(draft) === failedWrite.draft) return;
@@ -257,33 +257,29 @@ export function createLinkWindow({ item, root, deps }) {
     draw();
   }
 
-  const oneStage = () => {
-    const node = createTileStage();
-    return { node, stages: [node] };
-  };
+  // One for all steps: in the wide look it stands on the left while they change.
+  const stage = createTileStage();
+  const oneStage = { node: stage, stages: [stage] };
 
   // The tile in the light theme and in the dark one, whatever the theme of the page (decision 7).
-  function themePair() {
-    const node = createNode("div", "link-pair");
-    node.dataset.still = "";
-    const both = ["light", "dark"].map((theme) => {
-      const stage = createTileStage();
-      stage.dataset.sample = theme;
-      return stage;
-    });
-    node.append(...both);
-    return { node, stages: both };
-  }
+  const pair = createNode("div", "link-pair");
+  pair.dataset.still = "";
+  const both = ["light", "dark"].map((theme) => {
+    const half = createTileStage();
+    half.dataset.sample = theme;
+    return half;
+  });
+  pair.append(...both);
+  const themePair = { node: pair, stages: both };
 
-  // Every screen starts with the stage.
-  const stepOf = (name, title, build, top = oneStage) => ({
+  // Every screen shows the stage, or the pair in its place.
+  const stepOf = (name, title, build, own = oneStage) => ({
     name,
     title,
     build(screen) {
-      const own = top();
       openScreen = screen;
       depth = shell.depth;
-      screen.body.append(own.node);
+      screen.side(own.node);
       const hooks = build(screen);
       show(own.stages);
       return { ...hooks, update: () => { openScreen = screen; show(own.stages); hooks.update?.(); fileErrorAfterBack(screen); } };
@@ -846,7 +842,7 @@ export function createLinkWindow({ item, root, deps }) {
     name: "link",
     title: item ? "Edit link" : "Add link",
     build(screen) {
-      const own = oneStage();
+      screen.side(stage);
       const input = (id, name, value, placeholder) => {
         const node = createNode("input");
         Object.assign(node, { id, name, type: "text", value, placeholder });
@@ -959,12 +955,12 @@ export function createLinkWindow({ item, root, deps }) {
         send();
       });
 
-      screen.body.append(own.node, fields.url, fields.label, rows, form);
+      screen.body.append(fields.url, fields.label, rows, form);
       screen.foot.append(screen.lines, button);
       afterDraw = values;
       openScreen = screen;
-      show(own.stages);
-      return { update: () => { openScreen = screen; show(own.stages); fileErrorAfterBack(screen); } };
+      show(oneStage.stages);
+      return { update: () => { openScreen = screen; show(oneStage.stages); fileErrorAfterBack(screen); } };
     }
   };
 
