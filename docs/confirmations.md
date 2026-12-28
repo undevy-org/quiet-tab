@@ -405,7 +405,7 @@ All are verified by the E2E scenario `dg-124-confirmations.mjs` where nothing el
 - Then: not one pixel differs, but for two things, both only from 200 ms of work on. `Replace` in the settings while it says `Replacing…` is dimmed to 0.8 and not to 0.62, its words have at least 4.5:1 in both themes, at rest and under the pointer. A dark button of any of these windows keeps its fill of rest under the pointer while it works; its dimming stays 0.62. At rest and when quick all buttons are as on `main`, under the pointer too. During the first run none of the five windows can be opened, as today
 
 ### AS-CNF-34 The package
-- When: `npm run build:zip` is run
+- When: `npm run zip` is run
 - Then: at most 6000 bytes and one file more than the `main` last merged into the branch, under 400 000 bytes in all
 - Verified by: `test/buildZip.test.js` and the size written in the report
 
