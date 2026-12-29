@@ -942,7 +942,8 @@ function holdWizard(screen, button, text) {
 function drawPreviewTile(key, size, icon) {
   if (key.startsWith("chrome:")) return cleanTileCopy(createChromeTile({ id: key, role: key.slice("chrome:".length) }), size);
   if (key.startsWith("weather:")) return createPreviewMetric(key, size);
-  return createStageTile({ ...ONBOARDING_STARTER_LINKS[Number(key.slice("starter:".length))], id: key, iconMode: "favicon" }, size, icon);
+  const link = ONBOARDING_STARTER_LINKS[Number(key.slice("starter:".length))];
+  return createStageTile({ ...link, domain: new URL(link.url).hostname, id: key, iconMode: "favicon" }, size, icon); // the domain that Finish stores
 }
 
 // The value the grid shows now, on step 2 alone; else the icon and the name. Made as in edit mode: a picture has nothing to press, so no sign of a retry.
