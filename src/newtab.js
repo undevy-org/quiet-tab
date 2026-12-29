@@ -2381,7 +2381,7 @@ function buildDialogContent(root, dialog) {
     }
     case "city":
     case "settings":
-      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, wide: dialog.kind === "settings" ? "nav" : null });
+      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, movable: true, wide: dialog.kind === "settings" ? "nav" : null });
       return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);

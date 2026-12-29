@@ -6,6 +6,8 @@ const PRESS_GUARD_MS = 300; // the second press of a double click lands on what 
 const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
+const DRAG_PX = 6; // less than this from where the head was pressed is no drag, as with a tile
+const STEP_PX = 16; // with less room than this on both axes a window cannot be moved
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
 // The page holds the wide look (docs/wide-windows.md decision 2). In em: a large font of the browser keeps the narrow window.
 export const WIDE = "(min-width: 48em) and (min-height: 24.5em)";
@@ -57,7 +59,8 @@ function createHeadButton(className, name, icon, press) {
 // `wide`: what stands on the left of the wide look. "nav": the body of the first step, whose tiles choose the step on the right;
 // "stage": the title of the first step and the `side` of the shown one; "step": the title and the `side` of the shown one.
 // null: the window has no wide look.
-export function createWindowShell(root, { onClose, isBusy = () => false, close = true, above = null, wide = null }) {
+// `movable`: a person can drag the window aside by its head (docs/movable-windows.md).
+export function createWindowShell(root, { onClose, isBusy = () => false, close = true, movable = false, above = null, wide = null }) {
   const stack = []; // { step, body, foot, lines, writeError, tellFault, side, act, hooks, opener, scroll, working }
   let look = "narrow";
   let shown = null; // the entry that stands in the window
@@ -65,8 +68,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   let turning = false; // while the look changes
   let changedAt = Date.now();
   let pressedAt = 0; // the first press of the last series of clicks
-  let home = null; // the top edge the window was opened at
+  let home = null; // the top edge the window was opened at, or the one a person has moved it to
   let topEdge = Infinity; // the highest one of the shown step
+  let moved = null; // { x }: a person has moved the window; x is counted from the middle of the page
+  let pageHeight = window.innerHeight;
   const listeners = new AbortController();
   const { signal } = listeners;
   const captured = { capture: true, signal };
@@ -81,6 +86,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   const backButton = createHeadButton("window__back", "Back", "arrowLeft", () => back());
   const closeButton = close ? createHeadButton("window__close", "Close", "x", () => !isBusy() && onClose()) : null;
   fill(head, title, closeButton);
+  const mover = movable ? createMover() : null;
   const side = createNode("div", "window__side");
   const sideBody = createNode("div", "window__side-body");
   const main = createNode("div", "window__main");
@@ -152,6 +158,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     root.dataset.low = String(low);
     root.dataset.scrolls = String(over && !low);
     for (const [node, at] of scrolled) node.scrollTop = at; // a layout without the lines can clamp them
+    mover?.show();
   }
   // The place is worked out anew; the focused control and the error stay in view if they were.
   const settle = () => {
@@ -161,9 +168,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (fault && faultInView) reveal(fault, inView);
     note();
   };
+  // The page has a new size. A moved window keeps its distance from the middle of it, as the grid does.
   const center = () => {
+    mover?.end({ undo: true }); // the new size counts for the window as it was before the drag
     syncLook();
-    home = null;
+    home = moved ? home + (window.innerHeight - pageHeight) / 2 : null;
+    pageHeight = window.innerHeight;
     topEdge = Infinity;
     settle();
   };
@@ -278,7 +288,84 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     watch();
   }
 
+  // The move of the window by hand (docs/movable-windows.md decisions 3, 6, 7 and 10).
+  function createMover() {
+    let drag = null; // { id, x, y, start, from, on }: the pointer, where it was pressed, the place of the window then and what to go back to
+    const spare = () => ({ // how far the window can go from one limit to the other
+      x: Math.max(0, document.documentElement.clientWidth - root.offsetWidth - 2 * EDGE_PX),
+      y: Math.max(0, window.innerHeight - root.offsetHeight - 2 * EDGE_PX)
+    });
+    const clamp = (value, low, high) => Math.round(Math.max(low, Math.min(value, high)));
+    const across = (x) => clamp(x, -spare().x / 2, spare().x / 2);
+    const shownX = () => across(moved?.x ?? 0); // a small page pulls the window in; its own distance stays
+    function go({ x, y }) {
+      const next = { x: across(x), y: clamp(y, EDGE_PX, EDGE_PX + spare().y) };
+      if (next.x === shownX() && next.y === topEdge) return; // at a limit: it has not been moved
+      home = next.y;
+      moved = { x: next.x };
+      topEdge = Infinity;
+      place();
+    }
+    // Ends a drag where the window stands; `undo`: the drag is given up. Says whether the window was being dragged.
+    function end({ undo = false } = {}) {
+      if (!drag) return false;
+      const { on, from } = drag;
+      drag = null;
+      delete root.dataset.moving;
+      if (on && undo) {
+        ({ home, moved, topEdge } = from);
+        settle();
+      }
+      return on;
+    }
+
+    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button");
+    // The focus stays where it was, also in a field with its cursor.
+    root.addEventListener("mousedown", (event) => onHead(event.target) && event.preventDefault(), { signal });
+    head.addEventListener("pointerdown", (event) => {
+      const early = Date.now() - changedAt < PRESS_GUARD_MS;
+      if (event.button || !event.isPrimary || early || isBusy() || !onHead(event.target)) return;
+      end(); // a drag whose release never came
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: { x: shownX(), y: topEdge }, from: { home, moved, topEdge }, on: false };
+    }, { signal });
+    window.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== drag?.id) return;
+      const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
+      if (!drag.on) {
+        if (Math.hypot(dx, dy) < DRAG_PX) return;
+        drag.on = true;
+        // the release is the head's, wherever the pointer is then: it presses nothing, also after the drag has ended
+        head.setPointerCapture(drag.id);
+        root.dataset.moving = "";
+      }
+      go({ x: drag.start.x + dx, y: drag.start.y + dy });
+    }, { signal });
+    window.addEventListener("pointerup", (event) => event.pointerId === drag?.id && end(), { signal });
+    window.addEventListener("pointercancel", (event) => event.pointerId === drag?.id && end({ undo: true }), { signal });
+    window.addEventListener("blur", () => end({ undo: true }), { signal });
+    // Before the caller hears the key: Escape gives the drag up and does nothing else.
+    window.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !end({ undo: true })) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, captured);
+    // A write ends a drag, also one that is over before the pointer moves again: every write marks the window.
+    const writes = new MutationObserver(() => end());
+    writes.observe(root, { attributeFilter: ["aria-busy"] });
+
+    return {
+      end,
+      show() {
+        const room = spare();
+        root.dataset.movable = String(look === "narrow" && Math.max(room.x, room.y) >= STEP_PX);
+        root.style.setProperty("--window-x", `${shownX()}px`);
+      },
+      dispose: () => writes.disconnect()
+    };
+  }
+
   function show(entry) {
+    mover?.end(); // what the window does by itself is stronger than the hand
     delete root.dataset.turned;
     layOut(entry);
     changedAt = Date.now();
@@ -512,6 +599,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     dispose() {
       sizes.disconnect();
       texts.disconnect();
+      mover?.dispose();
       listeners.abort();
       while (stack.length) stack.pop().hooks.leave?.();
     },

@@ -979,7 +979,7 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
   it("the window shell (the city window and the wizard): the older centring first, then the rounded one", async () => {
     const rule = (await sheet("windows.css")).match(/\.window\.window \{[^}]*\}/)[0];
     const older = rule.indexOf("transform: translateX(-50%);");
-    const rounded = rule.search(/left: round\(down, 50%, 1px\);\s*transform: translate\(round\(-50%, 1px\), 0\);/);
+    const rounded = rule.search(/left: calc\(round\(down, 50%, 1px\) \+ var\(--window-x, 0px\)\);\s*transform: translate\(round\(-50%, 1px\), 0\);/);
     assert.ok(older >= 0 && older < rounded, "Chrome before 125 keeps the plain translate");
   });
 

@@ -95,7 +95,7 @@ export function createLinkWindow({ item, root, deps }) {
   window.addEventListener("mousedown", () => { pressed = true; }, capture);
   for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
-  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, wide: "stage" });
+  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, movable: true, wide: "stage" });
   // Asked at every draw, which follows a change of the draft; the address of the link is drawn after a pause, so typing it asks too.
   function forgetWriteError() {
     if (!failedWrite || JSON.stringify(draft) === failedWrite.draft) return;

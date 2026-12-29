@@ -1309,9 +1309,9 @@ a)[data-sample-state~="focus"] {
 .window.window {
   position: fixed;
   top: var(--window-top, var(--viewport-margin));
-  left: 50%;
+  left: calc(50% + var(--window-x, 0px));
   transform: translateX(-50%);
-  left: round(down, 50%, 1px);
+  left: calc(round(down, 50%, 1px) + var(--window-x, 0px));
   transform: translate(round(-50%, 1px), 0);
   display: flex;
   flex-direction: column;
@@ -1361,6 +1361,17 @@ a)[data-sample-state~="focus"] {
 .window__head > .icon-button:is([data-sample-state~="hover"],
 [data-sample-state~="focus"]):not(:disabled) {
   background: var(--soft-fill-strong);
+}
+:where(.window[data-movable="true"]) > .window__head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.window[data-low="true"][data-look="narrow"] > .window__head {
+  touch-action: pan-y;
+}
+.window[data-moving] > .window__head {
+  cursor: grabbing;
 }
 .window__back + .window__title {
   margin-left: 8px;

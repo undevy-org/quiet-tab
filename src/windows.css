@@ -4,9 +4,9 @@
 .window.window {
   position: fixed;
   top: var(--window-top, var(--viewport-margin));
-  left: 50%;
+  left: calc(50% + var(--window-x, 0px)); /* --window-x: a person has moved the window from the middle */
   transform: translateX(-50%);
-  left: round(down, 50%, 1px);
+  left: calc(round(down, 50%, 1px) + var(--window-x, 0px));
   transform: translate(round(-50%, 1px), 0); /* whole pixels, as the other cards */
   display: flex;
   flex-direction: column;
@@ -58,6 +58,22 @@
 
 .window__head > .icon-button:is(:hover, :focus-visible):not(:disabled) {
   background: var(--soft-fill-strong);
+}
+
+/* A window that can be moved is dragged by its head (docs/movable-windows.md). :where(): the wait cursor of a window that writes wins. */
+:where(.window[data-movable="true"]) > .window__head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+/* The whole card scrolls: a finger that goes up or down on the head scrolls it too. */
+.window[data-low="true"][data-look="narrow"] > .window__head {
+  touch-action: pan-y;
+}
+
+.window[data-moving] > .window__head {
+  cursor: grabbing;
 }
 
 .window__back + .window__title {

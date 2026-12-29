@@ -37,7 +37,7 @@ export function createWeatherWindow({ item, root, deps }) {
   const draft = { ...opened };
   let writing = false;
   let sync = () => {}; // until the screen is built
-  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, wide: "stage" });
+  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, movable: true, wide: "stage" });
 
   const step = {
     name: "weather",
