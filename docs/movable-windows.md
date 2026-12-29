@@ -50,7 +50,7 @@ Visual reference: private notes, `superpowers/mockups/2026-12-27-movable-windows
 
 What the author decided. Each can be turned back at the cost named.
 
-- R1. `Move up` and `Move down` stand in the menu where `Move left` and `Move right` together leave a strip of the page that is covered both times: on a page narrower than 752 px. A moved window is 360 px on every page (K10), so this holds for a wide window too: there the menu has three items. Kier's list was `Move left`, `Center`, `Move right`; he was told on 2026-12-27. Cost of leaving them out: at 500 px a person who does not drag cannot see the middle of the grid.
+- R1. `Move up` and `Move down` stand in the menu where `Move left` and `Move right` together leave a strip of the page that is covered both times: on a page narrower than 752 px. A moved window is 360 px on every page (K10), so this holds for a wide window too: there the menu has three items. Kier's list was `Move left`, `Center`, `Move right`; the two more are the author's addition. Cost of leaving them out: at 500 px a person who does not drag cannot see the middle of the grid.
 - R2. The place is kept as a distance from the middle of the page, not from an edge, because the grid stands from the middle too: after a resize the window covers the same tiles. Cost: a window moved to the edge does not stay at the edge when the page grows.
 - R3. A window can be dragged by its whole head, not only by the handle. Cost: the title cannot be selected as text.
 - R4. An arrow moves by 16 px, with Shift by 64 px. From the middle to the edge of a page of 1280 px that is 7 presses with Shift. Cost of a smaller step: more presses.
@@ -60,7 +60,7 @@ What the author decided. Each can be turned back at the cost named.
 - R8. Titles whose words fit wrap beside the buttons, as today. The handle takes 36 px, so on a page narrower than 337 px `Backup and import`, and at 320 px `Import bookmarks` too, take two lines at 16 px instead of one. Cost of a line of its own for these too: at 320 px a gap over the title that nobody needs.
 - R9. A drag that makes a wide window narrow keeps the pointer on the head: the narrow window stands so that the pointer has the same share of its width as it had of the wide one, and the same distance from the top edge where the limits of decision 6 allow it: a higher narrow window stands at the limit, keeps the share of the width and follows the pointer from there. A window that comes up to the limit has the pointer lower than its head: 38 px lower for `Edit link` at 800 px of height. Cost: the window jumps under the hand at the first 6 px.
 - R10. `Center` gives a moved window its wide look back, and so does a new opening. Nothing else does, also not a drag back to the middle: a look that flips at a place would flip under the hand. Cost: a person who dragged the window back keeps the narrow one until `Center`.
-- R11. A wide window that is moved shows what stood on the right of it: settings that were only opened and then moved show the step `Appearance` with the arrow back, not the four tiles. It follows from K10 and from `docs/wide-windows.md` decision 4, where the shown section stays open in the narrow look. The one exception of that decision, an `Appearance` that the window opened by itself when the page grew, does not hold for a move: the person looks at the section while they move the window. Cost: who wants the tiles presses the arrow.
+- R11. A wide window that is moved shows what stood on the right of it: settings that were only opened and then moved show the step `Appearance` with the arrow back, not the four tiles. It follows from K10 and from `docs/wide-windows.md` decision 4, where the shown section stays open in the narrow look. The one exception of that decision, an `Appearance` that the window opened by itself when the page grew, does not hold for a move: the person looks at the section while they move the window. From then on the section counts as opened by the person, after `Center` too: a page that then gets narrow shows it with its arrow back. A move that is given up is none, and there the exception holds as before (decision 12). Cost: who wants the tiles presses the arrow.
 - R12. The change of look has no motion: the narrow window stands at its new place at once, and so does the wide one after `Center`. A glide between two windows of 720 and 360 px would show neither. Cost: one press of the menu jumps where the others glide.
 
 ## Decisions
@@ -88,7 +88,7 @@ What the author decided. Each can be turned back at the cost named.
    - The window follows the pointer at once, without a delay or a glide, and stops at the limits of decision 6. The pointer may leave the page; the window goes on following it.
    - **The focus stays where it was**, also in a field with its cursor. Only a drag by the handle with a mouse gives the focus to the handle, as a press on any button does; a finger leaves the focus where it was there too.
    - The release ends the drag. It presses nothing: a drag by the handle does not open its menu, and a release over the page does not close the window.
-   - Escape during a drag brings the window back to where the drag began. So does a drag that the system breaks off. The look comes back too (decision 12), and a window that was in the middle counts as not moved. Escape then does nothing else.
+   - Escape during a drag brings the window back to where the drag began. So does a drag that the system breaks off. The look comes back too, and with it everything that went with it (decision 12), and a window that was in the middle counts as not moved. Escape then does nothing else.
    - The cursor is an open hand over the head and a closed one during a drag.
    - By a finger the head does not scroll the page. In a low window, where the whole card scrolls, a move up or down over the head scrolls the card and a move sideways drags the window.
 
@@ -115,7 +115,7 @@ What the author decided. Each can be turned back at the cost named.
    - When the page gets a new size, a moved window keeps its distance from the middle of the page (R2), is pulled inside where that is not possible, and is back at its distance when the page grows again.
 
 8. **A press outside** (K7).
-   - **Unsaved changes** are there when `Save` or `Add`, pressed now, would store something other than what the window opened with, or could not store what was put in. The second is a text that does not read as an address or a colour, and a picture that is still being read. What the draft only remembers does not count: the emoji after `Letter` → `Emoji` → `Letter`, the address of a picture under another icon, an own colour under `None`. A change that was changed back is none.
+   - **Unsaved changes** are there when `Save` or `Add`, pressed now, would store something other than what the window opened with, or could not store what was put in. The second is a text that does not read as an address or a colour, and a picture that is still being read. What the draft only remembers does not count: the emoji after `Letter` → `Emoji` → `Letter`, the address of a picture under another icon, an own colour under `None`. A change that was changed back is none, and so is what a save evens out by itself: a space around a text, the slash at the end of an address.
    - **By window.** `Edit link`: against the stored link, any field or choice on any step. `Add link`: against the empty window as it opened. `Edit weather`: the size, `Alignment` and `City name`, by the comparison of its decision 7. `Import bookmarks`: the marks on the folders against those the step opened with, only while this step is shown; the arrow back leaves them behind as today.
    - With unsaved changes the press does nothing. The close button and Escape close as before and throw the changes away without a question.
    - Without them, on every other screen of the settings (R5) and in the city window, it closes the window, as today.
@@ -134,6 +134,7 @@ What the author decided. Each can be turned back at the cost named.
     - The change of look is that of `docs/wide-windows.md` decision 2: the step, the draft and typed text, the marked choices, a running work, the scroll and the focus are kept. A section of the settings is shown as the step with the arrow back to the tiles, whoever opened it (R11). If the focus was on a section tile, it goes to the default control of the step, as at a narrower page. Nothing is written and no request leaves.
     - **Where it stands.** A drag: by R9. Arrows: its middle moves by the step from where the middle of the wide window was. `Move left` and `Move right`: 16 px from that side. Whether an arrow has somewhere to go is counted with the narrow window, and no arrow moves the window the other way: where the narrow window has no room in that direction, the window stays wide and in its place. The top edge stays, and goes up only as far as the narrow window needs to keep 16 px (rule 7 of the shell).
     - `Center`, a drag given up (Escape, `pointercancel`) that began in the wide look, and a new opening give the wide look and its place back. In the settings the section that is shown then stands on the right; from the tiles `Appearance` does.
+    - **A move that is given up leaves no trace.** After Escape or `pointercancel`, and after an arrow that had nowhere to go, the window is as if nobody had touched it: the section, the focus (also on a section tile, which the narrow look takes away) and what the page does next. Settings whose `Appearance` was opened by a page that grew go back to the four tiles when the page gets narrow, under the terms of `docs/wide-windows.md` decision 4: the focus in the right column, on the handle too, keeps the section.
     - A new size of the page changes nothing about the look of a moved window: it stays narrow on a page that grows. `Center` gives a window that was moved on a small page the look of the page as it is now. A window that was not moved follows the page, as `docs/wide-windows.md` says.
     - The head of a wide window is one strip over both columns: the row of the title on the left with the 20 px over it and beside it, the 12 px between the columns, and the right head row with the name in it. Nothing else drags: not the section tiles, not the stage, not the rest of the left column.
     - A wide window always has its handle, also where the card itself takes the whole page: the narrow window it becomes has room at both sides on every page of 768 px and more. Its menu has three items.
@@ -221,7 +222,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-07 The menu
 - When: the menu is opened by a press, Enter and Space, walked by Up, Down, Home and End, closed by Escape, Tab, Shift+Tab, a second press, a press in the window, a press outside, a resize
-- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); the menu stands 6 px under the handle, and where there is no room below, 6 px over it (at 751×800 the settings at the lower limit, five items), both times whole on the page; the window is open every time and has not moved; `aria-expanded` follows
+- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); the menu stands 6 px under the handle, and where there is no room below, 6 px over it (at 751×800 the step `Appearance` of the settings at the lower limit, five items; the first screen has room below there), both times whole on the page; the window is open every time and has not moved; `aria-expanded` follows
 - Verified by: E2E `dg-125`, g7
 
 ### AS-MVW-08 Moving by the menu
@@ -269,7 +270,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Given: `Add link` with one letter in `Link`; `Edit link` with a changed name, with a changed colour on its step, with a colour text that does not read, with a picture still being read; `Edit weather` with each of its three choices changed; `Import bookmarks` with one folder unmarked
 - When: the ground is pressed; then the change is changed back and the ground is pressed again; in a second run the close button, in a third Escape
 - Then: the first press changes nothing, the focus and the draft included; the second closes; the close button closes at once, Escape goes a level back or closes, both without a question; nothing is written
-- And: in `Edit link` of a link with a letter `Letter` → `Emoji`, an emoji, → `Letter`; an own colour, then the stored choice again; in `Add link` a letter typed and deleted: the first press on the ground closes the window
+- And: in `Edit link` of a link with a letter `Letter` → `Emoji`, an emoji, → `Letter`; an own colour, then the stored choice again; in `Add link` a letter typed and deleted; in `Edit link` a space after the name, after the emoji and after the address of the picture, and the slash at the end of that address, one without a path, taken away: the first press on the ground closes the window
 - Verified by: E2E `dg-125`, g15
 
 ### AS-MVW-16 A press outside without them
@@ -321,7 +322,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - When: the five confirmations and both steps of the first run are compared with the base build, at rest and after an attempt to drag the head
 - Then: not one pixel differs; there is no handle
 - And: on 1280×800 both steps of the wide first run are not dragged and have no handle
-- And: at 320 px with a font of 32 px no word of their titles is broken (R7); this is the one difference to the base build. The picture of a confirmation is there exactly while the window with that head fits (AS-CNF-21 passes as it is)
+- And: with a font of 32 px no word of their titles is broken (R7): `Hide temperature?` and `Hide precipitation?` have the title under the button at 320 px, `Hide precipitation?` at 336 px too, no other title of theirs at any width from 320 px. This is the one difference to the base build. The picture of a confirmation is there exactly while the window with that head fits (AS-CNF-21 passes as it is)
 - Verified by: E2E `dg-125`, g24
 
 ### AS-MVW-25 The ground
@@ -353,6 +354,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Given: `Edit link` moved from the wide look
 - When: (a) `Center`; (b) a drag back to the middle; (c) close and open; (d) on a window opened anew, a drag and Escape before the release
 - Then: (a), (c), (d): the window is 720 px in the place of its opening, the draft as it was in (a) and (d); (b): it stays narrow
+- And: settings opened on the tiles at 700×800 stand wide at 1280×800 with the focus on the tile `Appearance`. They are dragged by the title and given up by Escape, another time by `pointercancel`: the focus is on the tile again, and at 700×800 the four tiles are back. After ArrowLeft, `Center` and the focus on the tile `City` the page of 700×800 shows the step `Appearance` with its arrow back
 - Verified by: E2E `dg-125`, g30
 
 ### AS-MVW-31 The page and a moved wide window
@@ -369,6 +371,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 ### AS-MVW-33 Up and down from the wide look
 - When: ArrowUp and ArrowDown are pressed on the handle of the settings and of `Edit link` at 1280×800, and of `Edit link` at 768×392, each opened anew
 - Then: the settings are narrow, 16 px higher or lower, their middle where it was; `Edit link` goes up to 142 with ArrowUp, and with ArrowDown stays wide where it was, because the narrow window has no room down; at 768×392 neither key does anything. Where the window stayed, the page made 100 px higher shows it wide in the middle, as without the key
+- And: settings opened on the tiles at 700×392 stand wide at 1280×392; ArrowUp on the handle does nothing; with the focus on the tile `City` the page of 700×392 shows the four tiles
 - Verified by: E2E `dg-125`, g33
 
 ### AS-MVW-27 The package
@@ -412,7 +415,7 @@ On a prototype: the mechanism of this spec put into `main` `2b4fde3` with all it
 | Presses at each of the 36 lines of the head's buttons | all reach the button; on `main` the lowest 5 do not |
 | Contrast, light / dark | dots at rest 18.6 / 14.2, under the pointer and in focus 13.6 / 10.8, menu open 15.3 / 12.6 |
 | Touch, by events of the browser | decision 3, also the low window and the low wide one |
-| Package | 335 910 bytes on `main`, 339 957 (+4 047) with the prototype, 63 files both |
+| Package | 335 910 bytes on `main`, 340 095 (+4 185) with the prototype, 63 files both |
 
 **The whole E2E of the private repository** was run on the prototype (120 scenarios). What it turned red is in the plan, line by line, and is of the kinds above; it also found three faults of the prototype, corrected there, run again and written into this text: the ring of the handle was covered by the close button, the title of the left column counted as cut, the picture of a confirmation stayed when the higher head left no room for it.
 
