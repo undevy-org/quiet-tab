@@ -175,7 +175,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const focused = document.activeElement;
     return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
   };
-  const shownFault = () => [...root.querySelectorAll(":is(.window__error, .window__note[role=status]):not(:empty)")].find((node) => node.getClientRects().length > 0);
+  const shownFault = () => [".window__error", ".window__lines > .window__note"].flatMap((line) => [...root.querySelectorAll(`${line}:not(:empty)`)]).find((node) => node.getClientRects().length > 0);
   const seen = (line) => {
     const port = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
     const box = line.getBoundingClientRect();
