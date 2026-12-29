@@ -88,7 +88,8 @@
   padding: 16px var(--surface-modal-padding) var(--surface-modal-padding);
 }
 
-.window[data-scrolls="true"] > .window__head {
+.window[data-scrolls="true"] > .window__head,
+.window[data-look="wide"][data-low="true"] > .window__head {
   padding-bottom: 11px;
   border-bottom: 1px solid var(--border);
 }

@@ -188,8 +188,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 7.5rem (120px at the usual font size) would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
-   scrolls, the body or the card. A new size of the page keeps the focused control in view if it was in view before; a scroll the person made
-   away from it stays theirs. The same holds for an error that the window shows (`.window__error`): one that was in view stays in view, by the
+   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view if it was in view before, also in a list that scrolls by itself in one look only; a scroll the person made
+   away from it stays theirs. The same holds for an error or a result that the window shows (`.window__error`, `.window__note[role="status"]`): one that was in view stays in view, by the
    least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked

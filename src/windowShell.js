@@ -170,12 +170,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   // Whether the focused control is in view, as whole as it fits: noted before the page changes its size, because after a
   // person has scrolled it away the scroll is theirs.
   let inView = false;
-  let faultInView = false; // the same of the error that is shown
+  let faultInView = false; // the same of the error or the result that is shown
   const focusedLine = () => {
     const focused = document.activeElement;
     return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
   };
-  const shownFault = () => [...root.querySelectorAll(".window__error:not(:empty)")].find((node) => node.getClientRects().length > 0);
+  const shownFault = () => [...root.querySelectorAll(":is(.window__error, .window__note[role=status]):not(:empty)")].find((node) => node.getClientRects().length > 0);
   const seen = (line) => {
     const port = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
     const box = line.getBoundingClientRect();
@@ -328,6 +328,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         inView = true;
       }
     }
+    if (focused && inView) document.activeElement.scrollIntoView({ block: "nearest" }); // the list of folders scrolls by itself in one look only
     turning = false;
   }
   media?.addEventListener("change", center, { signal }); // a new font size of the browser is no `resize`

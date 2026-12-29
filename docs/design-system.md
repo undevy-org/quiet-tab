@@ -773,8 +773,9 @@ One window with a head, a body and steps that open inside it (`docs/window-shell
 
 - **Frame:** `--window-wide-width` x `--window-wide-height` (**720x440px**), at most the height of the window less `--viewport-margin` on each side; one height for every step. On the left `div.window__side` holds `h2.window__title` and, **16px** under it, `div.window__side-body` (`--window-side-width`, **336px**), which stays while the steps change and scrolls by itself. On the right, **20px** away and **322px** wide, the head, the body and the foot at the lower edge.
 - **Right head:** the arrow only deeper than the first screen of the right column, `h3.window__name` (the title of the shown step, which names the body), the close button at the end. It is as high without a name as with one.
-- **Scrolling:** the right body scrolls between its head and its foot with the same two lines; where less than **7.5rem** would be left for it, `.window__main` scrolls, the foot with it. The window never scrolls as a whole.
-- **A change of the look** (`data-turned`) fades nothing and keeps the step, the focus and the scroll.
+- **Scrolling:** the right body scrolls between its head and its foot with the same two lines; where less than **7.5rem** would be left for it, `.window__main` scrolls, the foot with it, and only the head keeps its line. The window never scrolls as a whole.
+- **Distances:** **20px** under the head and **16px** over the buttons, as in the narrow look; in `Add link` and `Edit link` **12px** and **12px**, so that their first screen is whole without a scroll.
+- **A change of the look** (`data-turned`) fades nothing and keeps the step and the focus; the focused control, an error and a result that were in view stay in view.
 
 **The parts.**
 

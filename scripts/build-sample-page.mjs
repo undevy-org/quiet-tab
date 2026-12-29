@@ -1385,6 +1385,7 @@ function windowCard(c, steps, after = () => {}, { dialog, close = true, above = 
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
     const shell = createWindowShell(root, { onClose() {}, close, above: above(), wide });
+    if (wide) root.dataset.scrolls = "false"; // the shell measures it in the product
     let shown = null;
     steps.forEach((step, at) => {
       const go = wide === "nav" && at === 1 ? shell.choose : shell.open; // a section takes the place of the one beside the tiles
@@ -1972,7 +1973,7 @@ function windows(c) {
     ]),
     row(c, "Wide windows", () => [
       wideCard("Settings, Appearance", "nav", [settingsSample(), appearanceSample()]),
-      wideCard("Settings, the folders of a bookmarks file", "nav", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))]),
+      wideCard("Settings, the folders of a bookmarks file", "nav", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))], (shown, root) => (root.dataset.scrolls = "true")), // more folders than room
       wideCard("Add link", "stage", [linkFirstSample(c)], () => {}, { dialog: "add-link" }),
       wideCard("Custom color", "stage", [linkFirstSample(c), linkCustomSample(c, false)], () => {}, { dialog: "add-link" }),
       wideCard("Edit weather", "stage", [weatherSample(c, { w: 2, h: 2 })], () => {}, { dialog: "edit-weather" })
