@@ -142,8 +142,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return look === "wide" ? main : root;
   };
 
-  // A word that does not fit beside the buttons, the handle counted, takes the title under them (docs/movable-windows.md decision 13).
-  // The handle is there while this is found and while the room is counted, also where it is about to leave: nothing flickers.
+  // A word that does not fit beside the buttons, the handle counted, takes the title under them (docs/movable-windows.md decision 2 and R7).
+  // It shows the handle first and leaves it shown until the mover's show() hides it again: the handle is counted while this is found and
+  // while the room is counted, also where it is about to leave, so nothing flickers.
   function fitTitle() {
     if (mover) mover.handle.hidden = false;
     head.removeAttribute("data-below");
@@ -313,7 +314,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     let drag = null; // { id, x, y, start, from, on }: the pointer, where it was pressed, the place of the window then and what to go back to
     let menu = null; // the open menu of the handle
     let stood = null; // where the handle was when the menu opened
-    let spent = null; // of a press that has closed the menu: { click: it was outside the window, focus: it must not move the focus }
+    // What is left of a press that has closed the menu. Beside it: { click: it was outside the window, focus: it must not move the focus }.
+    // On an item: { series }, the rest of a quick series of presses presses nothing.
+    let spent = null;
     const spare = () => ({ // how far the window can go from one limit to the other
       x: Math.max(0, document.documentElement.clientWidth - root.offsetWidth - 2 * EDGE_PX),
       y: Math.max(0, window.innerHeight - root.offsetHeight - 2 * EDGE_PX)
@@ -349,7 +352,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       topEdge = Infinity;
       place();
     }
-    // Closes the menu. The focus that was in it, or that is nowhere, goes to the handle. Says whether there was a menu.
+    // Closes the menu. The focus that was in it, or that is nowhere, goes to the handle, or to the close button where the handle is hidden.
+    // Says whether there was a menu.
     function shut() {
       if (!menu) return false;
       const node = menu;
@@ -377,8 +381,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       item.setAttribute("role", "menuitem");
       item.append(createIconNode(icon), createNode("span", null, text));
       item.addEventListener("click", (event) => {
-        if (event.detail > 1 || isBusy()) return; // not the second click of a double one: the menu can stand over the handle
+        if (event.detail > 1) return; // not the second click of a double one: the menu can stand over the handle
         shut();
+        if (event.detail) spent = { series: true };
         glide(to);
       });
       return item;
@@ -432,8 +437,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       if (handle.hidden || Math.abs(now.left - stood.left) > 1 || Math.abs(now.top - stood.top) > 1) shut();
     }
     const handle = createHeadButton("window__move", "Move window", "grip", (event) => {
-      // not the second click of a double one, and no menu during a drag or a write
-      if (event.detail > 1 || drag?.on || isBusy()) return;
+      // not the second click of a double one, and no menu during a drag; during a write no press gets here
+      if (event.detail > 1 || drag?.on) return;
       if (!shut()) unfold();
     });
     handle.setAttribute("aria-haspopup", "menu");
@@ -451,21 +456,27 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     });
 
     const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button:not(.window__move), .window__menu");
-    // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button, but not from the open menu.
-    root.addEventListener("mousedown", (event) => onHead(event.target) && (menu || !handle.contains(event.target)) && event.preventDefault(), { signal });
+    // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button, but not from the open menu,
+    // in both looks: a press that took it would close the menu before its click, which would open it again.
+    root.addEventListener("mousedown", (event) => {
+      if (handle.contains(event.target) ? menu : onHead(event.target)) event.preventDefault();
+    }, { signal });
     root.addEventListener("scroll", follow, captured); // of the low card
     // A press beside the open menu closes it. One outside the window does nothing else: the window does not close by it.
     window.addEventListener("pointerdown", (event) => {
-      spent = null;
+      if (!spent?.series) spent = null; // a pointer event does not say its place in a series: the mousedown after it does
       if (!menu || menu.contains(event.target) || handle.contains(event.target)) return;
       const outside = !root.contains(event.target);
       spent = { click: outside, focus: outside || !event.target.closest(`${CONTROL}, label`) };
       shut();
     }, captured);
-    window.addEventListener("mousedown", (event) => spent?.focus && event.preventDefault(), captured);
+    window.addEventListener("mousedown", (event) => {
+      if (spent?.series && event.detail === 1) spent = null; // a new press
+      if (spent?.focus || spent?.series) event.preventDefault();
+    }, captured);
     window.addEventListener("click", (event) => {
-      if (!spent?.click || !event.detail) return;
-      spent = null;
+      if (!event.detail || !(spent?.series ? event.detail > 1 : spent?.click)) return;
+      if (!spent.series) spent = null;
       event.preventDefault();
       event.stopPropagation();
     }, captured);
@@ -513,7 +524,6 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       show() {
         const room = spare();
         const stuck = look === "narrow" && Math.max(room.x, room.y) < STEP_PX;
-        if (stuck) shut();
         if (stuck && document.activeElement === handle) closeButton?.focus({ preventScroll: true });
         handle.hidden = stuck;
         root.dataset.movable = String(look === "narrow" && !stuck);

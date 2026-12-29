@@ -2009,10 +2009,6 @@ button).row[data-sample-state~="hover"]:not([aria-disabled="true"]),
     transition: width 420ms cubic-bezier(0.3, 0.9, 0.3, 1), height 420ms cubic-bezier(0.3, 0.9, 0.3, 1);
   }
 }
-.window__head > .icon-button:focus-visible,
-.window__head > .icon-button[data-sample-state~="focus"] {
-  z-index: 2;
-}
 .window :is(.window-button,
 .section-tile,
 .row,
@@ -2028,6 +2024,10 @@ button).row[data-sample-state~="hover"]:not([aria-disabled="true"]),
   outline: 2px solid transparent;
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+.window__head > .icon-button:focus-visible,
+.window__head > .icon-button[data-sample-state~="focus"] {
+  z-index: 2;
 }
 .window :is(.row,
 .row-choice > .choice):is(:focus-visible,

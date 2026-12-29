@@ -49,7 +49,7 @@
 }
 
 /* A word of a title does not fit beside the buttons: the title gets a line of its own under them, and they stay
-   (docs/movable-windows.md decision 13). */
+   (docs/movable-windows.md decision 2 and R7). */
 .window__head[data-below] {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -599,11 +599,6 @@ button.row {
 }
 
 /* ---- focus: as in the dialogs; forced colors draw the transparent outline */
-/* The buttons of the head touch: the ring of the focused one lies over its neighbour. */
-.window__head > .icon-button:focus-visible {
-  z-index: 2;
-}
-
 .window :is(.window-button, .section-tile, .row, .icon-button):focus-visible,
 .window .choice:has(:focus-visible) {
   position: relative;
@@ -611,6 +606,11 @@ button.row {
   outline: 2px solid transparent;
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+
+/* The buttons of the head touch: the ring of the focused one lies over its neighbour. After the rule above, whose z-index is as specific. */
+.window__head > .icon-button:focus-visible {
+  z-index: 2;
 }
 
 .window :is(.row, .row-choice > .choice):is(:focus-visible, :has(:focus-visible)) {
