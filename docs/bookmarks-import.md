@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-27 (run №84)
 
+> **Amended by `docs/wide-windows.md`** (run 91): in the wide look the error of a file stands over the button (decision 3), and the buttons and the text about what will be added stand in the foot, with a list that the page does not limit (decision 4).
+
 Run №84 (`bookmarks-import`), idea 5, part 2. The section `Backup and import` of the settings gets a row `Import bookmarks`, which opens a step. The step reads the HTML file that a browser exports, shows its folders, and adds the links of the marked ones to the grid.
 
 Kier's answers of 2026-12-26 to Q-55, Q-56 and Q-57 are K6 to K9; his decisions about the new look of the windows are K10 to K13. No open question is left.

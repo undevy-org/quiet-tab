@@ -10,6 +10,7 @@ const sources = {
   "surfaces.css": await read("../src/surfaces.css"),
   "newtab.css": await read("../src/newtab.css"),
 };
+const windowsCss = await read("../src/windows.css");
 const designSystem = await read("../docs/design-system.md");
 
 function token(scope, name) {
@@ -65,10 +66,10 @@ function rules(css) {
 }
 
 describe("AS-CT-05: only the control-boundary rules use --border-control (docs/visual-language-foundation.md decision 9: .chrome-tile has no border)", () => {
-  // Run 68 (docs/visual-style-fill.md decision 1): the line at rest stays on the fields one types in; .segmented, .button, .chip and the city field are told by fill.
+  // Run 68 (docs/visual-style-fill.md decision 1): the line at rest stays on the fields one types in; .segmented, .button and .chip are told by fill.
   // Run 77 (docs/tile-groups.md K5): the edge of the hint tile is --tile-edge, not --border-control (its own test below).
   const controlBoundary = [".favorite-input", ".favorite-color-input"];
-  const filled = [".segmented", ".button", ".chip", ".city-field", ".onboarding-wizard__starter-surface"];
+  const filled = [".segmented", ".button", ".chip"];
   const all = Object.entries(sources).flatMap(([file, css]) => rules(css).map((r) => ({ ...r, file })));
   const borderDecl = (r) => r.body.match(/(?:^|[;\s])border(?:-color)?:[^;]*/)?.[0] ?? "";
   for (const selector of controlBoundary) {
@@ -86,6 +87,15 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
       assert.match(rule.body, /background:\s*var\(--(soft-fill|segment-track)\);/);
     });
   }
+  // The filled controls of the window shell, which the city picker and the first run are made of (docs/first-run-city.md decisions 1 and 8).
+  for (const selector of [".row-group", ".window-button", ".section-tile"]) {
+    it(`${selector} (windows.css) keeps a 1px border drawn with var(--control-edge) over the soft fill`, () => {
+      const rule = rules(windowsCss).find((r) => r.selector === selector && /(?:^|[;\s])border:/.test(r.body));
+      assert.ok(rule, selector);
+      assert.match(borderDecl(rule), /1px solid var\(--control-edge\)$/);
+      assert.match(rule.body, /background:\s*var\(--soft-fill\);/);
+    });
+  }
   it("no other rule in controls.css, surfaces.css or newtab.css uses it", () => {
     const users = all.filter((r) => /var\(--border-control\)/.test(r.body)).map((r) => r.selector);
     // Decision 3 of docs/visual-language-foundation.md removed the border colour change of the weather retry tile on hover: no hover state uses it now.
@@ -94,11 +104,9 @@ describe("AS-CT-05: only the control-boundary rules use --border-control (docs/v
     // .choice-row and its mark left with docs/window-shell.md decision 6.
     const modalOverlay = [
       ".grid-unreadable .button",
-      ".onboarding-wizard__starter-check",
-      // run 81 (docs/manual-color.md decisions 1 and 7): the Copy and picker buttons beside the value field, and the circles, whose fill may be the colour of the dialog.
-      ".color-button",
-      ".color-swatch",
-      // the drawn box of a folder that is not marked (docs/bookmarks-import.md), as the one of the starter links above
+      // the squares of the step Color of the link window (docs/link-window.md decision 5): their fill may be near the card
+      ':is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square',
+      // the drawn box of a folder that is not marked (docs/bookmarks-import.md)
       ".folder-row__box"
     ];
     assert.deepEqual(users.filter((s) => !controlBoundary.includes(s) && !hoverStates.includes(s) && !modalOverlay.includes(s)), []);
@@ -157,7 +165,7 @@ describe("AS-SD-07, 08: the soft included chip holds its contrast in both themes
 describe("AS-VSF-01, 02, 13: the filled controls hold their contrast in both themes (docs/visual-style-fill.md decisions 2, 3, 11)", () => {
   const PAIRS = [
     ["--color-text", "--color-fill-soft"], ["--color-text", "--color-fill-soft-strong"], ["--color-text", "--chip-fill-included-hover"], ["--color-text", "--segment-thumb"],
-    ["--color-text-muted", "--color-fill-soft"], ["--color-danger", "--color-fill-soft"], ["--color-danger", "--color-fill-soft-strong"]
+    ["--color-text-muted", "--color-fill-soft"]
   ];
   const resolve = (scope, name) => {
     const own = scope.includes(`${name}:`) ? token(scope, name) : token(light, name);
@@ -169,13 +177,7 @@ describe("AS-VSF-01, 02, 13: the filled controls hold their contrast in both the
       const bad = PAIRS.map(([fg, bg]) => [fg, bg, ratio(resolve(scope, fg), resolve(scope, bg))]).filter(([, , r]) => r < 4.5);
       assert.deepEqual(bad, []);
     });
-    it(`${label}: the red text would fall under 4.5:1 on the shared pressed fill, so a pressed danger button stays one step lighter`, () => {
-      assert.ok(ratio(resolve(scope, "--color-danger"), resolve(scope, "--chip-fill-included-hover")) < 4.5);
-      const pressed = all68.find((r) => r.selector === ".button--danger:active:not(:disabled)");
-      assert.match(pressed.body, /background:\s*var\(--soft-fill-strong\);/);
-    });
   }
-  const all68 = Object.values(sources).flatMap((css) => rules(css));
 });
 
 describe("AS-OSR-04: the starter row stays readable when it is off", () => {
@@ -197,12 +199,6 @@ describe("AS-OSR-04: the starter row stays readable when it is off", () => {
       assert.ok(r >= 3, r.toFixed(3));
     });
   }
-  it("the check draws its border with var(--border-control)", () => {
-    const all = rules(sources["surfaces.css"]);
-    const checks = all.filter((r) => r.selector === ".onboarding-wizard__starter-check");
-    assert.ok(checks.length > 0, "the check has a rule");
-    assert.ok(checks.some((r) => /(?:^|[;\s])border:[^;]*var\(--border-control\)/.test(r.body)));
-  });
 });
 
 describe("AS-CT-06: docs name the token", () => {
@@ -228,17 +224,7 @@ describe("AS-CT-06: docs name the token", () => {
 });
 
 describe("AS-SRP-02/03 starter rows polish contrast", () => {
-  // The letter icon is faded by the `opacity` of its unchecked rule (docs/starter-rows-polish.md decision 2): read it from the CSS.
-  const letterOpacity = () => {
-    const sel = '.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface .onboarding-wizard__starter-icon--letter';
-    const found = rules(sources["surfaces.css"]).filter((r) => r.selector === sel);
-    assert.equal(found.length, 1, `exactly one rule with selector ${sel} expected in surfaces.css, found ${found.length}`);
-    const rule = found[0];
-    const m = rule.body.match(/(?:^|[;\s])opacity:\s*([0-9.]+)\s*;/);
-    assert.ok(m, `letter opacity rule has no numeric opacity: ${rule.body.trim()}`);
-    return Number(m[1]);
-  };
-  // Glyph and chip are one element faded as a group: both are mixed with the backdrop at alpha.
+  // Glyph and chip are mixed with the backdrop at alpha (1: nothing is faded).
   const letterRatio = (glyph, chip, backdrop, alpha) => ratio(over([...glyph, alpha], backdrop), over([...chip, alpha], backdrop));
   for (const [label, scope] of [["light", light], ["dark", dark]]) {
     const rgb = (name) => rgba(token(scope, name)).slice(0, 3);
@@ -252,25 +238,22 @@ describe("AS-SRP-02/03 starter rows polish contrast", () => {
       const r = ratio(rgb("--color-border-control"), rgb("--color-surface"));
       assert.ok(r >= 3, r.toFixed(3));
     });
-    it(`${label}: the letter glyph over its chip at the CSS opacity is at least 3:1 on the row`, () => {
-      const alpha = letterOpacity();
-      const r = letterRatio(rgb("--color-text"), rgb("--color-fill-soft-strong"), rgb("--color-fill-soft"), alpha);
-      assert.ok(r >= 3, `alpha ${alpha}: ${r.toFixed(3)}`);
-    });
-    it(`${label}: the letter glyph over the hovered chip (--chip-fill-included-hover) at the CSS opacity is at least 3:1 on the hovered row`, () => {
-      const alpha = letterOpacity();
-      const r = letterRatio(rgb("--color-text"), rgb("--chip-fill-included-hover"), rgb("--color-fill-soft-strong"), alpha);
-      assert.ok(r >= 3, `alpha ${alpha}: ${r.toFixed(3)}`);
+    it(`${label}: the letter glyph of a starter tile over its chip is at least 3:1`, () => {
+      const rule = rules(sources["surfaces.css"]).find((r) => r.selector === ".starter-tile__icon--letter");
+      assert.match(rule.body, /color: var\(--text\);/);
+      const chip = rules(sources["surfaces.css"]).find((r) => r.selector === '.starter-tile__icon:is(span, [data-icon-check="pending"])');
+      assert.match(chip.body, /background: var\(--soft-fill-strong\);/);
+      const r = ratio(rgb("--color-text"), rgb("--color-fill-soft-strong"));
+      assert.ok(r >= 3, r.toFixed(3));
     });
   }
-  it("forced colors: CanvasText over a Canvas chip at the CSS opacity is at least 3:1 (black on white and white on black)", () => {
-    const alpha = letterOpacity();
-    const white = [255, 255, 255];
-    const black = [0, 0, 0];
-    for (const [text, canvas] of [[black, white], [white, black]]) {
-      const r = letterRatio(text, canvas, canvas, alpha);
-      assert.ok(r >= 3, `alpha ${alpha} on rgb(${canvas}): ${r.toFixed(3)}`);
-    }
+  it("forced colors: the letter is not faded, so CanvasText over Canvas keeps its contrast (only a locked tile is dimmed)", () => {
+    const faded = rules(sources["surfaces.css"]).filter((r) => r.selector.includes("starter-tile") && /(?:^|[;\s])opacity:/.test(r.body));
+    assert.deepEqual(faded.map((r) => r.selector).sort(), [
+      ".onboarding-wizard :has(> .window-button[data-working]) > .window-button, .onboarding-wizard:has(.window-button[data-working]) .starter-tile",
+      ".starter-tile:has(:disabled)",
+      ".starter-tile__input"
+    ]);
   });
   it("doc: alpha 0.4 stays below 3:1 in the light theme (documents why the letter is not faded like the favicon)", () => {
     const rgb = (name) => rgba(token(light, name)).slice(0, 3);
@@ -280,26 +263,8 @@ describe("AS-SRP-02/03 starter rows polish contrast", () => {
 });
 
 describe("AS-ICB-01 icon backdrop", () => {
-  const OFF = '.onboarding-wizard__starter input[type="checkbox"]:not(:checked) + .onboarding-wizard__starter-surface';
-  const IMG_OFF = `${OFF} img.onboarding-wizard__starter-icon`;
-  const LETTER_OFF = `${OFF} .onboarding-wizard__starter-icon--letter`;
-  // The favicon img is faded only by the `opacity` of its unchecked rule (0.4 today). Every starter rule with an `opacity` (except the hidden native input,
-  // the letter and the busy surface, which are not the favicon's own fade) is collected: the set must be exactly that one rule, so a late override or a base
-  // opacity on the img cannot go unnoticed and a checked row is really at alpha 1.
-  const faviconOpacity = () => {
-    const OTHER = [LETTER_OFF, '.onboarding-wizard__starter input[type="checkbox"]', `.onboarding-wizard__starter input[type="checkbox"]:disabled + .onboarding-wizard__starter-surface`];
-    const found = rules(sources["surfaces.css"]).flatMap((r) => r.selector.split(",").map((s) => ({ selector: s.trim(), body: r.body }))).filter((r) => r.selector.includes("onboarding-wizard__starter") && /(?:^|[;\s])opacity:/.test(r.body) && !OTHER.includes(r.selector));
-    // Run 37: the pending favicon img is the chip with the letter's 0.6 (docs/favicon-letter-pending.md), not a favicon; the letter's own contrast is
-    // closed by the letter opacity pin (SRP pin 3). So exactly these two rules reach the img, and the favicon's fade is the IMG_OFF rule alone.
-    const CHIP_OFF = `${IMG_OFF}[data-icon-check="pending"]`;
-    assert.deepEqual(found.map((r) => r.selector).sort(), [IMG_OFF, CHIP_OFF].sort(), `the only opacity rules that can reach the favicon img are ${IMG_OFF} and the pending chip`);
-    assert.match(found.find((r) => r.selector === CHIP_OFF).body, /(?:^|[;\s])opacity:\s*0\.6\s*;/, "the pending chip carries the letter's 0.6");
-    const m = found.find((r) => r.selector === IMG_OFF).body.match(/(?:^|[;\s])opacity:\s*([0-9.]+)\s*;/);
-    assert.ok(m, `no numeric opacity in the rule for ${IMG_OFF}`);
-    return Number(m[1]);
-  };
   const glyphOverBackdrop = (backdrop, under, alpha) => ratio(over([0, 0, 0, alpha], under), over([...backdrop, alpha], under));
-  const row = () => rgba(token(dark, "--color-fill-soft")).slice(0, 3); // the filled row behind the icon (run 68)
+  const row = () => rgba(token(dark, "--color-surface-tile")).slice(0, 3); // the marked tile behind the icon; the icon is opaque, so what is under it does not count
   const backdrop = () => rgba(token(dark, "--icon-backdrop")).slice(0, 3);
 
   it("light: --icon-backdrop is the keyword transparent (rgba() does not parse it, asserted as a string)", () => {
@@ -308,13 +273,12 @@ describe("AS-ICB-01 icon backdrop", () => {
   it("dark: --icon-backdrop is #efece6, read from the dark token slice", () => {
     assert.equal(token(dark, "--icon-backdrop"), "#efece6");
   });
-  it("dark: a black glyph over the backdrop, both blended with the row fill at the unchecked favicon opacity, is at least 3:1", () => {
-    const alpha = faviconOpacity();
-    const r = glyphOverBackdrop(backdrop(), row(), alpha);
-    assert.ok(r >= 3, `alpha ${alpha}: ${r.toFixed(3)}`);
-  });
-  it("dark: a black glyph over the backdrop in a checked row (alpha 1) is at least 10:1", () => {
-    faviconOpacity(); // fails if any opacity rule other than the unchecked one can reach the img, so alpha 1 for a checked row holds
+  it("dark: a black glyph over the backdrop in a starter tile, marked or not, is at least 10:1 (the icon is not faded)", () => {
+    const surfaces = rules(sources["surfaces.css"]);
+    const icon = surfaces.find((r) => r.selector === ".starter-tile__icon");
+    assert.match(icon.body, /background: var\(--icon-backdrop\);/);
+    const faded = surfaces.filter((r) => r.selector.includes("starter-tile__icon") && /(?:^|[;\s])(opacity|filter):/.test(r.body));
+    assert.deepEqual(faded.map((r) => r.selector), []);
     const r = glyphOverBackdrop(backdrop(), row(), 1);
     assert.ok(r >= 10, r.toFixed(3));
   });
@@ -337,4 +301,47 @@ describe("AS-FBO-06 icon outline: a quiet ring that still defines a black favico
     const r = ratio(ring(), [0, 0, 0]);
     assert.ok(r >= 2.0, r.toFixed(3));
   });
+});
+
+// docs/first-run-city.md, "Contrast": the starter tiles, the lowest value over every point of the ground. The ground is --color-bg under the two radial
+// tints of --stage-image, which are strongest each at its own corner and do not reach each other; prefers-contrast: more turns them off (--page-texture: 0).
+describe("the starter tiles hold the contrast of their spec (docs/first-run-city.md, Contrast)", () => {
+  const themes = [["light", light], ["dark", dark]];
+  const value = (scope, name) => (scope.includes(`${name}:`) ? token(scope, name) : token(light, name));
+  const rgb = (scope, name) => rgba(value(scope, name)).slice(0, 3);
+  const glow = (scope, name, share) => [...rgb(scope, name), Number(value(scope, "--page-glow-strength")) * share];
+  const grounds = (scope, more) => {
+    const bg = rgb(scope, "--color-bg");
+    return more ? [bg] : [bg, over(glow(scope, "--page-glow-cool", 0.85), bg), over(glow(scope, "--page-glow-warm", 0.9), bg)];
+  };
+  // The spec's numbers for the plain ground (more contrast). Over the tints the corners taken here are a lower bound of what the spec measured.
+  const PLAIN = { light: { edge: 5.31, name: 5.79, marked: 16.45 }, dark: { edge: 7.26, name: 7.33, marked: 16.6 } };
+
+  it("the sheet paints the tile with the tokens that are measured", () => {
+    const all = rules(sources["surfaces.css"]);
+    const of = (selector) => all.find((r) => r.selector === selector)?.body ?? "";
+    assert.match(of(".starter-tiles"), /background: var\(--stage-image\), var\(--color-bg\);/);
+    assert.match(of(".starter-tile"), /border: 1px dashed var\(--tile-edge\);/);
+    assert.match(of(".starter-tile"), /color: var\(--muted\);/);
+    assert.match(of(".starter-tile:has(:checked)"), /border: 2px solid var\(--text\);/);
+    assert.match(of(".starter-tile__check"), /background: var\(--text\);\s*color: var\(--panel\);/);
+    assert.match(value(light, "--tile-edge"), /^color-mix\(in srgb, var\(--color-text\) 64%, transparent\)$/);
+    assert.match(value(light, "--stage-image"), /--page-glow-cool\) calc\(var\(--page-glow-strength\) \* var\(--page-texture\) \* 85%\)[\s\S]*--page-glow-warm\) calc\(var\(--page-glow-strength\) \* var\(--page-texture\) \* 90%\)/);
+    assert.match(tokenCss, /@media \(prefers-contrast: more\) \{\s*:root \{\s*--page-texture: 0;/);
+  });
+  for (const [label, scope] of themes) {
+    for (const [i, more] of [false, true].entries()) {
+      it(`${label}${more ? ", more contrast" : ""}: dashed edge and marked edge 3:1, muted name 4.5:1, check 3:1`, () => {
+        const low = (of) => Math.min(...grounds(scope, more).map((g) => ratio(of(g), g)));
+        const edge = low((g) => over([...rgb(scope, "--color-text"), 0.64], g));
+        const name = low(() => rgb(scope, "--color-text-muted"));
+        const marked = low(() => rgb(scope, "--color-text"));
+        const check = ratio(rgb(scope, "--color-surface"), rgb(scope, "--color-text"));
+        for (const [what, got, min] of [["edge", edge, 3], ["name", name, 4.5], ["marked", marked, 3], ["check", check, 3]]) {
+          assert.ok(got >= min, `${what} ${got.toFixed(3)}`);
+          if (more && what !== "check") assert.ok(Math.abs(got - PLAIN[label][what]) < 0.02, `${what} ${got.toFixed(3)}, the spec says ${PLAIN[label][what]}`);
+        }
+      });
+    }
+  }
 });

@@ -167,7 +167,7 @@ export function normalizeNullableImageUrl(input) {
 }
 
 // The typed name is limited; the fallback (the host) is cut instead, so the stored label always fits the Name limit.
-function normalizeLabel(label, domain) {
+export function normalizeLabel(label, domain) {
   const typed = trimString(label);
   // Code points, not UTF-16 units: an emoji is one character (docs/tile-text-options.md decision 8).
   if ([...typed].length > LINK_LABEL_MAX_LENGTH) {
@@ -193,7 +193,7 @@ function normalizeIconMode(iconMode) {
   return iconMode;
 }
 
-function checkedEmoji(value) {
+export function checkedEmoji(value) {
   const emoji = toEmoji(value);
   if (emoji === null) {
     throw fieldError("Enter an emoji", "emoji");

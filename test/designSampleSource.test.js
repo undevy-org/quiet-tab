@@ -192,9 +192,7 @@ describe("sample page: components (g)", () => {
     assert.ok(named.size > 25, `classes named in the Components section: ${named.size}`);
     // Named in the section but impossible in the markup, with the reason: each is a class the document says is gone, or a class that is not an element's.
     const EXCEPTIONS = new Map([
-      ["segmented--toggle", "no longer in the code; the document names it as the class the chip group replaced"],
-      ["text-button", "removed; the document names it as the class the city field replaced"],
-      ["desktop-dialog__city", "removed; the document names it as the row the city field replaced"]
+      ["segmented--toggle", "no longer in the code; the document names it as the class the chip group replaced"]
     ]);
     const shown = classesIn(markupOf(await page()));
     const missing = [...named].filter((name) => !shown.has(name) && !EXCEPTIONS.has(name));
@@ -312,11 +310,12 @@ describe("sample page: the long dash and the product texts", () => {
     }
   });
 
-  it("shows the error tile's value as the product writes it", async () => {
+  it("shows the value of a tile without data in edit mode as the product writes it, and Retry outside it", async () => {
     const { weatherModel } = await import(new URL("scripts/build-sample-page.mjs", ROOT));
     const model = weatherModel({ metric: "temperature", w: 1, h: 1, result: "error" });
     assert.equal(model.primary, LONG_DASH, "the product's value of an error tile");
     const html = await page();
+    assert.match(html, /<span class="weather-tile__again"><span>Retry<\/span>/);
     const values = [...html.matchAll(/<span class="weather-tile__primary">([^<]*)<\/span>/g)].map((m) => m[1]);
     const decoded = values.map((v) => v.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))));
     assert.ok(decoded.includes(model.primary), "an error tile on the page carries the value of the product after decoding");
@@ -366,19 +365,9 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     assert.match(await page(), /the strip has its first screen, "Grid tidied\." with Undo; no screen of the product builds the other three yet/);
   });
 
-  it("shows .button--accent in five states and in the city window, and names it in the section caption", async () => {
-    const html = markupOf(await page());
-    for (const theme of ["light", "dark"]) {
-      const buttons = sectionOf(html, theme, `sample-button-${theme}`);
-      assert.ok(buttons.includes(">Accent (on the page)</h3>"), `${theme}: the row Accent`);
-      assert.ok((buttons.match(/button--accent/g) ?? []).length >= 7, `${theme}: five states, the city window focus and the caption`);
-      assert.match(buttons, /<code>\.button--accent<\/code>/);
-    }
-  });
-
-  it("lays the cards of the city window and the wizard in the flow of a frame without a height, so the centring of the product does not move them out of it", async () => {
+  it("lays the cards of the dialogs and of the first run in the flow of a frame without a height, so the centring of the product does not move them out of it", async () => {
     const html = await page();
-    for (const selector of [".sample-stage--dialog .desktop-dialog", ".sample-stage--modal .city-modal__dialog", ".sample-ctx.city-modal > .city-modal__dialog"]) {
+    for (const selector of [".sample-stage--dialog .desktop-dialog", ".sample-theme .window.window"]) {
       const at = html.lastIndexOf(`${selector} {`);
       assert.ok(at > 0, `${selector} has a rule`);
       const body = html.slice(at, html.indexOf("}", at));
@@ -386,18 +375,19 @@ describe("sample page: the new look of docs/visual-language-moments.md", () => {
     }
   });
 
-  it("gives the wizard samples a yellow Continue (on and off) and Finish", async () => {
+  it("draws the first run: Continue is off without a city and on with one, eight starter tiles with three marked, the locked state", async () => {
     const html = markupOf(await page());
     for (const theme of ["light", "dark"]) {
-      const dialogs = sectionOf(html, theme, `sample-dialog-${theme}`);
-      const wizardRow = dialogs.slice(dialogs.indexOf(">First-run wizard</h3>"));
-      assert.ok(wizardRow.length > 0 && dialogs.includes(">First-run wizard</h3>"), `${theme}: the wizard row`);
-      const accent = [...wizardRow.matchAll(/<button type="(\w+)" class="button button--accent"([^>]*)>[\s\S]*?<\/button>/g)].map((m) => ({ type: m[1], attrs: m[2], text: m[0].replace(/<[^>]+>/g, "") }));
-      const continues = accent.filter((b) => b.text === "Continue");
-      assert.ok(continues.some((b) => /\bdisabled\b/.test(b.attrs)), `${theme}: a Continue with an empty field is disabled`);
-      assert.ok(continues.some((b) => !/\bdisabled\b/.test(b.attrs)), `${theme}: a Continue with a city chosen is on`);
-      assert.ok(wizardRow.includes(">step 1: city chosen (Continue on)</figcaption>"), `${theme}: the caption`);
-      assert.ok(accent.some((b) => b.text === "Finish" && !/\bdisabled\b/.test(b.attrs)), `${theme}: Finish is on`);
+      const shown = new Map([...sectionOf(html, theme, `sample-dialog-${theme}`).matchAll(/<figure class="sample-fig[^"]*">([\s\S]*?)<figcaption class="sample-state">([^<]+)<\/figcaption>/g)].map((m) => [m[2], m[1]]));
+      const button = (caption, text) => [...(shown.get(caption) ?? "").matchAll(/<button class="window-button[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]).find((b) => b.replace(/<[^>]+>/g, "") === text) ?? "";
+      assert.match(button("step 1: no city", "Continue"), /^<button[^>]*\bdisabled\b/, theme);
+      assert.match(button("step 1: a marked city", "Continue"), /^<button(?![^>]*\bdisabled\b)/, theme);
+      const two = shown.get("step 2: starter links") ?? "";
+      assert.equal((two.match(/class="starter-tile"/g) ?? []).length, 8, theme);
+      assert.equal((two.match(/<input[^>]*\bchecked\b/g) ?? []).length, 3, theme);
+      const locked = shown.get("step 2: the links are written, the setup is not") ?? "";
+      assert.match(locked, /data-starters-locked="true"[\s\S]*Couldn't save setup\. Try again\./, theme);
+      assert.match(button("step 2: the links are written, the setup is not", "Back"), /^<button[^>]*\bdisabled\b/, theme);
     }
   });
 
@@ -454,7 +444,7 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
       }
       // the arrow is on every step but the first
       for (const [caption, step] of screens) assert.equal(shown.get(caption).includes('class="icon-button window__back"'), step !== "settings", `${theme}: the arrow of ${caption}`);
-      assert.match(shown.get("Export grid with a result"), /role="status">8 links exported\.</, theme);
+      assert.match(shown.get("Export grid with a result"), /role="status"[^>]*>8 links exported\.</, theme);
       assert.match(shown.get("Import grid with an error"), /role="alert"[^>]*>This file is too big to be a Quiet Tab grid file\.</, theme);
       assert.match(shown.get("the choice: Add missing links"), /window-button--primary/);
       assert.match(shown.get("the choice: Replace my grid"), /window-button--danger/);
@@ -474,7 +464,7 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
       const shown = figures(windowSection(html, theme));
       assert.match(shown.get("field at rest") ?? "", /<div class="window-field">/, theme);
       assert.match(shown.get("field with a clear button") ?? "", /window-field__clear[^>]*aria-label="Clear city"/, theme);
-      assert.match(shown.get("field with an error") ?? "", /aria-invalid="true"[\s\S]*?role="alert">Enter a city name</, theme);
+      assert.match(shown.get("field with an error") ?? "", /aria-invalid="true"[\s\S]*?role="alert">Couldn't save your city\./, theme);
       assert.match(shown.get("picture choice with icons") ?? "", /picture-choice picture-choice--icon/, theme);
       assert.match(shown.get("rows: a ring, a value, a disabled one") ?? "", /<span class="ring"><\/span>[\s\S]*aria-disabled="true"|aria-disabled="true"[\s\S]*<span class="ring"><\/span>/, theme);
       assert.match(shown.get("stage with a tile") ?? "", /<div class="tile-stage"[^>]*inert[^>]*aria-hidden="true"[\s\S]*class="favorite-tile"/, theme);

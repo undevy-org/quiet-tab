@@ -4,6 +4,10 @@
 
 `implemented`
 
+> **Amended by `docs/confirmations.md`** (run 89): what it says of the second level of the Add menu ends; the guard of decision 2 after a tile is brought back stays.
+
+> **Amended by `docs/first-run-city.md`** (run 86): decision 1 and AS-WTA-01: in the locked state `Back` is disabled, so Tab goes round the group of the starter tiles and `Finish`.
+
 Revision 4 (2026-11-15, stage 4: texts and two measured clarifications only, no decision changed). Revision 3 (2026-11-15, stage 2 of run 57: answers the review `reports/wizard-trap-add-dblclick-spec-review.md` (I1, I2, M1, M2) and the Minor of spec gate round 1 `design-review/runs/2026-11-15-ca12cf8-spec-r1` (L0-01, L0-04, L0-06); the map is in `## Review rounds`). Revision 2 (stage 0): narrowed by the orchestrator before the first review, backlog 181 is closed on the `restore` branch of the Add menu only. Run №57 (`wizard-trap-add-dblclick`), row R57 of the roadmap. Backlog 180 and 181 are fixed here (backlog 177, the E2E harness, is part of the same run but has no product behaviour and is not described in this spec).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Nothing stored changes: no key, no field, no schema, no write.

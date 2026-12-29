@@ -4,6 +4,8 @@
 
 `implemented` — revision 2 (2026-10-17, stage 2: fixes after spec review 1 and the spec gate r1; see § Changes after review 1). Revision 1 was stage 0. Run №45 (`city-suggestion-list`), row Р45 of the roadmap ("Список подсказок города", marathon `kickoffs/marathon-45-51.md`). Backlog: the "no ARIA on the suggestion list" nit of run #10 (`backlog.md`, section "Мелочи от проверяющих"), 41 (overlay list covers Save/Cancel; the L2-02 stack part is R46), 101, 108, 110, 113. The facts under § Triage come from reading `origin/main` at `289ea8d`; the executor's first step is to reproduce every item live and record the result there (an item that does not reproduce is closed with a backlog line and its AS and tasks are dropped by a spec fix).
 
+> **Amended by `docs/first-run-city.md`** (run 86): decision 3: the list is a part of the window, with no popover and no docked form; in the city window and in the settings the choice of a suggestion saves. The combobox, the arrows and the Tab order stay.
+
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). Nothing is stored or migrated by this run.
 
 Related: `docs/modal-overlay-design.md` (the city modal, the list as an overlay), `docs/dialog-threshold-jump.md` (the flip between overlay and docked list, accepted exception), `docs/docked-list-focus-ring.md`, `docs/city-error-ux.md` (AS-CE-02), `docs/city-modal-focus-copy.md` (AS-CMF-17, AS-CMF-20), `docs/use-my-location.md`, `docs/onboarding-wizard.md`, `src/newtab.js` (`createCityForm`, `renderSuggestionsList`, `placePopover`, `closeList`, `showCityModal`, `armPostCloseClickGuard`), `src/surfaces.css` (`.weather-form__suggestions`, `.city-location-link`).

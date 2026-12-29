@@ -52,10 +52,8 @@
   --color-danger: #b3261e;
   --color-fill-soft: #ece9e3;
   --color-fill-soft-strong: #e0dcd4;
-  --color-accent: #f2ce3c; /* the pressed Edit grid tile of edit mode, the active pills and the Continue and Finish buttons of the first-run wizard: a rare accent */
-  --color-on-accent: #15130f; /* the icon and the edge on the accent, and the edge and text of .button--accent */
-  --color-accent-hover: #e6c02f; /* the hover and pressed fills of .button--accent, the same in both themes (docs/visual-language-moments.md decision 4); --color-on-accent holds 10.55:1 and 8.91:1 on them */
-  --color-accent-pressed: #d6b01c;
+  --color-accent: #f2ce3c; /* the pressed Edit grid tile of edit mode and the other pressed buttons and counters of the icon bar: a rare accent */
+  --color-on-accent: #15130f; /* the icon, the text and the edge on the accent */
   /* Secondary text on a filled tile: halfway between the muted and the full text colour, so it reads on every soft fill (decision 2). */
   --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
   /* The solid edge of a tile (hover, edit mode) and the dashed edge of a stale weather tile and of the hint tile: the text colour at 64 %, 3:1 against every fill and the page beside it (docs/tile-groups.md K6). */
@@ -70,7 +68,7 @@
   --drop-veil: color-mix(in srgb, var(--color-bg) 70%, transparent);
   --drop-stripe: color-mix(in srgb, var(--color-danger) 80%, transparent);
   --drop-stripes: repeating-linear-gradient(-45deg, var(--drop-stripe) 0 3px, transparent 3px 9px);
-  /* The stroke of a Lucide icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
+  /* The stroke of an icon, in user units of its 24 by 24 viewBox (unitless, so the line scales with the icon). The large one is for icons created at 20 px or more
      (the system tiles): src/icons.js adds the class icon--lg (docs/visual-language-font-glow.md decision 5, Ruling 5). */
   --icon-stroke: 2;
   --icon-stroke-lg: 1.5;
@@ -85,13 +83,12 @@
 
   /* The edge of a filled control (docs/visual-style-fill.md decisions 1 and 11): the 1px border stays in the geometry and is transparent, the fill tells the control from the card.
      prefers-contrast: more gives both edges a colour at the end of this file. The fields a person types in keep --border-control. */
-  --control-edge: transparent; /* a secondary button, the segmented track, an excluded chip, the city field, a starter row */
+  --control-edge: transparent; /* a secondary button, the segmented track, an excluded chip */
   --control-edge-selected: transparent; /* the selected segment and an included chip */
   /* Controls (docs/visual-language-controls.md decision 13): the segmented control, its thumb and the second tone of a dialog title. The dark theme overrides the thumb and the shadow below. */
   --segment-track: var(--color-fill-soft); /* the track of a segmented control */
   --segment-thumb: var(--color-surface); /* its selected segment */
   --shadow-thumb: 0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%);
-  --color-title-tail: var(--color-text-muted); /* the second tone of a two-tone dialog title */
 
   /* The page texture (docs/visual-language-font-glow.md decisions 3 and 4): a weak coloured glow in two opposite corners and a grain that exists only inside the glow
      zones, drawn by html::before and html::after (src/newtab.css). --page-texture is the switch: 0 draws the plain page; prefers-contrast: more sets it. The grain
@@ -134,6 +131,7 @@
     radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
     radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
   --stage-fade: linear-gradient(transparent, var(--color-bg));
+  --picture-sample-image: linear-gradient(135deg, #7aa6ff, #c38bff); /* only the sign of `Picture` in the step Icon: a picture, the same in both themes */
 
   /* The waiting ring of the weather tiles (docs/visual-language-moments.md decision 3): a conic gradient of six hues cut to a ring by a radial mask (both names where used,
      as the grain's), one turn in 1.6s (src/newtab.css). With prefers-contrast: more and in forced colors the sheet draws one hue from transparent to currentColor / CanvasText instead. */
@@ -161,17 +159,13 @@
   --danger: var(--color-danger);
   --soft-fill: var(--color-fill-soft);
   --soft-fill-strong: var(--color-fill-soft-strong);
-  /* The fill of the starter letter and of the pending chip in the wizard rows, at rest and on a hovered row (docs/visual-language-font-glow.md decision 10).
-     One step from the row in both states and both themes (docs/visual-style-fill.md decision 9). */
-  --wizard-chip-fill: var(--soft-fill-strong);
-  --wizard-chip-fill-hover: var(--chip-fill-included-hover);
   /* The fill of an included `On tile` chip under the pointer (docs/small-defects.md decision 2): one step from --soft-fill-strong towards the text colour, text on it at 11:1 or more. */
   --chip-fill-included-hover: #d0ccc4;
-  /* Backdrop under a favicon in the onboarding starter rows. Light theme: none. Dark theme: a light square, because a
+  /* Backdrop under a favicon in the first-run starter tiles. Light theme: none. Dark theme: a light square, because a
      dark favicon on the dark panel is unreadable at any opacity. */
   --icon-backdrop: transparent;
   --letter-fill: rgb(0 0 0 / 6%); /* fill of the grid link letter and of the pending chip on a filled tile (docs/light-letter-fill.md) */
-  /* A quiet 1 px ring around the favicon in the onboarding starter rows (checked rows only). Light theme: none. Dark theme: a mid
+  /* A quiet 1 px ring around the favicon in the first-run starter tiles. Light theme: none. Dark theme: a mid
      grey that gives a favicon with its own dark plate an edge against the panel without framing the other icons. Decorative,
      deliberately below 3:1. */
   --icon-outline: transparent;
@@ -190,8 +184,7 @@
   --font-size-md: 0.875rem;
   --font-size-title: 1.125rem;
   --font-weight-control: 600;
-  --font-weight-title: 700; /* the first tone of a two-tone dialog title */
-  --font-weight-title-tail: 500; /* its second tone */
+  --font-weight-title: 700; /* the title of a window or a dialog */
   --line-height-control: 1.2;
   --line-height-body: 1.4;
   --line-height-page: 1.45;
@@ -203,19 +196,14 @@
   --control-padding-x: 12px;
   --control-padding-x-button: 14px;
   --control-gap-icon: 6px;
-  --list-row-padding-y: 8px;
   --control-disabled-opacity: 0.62;
-  --form-label-width: 100px;
-  --form-row-gap: 12px;
-  --form-row-padding-y: 10px;
   --form-footer-gap: 8px;
-  --modal-actions-margin-top: 16px;
-  --title-margin-bottom: 12px;
-  --title-group-gap: 4px;
-  --title-group-margin-bottom: 20px;
   --surface-modal-padding: 20px;
   --surface-modal-max-width: 420px;
   --window-max-width: 360px; /* the window with steps (docs/window-shell.md) */
+  --window-wide-width: 45rem; /* its wide look (docs/wide-windows.md decision 3) */
+  --window-wide-height: 27.5rem;
+  --window-side-width: 21rem;
   --radius-section-icon: 10px;
   --danger-hover: color-mix(in srgb, var(--color-danger) 88%, var(--color-text));
   /* The pictures of the two themes: the same in both, so they repeat values of the two palettes. */
@@ -226,7 +214,6 @@
   --theme-both-tile: #8d867a;
   --viewport-margin: 16px;
   --surface-popover-padding: 6px;
-  --surface-popover-gap: 6px;
 
   /* Grid chrome spacing (Phase 2) */
   --space-grid-8: 8px;
@@ -237,17 +224,6 @@
      the theme picks how light and how vivid the fill is. */
   --tile-fill-lightness: 88%;
   --tile-fill-saturation: 0.85;
-  /* The band `Light` / `Dark` of the Manual color row (docs/manual-color.md decision 6): the fill and the text of a tile in each theme, the same in both. Equal to
-     --tile-fill-lightness, --tile-fill-saturation and --color-text of the themes (a unit test holds them together). */
-  --sample-light-lightness: 88%;
-  --sample-light-saturation: 0.85;
-  --sample-light-text: #15130f;
-  --sample-dark-lightness: 24%;
-  --sample-dark-saturation: 0.45;
-  --sample-dark-text: #f5f2ec;
-  /* The check mark on a circle of `Colors in your grid`, by the contrast with its colour. */
-  --swatch-mark-ink: #15130f;
-  --swatch-mark-paper: #ffffff;
   --chip-fill-lightness: 86%;
   --chip-fill-saturation: 0.85;
 
@@ -271,8 +247,7 @@
   --radius-tile: 19px;
   --radius-drop-highlight: calc(var(--radius-tile) + 1px);
   --radius-status-chip: 20px;
-  --radius-pill: 999px; /* the capsule: buttons, the segmented track and thumb, chips and the progress pills of the first-run wizard */
-  --radius-wizard-row: 13px; /* the rows of the first-run wizard keep the tile radius the base had, at every cell size */
+  --radius-pill: 999px; /* the capsule: buttons, the segmented track and thumb, chips and the progress pills of the window with steps */
 
   /* Grid chrome typography (Phase 2) */
   --font-size-weather-primary-cell-64: 16px;
@@ -489,6 +464,49 @@
   }
 }
 
+/* The two themes at once, for the pair of tiles of the step `Custom color` (docs/link-window.md decision 7): what a tile takes from its theme, whatever
+   the theme of the page. A unit test holds these equal to the tokens of the themes. */
+[data-sample="light"] {
+  --color-bg: #f3f1ed;
+  --color-surface-tile: #ffffff;
+  --color-text: #15130f;
+  --color-text-muted: #625d55;
+  --shadow-tile: var(--shadow-tile-near), var(--shadow-tile-far);
+  --tile-shade: 1;
+  --page-glow-strength: 0.35;
+  --letter-fill: rgb(0 0 0 / 6%);
+  --tile-fill-lightness: 88%;
+  --tile-fill-saturation: 0.85;
+  --chip-fill-lightness: 86%;
+  --chip-fill-saturation: 0.85;
+}
+
+[data-sample="dark"] {
+  --color-bg: #151310;
+  --color-surface-tile: #2d2a23;
+  --color-text: #f5f2ec;
+  --color-text-muted: #a9a297;
+  --shadow-tile: none;
+  --tile-shade: 0;
+  --page-glow-strength: 0.147;
+  --letter-fill: rgb(255 255 255 / 12%);
+  --tile-fill-lightness: 24%;
+  --tile-fill-saturation: 0.45;
+  --chip-fill-lightness: 30%;
+  --chip-fill-saturation: 0.4;
+}
+
+/* :root has already worked these out from its own theme. */
+[data-sample] {
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --color-text-on-fill: color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text));
+  --stage-image:
+    radial-gradient(75% 80% at 0 0, color-mix(in srgb, var(--page-glow-cool) calc(var(--page-glow-strength) * var(--page-texture) * 85%), transparent), transparent 70%),
+    radial-gradient(75% 80% at 100% 100%, color-mix(in srgb, var(--page-glow-warm) calc(var(--page-glow-strength) * var(--page-texture) * 90%), transparent), transparent 70%);
+  color: var(--text);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 }
@@ -505,7 +523,7 @@
 }
 
 /* More contrast asked for by the system: a plain page, no glow and no grain (docs/visual-language-font-glow.md Ruling 9), and the edges of the filled controls are back
-   (docs/visual-style-fill.md decision 11; the accent and the danger button have their own rule in controls.css). */
+   (docs/visual-style-fill.md decision 11; the accent has its own rule in controls.css). */
 @media (prefers-contrast: more) {
   :root {
     --page-texture: 0;

@@ -7,8 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Everything in this section ships as version 0.2.0 (2026-12-05): the new tab page is now a full-window grid, links and
-weather are tiles in four sizes that you place yourself.
+### Wide windows
+
+- On a page of 768 x 392 px and more Settings, Add link, Edit link, Edit weather and the first run open as a window of
+  720 x 440 px in two columns. A smaller page, or a large browser font, keeps the narrow window as it was.
+- Settings: the four sections stay on the left, the chosen one is shown on the right; Appearance is open from the start.
+- Add link, Edit link and Edit weather: the live tile stays on the left through all steps.
+- The first run shows a preview of the grid that Finish makes for the chosen links.
+- In the wide window the main button stands at the lower edge, and a failed save is told right above it.
+- A new size of the page while a window is open keeps its step, draft, focus and running work.
+
+### Icons
+
+- All 32 icons are redrawn in one soft outline style of Quiet Tab: the same meaning and composition as before, rounder
+  vertices of chevrons, arrows and the check, smooth corners of containers, a fuller eye, drop and gear, a `link` of two full arches. The
+  thermometer is wider. Sizes and stroke are unchanged. The rules of the style are in `docs/icons.md`.
+- The icons are drawn by this project on a grid of its own, so `THIRD_PARTY_LICENSES.md` lists no icon set.
+
+### License
+
+- Quiet Tab is now source-available under PolyForm Strict 1.0.0 instead of MIT, with a permission for anyone to use
+  the Chrome Web Store version. The name and the icon are not licensed. Versions published before this change keep
+  the MIT license they came with.
+- The package holds `LICENSE` and `THIRD_PARTY_LICENSES.md`.
+- `README.md` says what the extension sends, how fast it is and how to check the installed copy against the code.
+
+Version 0.2.0 (2026-12-05) made the new tab page a full-window grid: links and weather are tiles in four sizes that you
+place yourself. Not everything in this section is in 0.2.0: the License part above and later changes are not.
 
 ### Release
 
@@ -38,6 +63,54 @@ weather are tiles in four sizes that you place yourself.
 
 ### Changed
 
+- `Edit weather` is a new window (`docs/weather-window.md`). Where an entry below describes its rows or its buttons,
+  this is how it looks now.
+  - It shows the tile as your grid has it, and the choices under it change the tile at once: the size, `Alignment` and
+    `City name` (`Shown` or `Hidden`, was `City label`).
+  - What the tile cannot show is dimmed, with the reason next to its name.
+  - There is no `Cancel`: close the window or press Escape. `Save` always works, and with nothing changed it only closes
+    the window. The line about the city stands under it.
+- Escape held down closes the window over the grid and no longer turns edit mode off after it. Enter held down on a button of a window no longer presses
+  `Edit grid` when the focus goes there.
+- When a change could not be saved in a low window, the button that was pressed stays in view: `Save`, `Add`, and `Finish` of the first run.
+- `Delete link?`, `Hide …?`, `Tidy up the grid?`, `Size for all tiles` and `Reset grid?` are new windows (`docs/confirmations.md`).
+  Where an entry below describes their buttons, their title or their focus, this is how it looks now.
+  - The window shows what it is about: the tile that goes, or for `Tidy up` your grid now and after. In a low window
+    there is no picture.
+  - One button and no `Cancel`: close the window, press Escape or click outside. The window opens on its close button, so
+    Enter alone deletes, hides or resets nothing (`Size for all tiles` opens on the marked size). `Delete` and `Reset grid` are red.
+  - While it writes, the button says so (`Deleting…`, `Tidying up…`) and the window stays open until the answer.
+  - For 300 ms after `Delete link?` or `Hide …?` has closed a click on the page does nothing, as after the other windows.
+  - An Enter that is held down closes a window once: it does not open the window again or press the next tile. Held down on **Add** in edit mode it opens the menu and no longer presses `Add link` in it.
+- The menu of `Add` is one list: `Add link`, and under `Weather tiles` every hidden weather tile with its icon. A tile comes
+  back in one press; `Add weather tile…` is gone. In a low page the arrows and the wheel scroll the menu, not the page under it.
+- A weather tile without data shows `Retry` where its value would stand, instead of a dash and a small sign in the corner.
+- A red button that works, `Replace` of the settings too, is dimmed less, so its words can be read, and a main
+  button that works no longer changes its color under the pointer.
+- `Add link` and `Edit link` are a new window (`docs/link-window.md`). Where an entry below describes their rows, the
+  `Manual color` row or their buttons, this is how it looks now.
+  - The first screen shows the tile as your grid will have it, the fields `Link` and `Name`, the rows `Icon`, `Color` and
+    `Size and text`, each with its value, and one button, `Add` or `Save`. There is no `Cancel`: close the window or press
+    Escape. A row opens a step in the same window.
+  - What a size cannot show is dimmed, with the reason next to its name. `Custom` is now `Picture`, and `Manual` is
+    `Custom color`.
+  - `Custom color` shows the tile in the light and the dark theme. The colors of your grid are in the step `Color`, as
+    squares under `In your grid`.
+  - A picture given by address is loaded for the preview before you save the link.
+  - `Add` or `Save` with `Picture` and nothing chosen asks for a file or an address. An error of the icon or the
+    color opens the step where it is put right.
+  - For 300 ms after this window has closed a click on the page does nothing, as after the settings and the city window: the
+    second click of a double click opens nothing under it.
+- One way to choose a city, in three places (`docs/first-run-city.md`): the city window of the `Set a city` tile, the new
+  section `City` of the settings and step 1 of the first run. You pick a suggestion or press `Use my location`; nothing
+  opens over the window. Where an entry below names the city window, the city field or the link `use your location`,
+  this is how it looks now.
+  - In the city window and in the settings one press saves. You can leave the window while it saves; a message on the grid
+    then says how it ended. In the first run a pick only marks the city, and `Continue` saves it.
+  - The city is changed in the settings. `Edit weather` names the city in one line and no longer opens the city window.
+  - A search that finds nothing or cannot reach the service now says so.
+- The first run looks like the other windows: the starter links are tiles that you switch on and off, four in a row, and
+  `Continue` and `Finish` are no longer yellow.
 - The settings window is now one window with steps (`docs/window-shell.md`): the first screen has three section tiles,
   `Appearance`, `Backup and import` and `About`, and each opens inside the same window, with an arrow back and Escape
   leading one step back. The theme is chosen by three pictures; export, import and the choice of what to do with a file are
@@ -367,6 +440,8 @@ weather are tiles in four sizes that you place yourself.
 
 ### Removed
 
+- The old city window with its popover list, `Save` and `Cancel`, the city field of `Edit weather` and the rows with check
+  boxes of the first run (`docs/first-run-city.md`). A city is no longer looked up by a typed name at the moment of saving.
 - The "Current: …" line in the Change city window, the extra space kept under the city
   field for an error, and the Delete button in the Edit link dialog (links are still
   deleted with − in edit mode).
@@ -378,6 +453,11 @@ weather are tiles in four sizes that you place yourself.
 
 ### Fixed
 
+- A press outside a window while it saves no longer takes the focus out of it.
+- In the first run and in the windows with steps, an error that is in view stays in view when the window becomes smaller.
+  One that you scrolled away from stays where it is.
+- The city field on step 1 of the first run has the same focus ring as the fields of the other windows
+  (`docs/first-run-city.md`).
 - Changing the grid right after it appears on another device no longer deletes the links that Chrome Sync has not brought yet: they come later, each to its own
   cell or, if you have put something there, to the nearest free one. Until they come they count towards the limit of 200 links, so a nearly full grid can refuse
   a new link while fewer than 200 are on the screen (`docs/late-links.md`). E2E: `dg-107-late-links.mjs`.
@@ -460,7 +540,6 @@ weather are tiles in four sizes that you place yourself.
   restore your layout. Reload this tab." message shows, instead of the add error and a stale desk; a retry no longer adds anything.
 - Link tile labels fit one line at the narrowest cell (56 px, windows up to 360 px): on a 1×2 tile the side padding is 3 px and the label 10 px
   ("YouTube", "ChatGPT", "Amazon" no longer break in the middle of the word); the 2×1 label is 12 px ("ChatGPT" no longer overflows by a pixel).
-
 - A focused tile keeps its focus ring inside the window: tiles carry `scroll-margin: 6px`, so focusing a tile at the window edge scrolls enough to show the ring (except Settings after Finish, which is focused without scrolling since run 42).
 - The failure message of a stale tab that could not restore its layout now has a **Reload** button and goes away on Escape; the notice `Your layout was reset in another tab.` is shown in a neutral colour (errors stay red). Finishing the first-run wizard on a storage another tab cleared now keeps the starter links and restores Settings and Add. After such a restore the tab drops a weather city it still held in memory (the hint tile stands in the first cell, as after a reload). Low-window and rejected-second-write cases are specified and covered (docs/stale-tab-closeout.md). E2E `dg-71-stale-tab-closeout.mjs`.
 - A tab that was open while another tab cleared the extension storage no longer stays broken when it hides or restores a weather tile, saves a weather tile's size or adds a link: those actions now heal the layout like a deleted-link recovery does (Settings and Add come back, an added link is kept) and say `Your layout was reset in another tab.`. If another tab healed the storage in the meantime the tab shows that layout. If the heal fails, the tab shows `Couldn't restore your layout. Reload this tab.` (stays until you reload or act), leaves edit mode and puts focus on the desk instead of `body` (docs/stale-tab-recovery-followups.md). E2E `dg-70-stale-tab-recovery-followups.mjs`.

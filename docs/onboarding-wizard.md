@@ -4,6 +4,8 @@
 
 `implemented`
 
+> **Amended by `docs/first-run-city.md`** (run 86): the look of both steps: the window with steps, the city picker on step 1, tiles instead of rows with check boxes on step 2. The table of links, the three marked at first, `Finish` and its errors stay.
+
 Decision: **do it**. Owner request 2026-10-07 (pipeline stage 0, runs #18 / `dg-60`): replace the **first-run** `#city-modal` with a **two-step wizard** (city, then starter links). The **change-mode** city modal (`showCityModal("change", …)`) stays as today (`docs/modal-overlay-design.md`). Visual canon: notes `superpowers/mockups/2026-10-07-onboarding-wizard/onboarding-mockup-final.html` (progress indicator variant **D**, muted active pill).
 
 Owner decisions (2026-10-07):

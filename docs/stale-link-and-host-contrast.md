@@ -4,6 +4,8 @@
 
 `implemented` — closes backlog 66 and 67 (found by the final design review of run 27, both older than run 27). **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`); storage shape unchanged.
 
+> **Amended by `docs/confirmations.md`** (run 89): the title of the delete confirmation is `Delete link?`, the name of the link stands in the body.
+
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decision 2):** the host line contrast (decision 4, AS-SLH-03). A link tile no longer paints a
 > normalized accent with a gradient: a neutral tile is the card colour with a `--color-text-muted` host line, and a filled tile (colour `Auto` or `Manual`) is a
 > soft fill whose host line is `--color-text-on-fill` (`color-mix` of `--color-text-muted` and `--color-text`, 50 %). The accents, the 70 % mix and the

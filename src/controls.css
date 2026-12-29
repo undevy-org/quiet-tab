@@ -18,144 +18,8 @@
   opacity: 0.45;
 }
 
-.favorite-form {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  width: min(680px, 100%);
-  justify-self: center;
-  padding: 4px 12px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--panel);
-}
-
-.favorite-form__row {
-  display: flex;
-  align-items: center;
-  gap: var(--form-row-gap);
-  padding: var(--form-row-padding-y) 0;
-}
-
-.favorite-form__row-label {
-  line-height: var(--line-height-whole);
-  flex: 0 0 auto;
-  width: var(--form-label-width);
-  min-width: min-content; /* a long word (Alignment, from a browser font of 28px up) moves its control aside instead of running under it */
-  /* Room above and below a label that wraps at a larger browser font (docs/layers-weather-polish.md decision 12). It is invisible for one line at the tested
-     sizes: the field beside it is 40 px high. The stacking block of surfaces.css, where the label stands above its control, sets it to 0. */
-  padding-block: 4px;
-  font-size: var(--font-size-sm);
-  color: var(--muted);
-}
-
-.favorite-form__row > .favorite-input,
-.favorite-form__row > .segmented,
-.favorite-form__row > .chip-group {
-  flex: 1;
-  min-width: 0;
-}
-
-.favorite-form__row--custom-icon {
-  display: none;
-}
-
-.favorite-form:has(input[name="iconMode"][value="custom"]:checked)
-  .favorite-form__row--custom-icon {
-  display: flex;
-}
-
-/* The Emoji row (docs/emoji-icon.md decision 2), the pattern of the Custom icon row above. */
-.favorite-form__row--emoji {
-  display: none;
-}
-
-.favorite-form:has(input[name="iconMode"][value="emoji"]:checked) .favorite-form__row--emoji {
-  display: flex;
-}
-
-/* A control with its hint under it, one column: the Color row (docs/visual-language-foundation.md decision 6) and the Emoji row (docs/emoji-icon.md decision 2).
-   The colour input lives in its own row, Manual color, which is in the layout only while Manual is checked (the pattern of the Custom icon row above). */
-.favorite-form__control-column {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.favorite-form__color-controls .segmented {
-  min-width: 0;
-}
-
-/* The label Color (or Emoji) stands level with its control, not with the column of the control and its hint (the row centres its label on the column, which is
-   a hint taller than the control, so the label sank below the segments): the row aligns to the top, the label is one control high with its text centred.
-   Stacked (a narrow window) the label stands above its control and keeps its own height, see the block of surfaces.css and the query below. */
-.favorite-form__row:has(> .favorite-form__control-column) {
-  align-items: flex-start;
-}
-
-.favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control-height);
-}
-
-@media (max-width: 400px), (max-width: 25rem) {
-  .favorite-form__row:has(> .favorite-form__control-column) > .favorite-form__row-label {
-    display: block;
-    min-height: 0;
-  }
-}
-
-/* The hint under a control. The Color hint is shown by the Color choice, the Emoji hint with its row, so neither depends on the other. */
-.favorite-form__hint,
-.favorite-form__emoji-hint {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  text-wrap: pretty; /* no lone word on the last line (docs/visual-language-font-glow.md decision 9) */
-}
-
-.favorite-form__hint {
-  display: none;
-}
-
-.favorite-form:has(input[name="backgroundColorSource"][value="auto"]:checked) .favorite-form__hint,
-.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__hint {
-  display: block;
-}
-
-.favorite-form__row--manual-color {
-  display: none;
-}
-
-.favorite-form:has(input[name="backgroundColorSource"][value="manual"]:checked) .favorite-form__row--manual-color {
-  display: flex;
-}
-
-.favorite-form__footer {
-  display: flex;
-  align-items: center;
-  gap: var(--form-footer-gap);
-  margin-top: var(--modal-actions-margin-top);
-}
-
-.favorite-form__footer .button {
-  flex: 1;
-  min-width: 0; /* equal halves at every font size: a label wider than its half wraps inside the button instead of pushing it out of the card (docs/backlog-closeout.md decision 8) */
-  min-height: var(--control-height);
-  justify-content: center;
-  gap: var(--form-footer-gap);
-}
-
-/* The side of the slot of the Size shape and its unit, half of the slot (docs/visual-style-fill.md decision 4): read by .segmented__glyph and by the reserve (--glyph-room); the 451 px block of surfaces.css has smaller ones. --segment-thumb-inset is the
-   gap between the thumb and the track: the thumb rule reads it as its `inset`. */
+/* --segment-thumb-inset is the gap between the thumb and the track: the thumb rule reads it as its `inset`. */
 .segmented {
-  --glyph-long: clamp(8px, 50px - 1.5rem, 14px); /* 14px up to a 24px browser font; smaller above it, where the text of the four sizes needs the room */
-  --glyph-short: calc(var(--glyph-long) / 2);
   --segment-thumb-inset: 3px;
   display: flex;
   min-height: var(--control-height);
@@ -317,9 +181,14 @@
   display: none;
 }
 
-/* The room of the shape glyph in the reserve: the slot of .segmented__glyph below plus the gap of .segmented__content. */
-.segmented__label[class*="--size-"] {
-  --glyph-room: calc(var(--glyph-long) + var(--control-gap-icon));
+/* The one eye of a segment (City name of Edit weather): a slot of the icon's own 16 px, and its room in the reserve. */
+.segmented__label--one-eye {
+  --glyph-room: calc(16px + var(--control-gap-icon));
+}
+
+.segmented__eye {
+  display: flex;
+  flex: none;
 }
 
 /* The glyph of a chip is --glyph-eye wide (.chip__glyph above) whatever the window is. */
@@ -340,27 +209,6 @@
   }
 }
 
-/* The Size shape: a solid box of --w by --h, centred by its margins in a square slot of --glyph-long, so the text of every option starts at the same place.
-   It is painted by one thick border and not by a background: forced colors drop a background colour and keep a border in currentColor. */
-.segmented__glyph {
-  --w: var(--glyph-short);
-  --h: var(--glyph-short);
-  flex: none;
-  box-sizing: border-box;
-  width: var(--w);
-  height: var(--h);
-  margin: calc((var(--glyph-long) - var(--h)) / 2) calc((var(--glyph-long) - var(--w)) / 2);
-  border: 0 solid currentColor;
-  border-top-width: var(--h);
-  border-radius: 2.5px;
-}
-
-.segmented__glyph--size-2x1,
-.segmented__glyph--size-2x2 { --w: var(--glyph-long); }
-.segmented__glyph--size-1x2,
-.segmented__glyph--size-2x2 { --h: var(--glyph-long); }
-
-.color-swatch input,
 .segmented__option input,
 .chip input {
   position: absolute;
@@ -423,7 +271,7 @@
 
 .favorite-color-input {
   flex: none;
-  width: 48px;
+  width: var(--control-height);
   height: var(--control-height);
   padding: 0;
   border: var(--control-border-width) solid var(--border-control);
@@ -443,47 +291,20 @@
   border-radius: 0;
 }
 
-.color-control { gap: 8px; }
-.color-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.color-line .segmented { flex: 1; min-width: 0; }
 /* The longest value, `hsl(300, 100%, 100%)`, is whole beside the Copy button: less padding than the other fields, digits of their own width. */
 .favorite-input.color-value { flex: 1; min-width: 0; padding: 0 8px; font-variant-numeric: normal; }
 .favorite-input.color-value[aria-invalid="true"] { border-color: var(--danger); }
-.color-button { width: var(--control-height); height: var(--control-height); border-color: var(--border-control); }
-.color-button:hover:not([aria-disabled="true"]) { background: var(--soft-fill); }
 /* Only the icon and the edge fade: the button keeps its place in Tab, and an opacity of the whole button would fade its focus ring too. */
-.color-button[aria-disabled="true"] { border-color: var(--border); cursor: default; }
+.color-button[aria-disabled="true"] { cursor: default; }
 .color-button[aria-disabled="true"] .icon { opacity: var(--control-disabled-opacity); }
 .color-copy .icon { pointer-events: none; }
-.color-copy:not([data-copied]) .icon + .icon, .color-copy[data-copied] .icon:has(+ .icon), .color-button[hidden], .color-preview[hidden] { display: none; }
-/* 8 px of the padding of the dialog are its reserve: the longest text fills the column almost to its edge, and a wider font must not wrap it. */
-.color-error { display: flex; align-items: center; min-height: 36px; margin: 0 -8px 0 0; color: var(--danger); font-size: var(--font-size-sm); line-height: var(--line-height-whole); overflow-wrap: anywhere; }
+.color-copy:not([data-copied]) .icon + .icon, .color-copy[data-copied] .icon:has(+ .icon), .color-button[hidden] { display: none; }
 .desktop-backdrop[data-picking] { background: transparent; }
 
-.color-preview { display: flex; border-radius: var(--radius-control); overflow: hidden; }
-.color-preview__theme {
-  display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 36px;
-  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--sample-saturation) * 100%) var(--sample-lightness)); color: var(--sample-text);
-  font-size: var(--font-size-sm); font-weight: 600; forced-color-adjust: none;
-}
-.color-preview__theme[data-sample="light"] { --sample-lightness: var(--sample-light-lightness); --sample-saturation: var(--sample-light-saturation); --sample-text: var(--sample-light-text); }
-.color-preview__theme[data-sample="dark"] { --sample-lightness: var(--sample-dark-lightness); --sample-saturation: var(--sample-dark-saturation); --sample-text: var(--sample-dark-text); }
-
-.color-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.color-swatch {
-  position: relative; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%;
-  border: 1px solid var(--border-control); background: var(--swatch); cursor: pointer; forced-color-adjust: none;
-}
-.color-swatch .icon { color: var(--swatch-mark-paper); visibility: hidden; }
-.color-swatch[data-mark="dark"] .icon { color: var(--swatch-mark-ink); }
-.color-swatch:has(input:checked) .icon { visibility: visible; }
-.color-swatch:hover { box-shadow: 0 0 0 2px var(--soft-fill-strong); }
-.desktop-dialog .color-swatch:has(input:focus-visible) { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring); }
-/* A circle and the colour field keep their colours in forced colors, so their edges and rings are named system colours. */
+/* The colour field keeps its colour in forced colors, so its edge and ring are named system colours. */
 @media (forced-colors: active) {
-  .color-swatch, .favorite-color-input { border-color: CanvasText; }
-  .color-swatch:hover { box-shadow: none; }
-  .desktop-dialog .color-swatch:has(input:focus-visible), .desktop-dialog .favorite-color-input:focus-visible { outline-color: CanvasText; box-shadow: none; }
+  .favorite-color-input { border-color: CanvasText; }
+  .desktop-dialog .favorite-color-input:focus-visible { outline-color: CanvasText; box-shadow: none; }
 }
 
 .button {
@@ -535,106 +356,15 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
   background: var(--primary-hover);
 }
 
-/* The yellow button of the first-run wizard, Continue and Finish and nothing else (docs/visual-language-moments.md decision 4). The text is --color-on-accent (12.08:1 on the
-   fill), the edge is transparent as on every .button; hover and pressed change the fill only; focus keeps the fill and takes the ring of the dialogs (surfaces.css); disabled is the shared opacity of .button:disabled. Forced colors: the system draws it, as it draws .button--primary. After the shared rules. */
-.button--accent {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.button--accent:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-}
-
-.button--accent:active:not(:disabled) {
-  background: var(--color-accent-pressed);
-}
-
-/* After .button: same specificity, so the .button color would otherwise win. */
-.button--danger {
-  color: var(--danger);
-}
-
-/* One step lighter than the shared pressed fill, where the red text would fall under 4.5:1. */
-.button--danger:active:not(:disabled) {
-  background: var(--soft-fill-strong);
-}
-
-/* More contrast: these two have an edge of their own; the others take --control-edge (docs/visual-style-fill.md decision 11). */
-@media (prefers-contrast: more) {
-  .button--accent {
-    border-color: var(--color-on-accent);
-  }
-
-  .button--danger {
-    border-color: var(--danger);
-  }
-}
-
-.weather-form {
-  display: flex;
-  flex-direction: column;
-}
-
-.weather-form__field {
-  position: relative;
-}
-
-.weather-form__field > .favorite-input {
-  width: 100%;
-  min-height: var(--control-height);
-  padding-right: 48px;
-}
-
-/* Pinned to the input (40 px high, 36 px button, 2 px inset), not to the wrapper's middle: the wrapper also holds the list while it is docked. */
-.weather-form__clear {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  border-color: transparent;
-  color: var(--muted);
-}
-
-/* The slot rule (docs/visual-style-fill.md decision 7): a button inside a field is muted at rest and has a hover and a focus of its own. */
-.weather-form__clear:is(:hover, :focus-visible):not(:disabled) {
-  background: var(--soft-fill-strong);
-  color: var(--text);
-}
-
-.weather-form__clear[hidden] {
-  display: none;
-}
-
-.weather-form__suggestion {
-  flex: none; /* never shrink a wrapped item inside the capped list: the list scrolls instead */
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height);
-  /* A one-line row stays at --control-height; a long name that wraps keeps breathing room above and below. */
-  padding: var(--list-row-padding-y) var(--control-padding-x);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.weather-form__suggestion:hover {
-  background: var(--soft-fill);
-}
-
-.weather-form__suggestion:active {
-  background: var(--soft-fill-strong);
-}
-
 .add-menu__item {
   display: flex;
+  flex: none;
   align-items: center;
-  min-height: var(--control-height);
-  padding: 0 var(--control-padding-x);
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -642,6 +372,11 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.add-menu__item .icon {
+  flex: none;
+  color: var(--muted);
 }
 
 .add-menu__item:hover {
@@ -656,80 +391,8 @@ button.chip:focus-visible { /* the switch Grid lines (newtab.js): the ring of th
 }
 
 @media (max-width: 600px) {
-  .favorite-form {
-    flex-direction: column;
-  }
-
   .button,
   .favorite-input {
     width: 100%;
   }
-}
-
-/* The Picture row (docs/icon-upload.md): the address, or the card of a chosen file, then the button and its texts. */
-.picture-choose {
-  min-height: var(--control-height);
-}
-
-/* These set a display of their own, which would beat [hidden]. */
-.favorite-input[hidden],
-.picture-choose[hidden],
-.picture-card[hidden] {
-  display: none;
-}
-
-.picture-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.picture-card__thumb {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-control);
-  background: var(--color-fill-soft);
-}
-
-.picture-card__thumb img {
-  width: 28px;
-  height: 28px;
-}
-
-.picture-card__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-md);
-  line-height: var(--line-height-whole);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* No line at rest; hover and focus fill the button as they fill the clear button of the city field. */
-.picture-card .icon-button {
-  border-color: transparent;
-  background: none;
-  color: var(--color-text-muted);
-}
-
-.picture-card .icon-button:is(:hover, :focus-visible) {
-  background: var(--color-fill-soft-strong);
-  color: var(--text);
-}
-
-.picture-card .icon-button:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus-overlay-ring);
-}
-
-.picture-error {
-  margin: 0;
-  color: var(--danger);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-whole);
-  overflow-wrap: anywhere;
 }

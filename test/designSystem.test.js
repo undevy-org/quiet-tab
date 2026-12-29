@@ -14,9 +14,6 @@ describe("design system wiring", () => {
     const css = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
     assert.match(css, /--control-height:\s*40px;/);
     assert.match(css, /--radius-control:\s*14px;/);
-    assert.match(css, /--title-margin-bottom:\s*12px;/);
-    assert.match(css, /--title-group-gap:\s*4px;/);
-    assert.match(css, /--title-group-margin-bottom:\s*20px;/);
     assert.match(css, /--control-disabled-opacity:\s*0\.62;/);
   });
 });
@@ -30,7 +27,6 @@ describe("grid / page chrome tokens (AS-DS-16)", () => {
     assert.match(css, /--radius-status-chip:\s*20px;/);
     assert.match(css, /--radius-popover:\s*20px;/);
     assert.match(css, /--radius-modal:\s*28px;/);
-    assert.match(css, /--radius-wizard-row:\s*13px;/);
     assert.match(css, /--shadow-status:\s*var\(--shadow-popover\);/);
     assert.match(css, /--status-chip-padding-y:\s*10px;/);
     assert.match(css, /--status-chip-padding-x:\s*14px;/);
@@ -100,39 +96,27 @@ describe("overlay control CSS (AS-DS-10)", () => {
     assert.match(css, /\.segmented__option \{[^}]*(?<![-\w])min-height:\s*calc\(var\(--control-height\) - 2 \* var\(--control-border-width\)\)/s);
     assert.doesNotMatch(css, /\.segmented__option \{[^}]*(?<![-\w])height\s*:/si, ".segmented__option has no standalone height (neither height: 38px nor height: calc(...) beside the min-height)");
     assert.doesNotMatch(css, /height:\s*34px/);
-    assert.doesNotMatch(css, /min-height:\s*44px/);
+    // the item of the Add menu is 44px high (docs/confirmations.md decision 11), nothing else here
+    assert.match(css, /\.add-menu__item \{[^}]*min-height: 44px;/);
+    assert.doesNotMatch(css.replace(/\.add-menu__item \{[^}]*\}/, ""), /min-height:\s*44px/);
     assert.doesNotMatch(css, /\.add-menu__item[^}]*min-height:\s*36px/);
   });
 
-  it("declares .button--danger after .button so the modifier wins the equal-specificity cascade", async () => {
-    const css = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
-    const base = css.search(/^\.button \{/m);
-    const danger = css.search(/^\.button--danger \{/m);
-    assert.ok(base > -1 && danger > base, `.button at ${base}, .button--danger at ${danger}`);
-    assert.match(css.slice(danger, css.indexOf("}", danger)), /\{\s*color: var\(--danger\);/);
-  });
-
   it("keeps vertical padding on suggestion rows so a wrapped city name does not touch the row edges", async () => {
+    const windows = await readFile(new URL("../src/windows.css", import.meta.url), "utf8");
+    const row = windows.match(/\n\.row,\n\.row-choice > \.choice \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(row, /padding: 8px 12px;/);
+    assert.match(row, /min-height: 48px;/);
+    assert.match(windows, /\.row__words \{[^}]*overflow-wrap: anywhere;/);
+  });
+
+  it("the title of step 2 of the first run and the line under it are one group (docs/title-group-spacing.md)", async () => {
+    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
+    // docs/first-run-city.md, Distances: the line of step 2 stands 4 px under its title (the body of a window pads by 20 px) and 20 px over the tiles.
     const tokens = await readFile(new URL("../src/design-tokens.css", import.meta.url), "utf8");
-    const css = await readFile(new URL("../src/controls.css", import.meta.url), "utf8");
-    assert.match(tokens, /--list-row-padding-y:\s*8px;/);
-    assert.match(css, /\.weather-form__suggestion \{[^}]*padding: var\(--list-row-padding-y\) var\(--control-padding-x\);/s);
-  });
-
-  it("modal titles use title-margin-bottom token in surfaces.css", async () => {
-    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    assert.match(css, /\.desktop-dialog__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
-    assert.match(css, /\.city-modal__title\s*\{[^}]*margin:\s*0 0 var\(--title-margin-bottom\)/s);
-  });
-
-  it("a title and the paragraph right under it are one group in every window (docs/title-group-spacing.md)", async () => {
-    const css = await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
-    const body = (selector) => css.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
-    assert.match(body(":is(.city-modal, .desktop-dialog) h2:has(+ p)"), /^\s*margin-bottom: var\(--title-group-gap\);\s*$/, "by structure, for windows to come too");
-    for (const selector of [".city-modal__description", ".onboarding-wizard__step-description"]) {
-      assert.match(body(selector), /margin: 0 0 var\(--title-group-margin-bottom\);/, selector);
-    }
-    assert.match(body(".onboarding-wizard__sync-note"), /margin: calc\(var\(--title-group-gap\) - var\(--title-group-margin-bottom\)\) 0 var\(--title-group-margin-bottom\);/);
+    assert.match(tokens, /--surface-modal-padding:\s*20px;/);
+    assert.match(css, /\.window\[data-scrolls="false"\] \.starter-text \{ margin-top: -16px; \}/);
+    assert.match(css, /\.window__body > \.starter-text \+ \.starter-tiles \{ margin-top: 20px; \}/);
   });
 
   // Retired (docs/window-shell.md decision 6): the pin of the first section under the title of the old settings window; the shell's head has its own values in windows.css.
@@ -186,23 +170,21 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
     assert.doesNotMatch(css, /--font-size-(?:xs|sm|md|title):\s*[\d.]+px/);
   });
 
-  it("no font size in design-tokens.css, controls.css or surfaces.css is in px, except the weather tile tokens and the starter icon letter", async () => {
+  it("no font size in design-tokens.css, controls.css or surfaces.css is in px, except the weather tile tokens", async () => {
     const px = [];
     for (const file of ["design-tokens.css", "controls.css", "surfaces.css"]) {
       for (const d of fontSizeDeclarations(await read(file))) {
         if (!usesPx(d.value)) continue;
         const weatherToken = file === "design-tokens.css" && /^--font-size-weather-/.test(d.property);
-        const starterLetter = file === "surfaces.css" && d.selector === ".onboarding-wizard__starter-icon--letter";
-        if (!weatherToken && !starterLetter) px.push(`${file}: ${d.selector} { ${d.property}: ${d.value} }`);
+        if (!weatherToken) px.push(`${file}: ${d.selector} { ${d.property}: ${d.value} }`);
       }
     }
     assert.deepEqual(px, [], "overlay text follows the browser font size");
   });
 
-  it("the starter label uses --font-size-sm; the hint of the city field has no look of its own (it is read out only, docs/visual-style-fill.md decision 6)", async () => {
+  it("the name of a starter tile uses --font-size-xs, 12 px (docs/first-run-city.md decision 9)", async () => {
     const css = await read("surfaces.css");
-    assert.match(css, /\.onboarding-wizard__starter-label \{[^}]*font-size:\s*var\(--font-size-sm\);/s);
-    assert.doesNotMatch(css, /\.city-field__hint/);
+    assert.match(css, /\n\.starter-tile \{[^}]*font-size:\s*var\(--font-size-xs\);/s);
   });
 
   it("the tooltip, the page status chip and the page-level error text size themselves with tokens only, so they scale with the font (Ruling of decision 2)", async () => {
@@ -217,12 +199,12 @@ describe("typography tokens in rem and the 14 px body (run 49)", () => {
 
   it("the starter icon letter is centred in its chip by a line of its own size, not by the 17.4 px it inherits", async () => {
     const surfaces = await read("surfaces.css");
-    assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*line-height:\s*1;/s);
+    assert.match(surfaces, /\.starter-tile__icon--letter \{[^}]*line-height:\s*1;/s);
   });
 
-  it("the starter icon letter stays in px (12 px in a fixed 22 px box) and so do the weather tile tokens", async () => {
+  it("the starter icon letter follows --font-size-sm and the weather tile tokens stay in px", async () => {
     const surfaces = await read("surfaces.css");
-    assert.match(surfaces, /\.onboarding-wizard__starter-icon--letter \{[^}]*font-size:\s*12px;/s);
+    assert.match(surfaces, /\.starter-tile__icon--letter \{[^}]*font-size:\s*var\(--font-size-sm\);/s);
     const tokens = await read("design-tokens.css");
     for (const name of ["primary-cell-64", "secondary-cell-64", "primary-cell-56", "secondary-cell-56", "primary-2x2-cell-72", "secondary-2x2-cell-72", "primary-2x2-cell-64", "secondary-2x2-cell-64", "primary-2x2-cell-56", "secondary-2x2-cell-56"]) {
       assert.match(tokens, new RegExp(`--font-size-weather-${name}:\\s*\\d+px;`), name);
@@ -286,24 +268,12 @@ describe("visual language tokens (run 60)", () => {
   const SAME = {
     "--color-accent": "#f2ce3c",
     "--color-on-accent": "#15130f",
-    // run 65, decision 4: the hover and the pressed fill of .button--accent, the same in both themes (10.55:1 and 8.91:1 with --color-on-accent)
-    "--color-accent-hover": "#e6c02f",
-    "--color-accent-pressed": "#d6b01c",
     "--color-text-on-fill": "color-mix(in srgb, var(--color-text-muted) 50%, var(--color-text))",
     "--tile-edge": "color-mix(in srgb, var(--color-text) 64%, transparent)",
     // run 61, Ruling 13: the two layers of the resting tile shadow are tokens, declared once; the dark theme sets --shadow-tile to none and lists the ring alone
     "--shadow-tile-near": "0 1px 2px rgb(60 50 30 / 8%)",
     "--shadow-tile-far": "0 6px 18px rgb(60 50 30 / 10%)",
-    "--radius-pill": "999px",
-    // run 81 (docs/manual-color.md decisions 6 and 7): the band shows both themes at once, so its tokens do not follow the theme; nor does the mark on a circle
-    "--sample-light-lightness": "88%",
-    "--sample-light-saturation": "0.85",
-    "--sample-light-text": "#15130f",
-    "--sample-dark-lightness": "24%",
-    "--sample-dark-saturation": "0.45",
-    "--sample-dark-text": "#f5f2ec",
-    "--swatch-mark-ink": "#15130f",
-    "--swatch-mark-paper": "#ffffff"
+    "--radius-pill": "999px"
   };
 
   it("every token of the table of decision 1 and of the tone and fill tables has its light and its dark value", async () => {
@@ -315,13 +285,20 @@ describe("visual language tokens (run 60)", () => {
     }
   });
 
-  it("the band Light / Dark draws the fill and the text of a tile of each theme: its tokens equal the tile tokens (docs/manual-color.md decision 6)", async () => {
-    const sets = split(strip(await read("design-tokens.css")));
+  it("the pair of themes of Custom color takes every token of a tile from its theme (docs/link-window.md decision 7)", async () => {
+    const css = strip(await read("design-tokens.css"));
+    const sets = split(css);
+    const names = ["--color-bg", "--color-surface-tile", "--color-text", "--color-text-muted", "--shadow-tile", "--tile-shade", "--page-glow-strength", "--letter-fill",
+      "--tile-fill-lightness", "--tile-fill-saturation", "--chip-fill-lightness", "--chip-fill-saturation"];
     for (const theme of ["light", "dark"]) {
-      for (const [band, tile] of [["lightness", "--tile-fill-lightness"], ["saturation", "--tile-fill-saturation"], ["text", "--color-text"]]) {
-        assert.deepEqual(declared(sets.light, `--sample-${theme}-${band}`), declared(sets[theme], tile), `${theme} ${band}`);
-      }
+      const body = new RegExp(`\\n\\[data-sample="${theme}"\\] \\{([^}]*)\\}`).exec(css)[1];
+      assert.deepEqual([...body.matchAll(/(--[\w-]+):/g)].map((m) => m[1]), names, theme);
+      for (const name of names) assert.deepEqual(declared(body, name), [declared(sets[theme], name)[0]], `${theme} ${name}`);
     }
+    // What :root works out from those is worked out again on the half.
+    const derived = /\n\[data-sample\] \{([^}]*)\}/.exec(css)[1];
+    for (const name of ["--text", "--muted", "--color-text-on-fill", "--stage-image"]) assert.deepEqual(declared(derived, name), [declared(sets.light, name)[0]], name);
+    assert.match(derived, /(?:^|[;\s])color:\s*var\(--text\);/);
   });
 
   it("the accent, the on-accent colour, the fill text and the tile edge are one expression in both themes (declared once, in :root)", async () => {
@@ -372,14 +349,12 @@ describe("visual language tokens (run 60)", () => {
       const css = strip(await read(file));
       assert.doesNotMatch(css, /border-radius:\s*(?:13|14|15|17|19)px/, file);
     }
-    const tokens = strip(await read("design-tokens.css"));
-    assert.match(tokens, /--radius-wizard-row:\s*13px;/, "--radius-wizard-row is declared as 13px");
   });
 
-  it("the first-run wizard rows take --radius-wizard-row, not --radius-tile, and keep the ordinary arc (L0-01)", async () => {
+  it("the starter tiles take --radius-control, not --radius-tile, and keep the ordinary arc (L0-01)", async () => {
     const css = strip(await read("surfaces.css"));
-    const rule = css.match(/\.onboarding-wizard__starter-surface \{[^}]*\}/)[0];
-    assert.match(rule, /border-radius:\s*var\(--radius-wizard-row\);/);
+    const rule = css.match(/\n\.starter-tile \{[^}]*\}/)[0];
+    assert.match(rule, /border-radius:\s*var\(--radius-control\);/);
     assert.doesNotMatch(rule, /--radius-tile|corner-shape/);
   });
 
@@ -391,9 +366,11 @@ describe("visual language tokens (run 60)", () => {
     assert.equal([...grid.matchAll(/@supports \(corner-shape: squircle\)/g)].length, 1);
     assert.equal([...surfaces.matchAll(/@supports \(corner-shape: squircle\)/g)].length, 1);
     assert.deepEqual(selectors(grid), [".chrome-tile", ".city-hint-tile", ".desktop-grid > .drop-highlight", ".favorite-tile", ".weather-tile"]);
-    assert.deepEqual(selectors(surfaces), [".add-menu", ".city-modal__dialog", ".desktop-dialog", ".weather-form__suggestions"]);
+    assert.deepEqual(selectors(surfaces), [".add-menu", ".desktop-dialog"]);
     assert.match(block(grid)[1], /corner-shape:\s*squircle;/);
     assert.match(block(surfaces)[1], /corner-shape:\s*squircle;/);
+    const windows = strip(await read("windows.css"));
+    assert.deepEqual(selectors(windows), [".window.window"], "the card of the window shell");
     assert.doesNotMatch(strip(await read("controls.css")), /corner-shape/);
     assert.doesNotMatch(surfaces.replace(block(surfaces)[0], ""), /corner-shape/);
     assert.doesNotMatch(grid.replace(block(grid)[0], ""), /corner-shape/);
@@ -659,32 +636,16 @@ describe("the waiting ring tokens (run 65, decision 3, AS-VLM-08, 10)", () => {
   });
 });
 
-describe("the wizard chip tokens (run 61, decision 10, AS-VLG-19)", () => {
+describe("the starter letter and the pending chip of the first run (docs/first-run-city.md decision 9)", () => {
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const declared = (scope, name) => [...scope.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((m) => m[1].trim());
 
-  it("--wizard-chip-fill and --wizard-chip-fill-hover: one step from the row at rest and on hover, the same two aliases in both themes (docs/visual-style-fill.md decision 9)", async () => {
-    const css = strip(await read("design-tokens.css"));
-    const { light, dark } = themeBlocks(css);
-    assert.deepEqual(declared(light, "--wizard-chip-fill"), ["var(--soft-fill-strong)"]);
-    assert.deepEqual(declared(light, "--wizard-chip-fill-hover"), ["var(--chip-fill-included-hover)"]);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill"), []);
-    assert.deepEqual(declared(dark, "--wizard-chip-fill-hover"), []);
-  });
-
-  it("the starter letter and the pending chip are painted with the two tokens, at rest and on a hovered row; no chip rule keeps --soft-fill", async () => {
+  it("the starter letter and the pending chip are one rule painted with --soft-fill-strong; no chip rule keeps --soft-fill or changes on hover", async () => {
     const css = strip(await read("surfaces.css"));
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
-    const chip = rules.filter((r) => /starter-icon--letter|data-icon-check="pending"\]/.test(r.selector) && /background:/.test(r.body) && !/opacity: 0\.4/.test(r.body));
-    assert.ok(chip.length >= 4, `the four chip fills are found (${chip.length})`);
-    const hover = chip.filter((r) => /:hover/.test(r.selector));
-    const rest = chip.filter((r) => !/:hover/.test(r.selector));
-    assert.equal(hover.length, 2, "the letter and the pending chip on a hovered row");
-    assert.equal(rest.length, 2, "the letter and the pending chip at rest");
-    for (const r of rest) assert.match(r.body, /background: var\(--wizard-chip-fill\);/, r.selector);
-    for (const r of hover) assert.match(r.body, /background: var\(--wizard-chip-fill-hover\);/, r.selector);
-    for (const r of chip) assert.doesNotMatch(r.body, /--soft-fill/, r.selector);
+    const chip = rules.filter((r) => /starter-tile__icon.*(--letter|data-icon-check="pending")/.test(r.selector) && /background:/.test(r.body));
+    assert.deepEqual(chip.map((r) => r.selector), ['.starter-tile__icon:is(span, [data-icon-check="pending"])']);
+    assert.match(chip[0].body, /background: var\(--soft-fill-strong\);/);
   });
 });
 
@@ -729,14 +690,12 @@ describe("visual language tokens of run 62 (controls)", () => {
     ["--control-edge", "transparent", null],
     ["--control-edge-selected", "transparent", null],
     ["--shadow-thumb", "0 1px 2px rgb(60 50 30 / 16%), 0 3px 8px rgb(60 50 30 / 10%)", "none"],
-    ["--color-title-tail", "var(--color-text-muted)", null],
     ["--font-weight-title", "700", null],
-    ["--font-weight-title-tail", "500", null],
     ["--tooltip-gap", "8px", null]
   ];
 
   it("declares the tokens of the segmented control and the titles with the light and the dark values of the table", async () => {
-    assert.equal(NEW.length, 9);
+    assert.equal(NEW.length, 7);
     const { light, dark } = split(strip(await read("design-tokens.css")));
     for (const [name, l, d] of NEW) {
       assert.deepEqual(declared(light, name), [l], `${name} light`);
@@ -970,21 +929,19 @@ describe("run 65 Task 4: the components of decision 5 (AS-VLM-14)", () => {
 describe("docs/design-system.md: yellow and the four components", () => {
   const doc = () => readFile(new URL("../docs/design-system.md", import.meta.url), "utf8");
 
-  it("has the principle of yellow, with the two places and what yellow is never", async () => {
+  it("has the principle of yellow, with its one place and what yellow is never (docs/first-run-city.md decision 8: it left the first run)", async () => {
     const text = await doc();
     const principle = text.slice(text.indexOf("9. **Yellow is rare.**"), text.indexOf("## Stylesheet map")).replace(/\s+/g, " ");
     assert.ok(principle.length > 0, "principle 9");
-    assert.match(principle, /first-run wizard/);
-    assert.match(principle, /three places only/);
-    assert.match(principle, /pressed Edit grid tile/);
-    assert.match(principle, /never the main button of another dialog/);
+    assert.match(principle, /stands in one place: the pressed Edit grid tile/);
+    assert.match(principle, /never the main button of a window/);
     assert.match(principle, /never a status/);
   });
 
   it("marks three of the four components as having no consumer yet, names the consumer of the strip and gives their sizes, tokens and the markup contract", async () => {
     const text = await doc();
     const from = text.indexOf("### Four components, drawn ahead (three with no consumer yet)");
-    const section = text.slice(from, text.indexOf("### Form chrome"));
+    const section = text.slice(from, text.indexOf("### The window with steps"));
     assert.ok(from > 0 && section.length > 0, "the section");
     for (const name of ["`.icon-bar`", "`.action-strip`", "`.tag`", "`.counter`"]) assert.ok(section.includes(name), name);
     assert.match(section, /The strip has its consumer now: "Grid tidied\." with Undo/);
@@ -997,13 +954,13 @@ describe("docs/design-system.md: yellow and the four components", () => {
     assert.doesNotMatch(section, /quiet-tab-notes|\.private\//, "a public document names no private notes");
   });
 
-  it("says in one phrase how .button--accent looks in forced colors", async () => {
-    assert.match((await doc()).replace(/\s+/g, " "), /In forced colors the system draws `\.button--accent` as it draws any button: hover and pressed are the system's, and what differs is the focus and the disabled state/);
+  it("names no yellow button", async () => {
+    assert.doesNotMatch(await doc(), /button--accent|color-accent-(hover|pressed)/);
   });
 
-  it("lists the yellow outside the wizard among the accepted exceptions", async () => {
+  it("lists the yellow beside the Edit grid tile among the accepted exceptions", async () => {
     const text = await doc();
-    assert.match(text.slice(text.indexOf("## Accepted exceptions")), /The pressed icon of `\.icon-bar` and the `\.counter` \| yellow outside the wizard/);
+    assert.match(text.slice(text.indexOf("## Accepted exceptions")), /The pressed icon of `\.icon-bar` and the `\.counter` \| yellow beside the pressed Edit grid tile/);
   });
 });
 
@@ -1019,19 +976,19 @@ describe("dialog cards stand on whole pixels (AS-VSF-15)", () => {
     assert.ok(rule.indexOf("transform: translate(-50%, -50%);") >= 0 && rule.indexOf("transform: translate(-50%, -50%);") < rule.search(ROUNDED), "Chrome before 125 keeps the plain translate");
   });
 
-  it("the city window and the wizard: the flex centre stays outside @supports, the rounded centre is inside", async () => {
-    const css = await sheet("surfaces.css");
-    assert.match(css.match(/\.city-modal \{[^}]*\}/)[0], /align-items: center;\s*justify-content: center;/);
-    const block = css.slice(css.indexOf("@supports (top: round(down, 50%, 1px))"));
-    assert.match(block, /^@supports[^{]*\{\s*\.city-modal \{\s*align-items: flex-start;\s*justify-content: flex-start;\s*\}\s*\.city-modal__dialog \{/);
-    assert.match(block.slice(0, 500), ROUNDED);
+  it("the window shell (the city window and the wizard): the older centring first, then the rounded one", async () => {
+    const rule = (await sheet("windows.css")).match(/\.window\.window \{[^}]*\}/)[0];
+    const older = rule.indexOf("transform: translateX(-50%);");
+    const rounded = rule.search(/left: round\(down, 50%, 1px\);\s*transform: translate\(round\(-50%, 1px\), 0\);/);
+    assert.ok(older >= 0 && older < rounded, "Chrome before 125 keeps the plain translate");
   });
 
   it("the texts of a card have a whole line, a control keeps its own", async () => {
-    assert.match(await sheet("surfaces.css"), /:is\(\.city-modal, \.desktop-dialog\) :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
-    assert.match(await sheet("surfaces.css"), /\.desktop-dialog__error \{[^}]*line-height: var\(--line-height-whole\);/, "the message of a dialog is a div");
+    assert.match(await sheet("surfaces.css"), /\.desktop-dialog :is\(h2, p\) \{\s*line-height: var\(--line-height-whole\);\s*\}/);
+    assert.match(await sheet("windows.css"), /\.window__text,\s*\.window__note \{[^}]*line-height: var\(--line-height-whole\);/);
+    assert.match(await sheet("windows.css"), /\.window__title \{[^}]*line-height: var\(--line-height-whole\);/);
     const controls = await sheet("controls.css");
-    for (const selector of ["favorite-form__row-label", "segmented__label"]) assert.match(controls, new RegExp(`\\n\\.${selector} \\{[^}]*line-height: var\\(--line-height-whole\\);`), selector);
+    assert.match(controls, /\n\.segmented__label \{[^}]*line-height: var\(--line-height-whole\);/);
   });
 });
 

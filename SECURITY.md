@@ -7,9 +7,9 @@ browser extension; older versions are not maintained.
 
 ## Reporting a vulnerability
 
-Please report security issues privately rather than opening a public issue.
-Use GitHub's **Report a vulnerability** (Security Advisories) on the repository,
-or contact the maintainer directly through their GitHub profile.
+Please do not put the details of a security problem into a public issue.
+Open an [issue](https://github.com/undevy-org/quiet-tab/issues) that says only that
+you have a security report, and the maintainer will give you a private channel.
 
 Include enough detail to reproduce the issue. You can expect an initial response
 within a reasonable time, and coordinated disclosure once a fix is available.

@@ -4,6 +4,12 @@
 
 `implemented`
 
+> **Amended by `docs/link-window.md`**: the rows `On tile` and `Alignment` of the link windows stand in the step `Size and text`, where what a size cannot show is dimmed and says why.
+
+> **Amended by `docs/first-run-city.md`** (run 86): the row `City` of `Edit weather` is a line of text.
+
+> **Amended by `docs/weather-window.md`** (run 88): decision 5 and AS-TTO-12, only for the window: the row `City label` is the switch `City name`, dimmed where the tile cannot show it, and `Save` no longer waits for a change. What is stored and sent stays.
+
 > **Amended by `docs/tile-text-align.md`** (run 75): the icon of a tile with no text is centered by default, not always (decision 3; its own rule for 2×1 is gone); the link form and Edit weather end with the row `Alignment`, and a change of it enables `Save` (decisions 4 and 5). Accepted exception 9 now holds at 320×640 too: "both inside" is checked at 320×730.
 
 > **Superseded in part (run 60, `docs/visual-language-foundation.md` decisions 6 and 7):** the `Color` row and the Tab order that counts it. The `Color` row now has three options

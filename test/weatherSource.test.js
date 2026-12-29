@@ -2,8 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 
+import { suggestionParts } from "../src/cityPicker.js";
+
 async function source() {
   return readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+}
+
+async function picker() {
+  return readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
 }
 
 async function html() {
@@ -19,6 +25,12 @@ async function css() {
   ]);
   return surfaces + controls + app;
 }
+
+const fn = (code, name) => {
+  const start = code.indexOf(`function ${name}(`);
+  assert.ok(start > -1, name);
+  return code.slice(start, code.indexOf("\n}\n", start));
+};
 
 describe("newtab weather source", () => {
   it("renders weather as grid tiles from weatherTiles.js instead of a separate root", async () => {
@@ -47,29 +59,34 @@ describe("newtab weather source", () => {
     assert.equal(code.match(/\bvoid startWeather\(/g).length, 1, "only the hook starts the load at open");
   });
 
-  it("submits the modal's city form through setCity and keeps the modal open with the error on failure", async () => {
+  it("saves a picked city through selectLocation and keeps the window open with the error on failure", async () => {
     const code = await source();
-    assert.match(code, /form\.dataset\.weatherForm !== "city"/);
     // run 44: change mode persists after the forecast (the wizard saves first, after a check for an arriving grid: docs/new-device-onboarding.md decision 6)
-    assert.match(code, /changeCity\(\(isStale\) => weatherService\.setCity\(cityName, \{ persist: "after-forecast", isStale \}\)\)/);
-    assert.match(code, /changeCity\(\(isStale\) => weatherService\.setCity\(cityName, \{ isStale, beforeSave: checkArrival \}\), \{ onSuccess: goToOnboardingStep2 \}\)/);
-    assert.match(code, /cityModalError = weatherErrorMessage\(error\);/);
+    const save = fn(code, "saveCity");
+    assert.match(save, /await storeCity\(city, \{ persist: "after-forecast", beforeSave: \(\) => cityHold \}\);/);
+    assert.match(save, /if \(done\.failure\) \{\s*if \(open\) picker\.fail\(weatherErrorMessage\(done\.failure\), /);
+    assert.doesNotMatch(save, /closeDesktopDialog/);
+    const wizard = fn(code, "continueWizard");
+    assert.match(wizard, /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
+    assert.match(wizard, /if \(done\.failure\) picker\.fail\(weatherErrorMessage\(done\.failure\), [^\n]*\n\s*else showStarters\(\);/);
     assert.doesNotMatch(code, /weatherFormError/);
   });
 
-  it("closes the city modal from its own dismiss button, with no editing state", async () => {
+  it("closes the city window through the shell, with no editing state", async () => {
     const code = await source();
-    assert.match(code, /dataset\.cityModalAction = "cancel"/);
+    assert.match(code, /case "city":\s*case "settings":\s*desktopShell = createWindowShell\(root, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy, wide: dialog\.kind === "settings" \? "nav" : null \}\);/);
     assert.doesNotMatch(code, /"edit-city"/);
     assert.doesNotMatch(code, /"cancel-edit-city"/);
     assert.doesNotMatch(code, /startEditingCity|stopEditingCity|isEditingCity/);
   });
-  it("blocks weather actions while a request is in flight", async () => {
-    const code = await source();
-    assert.match(code, /let weatherBusy = false;/);
-    assert.match(code, /\|\| weatherBusy\) return;/);
-    assert.match(code, /if \(weatherBusy \|\| !weatherService\) return;/);
-    assert.match(code, /if \(!cityName\) \{\s*cityModalError = "Enter a city name";/);
+  it("blocks city actions while a saving or a lookup is in flight", async () => {
+    const code = await picker();
+    assert.match(code, /function take\(one, option, event\) \{\s*if \(working\) return;/);
+    assert.match(code, /async function useMyLocation\(event\) \{\s*if \(working\) return;/);
+    assert.match(code, /if \(event\.repeat \|\| working\) return;/, "Enter in the field");
+    assert.match(code, /const busy = saving \|\| working !== null;[\s\S]*?input\.readOnly = busy;/);
+    assert.match(code, /control\.ariaDisabled = busy \? "true" : null;/);
+    assert.match(await source(), /async function continueWizard\(\) \{\s*if \(wizardWorks\) return;/);
   });
 
   it("has no weather panel markup, and labels the desktop root as the grid", async () => {
@@ -158,207 +175,113 @@ describe("newtab weather source", () => {
     assert.match(styles, /\.weather-tile\[data-stale="true"\]\s*\{[^}]*border: 1px dashed var\(--tile-edge\);/s); // docs/visual-language-foundation.md decision 3, Ruling 11
   });
   it("wires searchCities for live city suggestions with debounce, minimum length, and request cancellation", async () => {
-    const code = await source();
-    assert.match(code, /searchCities/);
-    assert.match(code, /query\.length < 2/);
-    assert.match(code, /new AbortController\(\)/);
-    assert.match(code, /}, 250\);/);
+    const code = await picker();
+    assert.match(code, /const SEARCH_LETTERS = 2;/);
+    assert.match(code, /const SEARCH_DELAY_MS = 250;/);
+    assert.match(code, /if \(text\.length < SEARCH_LETTERS\) drawList\(\[\], null\);\s*else if \(!event\?\.isComposing\) startSearch\(text, SEARCH_DELAY_MS\);/);
+    assert.match(code, /if \(delay\) timers\.push\(setTimeout\(run, delay\)\);/);
+    assert.match(code, /const calls = new AbortController\(\);/);
+    assert.match(code, /searchCities\(text, \{ signal: calls\.signal \}\)/);
   });
 
-  it("resets suggestion state on every fresh mount of the city form and guards stale async responses", async () => {
-    const code = await source();
-    const formStart = code.indexOf("function createCityForm(mode, location) {");
-    const formEnd = code.indexOf("function createWeatherMetricTile(");
-    const form = code.slice(formStart, formEnd);
-
-    assert.ok(formStart > -1 && formEnd > formStart);
-    assert.match(form, /weatherFormGeneration \+= 1;/);
-    assert.match(form, /const formGeneration = weatherFormGeneration;/);
-    assert.match(form, /weatherUi = hideSuggestions\(weatherUi\);/);
-    assert.match(form, /formGeneration !== weatherFormGeneration/);
+  it("keeps the suggestion state inside one picker and guards stale async responses", async () => {
+    const code = await picker();
+    const block = code.slice(code.indexOf("export function createCityPicker("));
+    assert.match(block, /let suggestions = \[\];\s*let listFor = null;[^\n]*\n\s*let search = null;/, "every mounted picker starts empty");
+    assert.match(block, /const end = \(cities, error\) => \{\s*if \(search !== own\) return;\s*stopSearch\(\);/);
+    assert.match(block, /if \(lookup !== calls\) return;/, "a position that arrives after the block was left changes nothing");
   });
 
-  it("selects a suggested city without a separate geocoding round-trip", async () => {
+  it("saves a picked city without a separate geocoding round-trip", async () => {
     const code = await source();
-    assert.match(code, /"select-city"/);
-    assert.match(code, /weatherService\.selectLocation\(\{/);
+    assert.match(code, /pick: \(city, option\) => void saveCity\(city, option, picker,/);
+    assert.match(fn(code, "saveCity"), /await storeCity\(city, \{/);
+    assert.match(fn(code, "storeCity"), /return weatherService\.selectLocation\(\{ name, country, latitude, longitude \}, \{ isStale, \.\.\.options \}\);/);
+    assert.doesNotMatch(code, /geocodeCity|weatherService\.setCity/);
   });
 
-  it("keeps the input focused when clicking a suggestion, so the click is not lost to a blur race", async () => {
-    const code = await source();
-    const formStart = code.indexOf("function createCityForm(mode, location) {");
-    const formEnd = code.indexOf("function createWeatherMetricTile(");
-    const form = code.slice(formStart, formEnd);
-
-    assert.ok(formStart > -1 && formEnd > formStart);
-    assert.match(
-      form,
-      /suggestionsList\.addEventListener\("mousedown", \(event\) => \{\s*event\.preventDefault\(\);[^\n]*\n/
-    );
-    // A press on an item also cancels the pending request, so a late response never replaces the list under the press.
-    const press = form.slice(form.indexOf('suggestionsList.addEventListener("mousedown"'), form.indexOf("});", form.indexOf('suggestionsList.addEventListener("mousedown"')));
-    assert.match(press, /closest\("\.weather-form__suggestion"\)\) cancelPendingSuggestionRequest\(\);/);
+  it("keeps the input focused when clicking a suggestion, and a press cancels the pending request", async () => {
+    const code = await picker();
+    assert.match(code, /list\.addEventListener\("mousedown", \(event\) => \{\s*event\.preventDefault\(\);[^\n]*\n\s*stopSearch\(\);\s*\}\);/);
   });
 
-  it("cancels a pending suggestion request when focus leaves the field wrapper or Escape is pressed (Escape is central)", async () => {
-    const code = await source();
-    const formStart = code.indexOf("function createCityForm(mode, location) {");
-    const formEnd = code.indexOf("function createWeatherMetricTile(");
-    const form = code.slice(formStart, formEnd);
-
-    const helperStart = form.indexOf("function cancelPendingSuggestionRequest()");
-    const helperBody = form.slice(helperStart, form.indexOf('input.addEventListener("input"'));
-    assert.ok(helperStart > -1);
-    assert.match(helperBody, /clearTimeout\(debounceTimer\)/);
-    assert.match(helperBody, /abortController\.abort\(\)/);
-
-    // The old 150 ms blur timer is gone: the field wrapper's focusout closes the list only when focus leaves the wrapper.
-    assert.doesNotMatch(form, /input\.addEventListener\("blur"/);
-    const focusoutStart = form.indexOf('field.addEventListener("focusout"');
-    assert.ok(focusoutStart > -1);
-    const focusout = form.slice(focusoutStart, form.indexOf("});", focusoutStart));
-    assert.match(focusout, /field\.contains\(event\.relatedTarget\)\) return;/);
-    assert.match(focusout, /if \(!document\.hasFocus\(\)\) return;/);
-    assert.match(focusout, /cancelPendingSuggestionRequest\(\)/);
-    assert.match(form, /suggestionsList\.addEventListener\("focusin", cancelPendingSuggestionRequest\)/);
-
-    const keydownStart = form.indexOf('input.addEventListener("keydown"');
-    assert.ok(keydownStart > -1);
-    const keydownHandler = form.slice(keydownStart, form.indexOf('suggestionsList.addEventListener("keydown"'));
-    assert.doesNotMatch(keydownHandler, /Escape/);
-
-    const formObject = form.slice(form.indexOf("activeCityForm = {"));
-    for (const key of ["cancelPending", "renderSuggestions", "refresh", "place", "focusField", "dispose", "choose", "chosen", "recentlyChosen"]) {
-      assert.match(formObject, new RegExp(`\\b${key}\\b`), key);
-    }
-    assert.match(
-      code,
-      /layer === "citySuggestions"\) \{\s*activeCityForm\?\.cancelPending\(\);\s*weatherUi = hideSuggestions\(weatherUi\);\s*activeCityForm\?\.renderSuggestions\(\);\s*activeCityForm\?\.focusField\(\);/
-    );
+  it("cancels a pending suggestion request when the list is used, the block is left or Escape empties the field (Escape is central)", async () => {
+    const code = await picker();
+    assert.match(code, /own\.stop = \(\) => \{\s*timers\.forEach\(clearTimeout\);\s*calls\.abort\(\);\s*\};/);
+    assert.match(code, /function stopSearch\(\) \{\s*search\?\.stop\(\);\s*search = null;\s*\}/);
+    assert.match(code, /const rest = \(\) => \{\s*stopSearch\(\);\s*lookup\?\.abort\(\);/);
+    assert.match(code, /destroy\(\) \{[^}]*?rest\(\);\s*sizes\.disconnect\(\);/);
+    // the list stays when the focus leaves it (docs/first-run-city.md), and the block has no Escape handler of its own
+    assert.doesNotMatch(code, /"blur"|"focusout"|"Escape"/);
+    assert.match(code, /escape\(\) \{\s*if \(working \|\| \(input\.value === "" && suggestions\.length === 0\)\) return false;\s*empty\(\);\s*return true;\s*\},/);
+    assert.match(await source(), /if \(!event\.repeat && !cityPicker\?\.escape\(\)\) desktopShell\.escape\(\);/);
   });
 
   it("ignores a suggestion response that arrives while focus is on a list item", async () => {
-    const code = await source();
-    assert.match(
-      code,
-      /if \(signal\.aborted \|\| formGeneration !== weatherFormGeneration \|\| weatherBusy \|\| suggestionsList\.contains\(document\.activeElement\)\) \{/
-    );
+    const code = await picker();
+    assert.match(code, /list\.addEventListener\("focusin", stopSearch\);/);
+    assert.match(code, /const end = \(cities, error\) => \{\s*if \(search !== own\) return;/);
   });
 
-  it("choosing a suggestion fills the field and closes the list; it does not save (D9)", async () => {
-    const code = await source();
-    const listeners = code.slice(code.indexOf("function attachCityModalListeners(root) {"), code.indexOf("let cityModalShownThisLoad"));
-    const branchStart = listeners.indexOf('const suggestion = target.closest(\'[data-weather-action="select-city"]\');');
-    assert.ok(branchStart > -1);
-    const branch = listeners.slice(branchStart, listeners.indexOf("root.addEventListener(\"submit\""));
-    assert.match(branch, /activeCityForm\?\.choose\(\{/);
-    assert.doesNotMatch(branch, /changeCity/);
-    const form = code.slice(code.indexOf("function createCityForm(mode, location) {"), code.indexOf("function buildCityModal("));
-    const choose = form.slice(form.indexOf("choose(city) {"), form.indexOf("chosen: () =>"));
-    assert.match(choose, /^choose\(city\) \{\s*closeList\(\);/);
-    assert.match(choose, /input\.focus\(\)/);
-    assert.match(form, /function closeList\(\) \{\s*cancelPendingSuggestionRequest\(\);/);
-    // Save uses the remembered choice without a second geocoding request; edited text drops it.
-    assert.match(listeners, /const picked = activeCityForm\?\.chosen\(\);\s*if \(picked\) \{\s*changeCity\(\(isStale\) => weatherService\.selectLocation\(/);
-    assert.match(listeners, /selectLocation\(\{[^}]*\}, \{ persist: "after-forecast", isStale \}\)/);
-    assert.match(form, /chosen: \(\) => \(chosenCity && chosenCity\.label === input\.value \? chosenCity : null\)/);
+  it("a picked suggestion goes to the caller only, and Enter never takes a list of an older text", async () => {
+    const code = await picker();
+    assert.match(code, /option\.addEventListener\("click", \(event\) => take\(one, option, event\)\);/);
+    assert.match(code, /function take\(one, option, event\) \{[\s\S]*?stopSearch\(\);\s*screen\.clear\(\);\s*pick\(one, option\);\s*\}/);
+    assert.doesNotMatch(code, /weatherService|selectLocation|setLocation|chrome\.storage/, "the picker stores nothing");
+    assert.match(code, /else if \(suggestions\.length && listFor === text\) take\(suggestions\[0\], list\.firstChild\);/);
   });
 
-  it("the clear button empties the field, closes the list, cancels the request, forgets the choice and focuses the field", async () => {
-    const code = await source();
-    const form = code.slice(code.indexOf("function createCityForm(mode, location) {"), code.indexOf("function buildCityModal("));
-    const start = form.indexOf('clear.addEventListener("click"');
-    assert.ok(start > -1);
-    const handler = form.slice(start, form.indexOf("});", start));
-    assert.match(handler, /input\.value = "";/);
-    assert.match(handler, /chosenCity = null;/);
-    assert.match(handler, /closeList\(\);/);
-    assert.match(handler, /input\.focus\(\);/);
-  });
-
-  it("a pointer press is tracked for the main button only, cleared on window blur, and every listener is disposed", async () => {
-    const code = await source();
-    const form = code.slice(code.indexOf("function createCityForm(mode, location) {"), code.indexOf("function buildCityModal("));
-    const down = form.slice(form.indexOf("const onPointerDown"), form.indexOf("const onPointerUp"));
-    assert.match(down, /if \(event\.button !== 0\) return;/);
-    assert.match(form, /const onWindowBlur = \(\) => \{\s*pressing = false;/);
-    assert.match(form, /window\.addEventListener\("blur", onWindowBlur\);/);
-    const dispose = form.slice(form.indexOf("dispose: () => {"), form.indexOf("choose(city) {"));
-    for (const line of [
-      'window.removeEventListener("resize", onResize)',
-      'document.removeEventListener("pointerdown", onPointerDown, true)',
-      'document.removeEventListener("pointerup", onPointerUp, true)',
-      'document.removeEventListener("pointercancel", onPointerUp, true)',
-      'window.removeEventListener("blur", onWindowBlur)'
-    ]) {
-      assert.ok(dispose.includes(line), line);
-    }
-    // A failed modal build disposes the half-built form before dropping it.
-    const show = code.slice(code.indexOf("function showCityModal("), code.indexOf("function hideCityModal("));
-    assert.match(show, /\} catch \(error\) \{[\s\S]*?activeCityForm\?\.dispose\?\.\(\);[^\n]*\n\s*activeCityForm = null;/);
-  });
-
-  it("popover items never shrink inside the capped list (the list scrolls instead)", async () => {
-    const cssText = await css();
-    const at = cssText.indexOf(".weather-form__suggestion {");
-    assert.ok(at > -1);
-    assert.match(cssText.slice(at, cssText.indexOf("}", at)), /\bflex: none;/);
+  it("the clear button empties the field, closes the list, cancels the request and focuses the field", async () => {
+    const code = await picker();
+    assert.match(code, /clear: \{ name: "Clear city", press: \(\) => working \|\| empty\(\) \}/);
+    assert.match(code, /function empty\(\) \{\s*input\.value = "";\s*typed\(\);\s*input\.focus\(\);\s*\}/);
+    assert.match(code, /function typed\(event\) \{\s*stopSearch\(\);/);
+    assert.match(code, /if \(text\.length < SEARCH_LETTERS\) drawList\(\[\], null\);/);
   });
 
   it("ignores the second click of a double click on an item, but never a keyboard activation", async () => {
-    const code = await source();
-    const listeners = code.slice(code.indexOf("function attachCityModalListeners(root) {"), code.indexOf("let cityModalShownThisLoad"));
-    assert.match(listeners, /event\.detail > 0 &&\s*activeCityForm\?\.recentlyChosen\(\) &&/);
-    assert.match(listeners, /\[data-city-modal-action\], button\[type="submit"\]/);
-    assert.match(code, /recentlyChosen: \(\) => performance\.now\(\) - chosenAt < 350/);
+    const code = await picker();
+    assert.match(code, /if \(event\.type === "mousedown" && event\.detail === 1\) pressedAt = event\.timeStamp;\s*if \(event\.detail < 2 \|\| swappedAt < pressedAt\) return;\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);/);
+    assert.match(code, /for \(const type of \["mousedown", "click"\]\) document\.addEventListener\(type, drop, true\);/);
+    assert.match(code, /function take\(one, option, event\) \{\s*if \(working\) return;\s*if \(event\?\.detail\) swappedAt = event\.timeStamp;/, "a keyboard activation has no detail and arms nothing");
+    assert.match(code, /if \(event\.detail\) swappedAt = event\.timeStamp;\s*const calls = new AbortController\(\);/, "the same for Use my location");
+    assert.match(code, /export function createCityPicker\([^\n]*\n\s*guardDoubleClick\(\);/);
   });
 
   it("disambiguates suggestions with the same name using admin1", async () => {
-    const code = await source();
-    const formStart = code.indexOf("function createCityForm(mode, location) {");
-    const formEnd = code.indexOf("function createWeatherMetricTile(");
-    const form = code.slice(formStart, formEnd);
-
-    assert.ok(formStart > -1 && formEnd > formStart);
-    assert.match(
-      form,
-      /const labelParts = \[suggestion\.name, suggestion\.admin1, suggestion\.country\]\.filter\([\s\S]*?\(part\) => part[\s\S]*?\);/
-    );
-    assert.match(form, /const label = labelParts\.join\(", "\);/);
+    assert.deepEqual(suggestionParts({ name: "Springfield", admin1: "Illinois", country: "United States" }), {
+      name: "Springfield",
+      note: "Illinois, United States",
+      label: "Springfield, Illinois, United States"
+    });
+    assert.equal(suggestionParts({ name: "Tbilisi", admin1: "Tbilisi", country: "Georgia" }).label, "Tbilisi, Georgia", "a region equal to the city is not said twice");
+    assert.match(await picker(), /option\.setAttribute\("aria-label", suggestionParts\(city\)\.label\);/);
   });
 
-  it("never replaces a mounted city form or a stale first load when weather results arrive late", async () => {
+  it("never replaces a stale first load or an open city picker when weather results arrive late", async () => {
     const code = await source();
 
     assert.doesNotMatch(code, /formHost/);
     // run 48: startWeather also records the known city between the result and the render
-    assert.match(code, /weatherResult = result;\s*if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncWeatherDialogCity\(\);[^\n]*\n\s*\}\s*renderFavorites\(\);/);
+    assert.match(code, /weatherResult = result;\s*if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncCityShown\(\);[^\n]*\n\s*\}\s*renderFavorites\(\);/);
     assert.match(code, /if \(generation !== weatherGeneration\) \{\s*return;\s*\}/);
-    assert.match(code, /const result = await withTimeout\(run\(isStale\)\);[\s\S]*?weatherGeneration \+= 1;\s*weatherResult = result;/);
-    assert.doesNotMatch(code, /function changeCity\(run\) \{\s*weatherGeneration \+= 1;/);
+    // the generation moves only when the answer of a new city is applied, never as the saving starts (a failed one leaves the old load valid)
+    assert.match(code, /done = await withTimeout\(save\(\)\);[\s\S]*?else if \(changed\) takeNewCity\(done\);/);
+    assert.doesNotMatch(fn(code, "storeCity"), /weatherGeneration/);
     assert.match(code, /if \(weatherChanging && currentLocation\(\)\) return null;/);
+    // a result that arrives under an open city step updates the block in place, it does not build a new one
+    assert.match(fn(code, "buildCityStep"), /update\(\) \{\s*picker\.setCity\(knownCity\(\)\);/);
   });
 
-  it("styles the city suggestion dropdown", async () => {
-    const styles = await css();
-    assert.match(styles, /\.weather-form__suggestions\s*\{/);
-    assert.match(styles, /\.weather-form__suggestion\s*\{/);
-  });
-
-  it("keeps a lone word off the end of tooltips and status messages (text-wrap: pretty on three selectors, run 53 decision 8)", async () => {
+  it("keeps a lone word off the end of tooltips and status messages (text-wrap: pretty, run 53 decision 8)", async () => {
     const styles = await css();
     assert.match(styles, /(?:^|\n)\.tooltip \{[^}]*\n  text-wrap: pretty;/);
     assert.match(styles, /(?:^|\n)\.desktop-status \{[^}]*\n  text-wrap: pretty;/);
-    assert.match(styles, /(?:^|\n)\.city-modal \.status--full \{[^}]*\n  text-wrap: pretty;/);
+    assert.match(styles, /:is\(\.city-picker, \.onboarding-wizard\) :is\(\.window__note, \.window__text\),\s*\.city-picker \+ \.window__note \{ text-wrap: pretty; \}/);
   });
 });
 
 describe("newtab weather retry source (AS-WR-13)", () => {
-  const fn = (code, name) => {
-    const start = code.indexOf(`function ${name}(`);
-    assert.ok(start > -1, name);
-    return code.slice(start, code.indexOf("\n}\n", start));
-  };
 
   it("the tile is a native button with the retry action, built without innerHTML", async () => {
     const code = await source();
@@ -422,8 +345,9 @@ describe("newtab weather retry source (AS-WR-13)", () => {
 
   it("a successful city change resets the retry state after weatherLocationError, not between generation and result", async () => {
     const code = await source();
-    assert.match(code, /weatherLocationError = "";[^\n]*\n\s*weatherRetryToken \+= 1;[^\n]*\n\s*weatherUi = resetWeatherRetry\(weatherUi\);/);
-    assert.match(code, /weatherGeneration \+= 1;\s*weatherResult = result;/);
+    const take = fn(code, "takeNewCity");
+    assert.match(take, /weatherGeneration \+= 1;[^\n]*\n\s*weatherResult = result;/);
+    assert.match(take, /weatherLocationError = "";[^\n]*\n\s*weatherRetryToken \+= 1;[^\n]*\n\s*weatherUi = resetWeatherRetry\(weatherUi\);/);
     assert.match(code, /const CITY_REQUEST_TIMEOUT_MS = 15000;/);
   });
 
@@ -565,11 +489,12 @@ describe("newtab weather requests only while a weather tile is shown (run 53, do
     const retry = fn(code, "retryWeather");
     assert.match(retry, /^async function retryWeather\([^)]*\) \{\n  if \(!weatherService \|\| !weatherTileShownNow\(\)\) return;/, "the manual and the automatic path alike");
     assert.ok(retry.indexOf("weatherTileShownNow()") < retry.indexOf("effectiveWeatherResult()"), "the gate comes before anything is read or started");
-    for (const name of ["changeCity", "createCityForm"]) {
+    for (const name of ["storeCity", "saveCity", "takeNewCity", "buildCityStep", "continueWizard"]) {
       const at = code.search(new RegExp(`function ${name}\\(`));
       assert.ok(at > -1, name);
       assert.doesNotMatch(code.slice(at, code.indexOf("\n}\n", at)), /weatherTileShownNow|hasShownWeatherTile/, `${name} is not gated (Accepted exception 6)`);
     }
+    assert.doesNotMatch(await picker(), /weatherTileShownNow|hasShownWeatherTile/, "the picker searches and looks up without a tile");
   });
 
   it("the one hook: scheduled from renderFavorites by a microtask, the remembered value updated before anything starts, the tab flag set from the decision", async () => {
@@ -602,7 +527,9 @@ describe("newtab weather requests only while a weather tile is shown (run 53, do
     assert.ok(retry.indexOf("endWeatherLoad(generation);") > retry.indexOf("await withTimeout(") && retry.indexOf("endWeatherLoad(generation);") < retry.indexOf("token !== weatherRetryToken"), "released when the attempt ends, before its result is dropped or applied");
     assert.match(fn(code, "dropCityClearedElsewhere"), /forgetWeather\(\);/);
     assert.match(fn(code, "forgetWeather"), /weatherGeneration \+= 1;[\s\S]*weatherLoadInFlight = false;[\s\S]*weatherResult = null;/, "a dropped or replaced city supersedes an open load and clears the flag itself");
-    const change = fn(code, "changeCity");
+    const store = fn(code, "storeCity");
+    assert.ok(store.indexOf("if (cityAttempt !== attempt) return null;") < store.indexOf("takeNewCity(done)"), "only the answer of the newest attempt is applied");
+    const change = fn(code, "takeNewCity");
     assert.match(change, /weatherRetryToken \+= 1;[^\n]*\n\s*weatherUi = resetWeatherRetry\(weatherUi\);\n\s*weatherLoadInFlight = false;/);
   });
 

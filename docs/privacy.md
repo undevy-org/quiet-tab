@@ -4,7 +4,7 @@
 
 The extension sends requests to Open-Meteo's public, keyless APIs to fetch weather
 for the city you choose, and may send one reverse-geocoding request per activation
-of **use your location** in the city flows:
+of **Use my location** where you choose a city:
 
 ```text
 https://api.open-meteo.com/v1/forecast
@@ -13,25 +13,36 @@ https://geocoding-api.open-meteo.com/v1/search
 https://nominatim.openstreetmap.org/reverse
 ```
 
-The city name you type is sent to Open-Meteo's geocoding endpoint to resolve
-coordinates. When you tap **use your location**, the extension asks the browser
+The city name you type is sent to Open-Meteo's geocoding endpoint to find
+matching cities and their coordinates. When you tap **Use my location**, the extension asks the browser
 for your position (`navigator.geolocation`, Chrome's own permission prompt). Only
 after you allow it, the rounded coordinates (two decimal places, about 1 km) are
 sent once to Nominatim (OpenStreetMap) to resolve a city name. Weather requests
-then use the stored rounded coordinates, as before. Nominatim and Open-Meteo see
+then use the stored rounded coordinates, as before. The city found this way is
+saved at once in the city window and in the settings; in the first run it is
+saved when you press **Continue**. Nominatim and Open-Meteo see
 your IP address on those HTTPS requests, like any public API.
 
 For links, the extension may ask Chromium for a site's favicon through
 the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
+In **Add link** and **Edit link** the tile is shown before it is saved, so the request for
+a picture by address is made before the save: when you leave the address field (or press
+Enter in it, or leave the step) with an address that can be read, not at each key. With an
+address that is already there the request is made at once: when you open **Edit link** of a
+link that shows such a picture, when you choose **Picture**, and when you take off a file
+that was shown instead of it. Closing the window without saving does not take the request
+back. The site icon on that preview comes from
+`_favicon`, as on the grid, once you pause while typing the link's address.
 A file you choose as the picture of a link is read on this computer and is sent
 nowhere: the page redraws it into a small picture and keeps that here. That picture
 also goes into the grid file, if you export one yourself (see "The grid file").
 The check that replaces Chromium's default grey globe with a letter runs locally
 on the page and still requests only `_favicon`. The favicon is also sampled on the
 page, through the same `_favicon` endpoint, to choose a tile's colour, and only for a
-link whose colour is set to Auto; a link whose colour is None or Manual makes no such
-read.
+link whose colour is set to Auto (in **Add link** and **Edit link**, while **Auto** is
+chosen there, also before the save); a link whose colour is None or a colour of your own
+(**Custom color**) makes no such read.
 
 The interface font (Onest) is part of the extension package and is not requested from
 anywhere: the page loads it from the extension itself.
@@ -89,14 +100,14 @@ saved when you press it). The second one is not synced.
 The extension stores the following in `chrome.storage.sync`:
 
 - the weather city you chose (its name, country, and your rounded coordinates
-  from typing, choosing a suggestion, or **use your location**);
+  from a suggestion you chose, or **Use my location**);
 - your links' saved URLs;
 - labels;
 - domains;
 - icon mode, the emoji you chose for a link's icon (kept if you later choose another icon) and optional custom image URLs;
 - for a link with a picture from a file, a short fingerprint of that file (16 hexadecimal digits taken from its SHA-256),
   so that choosing the same file on another device is recognised; neither the picture nor the name of the file is synced;
-- tile background colors (the colour source None, Auto or Manual, and the last manual colour) and tile size;
+- tile background colors (the colour source None, Auto or a colour of your own, and the last colour of your own) and tile size;
 - whether a link tile shows its name or its link, and whether a weather tile shows the city name (each is saved only when you turn it off);
 - whether the icon and the text of a tile stand at its left or right (saved only when you choose one of the two);
 - each tile's position and size on the grid, and whether a weather tile is shown or hidden;
@@ -135,7 +146,7 @@ explicitly change the city (also by replacing your grid from a file with another
 city arrive from another device or from another tab of this browser without
 fresh saved weather. These requests go to the same Open-Meteo endpoints listed
 under Data Sent, for the city you chose, and send nothing new. A Nominatim
-request happens only when you activate **use your location** and the browser
+request happens only when you activate **Use my location** and the browser
 returns a position.
 
 Removing the extension through the browser's extension manager removes its
@@ -152,5 +163,5 @@ colors.
 
 ## OpenStreetMap
 
-City names from **use your location** come from OpenStreetMap data via
+City names from **Use my location** come from OpenStreetMap data via
 [Nominatim](https://nominatim.openstreetmap.org/). © OpenStreetMap contributors.

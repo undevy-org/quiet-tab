@@ -50,7 +50,7 @@ describe("privacy documentation (AS-UL-22)", () => {
     // the requests go to the endpoints already listed and send nothing new; the Nominatim sentence is kept
     assert.match(section, /Open-Meteo endpoints listed under Data Sent/i);
     assert.match(section, /send nothing new/i);
-    assert.match(section, /A Nominatim request happens only when you activate \*\*use your location\*\*/i);
+    assert.match(section, /A Nominatim request happens only when you activate \*\*Use my location\*\*/);
     // the old, now false, sentence and the wording that the code does not keep stay out of the whole file
     assert.doesNotMatch(text, /happens only when a new tab opens with a stale cache and a chosen city, or when you explicitly change the city/i);
     assert.doesNotMatch(text, /nothing is scheduled on a timer/i, "the wording is polled or repeated on a timer (a return and online do schedule a request)");
@@ -118,14 +118,23 @@ describe("the font is documented (run 61, AS-VLG-01, decision 1)", () => {
     assert.match(text, /not requested from anywhere|never requested/i);
   });
 
-  it("README.md names Onest with its licence and the copyright line of OFL.txt, and Lucide with ISC", async () => {
+  it("README.md names Onest with its licence and the copyright line of OFL.txt", async () => {
     const text = normalize(await readRepoFile("README.md"));
     assert.match(text, /Onest/);
     assert.match(text, /SIL Open Font License,? (Version )?1\.1/i);
     assert.match(text, /Copyright 2021 The Onest Project Authors \(https:\/\/github\.com\/googlefonts\/onest\)/);
-    assert.match(text, /Lucide.{0,60}ISC/);
     assert.match(text, /src\/fonts\//);
     const ofl = normalize(await readRepoFile("src/fonts/OFL.txt"));
     assert.ok(ofl.startsWith("Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)"), "the README copies the line of OFL.txt");
+  });
+});
+
+describe("the documents name what the manifest asks for (the trust documents of README.md)", () => {
+  it("README.md names every permission, and docs/privacy.md every host", async () => {
+    const manifest = JSON.parse(await readRepoFile("manifest.json"));
+    const readme = await readRepoFile("README.md");
+    const privacy = await readRepoFile("docs/privacy.md");
+    for (const permission of manifest.permissions) assert.ok(readme.includes(`- \`${permission}\``), permission);
+    for (const host of manifest.host_permissions) assert.ok(privacy.includes(new URL(host.replace("*", "")).origin), host);
   });
 });

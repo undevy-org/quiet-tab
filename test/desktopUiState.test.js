@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  ADD_MENU_DOUBLE_PRESS_MS, ADD_MENU_DOUBLE_PRESS_SLOP_PX, DIALOG_KINDS, closeDialog, closeMenu, createDesktopUiState, deskRefreshBlocker, deskRefreshDecision, endDrag, enterEditMode, escapeLayer, exitEditMode,
-  dialogRowScrollDelta, healNotice, isSwapSecondPress, openDialog, openMenu, startDrag, toggleEditMode, updateDrag
+  DIALOG_KINDS, closeDialog, closeMenu, createDesktopUiState, deskRefreshBlocker, deskRefreshDecision, endDrag, enterEditMode, escapeLayer, exitEditMode,
+  healNotice, openDialog, openMenu, startDrag, toggleEditMode, updateDrag
 } from "../src/desktopUiState.js";
 
 const edit = () => enterEditMode(createDesktopUiState());
@@ -66,6 +66,10 @@ describe("menu and dialog", () => {
       assert.deepEqual(closeDialog(open), state);
     }
   });
+  it("the city window is a dialog of its own kind and one Escape layer (docs/first-run-city.md decision 7)", () => {
+    assert.ok(DIALOG_KINDS.has("city"));
+    assert.equal(escapeLayer(openDialog(createDesktopUiState(), { kind: "city", id: "weather:uv" })), "dialog");
+  });
   it("run 51: confirm-reset-grid is a dialog kind and opens without an id", () => {
     assert.ok(DIALOG_KINDS.has("confirm-reset-grid"));
     const s = openDialog(createDesktopUiState(), { kind: "confirm-reset-grid" }); // the screen has no edit mode
@@ -77,17 +81,15 @@ describe("menu and dialog", () => {
     const s = openDialog(openMenu(edit(), "add"), { kind: "add-link" });
     assert.equal(s.menu, null);
     assert.equal(closeDialog(s).dialog, null);
-    assert.equal(closeMenu(openMenu(edit(), "restore-weather")).menu, null);
+    assert.equal(closeMenu(openMenu(edit(), "add")).menu, null);
   });
 });
 
 describe("escapeLayer (AS-11)", () => {
   it("returns the topmost layer first", () => {
     let s = openDialog(edit(), { kind: "edit-weather", id: "weather:uv" });
-    assert.equal(escapeLayer(s, { tooltip: true, cityModal: true }), "tooltip");
-    assert.equal(escapeLayer(s, { citySuggestions: true, onboardingWizard: true, cityModal: true }), "citySuggestions");
-    assert.equal(escapeLayer(s, { onboardingWizard: true, cityModal: true }), "onboardingWizard");
-    assert.equal(escapeLayer(s, { cityModal: true }), "cityModal");
+    assert.equal(escapeLayer(s, { tooltip: true, onboardingWizard: true }), "tooltip");
+    assert.equal(escapeLayer(s, { onboardingWizard: true }), "onboardingWizard");
     assert.equal(escapeLayer(s), "dialog");
     s = closeDialog(s);
     assert.equal(escapeLayer(s), "exitEdit");
@@ -110,7 +112,7 @@ describe("escapeLayer (AS-11)", () => {
 
 // ---- the grid re-read on a return (docs/tab-return-refresh.md decisions 5 and 6) ---------------------------------------------------
 // The order of the layers is the order of the list; a layer is built from its own input so that every row can be named.
-const LAYER_ORDER = ["drag", "dialog", "cityModal", "onboardingWizard", "menu", "editMode", "busy"];
+const LAYER_ORDER = ["drag", "dialog", "onboardingWizard", "menu", "editMode", "busy"];
 function layersUp(names) {
   const state = createDesktopUiState();
   const flags = {};
@@ -119,7 +121,6 @@ function layersUp(names) {
     if (name === "dialog") state.dialog = { kind: "add-link" };
     if (name === "menu") state.menu = "add";
     if (name === "editMode") state.editMode = true;
-    if (name === "cityModal") flags.cityModal = true;
     if (name === "onboardingWizard") flags.onboardingWizard = true;
     if (name === "busy") flags.busy = true;
   }
@@ -130,7 +131,7 @@ describe("deskRefreshBlocker", () => {
   it("is null when no layer is up", () => {
     assert.equal(deskRefreshBlocker(createDesktopUiState()), null);
     assert.equal(deskRefreshBlocker(createDesktopUiState(), {}), null);
-    assert.equal(deskRefreshBlocker(createDesktopUiState(), { cityModal: false, onboardingWizard: false, busy: false, dragSettling: false }), null);
+    assert.equal(deskRefreshBlocker(createDesktopUiState(), { onboardingWizard: false, busy: false, dragSettling: false }), null);
   });
 
   it("names each layer when it is the only one", () => {
@@ -284,72 +285,5 @@ describe("healNotice", () => {
 
   it("only a true flag counts (a missing flag is not a failed ensure)", () => {
     assert.equal(healNotice({ ensureFailed: undefined, shownItems: [] }), "reset");
-  });
-});
-
-describe("isSwapSecondPress (run 59, AS-BC-12, decision 12, 183 variant A)", () => {
-  const record = { x: 100, y: 200, t: 1000 };
-  const press = (dt, dx = 0, dy = 0) => ({ x: 100 + dx, y: 200 + dy, t: 1000 + dt });
-
-  it("the constants are the length of the project's other guards and a hand's tremor", () => {
-    assert.equal(ADD_MENU_DOUBLE_PRESS_MS, 300);
-    assert.equal(ADD_MENU_DOUBLE_PRESS_SLOP_PX, 4);
-  });
-
-  it("a press at the same point within 300 ms is the second press of the swap; at 299 and at 300 ms yes, at 301 ms no", () => {
-    assert.equal(isSwapSecondPress(record, press(0)), true);
-    assert.equal(isSwapSecondPress(record, press(120)), true);
-    assert.equal(isSwapSecondPress(record, press(299)), true);
-    assert.equal(isSwapSecondPress(record, press(300)), true, "at most 300 ms");
-    assert.equal(isSwapSecondPress(record, press(301)), false);
-    assert.equal(isSwapSecondPress(record, press(459.9)), false, "the recipe of dg-93 (459.9 ms) is outside");
-  });
-
-  it("a press within 4 px is the second press; at 4 px yes, at 5 px no (a straight line, not a box)", () => {
-    assert.equal(isSwapSecondPress(record, press(100, 4, 0)), true);
-    assert.equal(isSwapSecondPress(record, press(100, 0, -4)), true);
-    assert.equal(isSwapSecondPress(record, press(100, 5, 0)), false);
-    assert.equal(isSwapSecondPress(record, press(100, 0, 5)), false);
-    assert.equal(isSwapSecondPress(record, press(100, 3, 3)), false, "4.24 px along the diagonal");
-    assert.equal(isSwapSecondPress(record, press(100, 2, 2)), true);
-    assert.equal(isSwapSecondPress(record, press(100, 40, 0)), false, "the first item of the second level, 40 px from the click");
-  });
-
-  it("a press 30 px aside or both too late and too far is not the second press", () => {
-    assert.equal(isSwapSecondPress(record, press(120, 30, 0)), false);
-    assert.equal(isSwapSecondPress(record, press(600, 30, 0)), false);
-  });
-
-  it("no record (no swap yet, or a keyboard activation, which records nothing) is never a second press", () => {
-    assert.equal(isSwapSecondPress(null, press(10)), false);
-    assert.equal(isSwapSecondPress(undefined, press(10)), false);
-  });
-
-  it("a press before the record (a clock that does not add up) and a malformed record or press are never a second press", () => {
-    assert.equal(isSwapSecondPress(record, press(-1)), false);
-    assert.equal(isSwapSecondPress({ x: NaN, y: 200, t: 1000 }, press(10)), false);
-    assert.equal(isSwapSecondPress(record, { x: 100, y: 200, t: undefined }), false);
-    assert.equal(isSwapSecondPress(record, null), false);
-  });
-});
-
-describe("dialogRowScrollDelta (run 61 decision 8: the Manual color row above the sticky footer)", () => {
-  const base = { portTop: 100, footerTop: 500, margin: 5 };
-  it("scrolls down by the part of the row (and the margin) that is under the footer, rounded up", () => {
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 460, rowBottom: 520.2 }), 26); // 520.2 + 5 - 500 = 25.2
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 480, rowBottom: 500 }), 5); // touching the footer still needs the margin
-  });
-  it("does nothing when the row is whole with the margin above the footer, even exactly", () => {
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 400, rowBottom: 450 }), 0);
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 400, rowBottom: 495 }), 0);
-  });
-  it("never moves the row's top out of the view: a row taller than the room is capped", () => {
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 300, rowBottom: 900 }), 200); // would need 405, the top may rise only 200
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 100, rowBottom: 900 }), 0);
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 80, rowBottom: 900 }), 0); // already above the port: never a negative delta
-  });
-  it("does nothing for a row without height", () => {
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 600, rowBottom: 600 }), 0);
-    assert.equal(dialogRowScrollDelta({ ...base, rowTop: 0, rowBottom: 0 }), 0);
   });
 });

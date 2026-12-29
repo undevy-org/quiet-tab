@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import {
   ONBOARDING_FINISH_ERRORS,
   checkedStarterInputs,
   defaultStarterChecks,
   onboardingFinishErrorForAddFailure,
-  progressPillCount,
-  step2GuardActive
 } from "../src/onboardingWizard.js";
 import { MAX_FAVORITE_WIDGETS } from "../src/widgetsShared.js";
+
+const newtab = () => readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
 
 describe("onboardingWizard helpers", () => {
   it("defaults three starter checkboxes", () => {
@@ -38,15 +39,20 @@ describe("onboardingWizard helpers", () => {
     }
   });
 
-  it("progress pills follow variant D counts", () => {
-    assert.equal(progressPillCount(1), 1);
-    assert.equal(progressPillCount(2), 2);
+  it("the stepper has two marks and says which step is shown (docs/first-run-city.md decision 11)", async () => {
+    const code = await newtab();
+    assert.match(code, /progress\.append\(createNode\("span", "onboarding-wizard__pill"\), createNode\("span", "onboarding-wizard__pill"\)\);/);
+    assert.match(code, /const step = String\(wizardShell\.depth \+ 1\);/);
+    assert.match(code, /setAttribute\("aria-label", `Step \$\{step\} of 2`\);/);
   });
 
-  it("step 2 entry guard blocks for 300ms", () => {
-    const entered = 1000;
-    assert.equal(step2GuardActive(entered, 1100), true);
-    assert.equal(step2GuardActive(entered, 1300), false);
+  it("step 2 entry guard blocks for 300ms: the backdrop and Escape do not press Finish right after the step came", async () => {
+    const code = await newtab();
+    assert.match(code, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
+    assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < DIALOG_BACKDROP_GUARD_MS;/);
+    assert.match(code, /function syncWizardStep\(\) \{\s*wizardStepAt = performance\.now\(\);/);
+    assert.match(code, /!wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
+    assert.match(code, /\(wizardShell\.depth && wizardFresh\(\)\)\) return;/);
   });
 
   // run 49 (docs/typography-copy.md decision 4): the add failures the wizard maps now say links, not favorites; the mapping still keys on `up to 200`

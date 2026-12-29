@@ -1,48 +1,8 @@
-// Pure UI-state machine for the city modal: whether it is open ("change" mode, or
-// "onboarding" while the wizard city field is active), and the live city-suggestion list
-// list plus whether it's open). Opening or closing the modal drops the list.
-// It also holds the weather-tile retry sub-state (an attempt in flight, the earliest next attempt).
+// The state of the weather tiles: a retry (an attempt in flight, the earliest next attempt) and what starts a load. Pure.
 import { WEATHER_CACHE_TTL_MS } from "./weatherShared.js";
 
 export function createInitialWeatherUiState() {
-  return { suggestions: [], suggestionsOpen: false, modal: null, retry: { inFlight: false, availableAt: 0 } };
-}
-
-export function showSuggestions(state, suggestions) {
-  return { ...state, suggestions, suggestionsOpen: suggestions.length > 0 };
-}
-
-export function hideSuggestions(state) {
-  return { ...state, suggestions: [], suggestionsOpen: false };
-}
-
-export function citySuggestions(state) {
-  return state.suggestions;
-}
-
-export function isSuggestionsOpen(state) {
-  return state.suggestionsOpen === true;
-}
-
-const CITY_MODAL_MODES = new Set(["change", "onboarding"]);
-
-export function openCityModal(state, mode) {
-  if (!CITY_MODAL_MODES.has(mode)) {
-    throw new Error("Unknown city modal mode");
-  }
-  return { ...state, modal: { mode }, suggestions: [], suggestionsOpen: false };
-}
-
-export function closeCityModal(state) {
-  return { ...state, modal: null, suggestions: [], suggestionsOpen: false };
-}
-
-export function isCityModalOpen(state) {
-  return state.modal != null;
-}
-
-export function cityModalMode(state) {
-  return state.modal?.mode ?? null;
+  return { retry: { inFlight: false, availableAt: 0 } };
 }
 
 // ---- weather tile retry (error and stale tiles) ----------------------------------------------------------
@@ -133,12 +93,4 @@ export function weatherRetryOutcome(result) {
   if (status === "no-location") return "gone";
   const text = (status === "error" || status === "stale") && typeof result.error === "string" && result.error !== "" ? result.error : GENERIC_RETRY_FAILURE;
   return { failed: text };
-}
-
-// ---- what the city field says about its error slot (docs/backlog-closeout.md decision 13, Ruling 12, 184) ----------------------------------------
-// While the slot shows a message the field is described by it; the field is invalid only when the message is about the typed value (`invalid`: the empty
-// submit, a city that was not found), not for a network failure or a location lookup failure. An empty message (a hidden slot) means neither.
-export function cityFieldErrorAttributes(message, invalid) {
-  const described = typeof message === "string" && message !== "";
-  return { describedBy: described, invalid: described && invalid === true };
 }

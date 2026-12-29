@@ -4,6 +4,9 @@
 
 `implemented`
 
+> **Amended by `docs/weather-window.md`** (run 88): R2: `Save` of `Edit weather` no longer waits for a change, so it is not the example any more; the disabled `Change sizes` stays.
+> **Amended by `docs/confirmations.md`** (run 89): decision 3: no `Cancel`, no icon on the button and no shapes in the switch, other distances; decision 4: the picture is 4 px lower at cells of 56 px and gives way in a low window by another formula, and its weather tiles look as outside edit mode.
+
 Run №76 (`size-for-all`), idea 9. A second action in the panel of edit mode: every link and every weather tile takes one chosen size, and the grid is packed at once.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). No field, key or meta version changes; only the stored `grid` of the tiles is rewritten.
@@ -56,7 +59,7 @@ K7 to K10 are his answer "Yes, all seven" to the questions about ideas 1 and 9, 
 
 ## Decisions
 
-1. **The button.** `Size for all…` is the second button of the action panel, after `Tidy up`: the same secondary `.button` with an icon (`scaling` of the vendored Lucide set) and a visible label. Everything `docs/tidy-up.md` says about the panel (decisions 1 to 3 and 12) holds for it. In a window where both do not fit in one line, the panel wraps to two lines, and the room below the grid follows its height. **Amended by `docs/grid-lines.md`** (run 83): after it the panel holds a third control, the switch `Grid lines`.
+1. **The button.** `Size for all…` is the second button of the action panel, after `Tidy up`: the same secondary `.button` with an icon (`scaling` of the icon set) and a visible label. Everything `docs/tidy-up.md` says about the panel (decisions 1 to 3 and 12) holds for it. In a window where both do not fit in one line, the panel wraps to two lines, and the room below the grid follows its height. **Amended by `docs/grid-lines.md`** (run 83): after it the panel holds a third control, the switch `Grid lines`.
    - While a write is in flight a press does nothing, as a press on `Tidy up` does.
    - If there is no resizable tile on the grid, no dialog opens: the chip says, in its neutral look, `There are no links or weather tiles on the grid.` The focus stays on the button.
 

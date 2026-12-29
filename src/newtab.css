@@ -130,7 +130,7 @@ html[data-page-moment] body::after {
   --action-room: 0px;
 }
 
-/* First run (docs/first-run-empty-desk.md): while the first-run city modal is open the desk is veiled. Nothing is painted,
+/* First run (docs/first-run-empty-desk.md): while the first run is open the desk is veiled. Nothing is painted,
    hit-testable, focusable or in the accessibility tree; one screen high and no scroll, so a long desk leaves no empty page
    under the modal. Then one soft fade brings the desk back (none with reduced motion). */
 .desktop[data-veiled="true"] {
@@ -368,17 +368,18 @@ button.weather-tile {
   line-height: var(--line-height-body);
   box-shadow: var(--shadow-status);
   text-wrap: pretty; /* no lone word at the end of the message (docs/layers-weather-polish.md decision 8) */
+  overflow-wrap: anywhere; /* the name of a city may be one long word */
 }
 
 .desktop-status[hidden] {
   display: none;
 }
 
-/* docs/layers-low-window.md decisions 1 and 11: while any modal layer is in the DOM (a desktop dialog, the city modal in
-   either mode, the wizard, which is a .city-modal) the chip is not painted. Derived from the DOM, so no path can leave it
+/* docs/layers-low-window.md decisions 1 and 11: while any modal layer is in the DOM (a desktop dialog, the first run)
+   the chip is not painted. Derived from the DOM, so no path can leave it
    wrong. Instant, no transition; opacity and pointer-events keep it in the accessibility tree and keep its layout box
    (the reserve does not move); the z-index stays 50, never above a backdrop. */
-body:has(.desktop-dialog, .city-modal) #desktop-status {
+body:has(.desktop-dialog, .onboarding-wizard) #desktop-status {
   opacity: 0;
   pointer-events: none;
 }
@@ -429,7 +430,7 @@ body:has(.desktop-grid[data-dragging="true"]) .grid-bar > * {
 }
 
 /* The strip is not painted under a dialog or the city window either (docs/tidy-up.md decision 10); the bar is inert then. */
-body:has(.desktop-dialog, .city-modal) .grid-strip {
+body:has(.desktop-dialog, .onboarding-wizard) .grid-strip {
   opacity: 0;
 }
 
@@ -442,16 +443,11 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   margin-bottom: 16px;
 }
 
-/* The paragraphs of the dialog Tidy up the grid? */
-[data-dialog="confirm-tidy"] .desktop-dialog__body + .desktop-dialog__body {
-  margin-top: 8px;
-}
-
-/* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 316px is the height of the rest of the window. */
+/* The picture of `Size for all…` (docs/size-for-all.md decision 4): three rows high, one in a low window; 21rem is the height of the rest of the window. */
 .size-stage {
   position: relative;
-  height: clamp(var(--cell-size) + 12px, 100vh - 316px, 3 * var(--cell-size) + 2 * var(--grid-gap) + 16px);
-  margin-bottom: 14px;
+  height: clamp(var(--cell-size) + 12px, 100vh - 21rem, 3 * var(--cell-size) + 4 * var(--grid-gap));
+  margin-bottom: 16px;
   overflow: hidden;
   border-radius: var(--radius-tile);
   background: var(--stage-image), var(--color-bg);
@@ -461,7 +457,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   --step: calc(var(--cell-size) + var(--grid-gap));
   position: absolute;
   box-sizing: border-box;
-  top: calc(max(8px, (100% + var(--grid-gap) - var(--stage-rows) * var(--step)) / 2) + var(--y) * var(--step));
+  top: calc(max(var(--grid-gap), (100% + var(--grid-gap) - var(--stage-rows) * var(--step)) / 2) + var(--y) * var(--step));
   left: calc((100% + var(--grid-gap) - var(--stage-columns) * var(--step)) / 2 + var(--x) * var(--step));
   width: calc(var(--w) * var(--step) - var(--grid-gap));
   height: calc(var(--h) * var(--step) - var(--grid-gap));
@@ -493,6 +489,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 
 .size-for-all__text {
   grid-area: 1 / 1;
+  margin: 0;
 }
 
 .size-for-all__text b {
@@ -774,7 +771,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 /* Default-favicon check in flight (grid tile): the image shows the neutral chip of the letter it may become (the circle colour `--letter-circle`: the domain colour
    on a neutral tile, `--letter-fill` on a filled one, and the radius of `.favorite-letter` below) and its content is pushed out of the box, so Chrome's grey globe is never painted
    (docs/favicon-letter-pending.md, docs/favicon-globe-fallback.md). No `visibility` here on purpose: the first-run veil hides the desk with
-   `visibility: hidden` and the image must inherit it. The onboarding starter icon has its own rules in surfaces.css. */
+   `visibility: hidden` and the image must inherit it. The icon of a starter tile has its own rules in surfaces.css. */
 .favorite-icon[data-icon-check="pending"] {
   background: var(--letter-circle, var(--letter-fill));
   border-radius: 50%;
@@ -886,7 +883,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   flex: 0 0 auto;
 }
 
-/* The stroke of every Lucide icon is a token (docs/visual-language-font-glow.md decision 5): 2, and 1.5 for an icon created at 20 px or more. */
+/* The stroke of every icon is a token (docs/visual-language-font-glow.md decision 5): 2, and 1.5 for an icon created at 20 px or more. */
 .icon svg {
   stroke-width: var(--icon-stroke);
 }
@@ -897,7 +894,8 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
 
 /* Row 202 (docs/visual-language-controls.md decision 10, step a): the 1.25px line of the plus sits on a pixel boundary at device scale 1 and is drawn as two grey rows;
    half a CSS pixel in both axes puts it on whole pixels. The plus of the Add tile only. */
-.chrome-tile[data-widget-id="chrome:add"] .icon svg {
+.chrome-tile[data-widget-id="chrome:add"] .icon svg,
+.grid-preview__slot[data-tile="chrome:add"] .icon svg {
   transform: translate(0.5px, 0.5px);
 }
 
@@ -1177,7 +1175,7 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   }
 }
 
-/* Retry: an error or stale tile in normal mode is one native button; the corner glyph says "press to try again".
+/* Retry: an error or stale tile in normal mode is one native button; on a stale one the corner glyph says "press to try again".
    The glyph is a direct child of the tile (never of .weather-tile__values, which clips) and takes no space from the content. */
 .weather-tile--retry {
   cursor: pointer;
@@ -1213,8 +1211,58 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   height: 14px;
 }
 
-.weather-tile--retry[data-retry="cooldown"] .weather-tile__retry {
+.weather-tile--retry[data-retry="cooldown"] :is(.weather-tile__retry, .weather-tile__again) {
   opacity: var(--control-disabled-opacity); /* the value of every disabled control: the stroke keeps 3:1 on every tone (docs/small-defects.md decision 9) */
+}
+
+/* A tile without data (docs/confirmations.md decision 12): Retry in the place of the value; the ring stands over it, and its box keeps the size. */
+.weather-tile__again {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.weather-tile__again .icon {
+  flex: none;
+}
+
+.weather-tile[data-w="1"][data-h="1"] .weather-tile__again {
+  height: 22px;
+  margin-top: 3px;
+}
+
+.weather-tile[data-w="1"][data-h="2"] .weather-tile__again {
+  flex-direction: column;
+  align-items: var(--align-side, center);
+  gap: 4px;
+  font-size: 12px;
+}
+
+/* As high as the line of the value, so the icon over it and the city under it stand where they stand with a value. */
+.weather-tile[data-w="2"][data-h="2"] .weather-tile__again {
+  --value-size: var(--font-size-weather-primary-2x2-cell-72);
+  height: calc(var(--line-height-page) * var(--value-size));
+  font-size: 15px;
+}
+
+:root[data-cell="64"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-64); }
+:root[data-cell="56"] .weather-tile[data-w="2"][data-h="2"] .weather-tile__again { --value-size: var(--font-size-weather-primary-2x2-cell-56); }
+
+.weather-tile--retry[data-retry="retrying"] .weather-tile__again > :not(.wait-ring) {
+  visibility: hidden;
+}
+
+.weather-tile__again > .wait-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 /* The waiting ring (docs/visual-language-moments.md decision 3): the conic image cut to a ring by the radial mask (both names, as the grain's), one turn in 1.6 s, endless. The phase of every ring
@@ -1510,4 +1558,565 @@ body:has(.desktop-dialog, .city-modal) .grid-strip {
   .grid-actions .chip[aria-pressed="true"]:focus-visible {
     outline-color: CanvasText;
   }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) :is(.link-pair, .link-value .link-dot) {
+    border-color: CanvasText;
+    outline-color: CanvasText;
+  }
+
+  /* The ring in the main button: else its transparent quarter takes the system colour too, and a closed circle shows no turn.
+     Two classes of the button, because the rule of the ring itself comes later in this file. */
+  :is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__foot :is(.window-button--primary, .window-button--danger).window-button[data-working]::before {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    border-top-color: transparent;
+  }
+}
+
+/* Edit weather (docs/weather-window.md): the line about the city, in the middle under the button. */
+[data-dialog="edit-weather"] .city-line {
+  margin-top: 12px;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-whole);
+  text-align: center;
+}
+
+/* The body ends with a switch: 4px of the 16px over the button are its own, or it would cut the ring of the switch. While it scrolls it has more (windows.css). */
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > :where(.window__main) > .window__body {
+  padding-bottom: 4px;
+}
+
+[data-dialog="edit-weather"]:not([data-scrolls="true"]) > :where(.window__main) > .window__foot {
+  padding-top: 12px;
+}
+
+/* ---- the window of Add link and Edit link (docs/link-window.md); Edit weather takes some of its parts ----------------------- */
+
+/* 16px under the stage and above a caption of a group, 6px under the caption; the shell gives 12px between the rest. */
+/* With the line of a scrolling card the stage stays 20px under the head (11 + 1 + 8): it does not move when a choice makes the card scroll. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"])[data-scrolls="true"]:not([data-look="wide"]) > :where(.window__main) > .window__body {
+  padding-top: 8px;
+}
+
+/* In two columns the first screen is whole without a scroll: 12px over its fields and over its button (docs/wide-windows.md decision 5). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"])[data-look="wide"][data-scrolls="false"] > .window__main > * {
+  padding-top: 12px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__body > .tile-stage + :not(:empty),
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__body > .link-label:not(:first-child) {
+  margin-top: 16px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__body > .link-label + :not(:empty) {
+  margin-top: 6px;
+}
+
+/* A failed write above the button of a window: 12px over it and 16px under it. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .window__foot .window__error:not(:empty) {
+  margin: -4px 0 16px;
+}
+
+/* What stands under the name of a field starts on a whole pixel. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-field__label {
+  line-height: var(--line-height-whole);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label {
+  display: flex;
+  align-items: center; /* a reason in a smaller size must not make the line, and so the card, taller */
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+}
+
+/* The caption stays in one line; the reason beside it takes what is left and wraps. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label > span:not(.link-label__why) {
+  flex: none;
+  white-space: nowrap;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  font-weight: normal;
+  font-size: var(--font-size-xs);
+  text-align: end;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why > span,
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why[data-longest]::after {
+  grid-area: 1 / 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .link-label__why[data-longest]::after {
+  content: attr(data-longest);
+  visibility: hidden;
+}
+
+/* What the size cannot show keeps its place and its choice. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) :is(.chip, .segmented):has(input:disabled) {
+  opacity: var(--control-disabled-opacity);
+}
+
+/* Not while the window writes: the wait cursor of the card stands over every choice (decision 10). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]):not([aria-busy="true"]) :is(.chip, .segmented__option):has(input:disabled) {
+  cursor: default;
+}
+
+/* The tile on the stage fills the box the stage sizes for it. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .tile-stage__tile > * {
+  width: 100%;
+  height: 100%;
+}
+
+/* The globe of a tile without an address, in the box of an icon of the same size. */
+.link-globe {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+
+.link-globe > .icon,
+.link-globe svg {
+  width: 100%;
+  height: 100%;
+}
+
+.favorite-tile[data-w="1"][data-h="2"] .link-globe {
+  width: 32px;
+  height: 32px;
+}
+
+.favorite-tile[data-w="2"][data-h="2"] .link-globe {
+  width: 40px;
+  height: 40px;
+}
+
+/* The value of the Color row: a circle with the fill of the tile, and the name of the choice. */
+.link-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.link-dot {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: hsl(var(--tile-hue) calc(var(--tile-saturation) * var(--tile-fill-saturation) * 100%) var(--tile-fill-lightness));
+  forced-color-adjust: none; /* the colour is the content */
+}
+
+/* The step Icon. The shell gives 12px between the parts; a text stands closer to what it speaks of. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog^="confirm-"]) .window__body > [hidden] {
+  display: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint,
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-file-error:not(:empty) {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--note {
+  margin-top: 12px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-hint--emoji {
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-hint {
+  text-wrap: pretty;
+}
+
+/* the pictures of the four choices: signs of the kind of icon, not the icon of this link; the frame of the shell would cut them to a circle */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .picture-choice__picture {
+  overflow: visible;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--favicon {
+  background: var(--text);
+  color: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--letter {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--emoji {
+  font-size: 23px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-art--custom {
+  border-radius: calc(var(--radius-section-icon) * 0.8);
+  background: var(--picture-sample-image);
+  forced-color-adjust: none; /* forced colours take a gradient away, and the sign is nothing else */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-section-icon);
+  background: var(--panel);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__thumb img {
+  width: 28px;
+  height: 28px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--line-height-whole);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* no edge and no fill of its own at rest, as the clear button of a field */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-card > .icon-button:is(:hover, :focus-visible) {
+  background: var(--soft-fill-strong);
+  color: var(--text);
+}
+
+/* A file being read: the button still takes another one. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-reading] {
+  cursor: wait;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window-button[data-working] > .icon {
+  display: none;
+}
+
+/* A turning ring before the words of a button that writes or waits for a file (the frames Busy and EditWait). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__foot .window-button[data-working]::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__foot .window-button[data-working]::before {
+    animation: window-ring 900ms linear infinite;
+  }
+}
+
+/* While it writes, from 200ms on: what stands over the button is dimmed as the button is (decision 10). */
+:is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"], [data-dialog^="confirm-"]) .window__body[data-writing] > * {
+  opacity: var(--control-disabled-opacity);
+}
+
+/* The step Color: the colours of the other links, 8 in one line. A square is the fill of a tile, so its mark is in the text colour of the theme. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-squares {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-control);
+  border-radius: calc(var(--radius-section-icon) + 2px);
+  cursor: pointer;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square input {
+  position: absolute; /* as large as the square: what comes into view with the focus is the square, not a point of it */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square__fill {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: calc(var(--radius-section-icon) + 1px);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square .icon {
+  position: relative;
+  forced-color-adjust: none; /* on the fill, which keeps its colour: the text colour of the theme */
+  visibility: hidden;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) {
+  border-color: var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .link-square__fill {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:checked) .icon {
+  visibility: visible;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-square:has(input:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--focus-overlay-ring);
+}
+
+/* The step Custom color: the tile in both themes in the place of the stage, the label, the switch, the row of the value, the hint. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair {
+  display: flex;
+  height: 176px;
+  margin-inline: -1px; /* over the edge of the card: a half of a 320px window keeps 3px at the sides of a tile two cells wide */
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  outline: 1px solid var(--border); /* outside: the halves paint over an outline drawn inward */
+  forced-color-adjust: none; /* the colours are the content */
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-pair > .tile-stage {
+  flex: 1;
+  height: auto;
+  min-width: 0;
+  border-radius: 0;
+  outline: none;
+}
+
+/* Color value is a <label>, over the switch of its format; every other caption keeps its 6px. */
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > label.link-label + .segmented {
+  margin-top: 8px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .favorite-color-input {
+  forced-color-adjust: none;
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button {
+  flex: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-color: var(--control-edge);
+  border-radius: var(--radius-control);
+  background: var(--soft-fill);
+}
+
+:is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-button:hover:not([aria-disabled="true"]) {
+  background: var(--soft-fill-strong);
+}
+
+/* The narrowest page with the largest font: the names of the four sizes take the whole track. */
+@container (width < 9rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"], [data-dialog="edit-weather"]) .segmented__option {
+    padding-inline: 0;
+  }
+}
+
+/* City name of Edit weather: the eye is decoration, and with it the word would be cut or the eye would stand nearer to the other word. The words grow with the font, the eyes and gaps do not. */
+@container (width < calc(5.5rem + 60px)) {
+  [data-dialog="edit-weather"] .segmented__eye {
+    display: none;
+  }
+}
+
+/* A narrow page or a large font: a HEX value stays whole in the field. */
+@container (width < 13.5rem) {
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .window__body > .link-color-row {
+    gap: 4px;
+  }
+
+  :is([data-dialog="add-link"], [data-dialog="edit-link"]) .link-color-row > .color-value {
+    padding-inline: 4px;
+  }
+}
+
+/* ---- the confirmations (docs/confirmations.md) ------------------------------------------------------------------------------ */
+
+/* A picture that does not fit leaves nothing in its place. */
+[data-dialog^="confirm-"] .window__body > :is(.tile-stage, .grid-pair)[hidden] + :not(:empty) {
+  margin-top: 0;
+}
+
+/* The name of the link, whole on as many lines as it takes, close to its sentence. */
+[data-dialog^="confirm-"] .window__body > .confirm__name {
+  color: var(--text);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-whole);
+  overflow-wrap: anywhere;
+}
+
+[data-dialog^="confirm-"] .window__body > .confirm__name + .window__text {
+  margin-top: 2px;
+}
+
+/* Tidy up the grid?: the grid now and after, one small rectangle for every tile (decision 5). --step is one cell with its gap. */
+.grid-pair {
+  position: relative;
+  display: grid;
+  grid-template: 100% / 1fr 1fr; /* a long copy does not stretch the row */
+  height: 176px;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--stage-image), var(--color-bg);
+}
+
+/* The thin edge lies over the fades. */
+.grid-pair::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+  content: "";
+}
+
+.window__body > .grid-pair:not([hidden]) + .window__text {
+  margin-top: 16px;
+}
+
+.window__body > .grid-pair ~ .window__text + .window__text:not(:empty) {
+  margin-top: 8px;
+}
+
+.grid-pair__half {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding-top: 10px;
+  overflow: hidden;
+}
+
+.grid-pair__half + .grid-pair__half {
+  border-left: 1px solid var(--color-border);
+}
+
+.grid-pair__name {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  line-height: var(--line-height-control);
+}
+
+.grid-pair__map {
+  position: relative;
+  flex: none;
+  width: calc(var(--columns) * var(--step));
+  height: calc(var(--rows) * var(--step));
+  margin-block: auto;
+}
+
+/* The outline is only for forced colors, which take the fill away. */
+.grid-pair__map > i {
+  position: absolute;
+  top: calc(var(--y) * var(--step));
+  left: calc(var(--x) * var(--step));
+  width: calc((var(--w) - 0.1) * var(--step));
+  height: calc((var(--h) - 0.1) * var(--step));
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  border-radius: calc(0.24 * var(--step));
+  box-shadow: var(--shadow-tile-near);
+}
+
+.grid-pair__half[data-cut="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 32px;
+  background: var(--stage-fade);
+  content: "";
+}
+
+/* ---- the preview of the grid (docs/wide-windows.md decision 7): drawn with the cell of 72 px on every page, then scaled */
+.grid-preview {
+  /* the sizes of that cell, also on a page whose grid has the cell of 64 px */
+  --font-size-weather-primary-cell-64: 18px;
+  --font-size-weather-secondary-cell-64: 11px;
+}
+.grid-preview .weather-tile[data-w="1"][data-h="2"] { --font-size-weather-primary-cell-64: 20px; }
+
+.grid-preview__figure { position: absolute; top: 50%; left: 50%; }
+.grid-preview__slot { position: absolute; }
+.grid-preview__slot > * { width: 100%; height: 100%; }
+.grid-preview__slot[data-away] { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid-preview__figure, .grid-preview__slot { transition: 550ms cubic-bezier(0.25, 1.25, 0.4, 1); transition-property: translate, width, height, opacity, scale; }
+}
+
+/* A weather tile without a value: the icon and the name, 10 px so that `Temperature` fits one cell. */
+.grid-preview__slot > .weather-tile.grid-preview__metric { gap: 4px; padding: 0 4px; justify-content: center; font-size: 10px; font-weight: var(--font-weight-control); white-space: nowrap; }
+.grid-preview__slot > .weather-tile.grid-preview__metric[data-w="2"] { gap: 8px; }
+
+.grid-preview__city {
+  position: absolute;
+  inset: auto 12px 14px;
+  min-height: 1lh;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-control);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
