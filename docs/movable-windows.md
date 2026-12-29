@@ -393,7 +393,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-27 The package
 - When: `npm run zip` is run
-- Then: at most 6000 bytes more than the `main` last merged into the branch (335 910 bytes at `2b4fde3`, so 341 910), no file more, under 400 000 bytes in all
+- Then: at most 7500 bytes more than the `main` last merged into the branch (335 910 bytes at `2b4fde3`, so 343 410), no file more, under 400 000 bytes in all. It was 6000 until 2026-12-30: the package was 340 887 bytes with the handle and its menu, before the wide look and the unsaved changes, because the rules that came after the prototype (R13, the focus after the menu, a drag given up by `blur` and by a new size) are not in the estimate
 - Verified by: `test/buildZip.test.js` and the size written in the report
 
 ## Affected earlier scenarios
