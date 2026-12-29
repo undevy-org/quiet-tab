@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-29 (run №91)
 
 The windows this spec builds on are on `main`: the first run and the city, the link window, the weather window and the confirmations (`docs/first-run-city.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`).
 
