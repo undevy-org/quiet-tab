@@ -46,10 +46,29 @@
   font-size: var(--font-size-title);
   font-weight: var(--font-weight-title);
   line-height: var(--line-height-whole);
+}
+
+/* A word of a title does not fit beside the buttons: the title gets a line of its own under them, and they stay
+   (docs/movable-windows.md decision 13). */
+.window__head[data-below] {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.window__head[data-below] > .window__title {
+  order: 1;
+  flex-basis: 100%;
+  margin-left: 0;
+}
+
+/* Not even a whole line holds the word: it is broken, not cut. */
+.window__head[data-below] > .window__title,
+.window[data-look="wide"] .window__title {
   overflow-wrap: anywhere;
 }
 
 .window__head > .icon-button {
+  z-index: 1; /* its lowest lines lie over the body */
   flex: none;
   margin: -8px;
   border-color: var(--control-edge);
@@ -60,19 +79,41 @@
   background: var(--soft-fill-strong);
 }
 
-/* A window that can be moved is dragged by its head (docs/movable-windows.md). :where(): the wait cursor of a window that writes wins. */
-:where(.window[data-movable="true"]) > .window__head {
+/* The handle touches the close button, and its edge is the handle's right edge. */
+.window__head > .window__move {
+  margin-right: 0;
+}
+
+.window__move[hidden] {
+  display: none;
+}
+
+/* In the row of their own the buttons stand as high as beside a title of one line. */
+.window__head[data-below] > .icon-button {
+  margin-block: calc((round(calc(var(--font-size-title) * var(--line-height-page)), 1px) - 36px) / 2);
+}
+
+.window__head[data-below] > .window__back {
+  margin-right: auto;
+}
+
+/* A window that can be moved is dragged by its head, the handle included (docs/movable-windows.md). :where(): the wait cursor of a
+   window that writes wins. */
+:where(.window[data-movable="true"]) > .window__head,
+:where(.window[data-movable="true"] > .window__head) > .window__move {
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
 /* The whole card scrolls: a finger that goes up or down on the head scrolls it too. */
-.window[data-movable="true"][data-low="true"][data-look="narrow"] > .window__head {
+.window[data-movable="true"][data-low="true"][data-look="narrow"] > .window__head,
+.window[data-movable="true"][data-low="true"][data-look="narrow"] > .window__head > .window__move {
   touch-action: pan-y;
 }
 
-.window[data-moving] > .window__head {
+.window[data-moving] > .window__head,
+.window[data-moving] > .window__head > .window__move {
   cursor: grabbing;
 }
 
@@ -189,6 +230,15 @@
 
 .window[data-look="wide"] > .window__head > :last-child:not(.window__name) {
   margin-left: auto;
+}
+
+/* The room of the head goes before the handle, not between it and the close button. */
+.window[data-look="wide"] > .window__head > .window__move {
+  margin-left: auto;
+}
+
+.window[data-look="wide"] > .window__head > .window__move + .window__close {
+  margin-left: -8px;
 }
 
 .window[data-look="wide"] > .window__main {
@@ -537,6 +587,11 @@ button.row {
 }
 
 /* ---- focus: as in the dialogs; forced colors draw the transparent outline */
+/* The buttons of the head touch: the ring of the focused one lies over its neighbour. */
+.window__head > .icon-button:focus-visible {
+  z-index: 2;
+}
+
 .window :is(.window-button, .section-tile, .row, .icon-button):focus-visible,
 .window .choice:has(:focus-visible) {
   position: relative;

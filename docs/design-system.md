@@ -29,7 +29,7 @@ few sizes; one weak glow of colour sits in two opposite corners of the page and 
 4. **Radius follows the role,** and for a tile it follows the cell.
 5. **One control height in overlays:** every interactive control in a dialog is
    `--control-height` (40px) tall (an item of the Add menu 44px); nested controls (the clear button of a field) may be smaller and are centred in it.
-   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows and suggestions from 48px, the rows of folders from 42px, a 36px arrow and close button).
+   The [window with steps](#the-window-with-steps-window) is the exception: it has sizes of its own (buttons from 44px, rows and suggestions from 48px, the rows of folders from 42px, a 36px arrow, handle and close button).
 6. **Two focus modes.** A tile on the grid has a solid 3px `--focus-ring` outline; an overlay control has a 2px
    `--focus-overlay-ring` box shadow; a button also takes the soft fill, a text field keeps the fill it has at rest.
    `Tidy up`, `Size for all…` and the switch `Grid lines` in the edit-mode panel and `Undo` in the strip take the 2px `--focus-overlay-ring` too (`.grid-bar :is(.button, .chip):focus-visible`), not the 3px outline.
@@ -80,7 +80,7 @@ semantic names; old rules use them, new rules use the semantic names.
 | `--danger-hover` | The red button of a window under the pointer: `--color-danger` mixed with `--color-text` (88 % red) |
 | `--theme-light-page`, `--theme-light-tile`, `--theme-dark-page`, `--theme-dark-tile`, `--theme-both-tile` | The pictures of the theme choice: the page and the tile of each theme, the same in both themes, and the tile of `System`, which stands on both halves. They repeat values of the two palettes; `test/windowShell.test.js` compares them |
 | `--color-fill-soft` | The rest fill of every filled control (secondary button, segmented track, excluded chip, row group, section tile), hover list rows; alias `--soft-fill` |
-| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a focused Add menu item, the letter chip of a starter tile; alias `--soft-fill-strong` |
+| `--color-fill-soft-strong` | One step up: the hover fill of the filled controls, an included chip, a focused button (in the window with steps only the arrow, the handle, the × and the clear button of a field; `.window-button` and a section tile keep their fill), a focused Add menu item, the letter chip of a starter tile; alias `--soft-fill-strong` |
 | `--color-surface-tile` | The card: a tile with no fill of its own (link, weather, system and hint tiles); dialogs, menus, fields and the chip stay on `--color-surface` |
 | `--color-accent` | The pressed Edit grid tile while edit mode is on; drawn ahead with no consumer yet, the pressed `.icon-bar` button and the `.counter` pill: a rare accent, nowhere else |
 | `--color-on-accent` | The icon and the edge on `--color-accent` |
@@ -507,7 +507,7 @@ Accepted exception: the pressed Edit grid tile in the dark theme holds 3:1 betwe
 ### Overlays (dialogs, windows, the first run)
 
 - Resting controls: no visible outline (forced colors uses a transparent outline placeholder on the shared `:focus-visible` base).
-- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the step `Custom color`: it keeps its fill and takes the ring alone); a text field keeps its fill and line, the ring alone marks it (`docs/visual-style-fill.md` decision 10). In the [window with steps](#the-window-with-steps-window) a `.window-button` and a section tile are an exception too: they keep their fill and take the ring alone; the arrow, the × and the clear button of a field take the fill and the ring.
+- Focused control: `box-shadow: 0 0 0 2px var(--focus-overlay-ring)`. A button also takes `--color-fill-soft-strong` (not a `.color-button` of the step `Custom color`: it keeps its fill and takes the ring alone); a text field keeps its fill and line, the ring alone marks it (`docs/visual-style-fill.md` decision 10). In the [window with steps](#the-window-with-steps-window) a `.window-button` and a section tile are an exception too: they keep their fill and take the ring alone; the arrow, the handle, the × and the clear button of a field take the fill and the ring.
 - Primary button focused: keep the primary fill; same ring.
 - Segmented: ring on the **whole** `.segmented` capsule when any radio has `:focus-visible`; inner option outline suppressed in overlays.
 - Switch `Grid lines` of the action panel: the ring of the buttons beside it (`.grid-bar`), in both states.
@@ -762,11 +762,13 @@ four has a visible edge in the system colour, the pressed icon takes `Highlight`
 
 One window with a head, a body and steps that open inside it (`docs/window-shell.md`, "Contract": the API, the rules and the scenarios). The tile `Settings` opens it, and Add link, Edit link and Edit weather are windows of the same kind (`docs/link-window.md`, `docs/weather-window.md`); `src/windowShell.js` builds the shell and every part below, `src/windows.css` draws them. The shell and the parts hold no text of a feature, so another window takes them as they are.
 
-**The shell.** `div.window[role="dialog"][data-step]` holds `header.window__head` (`button.window__back` named `Back` on every step but the first, `h2.window__title`, `button.window__close` named `Close`; both buttons `.icon-button`, **36x36px**, no line at rest), and `div.window__main` with `div.window__body` (a group named by the title) and, when a step has buttons that stay, `div.window__foot`. In the narrow look `.window__main` is no box of its own (`display: contents`).
+**The shell.** `div.window[role="dialog"][data-step]` holds `header.window__head` (`button.window__back` named `Back` on every step but the first, `h2.window__title`, `button.window__move` named `Move window` in a window that can be moved, `button.window__close` named `Close`; all `.icon-button`, **36x36px**, no line at rest), and `div.window__main` with `div.window__body` (a group named by the title) and, when a step has buttons that stay, `div.window__foot`. In the narrow look `.window__main` is no box of its own (`display: contents`).
 
 - **Size:** `--window-max-width` (**360px**) or the window less `--viewport-margin` on each side, at most the height of the window less the same; `--radius-modal`, `--shadow-modal`, padding `--surface-modal-padding`, a 1px `--color-border` edge. No row of buttons is required.
 - **Scrolling:** content higher than the window scrolls in the body between the head and the foot, which then take a 1px line (`data-scrolls="true"`). Where less than **7.5rem** would be left for the body, the whole card scrolls instead (`data-low="true"`); the border grows with the browser font. A new size of the page brings the focused control back into view only if it was in view before it; a scroll the person made stays theirs.
 - **Place:** the window opens in the middle; within a step its top edge stays or moves up, never down.
+- **Moving** (`docs/movable-windows.md`): a narrow window that a person can move (`data-movable="true"`) is dragged by its head; the handle `.window__move` touches the close button on its left and takes the arrow keys (**16px**, with Shift **64px**). The handle is not there where the window has no **16px** to go on either axis.
+- **Long titles:** where a word of the title does not fit beside the buttons, the handle counted, the head takes `data-below`: the buttons stay, the title stands under them on a line of its own.
 - **Step change:** the body and the foot fade in over **120ms**, the head changes at once; a child of the body with `data-still` does not fade; none with reduced motion.
 
 **The wide look** (`docs/wide-windows.md`) is for a window that asks for it (`wide`) on a page of at least 48em x 24.5em (768x392px): `data-look="wide"` on the window, `narrow` everywhere else. No rule asks the page for its size, all hang on `data-look`.

@@ -7,7 +7,8 @@ const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
 const DRAG_PX = 6; // less than this from where the head was pressed is no drag, as with a tile
-const STEP_PX = 16; // with less room than this on both axes a window cannot be moved
+const STEP_PX = 16; // an arrow on the handle (Shift: four of them); with less room than this on both axes a window cannot be moved
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
 // The page holds the wide look (docs/wide-windows.md decision 2). In em: a large font of the browser keeps the narrow window.
 export const WIDE = "(min-width: 48em) and (min-height: 24.5em)";
@@ -59,7 +60,7 @@ function createHeadButton(className, name, icon, press) {
 // `wide`: what stands on the left of the wide look. "nav": the body of the first step, whose tiles choose the step on the right;
 // "stage": the title of the first step and the `side` of the shown one; "step": the title and the `side` of the shown one.
 // null: the window has no wide look.
-// `movable`: a person can drag the window aside by its head (docs/movable-windows.md).
+// `movable`: a person can move the window aside, by its head or by the handle beside the close button (docs/movable-windows.md).
 export function createWindowShell(root, { onClose, isBusy = () => false, close = true, movable = false, above = null, wide = null }) {
   const stack = []; // { step, body, foot, lines, writeError, tellFault, side, act, hooks, opener, scroll, working }
   let look = "narrow";
@@ -85,8 +86,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   head.setAttribute("role", "presentation"); // else a landmark `banner` inside the dialog
   const backButton = createHeadButton("window__back", "Back", "arrowLeft", () => back());
   const closeButton = close ? createHeadButton("window__close", "Close", "x", () => !isBusy() && onClose()) : null;
-  fill(head, title, closeButton);
   const mover = movable ? createMover() : null;
+  fill(head, title, mover?.handle, closeButton);
   const side = createNode("div", "window__side");
   const sideBody = createNode("div", "window__side-body");
   const main = createNode("div", "window__main");
@@ -137,6 +138,14 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return look === "wide" ? main : root;
   };
 
+  // A word that does not fit beside the buttons, the handle counted, takes the title under them (docs/movable-windows.md decision 13).
+  // The handle is there while this is found and while the room is counted, also where it is about to leave: nothing flickers.
+  function fitTitle() {
+    if (mover) mover.handle.hidden = false;
+    head.removeAttribute("data-below");
+    head.toggleAttribute("data-below", look === "narrow" && title.scrollWidth > title.clientWidth);
+  }
+
   function place() {
     if (!root.isConnected || !top()) return;
     const { body, foot } = top();
@@ -144,11 +153,13 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     // Measured from the same state each time, or the two attributes would turn each other on and off.
     root.dataset.scrolls = "false";
     if (look === "wide") root.dataset.low = "false";
+    fitTitle();
     const free = window.innerHeight - root.offsetHeight;
     home ??= Math.max(EDGE_PX, Math.floor(free / 2));
     // never down again within a step: the rows stay under the pointer. On a whole pixel; `home` of a moved window can be half of one.
     topEdge = Math.max(EDGE_PX, Math.round(Math.min(home, topEdge, free - EDGE_PX)));
     root.style.setProperty("--window-top", `${topEdge}px`);
+    mover?.show(); // before the body is measured: a handle that leaves can give the title its one line back
     // the most the body could get: the wide card has one height, the narrow one grows with its content
     const room = () => (look === "wide"
       ? main.clientHeight - foot.offsetHeight
@@ -159,7 +170,6 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     root.dataset.low = String(low);
     root.dataset.scrolls = String(over && !low);
     for (const [node, at] of scrolled) node.scrollTop = at; // a layout without the lines can clamp them
-    mover?.show();
   }
   // The place is worked out anew; the focused control and the error stay in view if they were.
   const settle = () => {
@@ -282,14 +292,14 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       side.remove();
       if (above) put(root, above, head);
     }
-    fill(head, stack.length > least() && entry.step.back !== false && backButton, isWide ? named && name : title, isWide && above, closeButton);
+    fill(head, stack.length > least() && entry.step.back !== false && backButton, isWide ? named && name : title, isWide && above, mover?.handle, closeButton);
     for (const node of root.querySelectorAll(":scope > :is(.window__body, .window__foot)")) node.remove(); // a caller has measured them here
     arrange(entry);
     stack[0].hooks.current?.(sections() ? stack[1].step.name : null);
     watch();
   }
 
-  // The move of the window by hand (docs/movable-windows.md decisions 3, 6, 7 and 10).
+  // The move of the window by hand: a drag by the head and the handle in it (docs/movable-windows.md decisions 2, 3, 6, 7 and 10).
   function createMover() {
     let drag = null; // { id, x, y, start, from, on }: the pointer, where it was pressed, the place of the window then and what to go back to
     const spare = () => ({ // how far the window can go from one limit to the other
@@ -320,9 +330,22 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       return on;
     }
 
-    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button");
-    // The focus stays where it was, also in a field with its cursor.
-    root.addEventListener("mousedown", (event) => onHead(event.target) && event.preventDefault(), { signal });
+    const handle = createHeadButton("window__move", "Move window", "grip", () => {});
+    handle.setAttribute("aria-description", "Arrow keys move the window");
+    handle.addEventListener("keydown", (event) => {
+      const by = ARROWS[event.key];
+      if (!by || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      event.stopPropagation(); // the grid behind the window has arrows of its own
+      // A wide window stands where it is: nothing moves it yet (Task 3 of run 90).
+      if (drag?.on || isBusy() || root.dataset.movable !== "true") return;
+      const step = STEP_PX * (event.shiftKey ? 4 : 1);
+      go({ x: shownX() + by[0] * step, y: topEdge + by[1] * step });
+    });
+
+    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button:not(.window__move)");
+    // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button.
+    root.addEventListener("mousedown", (event) => onHead(event.target) && !handle.contains(event.target) && event.preventDefault(), { signal });
     head.addEventListener("pointerdown", (event) => {
       const tooSoon = Date.now() - changedAt < PRESS_GUARD_MS;
       if (event.button || !event.isPrimary || tooSoon || isBusy() || !onHead(event.target)) return;
@@ -356,10 +379,15 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     writes.observe(root, { attributeFilter: ["aria-busy"] });
 
     return {
+      handle,
       end,
+      // The handle stands in the wide look and where the narrow window has room to go.
       show() {
         const room = spare();
-        root.dataset.movable = String(look === "narrow" && Math.max(room.x, room.y) >= STEP_PX);
+        const stuck = look === "narrow" && Math.max(room.x, room.y) < STEP_PX;
+        if (stuck && document.activeElement === handle) closeButton?.focus({ preventScroll: true });
+        handle.hidden = stuck;
+        root.dataset.movable = String(look === "narrow" && !stuck);
         root.style.setProperty("--window-x", `${shownX()}px`);
       },
       dispose: () => writes.disconnect()
@@ -592,6 +620,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     open,
     choose,
     back,
+    fitTitle, // for a caller that measures the head before the window is shown
     escape() {
       if (!isBusy() && !back()) onClose();
     },

@@ -25,7 +25,8 @@ describe("windowShell.js: DOM only (AS-WSH-24)", () => {
 
   // Text a person reads starts with a capital letter; names of elements, classes, events and attributes of this file do not.
   const read_ = (text) => [...text.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]).filter((s) => /^[\s(]*\p{Lu}/u.test(s));
-  const ITS_OWN = ["Back", "Close", " (Enter opens it)", "Arrow", "Enter", "Escape"]; // the last three are names of keys
+  // the name and the description of the handle beside the close button are the shell's, as the two names of its other buttons are
+  const ITS_OWN = ["Back", "Close", "Move window", "Arrow keys move the window", " (Enter opens it)", "Arrow", "Enter", "Escape"]; // the last three are names of keys
 
   it("sees a text in any kind of quotes", () => {
     assert.deepEqual(read_(`a("Choose file…"); b('Export grid'); c(\`Saved ${"$"}{n}\`); d("window__back")`), ["Choose file…", "Export grid", "Saved ${n}"]);

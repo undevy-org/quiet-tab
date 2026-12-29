@@ -74,6 +74,7 @@ export function createConfirmWindow(root, { title, picture = null, parts, texts 
     sync();
     if (!picture) return;
     root.dataset.scrolls = "false";
+    shell.fitTitle(); // its head may take one more line
     const whole = root.querySelector(".window__head").offsetHeight + screen.body.scrollHeight + screen.foot.offsetHeight + EDGES;
     picture.hidden = whole > window.innerHeight - PAGE_MARGINS;
   }

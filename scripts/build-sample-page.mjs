@@ -1378,14 +1378,16 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null, wide = null } = {}) {
+// `movable`: as in the product, every window but a confirmation and the first run has the handle beside its close button.
+function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null, wide = null, movable = close && !dialog?.startsWith("confirm") } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
     if (dialog) root.dataset.dialog = dialog; // the sheet keys the parts of a window on its kind
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
-    const shell = createWindowShell(root, { onClose() {}, close, above: above(), wide });
+    const shell = createWindowShell(root, { onClose() {}, close, movable, above: above(), wide });
     if (wide) root.dataset.scrolls = "false"; // the shell measures it in the product
+    if (movable) root.dataset.movable = String(!wide); // the same
     let shown = null;
     steps.forEach((step, at) => {
       const go = wide === "nav" && at === 1 ? shell.choose : shell.open; // a section takes the place of the one beside the tiles
@@ -1961,6 +1963,7 @@ function windows(c) {
       card("first screen", [settingsSample()]),
       card("Appearance", [settingsSample(), appearanceSample()]),
       card("Backup and import", under),
+      card("a title with a word too long for its row: under the buttons", under, (shown, root) => (root.querySelector(".window__head").dataset.below = "")),
       card("Export grid with a result", [...under, exportSample()], (shown) => shown.say(P("${n} exported.", { n: "8 links" }))),
       card("Import grid with an error", [...under, importSample()], (shown) => shown.fail(P("This file is too big to be a Quiet Tab grid file."), shown.body.querySelector(".window-button"))),
       card("the choice: Add missing links", [...under, importSample(), choiceSample("add")]),
@@ -2045,7 +2048,7 @@ function windows(c) {
     ]),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
-        for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
+        for (const part of ["window__back", "window__move", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
       })
     ), { note: "Every part with a state at once; in use one control has it. A picture and an icon of a choice have no look of their own under the pointer." })
   ].join("");
