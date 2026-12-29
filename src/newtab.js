@@ -948,8 +948,9 @@ function drawPreviewTile(key, size, icon) {
 // The value the grid shows now, on step 2 alone; else the icon and the name. Made as in edit mode: a picture has nothing to press, so no sign of a retry.
 function createPreviewMetric(id, size) {
   const view = wizardShell.depth && weatherService ? effectiveWeatherResult() : null;
-  const tile = createWeatherMetricTile({ id }, size, view, true);
-  if (!/^(ready|stale)$/.test(view?.status)) {
+  const known = /^(ready|stale)$/.test(view?.status);
+  const tile = createWeatherMetricTile({ id }, size, known ? view : null, true); // no city: the grid draws its hint tile then, not this one
+  if (!known) {
     tile.classList.add("grid-preview__metric");
     tile.replaceChildren(tile.querySelector(".weather-tile__glyph"), createNode("span", null, METRIC_LABELS[weatherMetricKey(id)]));
   }
@@ -958,6 +959,7 @@ function createPreviewMetric(id, size) {
 
 let wizardPreview = null;
 function showWizardPreview() {
+  if (wizardShell.depth < 0) return; // the wizard goes away: its city step says once more that the city changed
   if (wizardShell.depth) wizardPreview.show(onboardingStarterChecks.flatMap((on, index) => (on ? [index] : [])));
   else wizardPreview.show([], { city: cityPicker?.city ? cityLabel(cityPicker.city) : "" });
 }

@@ -89,10 +89,9 @@ export function createGridPreview({ drawTile }) {
       for (const { key, x, y, w, h } of shown.tiles) {
         let entry = slots.get(key);
         if (!entry) {
-          entry = { slot: createNode("div", "grid-preview__slot"), size: null, leaves: null };
+          entry = { slot: createNode("div", "grid-preview__slot"), size: { w, h }, leaves: null };
           entry.slot.dataset.tile = key;
           slots.set(key, entry);
-          draw(key, entry, { w, h });
           figure.prepend(entry.slot); // under the tiles that stay
           if (!first) {
             inMiddle(entry.slot, entry.size);
