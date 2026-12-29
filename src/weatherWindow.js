@@ -37,7 +37,7 @@ export function createWeatherWindow({ item, root, deps }) {
   const draft = { ...opened };
   let writing = false;
   let sync = () => {}; // until the screen is built
-  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing });
+  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, wide: "stage" });
 
   const step = {
     name: "weather",
@@ -109,7 +109,8 @@ export function createWeatherWindow({ item, root, deps }) {
       }
 
       const button = createWindowButton("Save", { press: save });
-      screen.body.append(stage, sizes, alignment.row, alignment.choices, cityName.row, cityName.choices);
+      screen.side(stage);
+      screen.body.append(sizes, alignment.row, alignment.choices, cityName.row, cityName.choices);
       screen.foot.append(screen.lines, button, line);
       screen.body.addEventListener("change", ({ target }) => {
         draft[target.name] = target.value;

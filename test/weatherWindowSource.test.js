@@ -26,8 +26,8 @@ describe("the weather window source", () => {
 
   it("keeps the ring of the last switch: 4px in the body and 12px in the foot are the 16px over the button", async () => {
     const css = await fs.readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
-    assert.match(css, /\[data-dialog="edit-weather"\]:not\(\[data-scrolls="true"\]\) > \.window__body \{\s*padding-bottom: 4px;/);
-    assert.match(css, /\[data-dialog="edit-weather"\]:not\(\[data-scrolls="true"\]\) > \.window__foot \{\s*padding-top: 12px;/);
+    assert.match(css, /\[data-dialog="edit-weather"\]:not\(\[data-scrolls="true"\]\) > :where\(\.window__main\) > \.window__body \{\s*padding-bottom: 4px;/);
+    assert.match(css, /\[data-dialog="edit-weather"\]:not\(\[data-scrolls="true"\]\) > :where\(\.window__main\) > \.window__foot \{\s*padding-top: 12px;/);
   });
 
   it("leaves edit mode on a press of Escape, not on the repeats of the held key that closed the window", async () => {

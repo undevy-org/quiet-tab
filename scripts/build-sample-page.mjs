@@ -33,6 +33,7 @@ import { tileFillChannels, fallbackColorForDomain } from "../src/favoriteColor.j
 import { getFavoriteLetter } from "../src/favoriteIcon.js";
 import { favoriteTileText, favoriteTileName } from "../src/favoritesShared.js";
 import { createIconNode, ICON_PATHS, LARGE_ICON_MIN } from "../src/icons.js";
+import { createGridPreview } from "../src/gridPreview.js";
 import { ONBOARDING_STARTER_LINKS } from "../src/onboardingStarters.js";
 import { sampleTiles, sizeForAllText } from "../src/sizeForAll.js";
 import { describeWeatherMetric } from "../src/weatherTiles.js";
@@ -667,6 +668,34 @@ const cityWizardSample = (options) => {
     }
   };
 };
+// The picture of the grid on the left of the wide first run (drawPreviewTile, showWizardPreview): the marked starters, or on step 1 the line of the city.
+function previewSample(c, { marked = [], city = null, value = false }) {
+  const tile = (markup) => { // a tile of the grid without what cleanTileCopy takes off
+    const [, tag, attributes, inner] = markup.match(/^<(\w+)([^>]*)>(.*)<\/\w+>$/s);
+    const node = createNode(tag);
+    for (const [, name, text] of attributes.matchAll(/ ([\w-]+)="([^"]*)"/g)) if (/^(class|style|data-(w|h|fill|tile-text|weather-tone|stale))$/.test(name)) node.setAttribute(name, text);
+    node.innerHTML = inner.replace(/<span class="sr-only".*?<\/span>/s, "");
+    return node;
+  };
+  const preview = createGridPreview({
+    drawTile(key, { w, h }) {
+      const [kind, name] = key.split(":");
+      if (kind === "chrome") return tile(chromeTile(name));
+      if (kind === "starter") return tile(linkTile({ ...ONBOARDING_STARTER_LINKS[Number(name)], w, h }));
+      const node = tile(weatherTile(c, { metric: name, w, h }));
+      if (value) return node;
+      delete node.dataset.weatherTone;
+      node.classList.add("grid-preview__metric");
+      node.innerHTML = `<span class="weather-tile__glyph" data-metric="${name}">${icon(METRIC_GLYPHS[name], { size: 16 })}</span><span>${esc(metricName(name))}</span>`;
+      return node;
+    }
+  });
+  // what the page would measure
+  Object.assign(preview.node, { clientWidth: 336, clientHeight: 356 });
+  preview.node.querySelector(".grid-preview__city").offsetTop = 324;
+  preview.show(marked, { city });
+  return preview.node;
+}
 function wizard(c, step, options = {}, after = () => {}) {
   const progress = () => {
     const node = createNode("div", "onboarding-wizard__progress");
@@ -680,7 +709,12 @@ function wizard(c, step, options = {}, after = () => {}) {
     if (options.locked) screen.fail(P("Couldn't save setup. Try again."), screen.foot.querySelector(".window-button--primary"));
     after(screen, root, flush);
   };
-  const card = windowCard(c, [step === 1 ? cityWizardSample(options) : startersSample(options)], shown, { close: false, above: progress });
+  const sample = step === 1 ? cityWizardSample(options) : startersSample(options);
+  const withPreview = { ...sample, build(screen) {
+    screen.side(previewSample(c, options.preview), { narrow: false });
+    return sample.build(screen);
+  } };
+  const card = windowCard(c, [options.preview ? withPreview : sample], shown, { close: false, above: progress, wide: options.preview ? "step" : null });
   return `<div class="onboarding-wizard" data-onboarding-step="${step}"><div class="onboarding-wizard__backdrop"></div>${card}</div>`;
 }
 
@@ -1052,7 +1086,12 @@ function dialogs(c) {
       }))),
       fig(c, "step 2: starter links", wizardStage(wizard(c, 2))),
       fig(c, "step 2: the links are written, the setup is not", wizardStage(wizard(c, 2, { locked: true })))
-    ])
+    ]),
+    row(c, "First run on a wide page", () => [
+      fig(c, "step 1: a marked city", wizardStage(wizard(c, 1, { city: BERLIN, preview: { city: "Berlin, Germany" } })), "sample-fig--wide"),
+      fig(c, "step 2: before the forecast", wizardStage(wizard(c, 2, { preview: { marked: [0, 1, 2] } })), "sample-fig--wide"),
+      fig(c, "step 2: with the forecast", wizardStage(wizard(c, 2, { preview: { marked: [0, 1, 2], value: true } })), "sample-fig--wide")
+    ], { note: "The preview shows the grid that Finish makes. With more links the whole figure is scaled down, never up." })
   ].join("");
 }
 
@@ -1206,7 +1245,8 @@ class FakeElement {
     this.raw = "";
     this.scrollTop = 0;
     this.isConnected = false; // the shell measures and scrolls only what is on a screen
-    this.style = { setProperty: (name, value) => this.styles.set(name, String(value)) };
+    const setProperty = (name, value) => this.styles.set(name, String(value));
+    this.style = new Proxy({ setProperty }, { set: (_, key, value) => (setProperty(dashed(key), value), true) });
     this.classList = { add: (...names) => (this.className = [this.className, ...names].filter(Boolean).join(" ")) };
     this.dataset = new Proxy({}, {
       get: (_, key) => this.attrs.get(`data-${dashed(key)}`),
@@ -1220,7 +1260,11 @@ class FakeElement {
   get textContent() { return this.children.map((child) => (typeof child === "string" ? child : child.textContent)).join(""); }
   set textContent(value) { this.replaceChildren(...(value === "" ? [] : [String(value)])); }
   get parentNode() { return this.parent; }
-  get childElementCount() { return this.children.filter((child) => typeof child !== "string").length; }
+  get childNodes() { return this.children; }
+  get firstChild() { return this.children[0] ?? null; }
+  get firstElementChild() { return this.children.find((child) => typeof child !== "string") ?? null; }
+  get nextSibling() { return this.parent?.children[this.parent.children.indexOf(this) + 1] ?? null; }
+  get childElementCount() { return this.children.filter((child) => typeof child !== "string" && child.tagName !== "#comment").length; }
   getAttribute(name) { return this.attrs.get(name) ?? null; }
   setAttribute(name, value) { this.attrs.set(name, String(value)); }
   removeAttribute(name) { this.attrs.delete(name); }
@@ -1245,6 +1289,14 @@ class FakeElement {
     for (const child of this.children) if (typeof child !== "string") child.parent = null;
     this.children = [];
     this.append(...nodes);
+  }
+  insertBefore(node, before) {
+    const [adopted] = this.adopt([node]);
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, adopted);
+  }
+  after(...nodes) {
+    const adopted = this.parent.adopt(nodes);
+    this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, ...adopted);
   }
   remove() {
     if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
@@ -1279,13 +1331,14 @@ for (const property of BOOLEAN) {
 }
 
 // Runs `make` with the stand-in in the place of the browser's globals. Timers wait in a queue: `flush` runs them (the text of a working button).
-function withFakeDom(make) {
+function withFakeDom(make, { wide = false } = {}) {
   const timers = [];
   const fake = {
-    document: { createElement: (tag) => new FakeElement(tag), activeElement: null, addEventListener() {} },
+    document: { createElement: (tag) => new FakeElement(tag), createComment: () => new FakeElement("#comment"), activeElement: null, addEventListener() {} },
     window: { innerHeight: 800, addEventListener() {}, removeEventListener() {} },
     ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
     MutationObserver: class { observe() {} disconnect() {} },
+    matchMedia: () => ({ matches: wide, addEventListener() {} }),
     Node: FakeElement,
     setTimeout: (run) => timers.push(run),
     clearTimeout() {}
@@ -1314,6 +1367,7 @@ function writeCard(c, root) {
   };
   const write = (node) => {
     if (typeof node === "string") return esc(node);
+    if (node.tagName === "#comment") return "";
     const attrs = [...node.attrs].sort(([a], [b]) => (b === "class") - (a === "class"));
     if (node.styles.size) attrs.push(["style", [...node.styles].map(([k, v]) => `${k}:${v}`).join(";")]);
     const written = attrs.map(([key, text]) => (text === "" && !["value", "data-working"].includes(key) ? ` ${key}` : ` ${key}="${esc(value(node, key, text))}"`)).join("");
@@ -1324,20 +1378,22 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null } = {}) {
+function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null, wide = null } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
     if (dialog) root.dataset.dialog = dialog; // the sheet keys the parts of a window on its kind
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
-    const shell = createWindowShell(root, { onClose() {}, close, above: above() });
+    const shell = createWindowShell(root, { onClose() {}, close, above: above(), wide });
+    if (wide) root.dataset.scrolls = "false"; // the shell measures it in the product
     let shown = null;
-    for (const step of steps) {
-      shell.open({ ...step, build: (screen) => ((shown = screen), step.build(screen), { focus: () => null }) });
-    }
+    steps.forEach((step, at) => {
+      const go = wide === "nav" && at === 1 ? shell.choose : shell.open; // a section takes the place of the one beside the tiles
+      go({ ...step, build: (screen) => ((shown = screen), { ...step.build(screen), focus: () => null }) });
+    });
     after(shown, root, flush);
     return writeCard(c, root);
-  });
+  }, { wide: wide !== null });
 }
 
 // The words of the steps of src/newtab.js (settingsStep and the ones after it).
@@ -1346,12 +1402,17 @@ const settingsSample = () => ({
   name: "settings",
   title: P("Settings"),
   build({ body }) {
-    body.append(createSectionTiles([
+    const tiles = createSectionTiles([
       { name: P("Appearance"), value: P("System"), icon: "contrast" },
       { name: P("City"), value: "Berlin", icon: "mapPin" },
       { name: P("Backup and import"), value: P("Export, import"), icon: "download", wide: true },
       { name: P("About"), value: P("Version ${version}", { version: SAMPLE_VERSION }), icon: "info", wide: true }
-    ]));
+    ]);
+    body.append(tiles);
+    return {
+      first: () => ({ step: appearanceSample(), tile: tiles.children[0] }),
+      current: (name) => tiles.setCurrent({ appearance: P("Appearance"), backup: P("Backup and import") }[name] ?? null)
+    };
   }
 });
 const themePicture = (look) => {
@@ -1382,13 +1443,14 @@ const backupSample = () => ({
 const fileSample = (name, title, text, label, glyph, lines = []) => ({
   name,
   title,
-  build({ body }) {
+  build(screen) {
     const about = createWindowText(text);
     const button = createWindowButton(label, { icon: glyph });
     const list = createNode("ol", "numbered-lines");
     list.append(...lines.map((line) => createNode("li", null, line)));
     describeBy(button, about, ...list.children);
-    body.append(about, ...(lines.length ? [list] : []), createWindowActions(button));
+    screen.body.append(about, ...(lines.length ? [list] : []));
+    screen.act(button);
   }
 });
 const exportSample = () => fileSample("export", P("Export grid"), P("The file holds your links, their pictures and your city as plain text \u2014 keep it private."), P("Export grid"), "download");
@@ -1413,7 +1475,7 @@ const folderRowSample = ([name, inside, level, number, mark, state = ""]) => {
 const foldersSample = (rows, text) => ({
   name: "bookmarks-choice",
   title: P("Import bookmarks"),
-  build({ body, lines }) {
+  build(screen) {
     const file = createWindowText("bookmarks.html: 54 bookmarks in 5 folders.");
     const about = createNode("p", "window__note", text());
     about.setAttribute("role", "status");
@@ -1424,9 +1486,8 @@ const foldersSample = (rows, text) => ({
     describeBy(list, file, about);
     const add = createWindowButton(P("Add"), { icon: "plus" });
     add.disabled = rows.every(([, , , , mark]) => !mark);
-    const actions = createWindowActions(createWindowButton(P("Export current grid first"), { icon: "download", kind: "soft" }), add);
-    actions.dataset.stack = "";
-    body.append(file, list, about, lines, actions);
+    screen.body.append(file, list, about, screen.lines);
+    screen.act(createWindowButton(P("Export current grid first"), { icon: "download", kind: "soft" }), add, { text: about }).dataset.stack = "";
   }
 });
 const folderSampleRows = (marks, states = []) => [
@@ -1642,15 +1703,16 @@ function linkRows() {
 const linkFirstSample = (c) => ({
   name: "link",
   title: P("Add link"),
-  build({ body, foot }) {
+  build(screen) {
     const field = (text, placeholder) => {
       const input = createNode("input");
       Object.assign(input, { id: c.id("link-field"), type: "text" });
       input.setAttribute("placeholder", placeholder);
       return createWindowField({ label: text, input });
     };
-    body.append(linkStage(), field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
-    foot.append(createWindowButton(P("Add")));
+    screen.side(linkStage());
+    screen.body.append(field(P("Link"), "https://example.com"), field(P("Name"), P("Optional")), linkRows());
+    screen.foot.append(createWindowButton(P("Add")));
   }
 });
 const PICTURE_RULES = "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.";
@@ -1737,7 +1799,7 @@ const linkSizeSample = (c) => ({
 const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
   name: "weather",
   title: P("Temperature"),
-  build({ body, foot, lines }) {
+  build({ body, foot, lines, side }) {
     // The group is a node of the card, so that its label is found by the id the card gives it; only its options are markup.
     const radios = (markup, attribute, value) => {
       const node = createNode("div", "segmented");
@@ -1769,8 +1831,8 @@ const weatherSample = (c, { w, h, city = "Tbilisi" }) => ({
       return [row, radios(reason ? markup.replaceAll("<input ", "<input disabled ") : markup, "aria-labelledby", id)];
     };
     const sizes = sizeOptions().map(([value, text, , aria]) => [value, text, "", aria]);
+    side(stage);
     body.append(
-      stage,
       radios(segmented(c, "size", sizes, `${w}x${h}`), "aria-label", P("Size")),
       ...group("textAlign", P("Alignment"), alignOptions(), "center", limits.align),
       ...group("cityLabel", P("City name"), labelOptions(), "shown", limits.name)
@@ -1824,7 +1886,7 @@ const linkColorSample = (c) => ({
 const linkCustomSample = (c, error) => ({
   name: "custom-color",
   title: P("Custom color"),
-  build({ body }) {
+  build({ body, side }) {
     const pair = createNode("div", "link-pair");
     for (const theme of ["light", "dark"]) {
       const tile = linkFill(createNode("button", "favorite-tile"), "#3366cc");
@@ -1865,12 +1927,14 @@ const linkCustomSample = (c, error) => ({
     const line = error
       ? createNode("p", "window__note window__error link-hint link-color-error", P("Can't read this color. Use HEX, RGB or HSL."))
       : createNode("p", "window__note link-hint link-color-hint", P("Softened so the tile reads well in light and dark."));
-    body.append(pair, label, formats, row, line);
+    side(pair);
+    body.append(label, formats, row, line);
   }
 });
 
 function windows(c) {
   const card = (label, steps, after) => fig(c, label, windowCard(c, steps, after));
+  const wideCard = (label, wide, steps, after, options = {}) => fig(c, label, `<div class="sample-scroll">${windowCard(c, steps, after, { ...options, wide })}</div>`, "sample-fig--wide");
   const linkCard = (label, steps, after) => fig(c, label, windowCard(c, steps, after, { dialog: "add-link" }));
   const confirmCard = (kind, label, step, after) => fig(c, label, cellBox(72, windowCard(c, [step], after, { dialog: kind })));
   const weatherCard = (label, size) => fig(c, label, windowCard(c, [weatherSample(c, size)], () => {}, { dialog: "edit-weather" }));
@@ -1907,6 +1971,13 @@ function windows(c) {
       card("the folders: none marked", [...under, bookmarksSample(), foldersSample(folderSampleRows(NONE_MARKED), () => P("Choose what to add."))]),
       card("a working button", [...under, exportSample()], work)
     ]),
+    row(c, "Wide windows", () => [
+      wideCard("Settings, Appearance", "nav", [settingsSample(), appearanceSample()]),
+      wideCard("Settings, the folders of a bookmarks file", "nav", [...under, bookmarksSample(), foldersSample(folderSampleRows(ALL_MARKED), willAdd("54 links"))], (shown, root) => (root.dataset.scrolls = "true")), // more folders than room
+      wideCard("Add link", "stage", [linkFirstSample(c)], () => {}, { dialog: "add-link" }),
+      wideCard("Custom color", "stage", [linkFirstSample(c), linkCustomSample(c, false)], () => {}, { dialog: "add-link" }),
+      wideCard("Edit weather", "stage", [weatherSample(c, { w: 2, h: 2 })], () => {}, { dialog: "edit-weather" })
+    ], { note: "On a page of 48em by 24.5em and more. What stays is on the left, the step is on the right, the buttons are at the lower edge." }),
     row(c, "Field", () => [
       card("field at rest", [partStep(() => [sampleField(c)])]),
       card("field with a clear button", [partStep(() => [sampleField(c, { value: "Tbilisi", clear: true })])]),
@@ -2002,6 +2073,8 @@ const SAMPLE_CSS = `
 .sample-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 24px; }
 .sample-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; margin: 0; min-width: 0; }
 .sample-fig--wide { width: 100%; }
+.sample-scroll { max-width: 100%; overflow-x: auto; }
+.sample-fig--wide > .sample-stage--modal { overflow-x: auto; }
 .sample-state { font-size: 11px; line-height: 1.3; color: var(--color-text-muted); }
 .sample-tilebox { padding: 12px 12px 12px; }
 .sample-tilebox .desktop { min-height: 0; padding: 0; }
@@ -2054,6 +2127,7 @@ const SAMPLE_CSS = `
 .sample-corner--tl { top: 16px; left: 16px; }
 .sample-corner--br { right: 16px; bottom: 16px; }
 .sample-theme .window.window { position: relative; top: auto; left: auto; transform: none; max-width: 100%; max-height: none; }
+.sample-theme .window.window[data-look="wide"] { max-width: none; }
 .sample-theme .tile-stage .sample-tilebox { padding: 0; }
 [data-sample-theme="light"] { color-scheme: light; }
 [data-sample-theme="dark"] { color-scheme: dark; }

@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/wide-windows.md`** (run 91): on a page of 768 x 392 px and more the settings, the link windows, `Edit weather` and the first run have a wide look of 720 x 440 px in two columns with two head rows: the size and place (rule 6), the order of Tab (rule 2), Escape on a section (rule 3), the section tiles as a column beside the shown section (rule 1), a step change that fades the right column only, and the result of an export and the error of a file over their button (decisions 2 and 4).
+
 > **Amended by `docs/confirmations.md`** (run 89): the confirmations and `Size for all tiles` are windows of this shell, so AS-WSH-23 and "Other windows" end for them; decision 4 and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer.
 
 > **Amended by `docs/link-window.md`**: AS-WSH-23 ends for `Add link` and `Edit link`, which are windows of this shell now; rule 6 also keeps a visible error in view after a new size of the page.
@@ -156,7 +158,7 @@ const step = {
 |---|---|
 | `body`, `foot` | The two places for content |
 | `current()` | False once the step was left: asynchronous work drops its result then |
-| `say(text, { quiet })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger; `control` is described by the error while it is shown; a description of its own follows the error and is there again after it). It comes into view, but only as far as the focused control stays whole in view; `quiet: true` leaves the scroll alone, for a text that changes while a person types |
+| `say(text, { quiet, control })`, `fail(text, control)`, `clear()` | The one line for a result (`role="status"`, muted) or an error (`role="alert"`, danger); `control` is described by the line while it is shown; a description of its own follows and is there again after it. It comes into view, but only as far as the focused control stays whole in view (where the two fit only without the 8px around that control, the 8px go, in both looks); `quiet: true` leaves the scroll alone, for a text that changes while a person types |
 | `arrow` | The arrow of the head, for a step whose `focus` hook wants to start on it |
 | `lines` | The node of that line. A step may put it where it wants, for example above buttons in the body; else it stands at the end of the body |
 | `busy(button, text, { hold })` | Marks a button of `createWindowButton` as working: `aria-busy`, after 200 ms `text` ("Exporting…") and the dimmed look, 0.62, 0.8 on a red button (a `primary` one does not answer the pointer); the controls of the screen do nothing. `hold: false`: only this button does nothing, the rest of the screen works. Returns the function that ends it. With two works at a time the controls wait for the last one |
@@ -186,8 +188,8 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 7.5rem (120px at the usual font size) would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
-   scrolls, the body or the card. A new size of the page keeps the focused control in view if it was in view before; a scroll the person made
-   away from it stays theirs. The same holds for an error that the window shows (`.window__error`): one that was in view stays in view, by the
+   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view if it was in view before, also in a list that scrolls by itself in one look only; a scroll the person made
+   away from it stays theirs. The same holds for an error or a result that the window shows (`.window__error`, else the line of the shell for a result, `.window__lines > .window__note`; a line of the step itself, such as what a file holds, is not followed): one that was in view stays in view, by the
    least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked

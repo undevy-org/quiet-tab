@@ -74,7 +74,7 @@ describe("newtab weather source", () => {
 
   it("closes the city window through the shell, with no editing state", async () => {
     const code = await source();
-    assert.match(code, /case "city":\s*case "settings":\s*desktopShell = createWindowShell\(root, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy \}\);/);
+    assert.match(code, /case "city":\s*case "settings":\s*desktopShell = createWindowShell\(root, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy, wide: dialog\.kind === "settings" \? "nav" : null \}\);/);
     assert.doesNotMatch(code, /"edit-city"/);
     assert.doesNotMatch(code, /"cancel-edit-city"/);
     assert.doesNotMatch(code, /startEditingCity|stopEditingCity|isEditingCity/);

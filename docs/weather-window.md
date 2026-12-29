@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-28 (run №88)
 
+> **Amended by `docs/wide-windows.md`** (run 91): in the wide look the card is wider than 360 px and the stage (decision 10) is the left column.
+
 Run №88 (`weather-window`), idea 20. `Edit weather` gets the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, three switches under it, one button, and a line that names the city. It is the last window with rows and labels at the side; `Add link` and `Edit link` are run №87.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: the fields stay `grid.w`, `grid.h`, `textAlign` and `showCity`, with the values of today.

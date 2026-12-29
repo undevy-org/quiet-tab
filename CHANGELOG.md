@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Wide windows
+
+- On a page of 768 x 392 px and more Settings, Add link, Edit link, Edit weather and the first run open as a window of
+  720 x 440 px in two columns. A smaller page, or a large browser font, keeps the narrow window as it was.
+- Settings: the four sections stay on the left, the chosen one is shown on the right; Appearance is open from the start.
+- Add link, Edit link and Edit weather: the live tile stays on the left through all steps.
+- The first run shows a preview of the grid that Finish makes for the chosen links.
+- In the wide window the main button stands at the lower edge, and a failed save is told right above it.
+- A new size of the page while a window is open keeps its step, draft, focus and running work.
+
 ### Icons
 
 - All 32 icons are redrawn in one soft outline style of Quiet Tab: the same meaning and composition as before, rounder

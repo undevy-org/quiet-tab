@@ -224,7 +224,7 @@ Common setup of the E2E (`dg-54`): the harness as in `dg-45`/`dg-53` (`launch(ct
 
 ## Process notes for the implementer
 
-- The new nodes use `createNode`/`textContent` only; the glyph is inserted through the existing `createIconNode` (vendored static SVG, the one allowed `innerHTML`).
+- The new nodes use `createNode`/`textContent` only; the glyph is inserted through the existing `createIconNode` (a static SVG of the project, the one allowed `innerHTML`).
 - Do not edit `weatherService.js`; if the plan finds it needs a change, stop and go back to the spec.
 - Every `src/` change after the final gate needs a new final run.
 

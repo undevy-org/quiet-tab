@@ -4,6 +4,7 @@
 
 `implemented` 2026-12-27 (run №87)
 
+> **Amended by `docs/wide-windows.md`** (run 91): in the wide look the card is wider than 360 px and the stage (decision 13) is the left column, one for all steps; on `Custom color` the pair of light and dark takes its place and its height.
 > **Amended by `docs/weather-window.md`** (run 88): AS-LNW-27 ends for `Edit weather`, which is a window of the same kind now; `startWriting` and the label with a reason are shared with it.
 > **Amended by `docs/confirmations.md`** (run 89): AS-LNW-27 ends for the confirmations and `Size for all tiles`; the look of a window while it writes (decision 10) serves them too.
 

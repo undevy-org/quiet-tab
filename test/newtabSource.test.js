@@ -1113,7 +1113,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(tile, /showCity === true|showCity \? /, "a missing field means shown: the test is `!== false`, never `=== true`");
   });
 
-  it("leads every weather tile with its decorative metric glyph from the vendored icons, sized by CSS per tile size", async () => {
+  it("leads every weather tile with its decorative metric glyph from the icons of the project, sized by CSS per tile size", async () => {
     const code = await source();
     assert.match(code, /const METRIC_GLYPHS = \{ temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" \};/);
     const tile = fn(code, "createWeatherMetricTile");
@@ -2220,7 +2220,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   it("AS-OWP-13: after the commit there is no way Back, so the error stays, and Finish takes the focus", async () => {
     const code = await source();
     assert.match(functionText(code, "lockStarters"), /back\.disabled = true;/);
-    assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
+    assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish, \{ write: true \}\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
   });
 
   it("AS-OWP-09: the progress is an image with a step label, not hidden", async () => {
@@ -3442,7 +3442,7 @@ describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decis
 describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-options.md decision 5, AS-TTO-12..14)", () => {
   it("Edit weather (docs/weather-window.md decisions 1, 5 and 7): the stage, the sizes, Alignment and City name stand in this order; City name is Shown/Hidden preselected from showCity; Save is never disabled and sends only what changed", async () => {
     const code = await weatherWindowSource();
-    assert.match(code, /screen\.body\.append\(stage, sizes, alignment\.row, alignment\.choices, cityName\.row, cityName\.choices\);/);
+    assert.match(code, /screen\.side\(stage\);\s*screen\.body\.append\(sizes, alignment\.row, alignment\.choices, cityName\.row, cityName\.choices\);/);
     assert.match(code, /const CITY_NAME = \[\["shown", "Shown", "eyeOpen"\], \["hidden", "Hidden", "eyeClosed"\]\];/);
     assert.match(code, /cityLabel: item\.showCity === false \? "hidden" : "shown"/);
     assert.match(code, /textAlign: item\.textAlign \?\? "center",/);
@@ -3696,8 +3696,9 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
   it("decision 13: the error of a window has a stable id, and the shell describes the control with it and takes it back", async () => {
     const shell = await read("windowShell.js");
     assert.match(shell, /error\.id = `window-error-\$\{entry\.step\.name\}`;/);
-    assert.match(shell, /if \(described\) describeError\(described, error\.id, true\);/);
-    assert.match(shell, /if \(described\) describeError\(described, error\.id, false\);\s*described = null;/);
+    assert.match(shell, /describeError\(fault\.control, other\.id, false\);\s*describeError\(fault\.control, line\.id, true\);/);
+    assert.match(shell, /if \(described\) for \(const \{ id \} of \[note, error, writeError\]\) describeError\(described, id, false\);\s*described = null;\s*fault = null;/);
+    assert.match(shell, /if \(control\) describeError\(\(described = control\), note\.id, true\);/, "a result describes its button too (docs/wide-windows.md AS-WDW-09)");
     assert.match(shell, /const ids = on \? \[errorId, \.\.\.own\] : own;/, "the error comes first, the control's own description stays");
     assert.match(shell, /else control\.removeAttribute\("aria-describedby"\);/);
   });
@@ -4428,27 +4429,27 @@ describe("window scroll: errors, suggestions and a new step (run 64, decision 1;
   // is measured against the window without the card's transform (docs/visual-style-fill.md decision 13) and climbs 40px over the city field. E2E: dg-53 AS-MO-17.
   it("a window scrolls to an error where one appears: the shell reveals it, and the city picker puts it before the focused control", async () => {
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
-    assert.match(shell, /if \(!quiet && current\(\) && top\(\) === entry\) reveal\(node\);/);
-    assert.match(shell, /fail\(text, control\) \{[\s\S]*?show\(error, text, false\);/);
+    assert.match(shell, /!quiet && current\(\) && top\(\) === entry && reveal\(node\);/);
+    assert.match(shell, /fail\(text, control, \{ write = false \} = \{\}\) \{[\s\S]*?fault = \{ text, control, write \};\s*show\(tellFault\(\)\);/);
     const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
-    assert.match(picker, /screen\.fail\(text, control\);[\s\S]*?screen\.lines\.querySelector\("\.window__error"\)[\s\S]*?scroller\(\)\.scrollTop \+= Math\.ceil\(by\);/);
+    assert.match(picker, /screen\.fail\(text, control\);[\s\S]*?screen\.lines\.querySelector\("\.window__error"\)[\s\S]*?screen\.scroller\(\)\.scrollTop \+= Math\.ceil\(by\);/);
   });
 
   it("new suggestions are brought into view once, after the window has its new height, and never by scrollIntoView", async () => {
     const picker = stripComments(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"));
     assert.match(picker, /appeared = cities\.length > 0 && list\.getBoundingClientRect\(\)\.height !== before;/);
     assert.match(picker, /const sizes = new ResizeObserver\(\(\) => \{\s*if \(!node\.isConnected\) return;[\s\S]*?if \(!appeared \|\| list\.hidden\) return;\s*appeared = false;/);
-    assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
+    assert.match(picker, /if \(first\.top < port\.top \|\| first\.bottom > port\.bottom\) screen\.scroller\(\)\.scrollTop \+= Math\.floor\(field\.getBoundingClientRect\(\)\.top - port\.top - RING_PX\);/);
     assert.equal(picker.match(/scrollIntoView/g).length, 1, "only the click on the field, never the suggestions");
     assert.match(picker, /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(/);
   });
 
   it("a new step starts at the top: its scroll position is set before the focus", async () => {
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
-    assert.match(shell, /scroll: \{ body: 0, card: 0 \}/);
-    assert.match(shell, /entry\.body\.scrollTop = entry\.scroll\.body;\s*root\.scrollTop = entry\.scroll\.card;/);
-    const open = shell.slice(shell.indexOf("function open(step"), shell.indexOf("function back()"));
-    assert.ok(open.indexOf("show(entry);") > -1 && open.indexOf("show(entry);") < open.indexOf("control?.focus("), "swap and reset, then focus");
+    assert.match(shell, /scroll: \{ body: 0, main: 0, card: 0 \}/);
+    assert.match(shell, /entry\.body\.scrollTop = entry\.scroll\.body;\s*main\.scrollTop = entry\.scroll\.main;\s*root\.scrollTop = entry\.scroll\.card;/);
+    const open = shell.slice(shell.indexOf("function open(step"), shell.indexOf("function choose(step"));
+    assert.ok(open.indexOf("show(top());") > -1 && open.indexOf("show(top());") < open.indexOf("control?.focus("), "swap and reset, then focus");
   });
 });
 
@@ -5025,7 +5026,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /name: "Appearance",[^\n]*\n\s*\{ name: "City",[^\n]*\n\s*\{ name: "Backup and import",[^\n]*\n\s*\{ name: "About",/); // the tiles of the first screen
+    assert.match(await code(), /section\(appearanceStep,[^\n]*\n\s*section\(cityStep,[^\n]*\n\s*section\(backupStep,[^\n]*\n\s*section\(aboutStep,/); // the tiles of the first screen
   });
 
   it("the file input is never put into the page (decision 3)", async () => {

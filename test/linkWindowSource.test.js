@@ -115,7 +115,7 @@ describe("the link window source", () => {
 
   it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
     const code = await read("src/newtab.js");
-    assert.equal(code.match(/cleanTileCopy\(/g).length, 4, "the function, the stage of a link, the stage of a weather tile and the picture of the sizes");
+    assert.equal(code.match(/cleanTileCopy\(/g).length, 6, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and a system and a weather tile of the first run's preview");
     assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
     assert.match(code, /function createWeatherMetricTile\(item, cell, view, editing = desktopUi\.editMode\) \{/);
     assert.match(code, /function createCityHintTile\(cell, item, editing = desktopUi\.editMode\) \{/);

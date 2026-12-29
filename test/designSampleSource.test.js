@@ -444,7 +444,7 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
       }
       // the arrow is on every step but the first
       for (const [caption, step] of screens) assert.equal(shown.get(caption).includes('class="icon-button window__back"'), step !== "settings", `${theme}: the arrow of ${caption}`);
-      assert.match(shown.get("Export grid with a result"), /role="status">8 links exported\.</, theme);
+      assert.match(shown.get("Export grid with a result"), /role="status"[^>]*>8 links exported\.</, theme);
       assert.match(shown.get("Import grid with an error"), /role="alert"[^>]*>This file is too big to be a Quiet Tab grid file\.</, theme);
       assert.match(shown.get("the choice: Add missing links"), /window-button--primary/);
       assert.match(shown.get("the choice: Replace my grid"), /window-button--danger/);

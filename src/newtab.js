@@ -69,6 +69,7 @@ import {
   defaultStarterChecks,
   onboardingFinishErrorForAddFailure
 } from "./onboardingWizard.js";
+import { createGridPreview } from "./gridPreview.js";
 import { ONBOARDING_STARTER_LINKS } from "./onboardingStarters.js";
 import { ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags } from "./onboardingStore.js";
 import { ARRIVAL_RECHECK_MS, ARRIVAL_WAIT_MS, arrivalDecision, hasLinks, snapshotArea } from "./onboardingSync.js";
@@ -937,6 +938,33 @@ function holdWizard(screen, button, text) {
   };
 }
 
+// The picture of the grid on the left of the wide first run (docs/wide-windows.md decision 7). `icon`: of the same link, drawn before.
+function drawPreviewTile(key, size, icon) {
+  if (key.startsWith("chrome:")) return cleanTileCopy(createChromeTile({ id: key, role: key.slice("chrome:".length) }), size);
+  if (key.startsWith("weather:")) return createPreviewMetric(key, size);
+  const link = ONBOARDING_STARTER_LINKS[Number(key.slice("starter:".length))];
+  return createStageTile({ ...link, domain: new URL(link.url).hostname, id: key, iconMode: "favicon" }, size, icon); // the domain that Finish stores
+}
+
+// The value the grid shows now, on step 2 alone; else the icon and the name. Made as in edit mode: a picture has nothing to press, so no sign of a retry.
+function createPreviewMetric(id, size) {
+  const view = wizardShell.depth && weatherService ? effectiveWeatherResult() : null;
+  const known = /^(ready|stale)$/.test(view?.status);
+  const tile = createWeatherMetricTile({ id }, size, known ? view : null, true); // no city: the grid draws its hint tile then, not this one
+  if (!known) {
+    tile.classList.add("grid-preview__metric");
+    tile.replaceChildren(tile.querySelector(".weather-tile__glyph"), createNode("span", null, METRIC_LABELS[weatherMetricKey(id)]));
+  }
+  return cleanTileCopy(tile, size);
+}
+
+let wizardPreview = null;
+function showWizardPreview() {
+  if (wizardShell.depth < 0) return; // the wizard goes away: its city step says once more that the city changed
+  if (wizardShell.depth) wizardPreview.show(onboardingStarterChecks.flatMap((on, index) => (on ? [index] : [])));
+  else wizardPreview.show([], { city: cityPicker?.city ? cityLabel(cityPicker.city) : "" });
+}
+
 function createWizardButton(action, text, options) {
   const button = createWindowButton(text, options);
   button.dataset.onboardingAction = action;
@@ -958,11 +986,16 @@ const cityWizardStep = {
         cityPicker.accept(city, `${cityLabel(city)}, chosen`);
         if (inBlock) next.focus({ preventScroll: true });
       },
-      change: () => (next.disabled = !cityPicker?.city)
+      change() {
+        next.disabled = !cityPicker?.city;
+        showWizardPreview();
+      }
     });
     cityPicker = picker;
     next.disabled = !picker.city;
     wizardCityStep = { screen, next };
+    screen.side(wizardPreview.node, { narrow: false });
+    showWizardPreview();
     screen.body.append(picker.node, createNode("p", "window__note sync-note", "Already use Quiet Tab? Your grid will appear when Chrome syncs it."));
     screen.foot.append(createWindowActions(createWizardButton("skip", "Skip", { kind: "secondary", press: showStarters }), next));
     let opened = false;
@@ -972,6 +1005,7 @@ const cityWizardStep = {
         opened = true;
         return null; // the address bar keeps it
       },
+      update: showWizardPreview,
       leave() {
         cityPicker = null;
         picker.destroy();
@@ -1041,6 +1075,7 @@ const startersStep = {
         onboardingStarterChecks[index] = box.checked;
         screen.clear();
         tile.scrollIntoView({ block: "nearest" }); // one that an edge of the window cut is whole after its press (docs/small-defects.md decision 1)
+        showWizardPreview();
       });
       const check = createNode("span", "starter-tile__check");
       check.append(createIconNode("check", { size: 12 }));
@@ -1051,6 +1086,8 @@ const startersStep = {
     const finish = createWizardButton("finish", "Finish", { press: () => void finishOnboardingWizard() });
     screen.body.append(createNode("p", "window__text starter-text", "Keep the ones you want on your grid."), tiles);
     screen.foot.append(createWindowActions(back, finish));
+    screen.side(wizardPreview.node, { narrow: false });
+    showWizardPreview();
     wizardStartersStep = { screen, back, finish, tiles };
   }
 };
@@ -1091,7 +1128,8 @@ function buildOnboardingWizard() {
   root.addEventListener("focusin", () => {
     onboardingWizardHadFocus = true;
   });
-  wizardShell = createWindowShell(card, { close: false, above: progress });
+  wizardShell = createWindowShell(card, { close: false, above: progress, wide: "step" });
+  wizardPreview = createGridPreview({ drawTile: drawPreviewTile });
   return root;
 }
 
@@ -1104,6 +1142,8 @@ function hideOnboardingWizard({ completed = false, arrived = false } = {}) {
   wizardShell = wizardWorks = null;
   onboardingWizardRoot.remove();
   onboardingWizardRoot = null;
+  wizardPreview.dispose();
+  wizardPreview = null;
   arrivalWake?.();
   armPostCloseClickGuard();
   onboardingWizardHadFocus = false;
@@ -1184,7 +1224,7 @@ function showFinishError(text) {
   setFavoritesBusy(false);
   wizardWorks();
   renderFavorites();
-  screen.fail(text, finish);
+  screen.fail(text, finish, { write: true });
   if (locked || !onboardingWizardRoot.contains(document.activeElement)) finish.focus();
   if (document.activeElement === finish) finish.scrollIntoView({ block: "nearest" }); // the message pushed it down
   arrivalHeld = false;
@@ -1644,18 +1684,24 @@ const settingsStep = {
   build({ body }) {
     const version = appVersion();
     const cityName = () => knownCity()?.name ?? "Not chosen";
+    const section = (step, value, icon, wide = false) => (
+      { name: step.title, value, icon, wide, open: ({ currentTarget }) => desktopShell.choose(step, { from: currentTarget }) }
+    );
+    const sections = [appearanceStep, cityStep, backupStep, aboutStep];
     const tiles = createSectionTiles([
-      { name: "Appearance", value: themeName(), icon: "contrast", open: () => desktopShell.open(appearanceStep) },
-      { name: "City", value: cityName(), icon: "mapPin", open: () => desktopShell.open(cityStep) },
-      { name: "Backup and import", value: "Export, import", icon: "download", wide: true, open: () => desktopShell.open(backupStep) },
-      { name: "About", value: version ? `Version ${version}` : "", icon: "info", wide: true, open: () => desktopShell.open(aboutStep) }
+      section(appearanceStep, themeName(), "contrast"),
+      section(cityStep, cityName(), "mapPin"),
+      section(backupStep, "Export, import", "download", true),
+      section(aboutStep, version ? `Version ${version}` : "", "info", true)
     ]);
     body.append(tiles);
     return {
+      first: () => ({ step: appearanceStep, tile: tiles.firstElementChild }),
+      current: (name) => tiles.setCurrent(sections.find((step) => step.name === name)?.title ?? null),
       update() {
         tiles.setValue("Appearance", themeName());
         tiles.setValue("City", cityName());
-        if (desktopShell.step === "settings") dropShownCity();
+        if (desktopShell.step === "settings" || desktopShell.look === "wide") dropShownCity(); // the tile City is in view
       }
     };
   }
@@ -1799,7 +1845,8 @@ const fileStep = (name, title, text, label, icon, press, lines = []) => ({
     list.append(...lines.map((line) => createNode("li", null, line)));
     const button = createWindowButton(label, { icon, press: (node) => press(screen, node) });
     describeBy(button, about, ...list.children); // the focus skips the text
-    screen.body.append(about, ...(lines.length ? [list] : []), createWindowActions(button));
+    screen.body.append(about, ...(lines.length ? [list] : []));
+    screen.act(button);
   }
 });
 const exportStep = fileStep("export", "Export grid", "The file holds your links, their pictures and your city as plain text \u2014 keep it private.", "Export grid", "download", exportGrid);
@@ -1833,7 +1880,7 @@ async function exportGrid(screen, button) {
       `${countOf(links, "link")} exported.`,
       late > 0 && `Not in the file, still on the way from Chrome Sync: ${countOf(late, "link")}.`,
       away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
-    ));
+    ), { control: button });
   } catch (error) {
     if (screen.current()) screen.fail(ownMessage(error, GRID_READ_ERROR), button);
   } finally {
@@ -1945,7 +1992,7 @@ async function importGrid(screen, content, replace, button) {
       onFailure: (message) => {
         renderFavorites();
         if (!screen.current()) return;
-        screen.fail(message, button);
+        screen.fail(message, button, { write: true });
         button.scrollIntoView({ block: "nearest" }); // an error above the button pushes it down
       }
     });
@@ -2088,9 +2135,8 @@ const foldersStep = ({ name, content, stored, room }) => ({
     // What is in the file and what will be added is heard with the first control. The arrow is one node for all steps.
     const first = boxes[0]?.box ?? save ?? screen.arrow;
     for (const node of boxes.length ? [list] : [first, add]) describeBy(node, file, about);
-    const actions = createWindowActions(...[save, add].filter(Boolean));
-    actions.dataset.stack = "";
-    screen.body.append(...[file, boxes.length && list, about, screen.lines, actions].filter(Boolean));
+    screen.body.append(...[file, boxes.length && list, about, screen.lines].filter(Boolean));
+    screen.act(...[save, add].filter(Boolean), { text: about }).dataset.stack = "";
     return {
       focus: () => first, // never Add: everything is marked and there is no undo
       leave: () => screen.arrow.removeAttribute("aria-describedby")
@@ -2335,7 +2381,7 @@ function buildDialogContent(root, dialog) {
     }
     case "city":
     case "settings":
-      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy });
+      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, wide: dialog.kind === "settings" ? "nav" : null });
       return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
@@ -3530,6 +3576,7 @@ function renderDesktop() {
     if (dragSession?.started) updateDragTarget(dragSession);
   }
   alignJiggle(grid);
+  wizardPreview?.refresh(); // its weather tiles say what those of the grid say
   restoreKeyboardTooltip(keyboardTooltipId); // last: the tile's rectangle is read after the page is put back
 }
 
