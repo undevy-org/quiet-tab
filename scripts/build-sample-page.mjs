@@ -852,6 +852,18 @@ function addMenu(c) {
   ]);
 }
 
+// The menu of the handle of a window, as src/windowShell.js builds it on a press: here it stands in the flow of the page.
+function moveMenu(c) {
+  const menu = (items, itemState = {}) => `<div class="add-menu window__menu" id="${c.id("move-menu")}" role="menu" aria-label="${esc(P("Move window"))}" style="position:static">${items.map(([text, glyph], i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1"${S(itemState[i] ?? "")}>${icon(glyph)}<span>${esc(P(text))}</span></button>`).join("")}</div>`;
+  const sides = [["Move left", "arrowLeft"], ["Center", "center"], ["Move right", "arrowRight"]];
+  const all = [sides[0], ["Move up", "arrowUp"], sides[1], ["Move down", "arrowDown"], sides[2]];
+  return row(c, "The menu of the handle", () => [
+    fig(c, "three items", menu(sides)),
+    fig(c, "five items on a narrow page, hover on one", menu(all, { 1: "hover" })),
+    fig(c, "focus on an item", menu(sides, { 0: "focus" }))
+  ], { note: "The look of the Add menu, 220px wide, under the handle or over it. A narrower page has no Move left and Move right." });
+}
+
 // The chip of the page (#desktop-status, always role=alert), as showDesktopStatus and showLayoutRestoreFailure fill it.
 function statusChips(c) {
   const chip = (cls, text, inner = "") => `<div class="desktop-status${cls}" id="${c.id("desktop-status")}" role="alert">${esc(text)}${inner}</div>`;
@@ -2046,6 +2058,7 @@ function windows(c) {
       confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),
       confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
     ]),
+    moveMenu(c),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
         for (const part of ["window__back", "window__move", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;

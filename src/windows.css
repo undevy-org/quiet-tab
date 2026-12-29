@@ -88,6 +88,18 @@
   display: none;
 }
 
+.window__move[aria-expanded="true"] {
+  background: var(--soft-fill);
+}
+
+/* The look is that of the menu Add; it stands on the page, over the edge of the card. */
+.window__menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  cursor: default;
+}
+
 /* In the row of their own the buttons stand as high as beside a title of one line. */
 .window__head[data-below] > .icon-button {
   margin-block: calc((round(calc(var(--font-size-title) * var(--line-height-page)), 1px) - 36px) / 2);

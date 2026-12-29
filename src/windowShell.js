@@ -7,6 +7,9 @@ const BUSY_TEXT_MS = 200; // quick work does not flash its text
 const EDGE_PX = 16; // --viewport-margin
 const RING_PX = 8; // the room a line keeps around itself and around the focused control when it is brought into view
 const DRAG_PX = 6; // less than this from where the head was pressed is no drag, as with a tile
+const MENU_GAP_PX = 6; // between the handle and its menu
+const MENU_EDGE_PX = 8; // the menu comes no nearer to an edge of the page
+const GLIDE_MS = 200; // the way of a window that the menu moves
 const STEP_PX = 16; // an arrow on the handle (Shift: four of them); with less room than this on both axes a window cannot be moved
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
@@ -70,6 +73,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   let changedAt = Date.now();
   let pressedAt = 0; // the first press of the last series of clicks
   let home = null; // the top edge the window was opened at, or the one a person has moved it to
+  let rest = null; // the top edge it has without a move of a person: what Center goes back to
   let topEdge = Infinity; // the highest one of the shown step
   let moved = null; // { x }: a person has moved the window; x is counted from the middle of the page
   let pageHeight = window.innerHeight;
@@ -155,7 +159,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (look === "wide") root.dataset.low = "false";
     fitTitle();
     const free = window.innerHeight - root.offsetHeight;
-    home ??= Math.max(EDGE_PX, Math.floor(free / 2));
+    rest ??= Math.max(EDGE_PX, Math.floor(free / 2));
+    home ??= rest;
     // never down again within a step: the rows stay under the pointer. On a whole pixel; `home` of a moved window can be half of one.
     topEdge = Math.max(EDGE_PX, Math.round(Math.min(home, topEdge, free - EDGE_PX)));
     root.style.setProperty("--window-top", `${topEdge}px`);
@@ -170,6 +175,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     root.dataset.low = String(low);
     root.dataset.scrolls = String(over && !low);
     for (const [node, at] of scrolled) node.scrollTop = at; // a layout without the lines can clamp them
+    mover?.follow();
   }
   // The place is worked out anew; the focused control and the error stay in view if they were.
   const settle = () => {
@@ -182,8 +188,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   // The page has a new size. A moved window keeps its distance from the middle of it, as the grid does.
   const center = () => {
     mover?.end({ undo: true }); // the new size counts for the window as it was before the drag
+    mover?.shut();
     syncLook();
     home = moved ? home + (window.innerHeight - pageHeight) / 2 : null;
+    rest = null;
     pageHeight = window.innerHeight;
     topEdge = Infinity;
     settle();
@@ -299,9 +307,13 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     watch();
   }
 
-  // The move of the window by hand: a drag by the head and the handle in it (docs/movable-windows.md decisions 2, 3, 6, 7 and 10).
+  // The move of the window by hand: a drag by the head, and the handle in it with its arrow keys and its menu
+  // (docs/movable-windows.md decisions 2 to 7 and 10).
   function createMover() {
     let drag = null; // { id, x, y, start, from, on }: the pointer, where it was pressed, the place of the window then and what to go back to
+    let menu = null; // the open menu of the handle
+    let stood = null; // where the handle was when the menu opened
+    let spent = null; // of a press that has closed the menu: { click: it was outside the window, focus: it must not move the focus }
     const spare = () => ({ // how far the window can go from one limit to the other
       x: Math.max(0, document.documentElement.clientWidth - root.offsetWidth - 2 * EDGE_PX),
       y: Math.max(0, window.innerHeight - root.offsetHeight - 2 * EDGE_PX)
@@ -330,7 +342,102 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       return on;
     }
 
-    const handle = createHeadButton("window__move", "Move window", "grip", () => {});
+    // Back to where the window would be had nobody moved it.
+    function recenter() {
+      moved = null;
+      home = rest;
+      topEdge = Infinity;
+      place();
+    }
+    // Closes the menu. The focus that was in it, or that is nowhere, goes to the handle. Says whether there was a menu.
+    function shut() {
+      if (!menu) return false;
+      const node = menu;
+      menu = null; // first: the removal takes the focus, and its event comes back here
+      handle.setAttribute("aria-expanded", "false");
+      if (node.contains(document.activeElement) || document.activeElement === document.body) (handle.hidden ? closeButton : handle)?.focus({ preventScroll: true });
+      node.remove();
+      return true;
+    }
+    // By an item of the menu. `to`: a place for go(), null for Center.
+    function glide(to) {
+      // A wide window stands where it is: nothing moves it yet (Task 3 of run 90).
+      if (look === "wide") return;
+      const from = root.getBoundingClientRect();
+      if (to) go(to);
+      else recenter();
+      const { x, y } = root.getBoundingClientRect();
+      if ((x === from.x && y === from.y) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.animate([{ translate: `${from.x - x}px ${from.y - y}px` }, { translate: "0" }], { duration: GLIDE_MS, easing: "ease-out" });
+    }
+    function createItem([text, icon, to]) {
+      const item = createNode("button", "add-menu__item");
+      item.type = "button";
+      item.tabIndex = -1;
+      item.setAttribute("role", "menuitem");
+      item.append(createIconNode(icon), createNode("span", null, text));
+      item.addEventListener("click", (event) => {
+        if (event.detail > 1 || isBusy()) return; // not the second click of a double one: the menu can stand over the handle
+        shut();
+        glide(to);
+      });
+      return item;
+    }
+    function unfold() {
+      for (const running of root.getAnimations()) running.finish(); // where the handle stands, not where it glides through
+      const room = spare();
+      // A few pixels are no way to go. A wide window has the two sides.
+      const [x, y] = look === "wide" ? [Infinity, 0] : [room.x, room.y].map((way) => (way < STEP_PX ? 0 : way));
+      const covered = x < root.offsetWidth; // the two sides leave a strip that the window covers from both: up and down help there
+      const here = { x: shownX(), y: topEdge };
+      const node = createNode("div", "add-menu window__menu"); // the look of the menu Add
+      node.popover = "manual"; // over the edge of the card, which cuts what it holds
+      node.setAttribute("role", "menu");
+      node.setAttribute("aria-label", "Move window");
+      node.append(...[
+        x && ["Move left", "arrowLeft", { x: -x, y: here.y }],
+        y && covered && ["Move up", "arrowUp", { x: here.x, y: 0 }],
+        ["Center", "center", null],
+        y && covered && ["Move down", "arrowDown", { x: here.x, y: window.innerHeight }],
+        x && ["Move right", "arrowRight", { x, y: here.y }]
+      ].filter(Boolean).map(createItem));
+      node.addEventListener("mousedown", (event) => event.preventDefault()); // beside an item the focus would go to nowhere
+      node.addEventListener("keydown", (event) => {
+        const items = [...node.children];
+        const at = items.indexOf(document.activeElement);
+        const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 }[event.key];
+        if (to !== undefined) items.at(to % items.length).focus();
+        else if (event.key === "Tab") shut();
+        else return;
+        event.preventDefault();
+        event.stopPropagation(); // the trap of Tab is on the document
+      });
+      // The focus went out of the menu; a window of the browser that is left keeps it where it was.
+      node.addEventListener("focusout", () => queueMicrotask(() => menu === node && !node.contains(document.activeElement) && shut()));
+      menu = node;
+      head.append(node);
+      node.showPopover();
+      stood = handle.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = node;
+      const below = stood.bottom + MENU_GAP_PX;
+      node.style.left = `${Math.max(MENU_EDGE_PX, Math.min(stood.right, document.documentElement.clientWidth - MENU_EDGE_PX) - width)}px`;
+      node.style.top = `${below + height + MENU_EDGE_PX <= window.innerHeight ? below : Math.max(MENU_EDGE_PX, stood.top - MENU_GAP_PX - height)}px`;
+      handle.setAttribute("aria-expanded", "true");
+      node.firstChild.focus({ preventScroll: true });
+    }
+    // The menu does not stay behind a handle that has moved or left, for any reason.
+    function follow() {
+      if (!menu) return;
+      const now = handle.getBoundingClientRect();
+      if (handle.hidden || Math.abs(now.left - stood.left) > 1 || Math.abs(now.top - stood.top) > 1) shut();
+    }
+    const handle = createHeadButton("window__move", "Move window", "grip", (event) => {
+      // not the second click of a double one, and no menu during a drag or a write
+      if (event.detail > 1 || drag?.on || isBusy()) return;
+      if (!shut()) unfold();
+    });
+    handle.setAttribute("aria-haspopup", "menu");
+    handle.setAttribute("aria-expanded", "false");
     handle.setAttribute("aria-description", "Arrow keys move the window");
     handle.addEventListener("keydown", (event) => {
       const by = ARROWS[event.key];
@@ -343,9 +450,25 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       go({ x: shownX() + by[0] * step, y: topEdge + by[1] * step });
     });
 
-    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button:not(.window__move)");
-    // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button.
-    root.addEventListener("mousedown", (event) => onHead(event.target) && !handle.contains(event.target) && event.preventDefault(), { signal });
+    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button:not(.window__move), .window__menu");
+    // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button, but not from the open menu.
+    root.addEventListener("mousedown", (event) => onHead(event.target) && (menu || !handle.contains(event.target)) && event.preventDefault(), { signal });
+    root.addEventListener("scroll", follow, captured); // of the low card
+    // A press beside the open menu closes it. One outside the window does nothing else: the window does not close by it.
+    window.addEventListener("pointerdown", (event) => {
+      spent = null;
+      if (!menu || menu.contains(event.target) || handle.contains(event.target)) return;
+      const outside = !root.contains(event.target);
+      spent = { click: outside, focus: outside || !event.target.closest(`${CONTROL}, label`) };
+      shut();
+    }, captured);
+    window.addEventListener("mousedown", (event) => spent?.focus && event.preventDefault(), captured);
+    window.addEventListener("click", (event) => {
+      if (!spent?.click || !event.detail) return;
+      spent = null;
+      event.preventDefault();
+      event.stopPropagation();
+    }, captured);
     head.addEventListener("pointerdown", (event) => {
       const tooSoon = Date.now() - changedAt < PRESS_GUARD_MS;
       if (event.button || !event.isPrimary || tooSoon || isBusy() || !onHead(event.target)) return;
@@ -368,23 +491,29 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     window.addEventListener("pointerup", (event) => event.pointerId === drag?.id && end(), { signal });
     window.addEventListener("pointercancel", (event) => event.pointerId === drag?.id && end({ undo: true }), { signal });
     window.addEventListener("blur", () => end({ undo: true }), { signal });
-    // Before the caller hears the key: Escape gives the drag up and does nothing else.
+    // Before the caller hears the key: Escape gives the drag up, or closes the menu, and does nothing else.
     window.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !end({ undo: true })) return;
+      if (event.key !== "Escape" || !(end({ undo: true }) || shut())) return;
       event.preventDefault();
       event.stopPropagation();
     }, captured);
-    // A write ends a drag, also one that is over before the pointer moves again: every write marks the window.
-    const writes = new MutationObserver(() => end());
+    // A write ends a drag, also one that is over before the pointer moves again, and closes the menu: every write marks the window.
+    const writes = new MutationObserver(() => {
+      end();
+      shut();
+    });
     writes.observe(root, { attributeFilter: ["aria-busy"] });
 
     return {
       handle,
       end,
+      shut,
+      follow,
       // The handle stands in the wide look and where the narrow window has room to go.
       show() {
         const room = spare();
         const stuck = look === "narrow" && Math.max(room.x, room.y) < STEP_PX;
+        if (stuck) shut();
         if (stuck && document.activeElement === handle) closeButton?.focus({ preventScroll: true });
         handle.hidden = stuck;
         root.dataset.movable = String(look === "narrow" && !stuck);
@@ -396,6 +525,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
 
   function show(entry) {
     mover?.end(); // what the window does by itself is stronger than the hand
+    mover?.shut();
     delete root.dataset.turned;
     layOut(entry);
     changedAt = Date.now();
