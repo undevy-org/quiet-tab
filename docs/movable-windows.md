@@ -225,7 +225,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-06 The arrow keys
 - When: on the handle each arrow is pressed once, then with Shift, then held to the limit; then with Ctrl, Alt and Cmd
-- Then: 16 and 64 px in that direction, the limit is not passed, the focus stays on the handle; with the other keys the window does not move. At 320×640 a window that was not moved gets ArrowRight, which has no room, and the page goes to 320×560: the window is in the middle, as without the key
+- Then: 16 and 64 px in that direction, the limit is not passed, the focus stays on the handle; with the other keys the window does not move. At 320×640 a window that was not moved gets ArrowRight, which has no room, and the page goes to 320×560: the window is in the middle, as without the key, also after a step of another height was opened between the two
 - Verified by: E2E `dg-125`, g6
 
 ### AS-MVW-07 The menu
@@ -271,9 +271,9 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Verified by: E2E `dg-125`, g13
 
 ### AS-MVW-14 Low windows
-- Given: 760×600, 760×360, 760×300 and 760×230 px; `Edit link` and the settings
-- When: the window is dragged sideways and the menu is opened; in the lowest one the card is scrolled with the menu open
-- Then: rules 6 and 7 of the shell hold after each move: head and foot in view, or the card scrolls; the menu is whole on the page; at 760×360 `Edit link` takes the whole height: ArrowUp and ArrowDown do nothing, ArrowRight moves it, the menu is `Move left`, `Center`, `Move right`; the scroll that takes the handle away closes the menu with the focus on the handle; the scroll of the body is where it was after a drag
+- Given: 760×600, 760×360, 760×300, 760×230 and 760×150 px; `Edit link` and the settings
+- When: the window is dragged sideways and the menu is opened; at 760×230 the card is scrolled with the menu open
+- Then: rules 6 and 7 of the shell hold after each move: head and foot in view, or the card scrolls; the menu is whole on the page, at 760×150, where it is higher than the page, it keeps 8 px from both edges and scrolls inside itself, and End brings the last item into view whole; at 760×360 `Edit link` takes the whole height: ArrowUp and ArrowDown do nothing, ArrowRight moves it, the menu is `Move left`, `Center`, `Move right`; the scroll that takes the handle away closes the menu with the focus on the handle; the scroll of the body is where it was after a drag
 - Verified by: E2E `dg-125`, g14
 
 ### AS-MVW-15 A press outside with unsaved changes
@@ -312,7 +312,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-21 Long titles and large text
 - When: every title of the windows that move is shown at 760×800, 337×640, 336×640, 320×640 and 320×300 px with a font of the browser of 16, 20, 24 and 32 px, on a first screen and on a step as it comes
-- Then: no word is broken, nothing is cut, no title reaches a button and nothing scrolls sideways; a title is under the buttons exactly when one of its words is wider than the room beside them (the handle counted, also where it leaves), and then the buttons are where they are with the title `About`; elsewhere it wraps beside them. The step `Appearance` is beside at 16 and 20 px everywhere; at 320×640 it is under them at 24 and 32 px, at 336×640 only at 32 px. At 16 px no title is under the buttons, at 760 px every one has one line, at 337 px too; at 336 px only `Backup and import` has two, at 320 px also `Import bookmarks`, both only where the handle is (at 320×300 it is not, and they have one)
+- Then: no word is broken, nothing is cut, no title reaches a button and nothing scrolls sideways; a title is under the buttons exactly when one of its words is wider than the room beside them (the handle counted, also where it leaves), and then the buttons are where they are with the title `About`; elsewhere it wraps beside them. The step `Appearance` is beside at 16 and 20 px everywhere; at 320×640 it is under them at 24 and 32 px, at 336×640 and 337×640 only at 32 px. At 16 px no title is under the buttons, at 760 px every one has one line, at 337 px too; at 336 px only `Backup and import` has two, at 320 px also `Import bookmarks`, both only where the handle is (at 320×300 it is not, and they have one)
 - And: the menu shows its words whole; at 320×300 and 32 px the whole card scrolls, title and buttons with it
 - Verified by: E2E `dg-125`, g21; the look by the final design review against `Q-81-title-line.png`
 
