@@ -45,12 +45,13 @@ Visual reference: private notes, `superpowers/mockups/2026-12-27-movable-windows
 | K8 | 2026-12-27, Q-80 | The settings with all steps, `Add link`, `Edit link`, `Edit weather` and the city window move. The five confirmations and the first run do not. | decision 1 |
 | K9 | 2026-12-27, Q-81 | The handle stands at the right, beside the close button. | decision 2 |
 | K10 | 2026-12-27, Q-82 | A wide window that is moved aside becomes narrow. | decision 12 |
+| K11 | 2026-12-29, Q-84 | The menu also has `Move up` and `Move down` on a page narrower than 752 px. | decision 5 |
 
 ## Rulings
 
 What the author decided. Each can be turned back at the cost named.
 
-- R1. `Move up` and `Move down` stand in the menu where `Move left` and `Move right` together leave a strip of the page that is covered both times: on a page narrower than 752 px. A moved window is 360 px on every page (K10), so this holds for a wide window too: there the menu has three items. Kier's list was `Move left`, `Center`, `Move right`; the two more are the author's addition. Cost of leaving them out: at 500 px a person who does not drag cannot see the middle of the grid.
+- R1. `Move up` and `Move down` stand in the menu where `Move left` and `Move right` together leave a strip of the page that is covered both times: on a page narrower than 752 px. A moved window is 360 px on every page (K10), so this holds for a wide window too: there the menu has three items. The first list was `Move left`, `Center`, `Move right`; Kier took the two more on 2026-12-29 (K11).
 - R2. The place is kept as a distance from the middle of the page, not from an edge, because the grid stands from the middle too: after a resize the window covers the same tiles. Cost: a window moved to the edge does not stay at the edge when the page grows.
 - R3. A window can be dragged by its whole head, not only by the handle. Cost: the title cannot be selected as text.
 - R4. An arrow moves by 16 px, with Shift by 64 px. From the middle to the edge of a page of 1280 px that is 7 presses with Shift. Cost of a smaller step: more presses.
