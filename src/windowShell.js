@@ -215,6 +215,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   window.addEventListener("resize", center, { signal });
 
   // A line comes into view by the least amount, but the focused control stays whole in view (`keep`: unless a person scrolled it away).
+  // Where the two fit only without their room, the room goes.
   function reveal(line, keep = true) {
     place();
     const pane = scroller(line);
@@ -225,7 +226,11 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     let by = Math.ceil(box.bottom + RING_PX - port.bottom);
     if (by > 0) {
       by = Math.min(by, Math.max(0, Math.floor(box.top - RING_PX - port.top)));
-      if (focused) by = Math.min(by, Math.max(0, Math.floor(focused.top - RING_PX - port.top)));
+      if (focused) {
+        const free = Math.floor(focused.top - port.top);
+        const least = Math.ceil(box.bottom - port.bottom);
+        by = Math.min(by, Math.max(0, free - RING_PX, least <= free ? least : 0));
+      }
     } else {
       by = Math.min(0, Math.floor(box.top - RING_PX - port.top));
       if (focused) by = Math.max(by, Math.min(0, Math.ceil(focused.bottom + RING_PX - port.bottom)));

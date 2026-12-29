@@ -268,11 +268,11 @@ export function createCityPicker(screen, { surface, city = null, pick, enter = (
     screen.fail(text, control);
     change();
     if (!screen.current()) return;
-    // The shell keeps the control with the focus in view; the error matters more.
+    // The shell keeps the control with the focus in view; the error matters more where they do not both fit.
     const port = screen.scroller().getBoundingClientRect();
     const box = screen.lines.querySelector(".window__error").getBoundingClientRect();
     const by = Math.min(box.bottom + RING_PX - port.bottom, box.top - RING_PX - port.top);
-    if (by > 0) screen.scroller().scrollTop += Math.ceil(by);
+    if (by > 0 && box.bottom > port.bottom) screen.scroller().scrollTop += Math.ceil(by);
   }
 
   // After the observer of the shell, which is older: the window has its new height and its new place.
