@@ -109,7 +109,7 @@ What the author decided. Each can be turned back at the cost named.
    - It also closes, and presses no item, by a press outside it and by a resize. The press that closes it does not close the window; inside the window the press does what it does otherwise.
    - It closes when the window changes by itself: the step changes, a write begins, the handle moves for any reason (a scroll, a list or an error that makes the window grow at its limit) or leaves, or the focus goes out of the menu.
    - **The focus after it:** if it was in the menu and neither a press nor the window puts it somewhere else, it goes to the handle, and to the close button where there is no handle. It is never on the page.
-   - Of a quick series of presses on the handle only the first counts, as with every button of the shell.
+   - Of a quick series of presses only the first counts, on the handle and on an item: a menu that stands over the handle is not pressed by the second click of a double one.
 
 6. **Limits.** The window is always whole on the page and at least 16 px from every edge, as today. That is where dragging, arrows and menu end. A window that takes the whole height moves only sideways, one that takes the whole width only up and down. With less than 16 px of room on both axes there is no handle and no drag; if the handle had the focus, it goes to the close button. When there is room again, the handle is back. The room is always counted for the window as it is with the handle: a title that needs a second line only because of the handle goes back to one line when it leaves, and the window that is lower then does not bring the handle back.
 
@@ -302,7 +302,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-19 Quick hands
 - When: the head is dragged at once after the opening and after a step; the handle is double clicked; the handle is pressed ten times quickly; a drag ends over a tile, over the ground and over the close button
-- Then: the early drag does nothing; the double click leaves the menu open with the focus on an item; after ten presses in one series the menu is open, once, with the focus on an item; the end of a drag presses nothing
+- Then: the early drag does nothing; the double click leaves the menu open with the focus on an item and the window where it was, also on the step `Backup and import` at 500×320 at the lower limit, where the menu stands over the handle; after ten presses in one series the menu is open, once, with the focus on an item; the end of a drag presses nothing
 - Verified by: E2E `dg-125`, g19
 
 ### AS-MVW-20 The full circle of Tab
@@ -312,7 +312,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-21 Long titles and large text
 - When: every title of the windows that move is shown at 760×800, 337×640, 336×640, 320×640 and 320×300 px with a font of the browser of 16, 20, 24 and 32 px, on a first screen and on a step as it comes
-- Then: no word is broken, nothing is cut, no title reaches a button and nothing scrolls sideways; a title is under the buttons exactly when one of its words is wider than the room beside them (the handle counted, also where it leaves), and then the buttons are where they are with the title `About`; elsewhere it wraps beside them. The step `Appearance` is beside at 16 and 20 px everywhere; at 320×640 it is under them at 24 and 32 px, at 336×640 only at 32 px. At 16 px no title is under the buttons, at 760 px every one has one line, at 337 px too; at 336 px only `Backup and import` has two, at 320 px also `Import bookmarks`
+- Then: no word is broken, nothing is cut, no title reaches a button and nothing scrolls sideways; a title is under the buttons exactly when one of its words is wider than the room beside them (the handle counted, also where it leaves), and then the buttons are where they are with the title `About`; elsewhere it wraps beside them. The step `Appearance` is beside at 16 and 20 px everywhere; at 320×640 it is under them at 24 and 32 px, at 336×640 only at 32 px. At 16 px no title is under the buttons, at 760 px every one has one line, at 337 px too; at 336 px only `Backup and import` has two, at 320 px also `Import bookmarks`, both only where the handle is (at 320×300 it is not, and they have one)
 - And: the menu shows its words whole; at 320×300 and 32 px the whole card scrolls, title and buttons with it
 - Verified by: E2E `dg-125`, g21; the look by the final design review against `Q-81-title-line.png`
 
