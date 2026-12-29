@@ -192,6 +192,12 @@
   flex-grow: 1;
 }
 
+/* Room for the ring of what stands at the lower edge of a full body: taken from the padding of the foot, so nothing moves. */
+.window[data-look="wide"][data-scrolls="false"] > .window__main > .window__body:has(+ .window__foot) {
+  margin-bottom: -5px;
+  padding-bottom: 5px;
+}
+
 /* Too low for a foot that stays: it scrolls with the body, under the head. */
 .window[data-look="wide"][data-low="true"] > .window__main {
   overflow-y: auto;

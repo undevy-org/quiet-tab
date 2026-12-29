@@ -1464,6 +1464,10 @@ a)[data-sample-state~="focus"] {
 .window[data-look="wide"] > .window__main > .window__body {
   flex-grow: 1;
 }
+.window[data-look="wide"][data-scrolls="false"] > .window__main > .window__body:has(+ .window__foot) {
+  margin-bottom: -5px;
+  padding-bottom: 5px;
+}
 .window[data-look="wide"][data-low="true"] > .window__main {
   overflow-y: auto;
 }
