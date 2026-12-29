@@ -56,13 +56,14 @@ What the author decided. Each can be turned back at the cost named.
 - R3. A window can be dragged by its whole head, not only by the handle. Cost: the title cannot be selected as text.
 - R4. An arrow moves by 16 px, with Shift by 64 px. From the middle to the edge of a page of 1280 px that is 7 presses with Shift. Cost of a smaller step: more presses.
 - R5. In the settings a press outside closes from every step but one, as `docs/window-shell.md` R3 says: the settings write at once. The exception is `Import bookmarks` with changed marks (K7). A file that was only chosen, there or in `Import grid`, does not hold the window: it is one press to choose it again. Cost: in one window of the settings a press outside sometimes does nothing.
-- R6. No message says that the window has moved, neither on the page nor to a screen reader. The focus stays on the handle. Cost: who does not see the page is not told the result, but for them nothing has changed.
+- R6. No message says that the window has moved, neither on the page nor to a screen reader. The focus stays on the handle. Cost: who does not see the page is not told the result. For a window that was narrow nothing else has changed for them. Wide settings change their name from `Settings` to that of the shown step, the four tiles leave the tree and the arrow back comes; that is not told either (accepted exception 9).
 - R7. A word of a title is never broken. Where one does not fit beside the buttons the title gets a line of its own under them; the handle stays, because on a narrow page it is the only way to move without dragging. It is a rule of the shell, for every window with its head, not only for those that move: the picture of a confirmation, which leaves when the window does not fit, counts the higher head. Cost: such a window is one line higher; with the font of the browser at 16 px it happens nowhere.
 - R8. Titles whose words fit wrap beside the buttons, as today. The handle takes 36 px, so on a page narrower than 337 px `Backup and import`, and at 320 px `Import bookmarks` too, take two lines at 16 px instead of one. Cost of a line of its own for these too: at 320 px a gap over the title that nobody needs.
 - R9. A drag that makes a wide window narrow keeps the pointer on the head: the narrow window stands so that the pointer has the same share of its width as it had of the wide one, and the same distance from the top edge where the limits of decision 6 allow it: a higher narrow window stands at the limit, keeps the share of the width and follows the pointer from there. A window that comes up to the limit has the pointer lower than its head: 38 px lower for `Edit link` at 800 px of height. Cost: the window jumps under the hand at the first 6 px.
 - R10. `Center` gives a moved window its wide look back, and so does a new opening. Nothing else does, also not a drag back to the middle: a look that flips at a place would flip under the hand. Cost: a person who dragged the window back keeps the narrow one until `Center`.
 - R11. A wide window that is moved shows what stood on the right of it: settings that were only opened and then moved show the step `Appearance` with the arrow back, not the four tiles. It follows from K10 and from `docs/wide-windows.md` decision 4, where the shown section stays open in the narrow look. The one exception of that decision, an `Appearance` that the window opened by itself when the page grew, does not hold for a move: the person looks at the section while they move the window. From then on the section counts as opened by the person, after `Center` too: a page that then gets narrow shows it with its arrow back. A move that is given up is none, and there the exception holds as before (decision 12). Cost: who wants the tiles presses the arrow.
 - R12. The change of look has no motion: the narrow window stands at its new place at once, and so does the wide one after `Center`. A glide between two windows of 720 and 360 px would show neither. Cost: one press of the menu jumps where the others glide.
+- R13. What the window does by itself is stronger than the hand: a step that changes, a write that begins and a window that closes end a drag where the window stands and close the menu. Cost: the hand has to take the window again.
 
 ## Decisions
 
@@ -89,7 +90,8 @@ What the author decided. Each can be turned back at the cost named.
    - The window follows the pointer at once, without a delay or a glide, and stops at the limits of decision 6. The pointer may leave the page; the window goes on following it.
    - **The focus stays where it was**, also in a field with its cursor. Only a drag by the handle with a mouse gives the focus to the handle, as a press on any button does; a finger leaves the focus where it was there too.
    - The release ends the drag. It presses nothing: a drag by the handle does not open its menu, and a release over the page does not close the window.
-   - Escape during a drag brings the window back to where the drag began. So does a drag that the system breaks off. The look comes back too, and with it everything that went with it (decision 12), and a window that was in the middle counts as not moved. Escape then does nothing else.
+   - Escape during a drag brings the window back to where the drag began. So does a drag that is broken off: the system takes the pointer away (`pointercancel`), the browser loses the focus, or the page gets a new size, which then counts for the window as it was before the drag. The look comes back too, and with it everything that went with it (decision 12), and a window that was in the middle counts as not moved. Escape then does nothing else.
+   - A step that changes and a write that begins during a drag end it where the window stands (R13). The pointer does not move the window any more, and its release presses nothing, in the window, on the ground or, when the window has closed, on the grid.
    - The cursor is an open hand over the head and a closed one during a drag.
    - By a finger the head does not scroll the page. In a low window, where the whole card scrolls, a move up or down over the head scrolls the card and a move sideways drags the window.
 
@@ -101,9 +103,11 @@ What the author decided. Each can be turned back at the cost named.
    - Less than 16 px of room on an axis counts as none, and its items are not there: on a page up to 407 px wide the menu is `Move up`, `Center`, `Move down`. An item whose place the window has already stays and does nothing.
    - **After an item** the menu closes, the focus is on the handle and the window glides to its place in 200 ms, with reduced motion at once.
    - **Look:** that of the menu `Add` (`docs/confirmations.md` decision 11), by the same classes: 220 px wide, items at least 44 px high, an icon of 18 px and 10 px to the word, the fill under the pointer, the stronger fill and the ring inside in focus. If the menu `Add` changes, this one changes with it.
-   - **Place:** 6 px under the handle, right edge to right edge; above it when there is no room below; never nearer than 8 px to the edge of the page. It lies over the window and is not cut by it. A menu higher than the page scrolls inside itself.
+   - **Place:** 6 px under the handle, right edge to right edge; above it when there is no room below; never nearer than 8 px to the edge of the page. It lies over the window and is not cut by it, but it belongs to the dialog: in the document it stands inside the `role="dialog"` element, so that `aria-modal` does not hide it. A menu higher than the page scrolls inside itself.
    - **Keys:** the focus goes to the first item. Up and Down go round, Home and End go to the ends, Enter and Space press, Escape closes only the menu, Tab closes it with the focus on the handle.
-   - It also closes, without doing anything else, by a press outside it, by a resize, by a scroll that moves the handle, and when the step changes. The press that closes it does not close the window; inside the window the press does what it does otherwise.
+   - It also closes, and presses no item, by a press outside it and by a resize. The press that closes it does not close the window; inside the window the press does what it does otherwise.
+   - It closes when the window changes by itself: the step changes, a write begins, the handle moves for any reason (a scroll, a list or an error that makes the window grow at its limit) or leaves, or the focus goes out of the menu.
+   - **The focus after it:** if it was in the menu and neither a press nor the window puts it somewhere else, it goes to the handle, and to the close button where there is no handle. It is never on the page.
    - The second click of a double click on the handle does nothing.
 
 6. **Limits.** The window is always whole on the page and at least 16 px from every edge, as today. That is where dragging, arrows and menu end. A window that takes the whole height moves only sideways, one that takes the whole width only up and down. With less than 16 px of room on both axes there is no handle and no drag; if the handle had the focus, it goes to the close button. When there is room again, the handle is back.
@@ -113,11 +117,12 @@ What the author decided. Each can be turned back at the cost named.
    - A window that was not moved behaves as today, by rule 7 of the shell.
    - A moved window keeps its place through steps and back. Its top edge stays; if the next screen is higher, the window goes up only as far as the bottom needs, and comes back on the way back.
    - When something appears in the window (an error, a list of cities), it grows down from its top edge and goes up only at the limit, as today.
+   - Every move of a person that changes the place sets a new one, on both axes, from where the window stands at that moment. A window that a small page or a high step holds away from its place and that is then moved sideways does not go back to the old height.
    - When the page gets a new size, a moved window keeps its distance from the middle of the page (R2), is pulled inside where that is not possible, and is back at its distance when the page grows again.
 
 8. **A press outside** (K7).
-   - **Unsaved changes** are there when `Save` or `Add`, pressed now, would store something other than what the window opened with, or could not store what was put in. The second is a text that does not read as an address or a colour, and a picture that is still being read. What the draft only remembers does not count: the emoji after `Letter` → `Emoji` → `Letter`, the address of a picture under another icon, an own colour under `None`. A change that was changed back is none, and so is what a save evens out by itself: a space around a text, the slash at the end of an address.
-   - **By window.** `Edit link`: against the stored link, any field or choice on any step. `Add link`: against the empty window as it opened. `Edit weather`: the size, `Alignment` and `City name`, by the comparison of its decision 7. `Import bookmarks`: the marks on the folders against those the step opened with, only while this step is shown; the arrow back leaves them behind as today.
+   - **Unsaved changes** are there when `Save` or `Add`, pressed now, would store something other than what the window opened with, or would refuse something that was put in. The second is every text that `Save` or `Add` does not take (an address, a name that is too long, an emoji, the address of a picture, a colour), `Emoji` chosen with nothing in its field, and a picture that is still being read. A window that cannot be saved for another reason counts too: in `Add link` a name or a size without an address is an unsaved change. What the draft only remembers does not count: the emoji after `Letter` → `Emoji` → `Letter`, the address of a picture under another icon, an own colour under `None`. A change that was changed back is none, and so is what a save evens out by itself: a space around a text, the slash at the end of an address without a path.
+   - **By window.** `Edit link`: against the link as the window opened with it, any field or choice on any step; what another tab stored meanwhile does not count. `Add link`: against the empty window as it opened. `Edit weather`: the size, `Alignment` and `City name`, by the comparison of its decision 7. `Import bookmarks`: the marks on the folders against those the step opened with, only while this step is shown; the arrow back leaves them behind as today.
    - With unsaved changes the press does nothing. The close button and Escape close as before and throw the changes away without a question.
    - Without them, on every other screen of the settings (R5) and in the city window, it closes the window, as today.
    - While the menu is open the press only closes the menu.
@@ -126,7 +131,7 @@ What the author decided. Each can be turned back at the cost named.
 
 9. **The ground** (K6) is the same behind a window that stands in the middle and one that was moved: 50 % black over the whole page, both themes. The grid behind it cannot be used. No tile is lit up. The new look of a tile is seen on the stage of its window, the old one on the grid.
 
-10. **While a window writes** (`isBusy`) it is not moved: no drag, no arrows, no menu. The handle keeps its look, as the close button does; the cursor over the head is `wait`, not a hand. A work that does not hold the window (reading a file, looking for a city, saving a city) does not stop the moving either.
+10. **While a window writes** (`isBusy`) it is not moved: no drag, no arrows, no menu. The handle keeps its look, as the close button does; the cursor over the head is `wait`, not a hand. A write that begins while the window is dragged or its menu is open ends both (decisions 3 and 5). A work that does not hold the window (reading a file, looking for a city, saving a city) does not stop the moving either.
 
 11. **Quick presses.** For 300 ms after a screen was shown a press on the head starts no drag and opens no menu (rule 4 of the shell). Keys are not held back.
 
@@ -214,6 +219,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 ### AS-MVW-05 A drag that is given up
 - When: Escape is pressed during a drag and the pointer moves on and is released; the same with `pointercancel`
 - Then: the window is where the drag began and stays there; it is open; the next Escape does what Escape does
+- And: the same with a `blur` of the page. When the page goes from 760×800 to 700×800 during the drag, the window stands where one that was not dragged stands at 700×800, and the pointer does not move it
 - Verified by: E2E `dg-125`, g5
 
 ### AS-MVW-06 The arrow keys
@@ -223,7 +229,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-07 The menu
 - When: the menu is opened by a press, Enter and Space, walked by Up, Down, Home and End, closed by Escape, Tab, Shift+Tab, a second press, a press in the window, a press outside, a resize
-- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); the menu stands 6 px under the handle, and where there is no room below, 6 px over it (at 751×800 the step `Appearance` of the settings at the lower limit, five items; the first screen has room below there), both times whole on the page; the window is open every time and has not moved; `aria-expanded` follows
+- Then: the items, names, sizes and distances are those of decision 5; the focus is on the first item, and after closing on the handle (after a press in the window where that press puts it); the menu stands 6 px under the handle, and where there is no room below, 6 px over it (at 751×800 the step `Appearance` of the settings at the lower limit, five items; the first screen has room below there), both times whole on the page; the window is open every time and has not moved; `aria-expanded` follows; the menu is a descendant of the `role="dialog"` element and is not cut by the card
 - Verified by: E2E `dg-125`, g7
 
 ### AS-MVW-08 Moving by the menu
@@ -254,21 +260,22 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Given: the settings moved by +160, +192; another time not moved
 - When: the page goes from 760×800 to 700×800, 600×500, 320×300 and back to 760×800
 - Then: at each size the moved one is whole and at its distance from the middle or at the limit; at the end it is where it was; the one not moved is in the middle at each size, as on the base build
+- And: at 600×500 the moved one gets ArrowLeft and the page goes back to 760×800: its top edge and its middle have the distance from the middle of the page that they had after the key
 - Verified by: E2E `dg-125`, g12
 
 ### AS-MVW-13 No room
 - When: the settings are at 320×300 px, opened there and resized to it with the focus on the handle; then the page grows
-- Then: there is no handle and the head does not drag; the focus is on the close button; the handle is back and can be used
+- Then: there is no handle and the head does not drag; the focus is on the close button, also when the menu was open and had it; the handle is back and can be used
 - Verified by: E2E `dg-125`, g13
 
 ### AS-MVW-14 Low windows
 - Given: 760×600, 760×360, 760×300 and 760×230 px; `Edit link` and the settings
 - When: the window is dragged sideways and the menu is opened; in the lowest one the card is scrolled with the menu open
-- Then: rules 6 and 7 of the shell hold after each move: head and foot in view, or the card scrolls; the menu is whole on the page; at 760×360 `Edit link` takes the whole height: ArrowUp and ArrowDown do nothing, ArrowRight moves it, the menu is `Move left`, `Center`, `Move right`; the scroll that takes the handle away closes the menu; the scroll of the body is where it was after a drag
+- Then: rules 6 and 7 of the shell hold after each move: head and foot in view, or the card scrolls; the menu is whole on the page; at 760×360 `Edit link` takes the whole height: ArrowUp and ArrowDown do nothing, ArrowRight moves it, the menu is `Move left`, `Center`, `Move right`; the scroll that takes the handle away closes the menu with the focus on the handle; the scroll of the body is where it was after a drag
 - Verified by: E2E `dg-125`, g14
 
 ### AS-MVW-15 A press outside with unsaved changes
-- Given: `Add link` with one letter in `Link`; `Edit link` with a changed name, with a changed colour on its step, with a colour text that does not read, with a picture still being read; `Edit weather` with each of its three choices changed; `Import bookmarks` with one folder unmarked
+- Given: `Add link` with one letter in `Link`; `Edit link` with a changed name, with a changed colour on its step, with a colour text that does not read, with a picture still being read, with `abc` as the emoji, with `Emoji` chosen and nothing in its field, with a name of 101 characters; `Add link` with a name only and with another size only; `Edit weather` with each of its three choices changed; `Import bookmarks` with one folder unmarked
 - When: the ground is pressed; then the change is changed back and the ground is pressed again; in a second run the close button, in a third Escape
 - Then: the first press changes nothing, the focus and the draft included; the second closes; the close button closes at once, Escape goes a level back or closes, both without a question; nothing is written
 - And: in `Edit link` of a link with a letter `Letter` → `Emoji`, an emoji, → `Letter`; an own colour, then the stored choice again; in `Add link` a letter typed and deleted; in `Edit link` a space after the name, after the emoji and after the address of the picture, and the slash at the end of that address, one without a path, taken away: the first press on the ground closes the window
@@ -349,6 +356,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Given: `Edit link` with a changed name, the focus in `Name`
 - When: it is dragged by the title of the left column, then, opened anew, by the empty place of the right head row, by 6 px and more
 - Then: it is narrow at the first 6 px, the pointer has the same share of the width, and it follows the pointer from there; the same with `Edit weather`, where the distance from the top is kept too (±1 px); `Edit link`, higher than the room under its old top, goes up from 180 to 142 and stands 16 px from the bottom; the draft, the focus and the cursor in the text are kept
+- And: 200 px from a section tile, from the stage and from the empty lower part of the left column, each opened anew: the window is wide and where it was
 - Verified by: E2E `dg-125`, g29
 
 ### AS-MVW-30 The wide look comes back
@@ -374,6 +382,12 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 - Then: the settings are narrow, 16 px higher or lower, their middle where it was; `Edit link` goes up to 142 with ArrowUp, and with ArrowDown stays wide where it was, because the narrow window has no room down; at 768×392 neither key does anything. Where the window stayed, the page made 100 px higher shows it wide in the middle, as without the key
 - And: settings opened on the tiles at 700×392 stand wide at 1280×392; ArrowUp on the handle does nothing; with the focus on the tile `City` the page of 700×392 shows the four tiles
 - Verified by: E2E `dg-125`, g33
+
+### AS-MVW-34 The window changes by itself
+- Given: answers that the test holds for more than 200 ms and then lets go: (a) the city window at the lower limit, the list of cities; (b) `Import grid`, a grid file that is read; (c) `Edit link` with `Save` pressed while a picture is read, the write once stored and once refused; (d) the city window, a city that is saved
+- When: the answer comes while the menu is open; opened anew, while the window is dragged, and the pointer then goes on and is released, over the ground too
+- Then: the menu is gone each time, and the focus is where the window puts it, else on the handle, never on `body`; in (a) the window goes up only by what the list needs, and the drag goes on; in (b) and (c) the window stays where the answer met it, whatever the pointer does, and the release presses nothing; after the refused write of (c) the window can be moved again; in (c) stored and (d) the window is closed and nothing on the grid is pressed or moved
+- Verified by: E2E `dg-125`, g34
 
 ### AS-MVW-27 The package
 - When: `npm run zip` is run
@@ -424,7 +438,7 @@ On a prototype: the mechanism of this spec put into `main` `2b4fde3` with all it
 
 ## Review focus
 
-- **Scenarios and states:** the change of look under the hand and the way back from it (Escape, `Center`, a new size of the page); the order of drag, menu, step and window for Escape; `isDirty` on the steps of the link window; a write that fails in a moved window; the place after a step that grows by itself.
+- **Scenarios and states:** the change of look under the hand and the way back from it (Escape, `Center`, a new size of the page); the order of drag, menu, step and window for Escape; `isDirty` on the steps of the link window; a write that fails in a moved window; the place after a step that grows by itself; what the window does by itself under the hand and under the open menu (R13).
 - **Look and layout:** the handle and the close button side by side must read as two buttons; long titles; the menu over the fields; a window in a corner in both themes.
 - **Accessibility and texts:** the arrow keys are told only to screen readers, the menu has to be enough without them; the focus after every way out of the menu; the handle that leaves with the focus on it; a control that has the focus while the look changes stays whole in view.
 - **System:** nothing stored, nothing drawn anew on the grid; the five confirmations and the first run untouched; one mechanism in the shell and none in a window.
@@ -439,7 +453,7 @@ On a prototype: the mechanism of this spec put into `main` `2b4fde3` with all it
 6. From 752 px on there is no way to move a window up or down with a pointer alone, without dragging (WCAG 2.5.7): the menu has the three items of Kier's list. The arrows on the handle move it up and down, and what it covers comes free by a move to the side.
 7. With a font of the browser above 32 px on a page of 320 px a word can be wider than the window and is broken.
 8. The window can stand over the tile that is being edited; it does not step aside (K1).
-9. A moved wide window loses its two columns: the tile goes over the controls, and what the person looked at changes place (K10).
+9. A moved wide window loses its two columns: the tile goes over the controls, and what the person looked at changes place (K10). A screen reader is not told of it (R6): in the settings the dialog has another name and the tiles are behind the arrow back.
 
 ## Non-goals
 
