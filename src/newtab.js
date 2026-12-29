@@ -1879,7 +1879,7 @@ async function exportGrid(screen, button) {
       `${countOf(links, "link")} exported.`,
       late > 0 && `Not in the file, still on the way from Chrome Sync: ${countOf(late, "link")}.`,
       away > 0 && `Not in the file, not on this computer: ${countOf(away, "picture")}.`
-    ));
+    ), { control: button });
   } catch (error) {
     if (screen.current()) screen.fail(ownMessage(error, GRID_READ_ERROR), button);
   } finally {

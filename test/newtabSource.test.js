@@ -3697,7 +3697,8 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     const shell = await read("windowShell.js");
     assert.match(shell, /error\.id = `window-error-\$\{entry\.step\.name\}`;/);
     assert.match(shell, /describeError\(fault\.control, other\.id, false\);\s*describeError\(fault\.control, line\.id, true\);/);
-    assert.match(shell, /if \(fault\?\.control\) for \(const \{ id \} of \[error, writeError\]\) describeError\(fault\.control, id, false\);\s*fault = null;/);
+    assert.match(shell, /if \(described\) for \(const \{ id \} of \[note, error, writeError\]\) describeError\(described, id, false\);\s*described = null;\s*fault = null;/);
+    assert.match(shell, /if \(control\) describeError\(\(described = control\), note\.id, true\);/, "a result describes its button too (docs/wide-windows.md AS-WDW-09)");
     assert.match(shell, /const ids = on \? \[errorId, \.\.\.own\] : own;/, "the error comes first, the control's own description stays");
     assert.match(shell, /else control\.removeAttribute\("aria-describedby"\);/);
   });

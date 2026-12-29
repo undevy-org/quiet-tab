@@ -37,7 +37,7 @@ export function createGridPreview({ drawTile }) {
   function fit() {
     const { clientWidth: width, clientHeight: height } = node;
     if (!shown || !width || !height) return;
-    const reserve = line.hidden ? 0 : height - line.offsetTop + GAP;
+    const reserve = line.hidden ? 0 : height - line.offsetTop + 0.5 + GAP; // `offsetTop` is rounded
     figure.style.scale = String(previewScale(shown, { width, height, reserve }));
   }
 

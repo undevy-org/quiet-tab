@@ -332,6 +332,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     // Both are in the document from the start, or their first text would not be announced.
     const note = createNode("p", "window__note");
     note.setAttribute("role", "status");
+    note.id = `window-note-${entry.step.name}`;
     const error = createNode("p", "window__note window__error");
     error.setAttribute("role", "alert");
     error.id = `window-error-${entry.step.name}`;
@@ -339,6 +340,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const writeError = createNode("p", "window__note window__error");
     writeError.setAttribute("role", "alert");
     writeError.id = `window-write-error-${entry.step.name}`;
+    let described = null; // the control that the shown line describes
     let fault = null; // the shown error: { text, control, write }
     // The line it stands in. After a change of the look this may be the other one.
     function tellFault() {
@@ -353,7 +355,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     }
     const clear = () => {
       note.textContent = "";
-      if (fault?.control) for (const { id } of [error, writeError]) describeError(fault.control, id, false);
+      if (described) for (const { id } of [note, error, writeError]) describeError(described, id, false);
+      described = null;
       fault = null;
       tellFault();
     };
@@ -389,13 +392,15 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         if (shown === entry) layOut(entry);
         return row;
       },
-      say(text, { quiet = false } = {}) {
+      say(text, { quiet = false, control = null } = {}) {
         clear();
         note.textContent = text;
+        if (control) describeError((described = control), note.id, true);
         show(note, quiet);
       },
       fail(text, control, { write = false } = {}) {
         clear();
+        described = control;
         fault = { text, control, write };
         show(tellFault());
       },
