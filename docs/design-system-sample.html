@@ -1471,15 +1471,16 @@ a)[data-sample-state~="focus"] {
 .window[data-look="wide"][data-low="true"] > .window__main {
   overflow-y: auto;
 }
-.window__foot > :is(.window__text,
-.window__note:not(.window__error)) {
-  margin: 0 0 12px;
-}
-.window__foot > .window__error {
+.window__foot > * {
   margin: 0;
 }
-.window__foot > .window__error:not(:empty) {
-  margin-bottom: 12px;
+.window__foot > :not(:empty,
+.window__lines) ~ :not(:empty) {
+  margin-top: 12px;
+}
+.window__foot > :not(:empty,
+.window__lines) ~ .window__actions {
+  margin-top: 16px;
 }
 .window__body > * {
   margin: 0;

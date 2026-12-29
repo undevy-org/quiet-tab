@@ -203,16 +203,17 @@
   overflow-y: auto;
 }
 
-.window__foot > :is(.window__text, .window__note:not(.window__error)) {
-  margin: 0 0 12px;
-}
-
-.window__foot > .window__error {
+/* The same distances as in a body: 12px between the parts, 16px over a row of buttons. The lines of the shell keep their own. */
+.window__foot > * {
   margin: 0;
 }
 
-.window__foot > .window__error:not(:empty) {
-  margin-bottom: 12px;
+.window__foot > :not(:empty, .window__lines) ~ :not(:empty) {
+  margin-top: 12px;
+}
+
+.window__foot > :not(:empty, .window__lines) ~ .window__actions {
+  margin-top: 16px;
 }
 
 .window__body > * {
