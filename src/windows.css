@@ -112,6 +112,7 @@
 /* A window that can be moved is dragged by its head, the handle included (docs/movable-windows.md). :where(): the wait cursor of a
    window that writes wins. */
 :where(.window[data-movable="true"]) > .window__head,
+:where(.window[data-movable="true"] > .window__side) > .window__title,
 :where(.window[data-movable="true"] > .window__head) > .window__move {
   cursor: grab;
   touch-action: none;
@@ -125,6 +126,7 @@
 }
 
 .window[data-moving] > .window__head,
+.window[data-moving] > .window__side > .window__title,
 .window[data-moving] > .window__head > .window__move {
   cursor: grabbing;
 }
@@ -205,6 +207,19 @@
 
 .window__side > .window__title {
   flex: none;
+}
+
+/* The title on the left drags too, with the empty places over it and beside it, up to the right head row (decision 12). */
+.window[data-movable="true"] > .window__side > .window__title {
+  position: relative;
+  margin-right: -12px;
+  padding-right: 12px;
+}
+
+.window[data-movable="true"] > .window__side > .window__title::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--surface-modal-padding)) 0 0 calc(-1 * var(--surface-modal-padding));
 }
 
 /* It scrolls by itself. Its padding holds the rings of what is as wide as the column. */

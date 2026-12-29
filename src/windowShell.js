@@ -311,7 +311,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   // The move of the window by hand: a drag by the head, and the handle in it with its arrow keys and its menu
   // (docs/movable-windows.md decisions 2 to 7 and 10).
   function createMover() {
-    let drag = null; // { id, x, y, start, from, on }: the pointer, where it was pressed, the place of the window then and what to go back to
+    let drag = null; // { id, x, y, start, share, from, on }: the pointer, where it was pressed (share: across the window), the place then and what to go back to
     let menu = null; // the open menu of the handle
     let stood = null; // where the handle was when the menu opened
     // What is left of a press that has closed the menu. Beside it: { click: it was outside the window, focus: it must not move the focus }.
@@ -324,13 +324,41 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const clamp = (value, low, high) => Math.round(Math.max(low, Math.min(value, high)));
     const across = (x) => clamp(x, -spare().x / 2, spare().x / 2);
     const shownX = () => across(moved?.x ?? 0); // a small page pulls the window in; its own distance stays
+    // A wide window takes the narrow look at its first move: at its top edge, or as high as the narrow one needs (decision 12).
+    function turn() {
+      moved = { x: 0 };
+      home = topEdge;
+      topEdge = Infinity;
+      syncLook();
+      settle();
+    }
     function go({ x, y }) {
+      const turns = look === "wide";
+      if (turns) turn();
       const next = { x: across(x), y: clamp(y, EDGE_PX, EDGE_PX + spare().y) };
-      if (next.x === shownX() && next.y === topEdge) return; // at a limit: it has not been moved
+      if (!turns && next.x === shownX() && next.y === topEdge) return; // at a limit: it has not been moved
       home = next.y;
       moved = { x: next.x };
       topEdge = Infinity;
       place();
+    }
+    // All that a move which is given up brings back: the place, the look, who opened the section on the right, the focus and the scrolls.
+    const snapshot = () => ({
+      home, moved, topEdge, look,
+      own: byItself ? stack[1] : null,
+      focus: root.contains(document.activeElement) ? document.activeElement : null,
+      scrolls: [sideBody, shown.body, main, root].map((node) => [node, node.scrollTop])
+    });
+    function restore(from) {
+      moved = from.moved;
+      if (from.look !== look) {
+        syncLook(from.look, from.focus); // first back to what it was
+        if (from.own && from.own === stack[1]) byItself = true;
+        syncLook(); // then to what the page holds by now
+        for (const [node, at] of from.scrolls) node.scrollTop = at;
+      }
+      ({ home, topEdge } = from);
+      settle();
     }
     // Ends a drag where the window stands; `undo`: the drag is given up. Says whether the window was being dragged.
     function end({ undo = false } = {}) {
@@ -338,19 +366,17 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       const { on, from } = drag;
       drag = null;
       delete root.dataset.moving;
-      if (on && undo) {
-        ({ home, moved, topEdge } = from);
-        settle();
-      }
+      if (on && undo) restore(from);
       return on;
     }
 
     // Back to where the window would be had nobody moved it.
     function recenter() {
       moved = null;
+      syncLook(); // the wide look comes back with it
       home = rest;
       topEdge = Infinity;
-      place();
+      settle();
     }
     // Closes the menu. The focus that was in it, or that is nowhere, goes to the handle, or to the close button where the handle is hidden.
     // Says whether there was a menu.
@@ -365,13 +391,13 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     }
     // By an item of the menu. `to`: a place for go(), null for Center.
     function glide(to) {
-      // A wide window stands where it is: nothing moves it yet (Task 3 of run 90).
-      if (look === "wide") return;
       const from = root.getBoundingClientRect();
+      const before = look;
       if (to) go(to);
       else recenter();
       const { x, y } = root.getBoundingClientRect();
-      if ((x === from.x && y === from.y) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      // the change of the look has no motion (R12)
+      if (look !== before || (x === from.x && y === from.y) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       root.animate([{ translate: `${from.x - x}px ${from.y - y}px` }, { translate: "0" }], { duration: GLIDE_MS, easing: "ease-out" });
     }
     function createItem([text, icon, to]) {
@@ -449,13 +475,17 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       if (!by || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       event.stopPropagation(); // the grid behind the window has arrows of its own
-      // A wide window stands where it is: nothing moves it yet (Task 3 of run 90).
       if (drag?.on || isBusy() || root.dataset.movable !== "true") return;
       const step = STEP_PX * (event.shiftKey ? 4 : 1);
+      const from = snapshot();
       go({ x: shownX() + by[0] * step, y: topEdge + by[1] * step });
+      // No arrow moves the window the other way: where the narrow one has no room in that direction, the wide one stays as it was.
+      // Nothing has been painted in between.
+      if (from.look === "wide" && shownX() * by[0] + (topEdge - from.topEdge) * by[1] <= 0) restore(from);
     });
 
-    const onHead = (target) => root.dataset.movable === "true" && head.contains(target) && !target.closest("button:not(.window__move), .window__menu");
+    // In the wide look the title stands over the left column, and drags as the head does.
+    const onHead = (target) => root.dataset.movable === "true" && (head.contains(target) || title.contains(target)) && !target.closest("button:not(.window__move), .window__menu");
     // The focus stays where it was, also in a field with its cursor; a press on the handle takes it, as on any button, but not from the open menu,
     // in both looks: a press that took it would close the menu before its click, which would open it again.
     root.addEventListener("mousedown", (event) => {
@@ -480,11 +510,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       event.preventDefault();
       event.stopPropagation();
     }, captured);
-    head.addEventListener("pointerdown", (event) => {
+    root.addEventListener("pointerdown", (event) => {
       const tooSoon = Date.now() - changedAt < PRESS_GUARD_MS;
       if (event.button || !event.isPrimary || tooSoon || isBusy() || !onHead(event.target)) return;
       end(); // a drag whose release never came
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: { x: shownX(), y: topEdge }, from: { home, moved, topEdge }, on: false };
+      const card = root.getBoundingClientRect();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, share: (event.clientX - card.left) / card.width, start: { x: shownX(), y: topEdge }, on: false };
     }, { signal });
     window.addEventListener("pointermove", (event) => {
       if (event.pointerId !== drag?.id) return;
@@ -496,6 +527,13 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         // the release is the head's, wherever the pointer is then: it presses nothing, also after the drag has ended
         head.setPointerCapture(drag.id);
         root.dataset.moving = "";
+        if (look === "wide") shut(); // the head is laid anew
+        drag.from = snapshot();
+        if (look === "wide") {
+          turn();
+          // The narrow window has the pointer at the same share of its width (R9).
+          drag.start = { x: drag.x - document.documentElement.clientWidth / 2 + (0.5 - drag.share) * root.offsetWidth, y: topEdge };
+        }
       }
       go({ x: drag.start.x + dx, y: drag.start.y + dy });
     }, { signal });
@@ -526,7 +564,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         const stuck = look === "narrow" && Math.max(room.x, room.y) < STEP_PX;
         if (stuck && document.activeElement === handle) closeButton?.focus({ preventScroll: true });
         handle.hidden = stuck;
-        root.dataset.movable = String(look === "narrow" && !stuck);
+        root.dataset.movable = String(!stuck);
         root.style.setProperty("--window-x", `${shownX()}px`);
       },
       dispose: () => writes.disconnect()
@@ -557,14 +595,15 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
 
   // The only rule of the look, and the only place that writes it down.
   const media = wide ? matchMedia(WIDE) : null;
-  const wanted = () => (media?.matches ? "wide" : "narrow");
-  function syncLook() {
-    const next = wanted();
+  const wanted = () => (media?.matches && !moved ? "wide" : "narrow"); // a moved window is narrow (decision 12)
+  // `next` and `held`: the look and the focus that a move which is given up brings back.
+  function syncLook(next = wanted(), held = null) {
     if (root.dataset.look === next) return;
-    const focused = root.contains(document.activeElement) ? document.activeElement : null;
+    const focused = held ?? (root.contains(document.activeElement) ? document.activeElement : null);
     const onRight = focused && (head.contains(focused) || main.contains(focused));
-    const leaves = sections() && byItself && stack.length === 2 && !onRight;
+    const leaves = sections() && byItself && !moved && stack.length === 2 && !onRight; // a person who moves the window looks at the section (R11)
     root.dataset.look = look = next;
+    rest = null; // it was counted with the height of the other look
     if (!top()) return;
     turning = true;
     root.dataset.turned = ""; // nothing fades in, and the presses are not held back: this is no change of a step
