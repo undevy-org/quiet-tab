@@ -146,7 +146,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (look === "wide") root.dataset.low = "false";
     const free = window.innerHeight - root.offsetHeight;
     home ??= Math.max(EDGE_PX, Math.floor(free / 2));
-    topEdge = Math.max(EDGE_PX, Math.min(home, topEdge, free - EDGE_PX)); // never down again within a step: the rows stay under the pointer
+    // never down again within a step: the rows stay under the pointer. On a whole pixel; `home` of a moved window can be half of one.
+    topEdge = Math.max(EDGE_PX, Math.round(Math.min(home, topEdge, free - EDGE_PX)));
     root.style.setProperty("--window-top", `${topEdge}px`);
     // the most the body could get: the wide card has one height, the narrow one grows with its content
     const room = () => (look === "wide"
@@ -323,13 +324,14 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     // The focus stays where it was, also in a field with its cursor.
     root.addEventListener("mousedown", (event) => onHead(event.target) && event.preventDefault(), { signal });
     head.addEventListener("pointerdown", (event) => {
-      const early = Date.now() - changedAt < PRESS_GUARD_MS;
-      if (event.button || !event.isPrimary || early || isBusy() || !onHead(event.target)) return;
+      const tooSoon = Date.now() - changedAt < PRESS_GUARD_MS;
+      if (event.button || !event.isPrimary || tooSoon || isBusy() || !onHead(event.target)) return;
       end(); // a drag whose release never came
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: { x: shownX(), y: topEdge }, from: { home, moved, topEdge }, on: false };
     }, { signal });
     window.addEventListener("pointermove", (event) => {
       if (event.pointerId !== drag?.id) return;
+      if (!(event.buttons & 1)) return void end(); // the main button is up: with another one held no pointerup says so
       const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
       if (!drag.on) {
         if (Math.hypot(dx, dy) < DRAG_PX) return;

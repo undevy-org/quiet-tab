@@ -68,7 +68,7 @@
 }
 
 /* The whole card scrolls: a finger that goes up or down on the head scrolls it too. */
-.window[data-low="true"][data-look="narrow"] > .window__head {
+.window[data-movable="true"][data-low="true"][data-look="narrow"] > .window__head {
   touch-action: pan-y;
 }
 

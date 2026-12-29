@@ -26,7 +26,7 @@ describe("the wide look of a window (docs/wide-windows.md decision 2)", () => {
       const css = strip(await read(file));
       assert.doesNotMatch(css, /@media[^{]*\b(?:48em|24\.5em|768px|392px)/, file);
     }
-    const bare = [...strip(await read("windows.css")).matchAll(/[^{}]*\[data-look[^{}]*\{/g)].map((m) => m[0].trim()).filter((rule) => !/theme-picture|\.window(?:\.window)?\[data-look="wide"\]|\.window\[data-low="true"\]\[data-look="narrow"\]/.test(rule));
+    const bare = [...strip(await read("windows.css")).matchAll(/[^{}]*\[data-look[^{}]*\{/g)].map((m) => m[0].trim()).filter((rule) => !/theme-picture|\.window(?:\.window)?\[data-look="wide"\]|\.window\[data-movable="true"\]\[data-low="true"\]\[data-look="narrow"\]/.test(rule));
     assert.deepEqual(bare, [], "the pictures of the themes carry a data-look of their own");
   });
 });
