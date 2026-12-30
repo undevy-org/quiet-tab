@@ -44,3 +44,13 @@ Both must pass before a release.
   weather API client (`weatherApi.js`), weather persistence
   (`weatherStore.js`), weather mutations (`weatherService.js`), UI
   (`newtab.js`).
+
+## Feature specs and private paths
+
+Each feature has one spec in `docs/`. The specs name files of the project's private working repository: review
+reports, mockups, plans, probes and E2E scenarios (paths such as `quiet-tab-notes/...`, `pipeline/reports/...`,
+`superpowers/...`, `design-review/runs/...`, `e2e/scenarios/...`). That repository is not public.
+
+Since 2026-12-30 it is a read-only archive, and work goes on in a new private repository. Review reports, mockups,
+plans and probes named in the specs stay in the archive; the E2E harness and its scenarios moved to the new repository
+under the same `e2e/` paths. The specs are left as they were written.
