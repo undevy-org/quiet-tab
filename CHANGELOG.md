@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Version 0.3.0 (2026-12-30) has everything in this section.
+
 ### Movable windows
 
 - Settings, Add link, Edit link, Edit weather and the city window can be moved aside to see the grid behind them: drag
@@ -49,11 +51,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The package holds `LICENSE` and `THIRD_PARTY_LICENSES.md`.
 - `README.md` says what the extension sends, how fast it is and how to check the installed copy against the code.
 
-Version 0.2.0 (2026-12-05) made the new tab page a full-window grid: links and weather are tiles in four sizes that you
-place yourself. Not everything in this section is in 0.2.0: the License part above and later changes are not.
+Version 0.2.0 (2026-12-05), the release before it, made the new tab page a full-window grid: links and weather are tiles in four sizes that you
+place yourself. Not everything in this section is in 0.2.0: the parts above and the later changes below are not.
 
 ### Release
 
+- Version 0.3.0 in `manifest.json` and `package.json`; the short description is the same. The pictures of the grid for
+  the store and the README are taken again, with the present icons (`docs/release-0.3.0.md`).
 - Version 0.2.0 in `manifest.json` and `package.json`; the short description reads
   "A quiet new tab: a grid of your links and local weather tiles, nothing else."
 - `npm run zip` (`scripts/build-zip.mjs`) builds `quiet-tab-<version>.zip` for the Chrome Web Store: `manifest.json`

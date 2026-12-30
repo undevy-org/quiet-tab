@@ -1412,7 +1412,7 @@ function windowCard(c, steps, after = () => {}, { dialog, close = true, above = 
 }
 
 // The words of the steps of src/newtab.js (settingsStep and the ones after it).
-const SAMPLE_VERSION = "0.2.0";
+const SAMPLE_VERSION = "0.3.0";
 const settingsSample = () => ({
   name: "settings",
   title: P("Settings"),

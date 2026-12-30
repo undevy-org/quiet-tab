@@ -1,13 +1,55 @@
 # Chrome Web Store Privacy Disclosure — Quiet Tab
 
 Drafted from `docs/privacy.md` and `manifest.json` as of this repository's
-`0.2.0` release. Re-check both files before reusing this draft for a future
+`0.3.0` release. Re-check both files before reusing this draft for a future
 version.
 
 ## Single purpose
 
 Quiet Tab replaces the new tab page with a grid of the user's own links and
 local weather tiles.
+
+## Texts for the fields
+
+A field of the Privacy practices tab takes at most 1000 characters. These are the texts to paste; the sections below are the full answers behind them.
+
+### Single purpose description
+
+```text
+Quiet Tab replaces the new tab page with a grid of the user's own links and local weather tiles.
+```
+
+### storage
+
+```text
+Keeps what the user sets up. chrome.storage.sync: the links and their looks, the layout of the grid, the chosen weather city, the chosen theme and a mark that the first run is finished, so the user's other signed-in browsers show the same grid. chrome.storage.local: a short-lived weather cache, two first-run flags and the pictures the user chose from files for link icons (redrawn at 128x128, with the file name). Pictures are not synced and are not transmitted by the extension. There is no server of this project.
+```
+
+### favicon
+
+```text
+Shows a site's icon on its link tile, also in the preview while the user adds or edits the link, through Chrome's own _favicon endpoint. When the color of a tile is set to Auto, the same icon is read on the page to choose that color. Icons are asked for the user's own links and for the eight links the first run suggests.
+```
+
+### declarativeNetRequestWithHostAccess
+
+```text
+Adds an identifying User-Agent header to the extension's own reverse-geocoding requests to nominatim.openstreetmap.org, as that service's usage policy requires. One static rule, limited to that host and to requests made by this extension. It does not block, redirect or read any request. Not used for anything else.
+```
+
+### Host permission
+
+```text
+api.open-meteo.com and air-quality-api.open-meteo.com: weather and air quality for the city the user chose. geocoding-api.open-meteo.com: finds the city by the name the user types. nominatim.openstreetmap.org: only when the user presses Use my location, one request with coordinates rounded to about 1 km, to get the name of the city. All answers are JSON data. No access to any other site.
+```
+
+### Remote code
+
+No, I am not using Remote code.
+
+### Data usage
+
+Marked: Location. Not marked: everything else. All three certifications are marked.
 
 ## Permission justification
 
@@ -34,8 +76,8 @@ local weather tiles.
   addresses and names in the folders the user marks become saved links. The
   extension sends none of these files anywhere and has no access to the
   browser's bookmarks.
-- `favicon`: displays each saved link's site favicon via the Manifest V3
-  `_favicon` endpoint.
+- `favicon`: displays the site favicon of each saved link, of a link being added or edited, and of the
+  eight links the first run suggests, via the Manifest V3 `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
   QuietTab (+https://github.com/undevy-org/quiet-tab)`, on requests to
   `nominatim.openstreetmap.org`, which the extension makes when the user taps
