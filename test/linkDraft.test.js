@@ -9,6 +9,7 @@ import {
   draftFault,
   draftPayload,
   draftPictureMark,
+  draftResult,
   draftTile,
   enterCustomColor,
   mergeSquares,
@@ -383,4 +384,67 @@ describe("sizeLimits (decision 8)", () => {
   for (const [given, expected] of rows) {
     it(`${given.w}x${given.h} name ${given.showName}`, () => assert.deepEqual(sizeLimits(given), expected));
   }
+});
+
+// docs/movable-windows.md decision 8: a draft whose result differs from that of the opened window has unsaved changes.
+describe("draftResult", () => {
+  const link = (extra) => stored({ iconMode: "letter", ...extra });
+  const emoji = () => link({ iconMode: "emoji", emoji: "\u{1F680}" });
+  const picture = () => link({ iconMode: "custom", customIconUrl: "https://img.example/" });
+  const file = () => link({ iconMode: "custom", iconUpload: "abc123" });
+  const changedAfter = (item, ...changes) => {
+    const draft = item ? editDraft(item) : addDraft();
+    const opened = draftResult(draft);
+    for (const change of changes) Object.assign(draft, change);
+    return draftResult(draft) !== opened;
+  };
+
+  const changed = [
+    ["a letter in an empty Add link", null, { url: "a" }],
+    ["a name in Add link without an address", null, { label: "Name" }],
+    ["another size in Add link without an address", null, { w: 2, h: 2 }],
+    ["another name", link(), { label: "Other" }],
+    ["a name of 101 characters", link(), { label: "x".repeat(101) }],
+    ["a name of 101 characters where the domain stands for it", link({ label: "example.com" }), { label: "x".repeat(101) }],
+    ["an address that does not read", link(), { url: "exa mple" }],
+    ["another address", link(), { url: "https://other.example/" }],
+    ["a colour text that does not read", link({ backgroundColorSource: "manual" }), { colorText: "zz" }],
+    ["another own colour", link({ backgroundColorSource: "manual" }), { color: "#ff0000" }],
+    ["another colour choice", link(), { source: "auto" }],
+    ["abc as the emoji", link(), { iconMode: "emoji", emoji: "abc" }],
+    ["abc in the place of the stored emoji", emoji(), { emoji: "abc" }],
+    ["Emoji with nothing in its field", link(), { iconMode: "emoji" }],
+    ["the stored emoji taken out of its field", emoji(), { emoji: "" }],
+    ["another icon", link(), { iconMode: "favicon" }],
+    ["a picture address that does not read", picture(), { iconUrl: "img exa" }],
+    ["the address of the picture taken out", picture(), { iconUrl: "" }],
+    ["a chosen file", picture(), { picture: PICTURE }],
+    ["the stored file removed", file(), { picture: null }],
+    ["a name hidden", link(), { showName: false }],
+    ["an address hidden", link(), { showLink: false }],
+    ["another alignment", link(), { textAlign: "left" }],
+    ["another width", link(), { w: 2 }],
+    ["another height", link(), { h: 2 }]
+  ];
+  for (const [name, item, change] of changed) it(`is another one: ${name}`, () => assert.equal(changedAfter(item, change), true));
+
+  const same = [
+    ["an empty Add link", null],
+    ["a letter typed and deleted", null, { url: "a" }, { url: "" }],
+    ["a space around the name", link(), { label: " Example " }],
+    ["a space around the address", link(), { url: " https://example.com/ " }],
+    ["the slash at the end of the address taken away", link(), { url: "https://example.com" }],
+    ["an address without its scheme", link(), { url: "example.com" }],
+    ["a space after the emoji", emoji(), { emoji: "\u{1F680} " }],
+    ["a space after the address of the picture", picture(), { iconUrl: "https://img.example/ " }],
+    ["the slash at the end of the address of the picture taken away", picture(), { iconUrl: "https://img.example" }],
+    ["the emoji left behind under Letter", link(), { iconMode: "emoji", emoji: "\u{1F680}" }, { iconMode: "letter" }],
+    ["the address of a picture left behind under Letter", link(), { iconMode: "custom", iconUrl: "img exa" }, { iconMode: "letter" }],
+    ["a chosen file left behind under Letter", link(), { iconMode: "custom", picture: PICTURE }, { iconMode: "letter" }],
+    ["an own colour left behind under None", link(), { source: "manual", color: "#ff0000" }, { source: "none" }],
+    ["a colour text left behind under None", link(), { source: "manual", colorText: "zz" }, { source: "none" }],
+    ["a size changed back", link(), { w: 2, h: 2 }, { w: 1, h: 1 }],
+    ["a file chosen and removed again over an address", picture(), { picture: PICTURE }, { picture: undefined }]
+  ];
+  for (const [name, item, ...changes] of same) it(`is the same one: ${name}`, () => assert.equal(changedAfter(item, ...changes), false));
 });

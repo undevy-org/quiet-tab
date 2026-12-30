@@ -161,6 +161,28 @@ export function draftPayload(draft) {
   return payload;
 }
 
+// What Save or Add would store, as one string, with a text it would refuse kept as it is: a draft whose result differs from that of the
+// opened window has unsaved changes (docs/movable-windows.md decision 8). What the draft only remembers is not in it.
+export function draftResult(draft) {
+  const parsed = orNull(normalizeFavoriteUrl, draft.url);
+  const mark = draft.iconMode === "custom" ? draftPictureMark(draft) : null;
+  return JSON.stringify([
+    parsed?.url ?? draft.url.trim(),
+    draft.label.trim() || (parsed?.domain.slice(0, LINK_LABEL_MAX_LENGTH) ?? ""),
+    draft.iconMode,
+    draft.iconMode === "emoji" ? draftEmoji(draft) ?? draft.emoji.trim() : null,
+    draft.iconMode === "custom" && !mark ? orNull(normalizeNullableImageUrl, draft.iconUrl) ?? draft.iconUrl.trim() : null,
+    mark,
+    draft.source,
+    draft.source === "manual" ? draft.colorText ?? draft.color : null,
+    draft.showName,
+    draft.showLink,
+    draft.textAlign,
+    draft.w,
+    draft.h
+  ]);
+}
+
 // `Custom color` is marked (decision 6): the own colour of the link, else the one Auto has on the tile now, else the default. `tile`: what
 // draftTile gave for the stage. The colour put in here is not an own one. Marked already, nothing changes.
 export function enterCustomColor(draft, tile) {

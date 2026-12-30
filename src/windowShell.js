@@ -66,7 +66,7 @@ function createHeadButton(className, name, icon, press) {
 // "stage": the title of the first step and the `side` of the shown one; "step": the title and the `side` of the shown one.
 // null: the window has no wide look.
 // `movable`: a person can move the window aside, by its head or by the handle beside the close button (docs/movable-windows.md).
-export function createWindowShell(root, { onClose, isBusy = () => false, close = true, movable = false, above = null, wide = null }) {
+export function createWindowShell(root, { onClose, isBusy = () => false, close = true, movable = false, above = null, wide = null, isDirty = () => false }) {
   const stack = []; // { step, body, foot, lines, writeError, tellFault, side, act, hooks, opener, scroll, working }
   let look = "narrow";
   let shown = null; // the entry that stands in the window
@@ -830,6 +830,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     fitTitle, // for a caller that measures the head before the window is shown
     escape() {
       if (!isBusy() && !back()) onClose();
+    },
+    // A press on the ground behind the window (docs/movable-windows.md decision 8); the one that closed the menu never gets here.
+    outside() {
+      if (!isBusy() && !isDirty() && !top().hooks.isDirty?.()) onClose();
     },
     update() {
       for (const entry of stack) entry.hooks.update?.();
