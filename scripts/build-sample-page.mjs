@@ -860,7 +860,8 @@ function moveMenu(c) {
   return row(c, "The menu of the handle", () => [
     fig(c, "three items", menu(sides)),
     fig(c, "five items on a narrow page, hover on one", menu(all, { 1: "hover" })),
-    fig(c, "focus on an item", menu(sides, { 0: "focus" }))
+    fig(c, "focus on an item", menu(sides, { 0: "focus" })),
+    fig(c, "the handle while its menu is open", windowCard(c, [settingsSample()], (shown, root) => root.querySelector(".window__move").setAttribute("aria-expanded", "true")))
   ], { note: "The look of the Add menu, 220px wide, under the handle or over it. A narrower page has no Move left and Move right." });
 }
 
@@ -1399,7 +1400,7 @@ function windowCard(c, steps, after = () => {}, { dialog, close = true, above = 
     root.setAttribute("aria-labelledby", c.id("window-title"));
     const shell = createWindowShell(root, { onClose() {}, close, movable, above: above(), wide });
     if (wide) root.dataset.scrolls = "false"; // the shell measures it in the product
-    if (movable) root.dataset.movable = String(!wide); // the same
+    if (movable) root.dataset.movable = "true"; // the same: every card here has room to go, or is wide
     let shown = null;
     steps.forEach((step, at) => {
       const go = wide === "nav" && at === 1 ? shell.choose : shell.open; // a section takes the place of the one beside the tiles
@@ -1975,7 +1976,13 @@ function windows(c) {
       card("first screen", [settingsSample()]),
       card("Appearance", [settingsSample(), appearanceSample()]),
       card("Backup and import", under),
-      card("a title with a word too long for its row: under the buttons", under, (shown, root) => (root.querySelector(".window__head").dataset.below = "")),
+      // The window of a 320px page with the title at its size under a browser font of 24px. Measured in Chrome with this page: "Appearance"
+      // is 157px wide and has 146px beside the three buttons, so the product takes the title under them.
+      card("a 320px page, browser font 24px: \"Appearance\" does not fit beside the buttons", [settingsSample(), appearanceSample()], (shown, root) => {
+        root.style.setProperty("width", "288px");
+        root.querySelector(".window__title").style.setProperty("font-size", "1.6875rem");
+        root.querySelector(".window__head").dataset.below = "";
+      }),
       card("Export grid with a result", [...under, exportSample()], (shown) => shown.say(P("${n} exported.", { n: "8 links" }))),
       card("Import grid with an error", [...under, importSample()], (shown) => shown.fail(P("This file is too big to be a Quiet Tab grid file."), shown.body.querySelector(".window-button"))),
       card("the choice: Add missing links", [...under, importSample(), choiceSample("add")]),

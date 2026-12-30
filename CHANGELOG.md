@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings, Add link, Edit link, Edit weather and the city window can be moved aside to see the grid behind them: drag
   the window by its head, or use the new handle beside the close button, with the arrow keys (16 px, with Shift 64 px)
-  or with its menu (Move left, Move right, Move up and Move down, each where the page has room for it, and Center). The
-  confirmations and the first run stay where they are.
+  or with its menu: Center always, Move left and Move right where there is room to the sides, and on a page narrower than
+  752 px also Move up and Move down where there is room. The confirmations and the first run stay where they are.
 - A window opens in the middle every time; the place is not stored. A wide window that is moved becomes narrow, and
   Center gives it its wide look back.
 - A press outside a window does nothing while it has unsaved changes: in Add link, Edit link, Edit weather and on the

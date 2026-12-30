@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`
+`implemented` 2026-12-30 (run №90)
 
 Run №90 (`movable-windows`), idea 7. A person moves a window aside to see the grid behind it. The mechanism lives in the shell of the windows; a window only says that it can be moved.
 
@@ -14,7 +14,7 @@ Nothing is open: Kier answered Q-78 to Q-81 (K6 to K9) and Q-82 (K10) on 2026-12
 
 | Spec | What changes |
 |---|---|
-| `docs/window-shell.md` | the options, the hooks of a step and the methods of the shell; the markup of the head; rule 2 (one more Tab stop); rule 3 (Escape ends a drag and closes the menu first); rule 7 (a moved window keeps its place through steps and a resize); R3: "no step keeps a draft" is no longer so, a press outside does nothing while there are unsaved changes; its accepted exception of a title that breaks inside a word at 32 px goes; the buttons of the head answer over their whole height (decision 13) |
+| `docs/window-shell.md` | the options, the hooks of a step and the methods of the shell; the markup of the head; rule 2 (one more Tab stop); rule 3 (Escape ends a drag and closes the menu first); rule 4 (an exception for the series of presses after an item of the menu, decision 5); rule 7 (a moved window keeps its place through steps and a resize); R3: "no step keeps a draft" is no longer so, a press outside does nothing while there are unsaved changes; its accepted exception of a title that breaks inside a word at 32 px goes; the buttons of the head answer over their whole height (decision 13) |
 | `docs/link-window.md` | decision 3, AS-LNW-04 and accepted exception 4: a press outside with changes no longer closes; "Controls": the order of Tab |
 | `docs/weather-window.md` | decision 7 and AS-WTW-08: the same; "Controls": the order of Tab |
 | `docs/first-run-city.md` | "Controls" and AS-FRC-24: one more stop in the city window and in the step `City` of the settings |
@@ -170,7 +170,7 @@ There are no new messages, errors or empty states: moving writes nothing, reads 
 
 The trap of Tab does not count `textarea` and `select` (defect 329). Nothing here is one, so it is not in the way: the handle is a button and is counted.
 
-In forced colors the handle, the menu and the items have edges of the system, the item in focus an outline.
+In forced colors the handle and the menu have edges of the system; an item has no edge, only an outline when it has the focus.
 
 ## Contract of the shell
 
@@ -302,7 +302,7 @@ All by E2E `dg-125-movable-windows.mjs`, group = number, unless another way is n
 
 ### AS-MVW-19 Quick hands
 - When: the head is dragged at once after the opening and after a step; the handle is double clicked; the handle is pressed ten times quickly; `Center` and `Move left` are double clicked, on the step `Appearance` at 760×800 over a picture of a theme and on `Backup and import` over its rows; a drag ends over a tile, over the ground and over the close button
-- Then: the early drag does nothing; the double click leaves the menu open with the focus on an item and the window where it was, also on the step `Backup and import` at 500×320 at the lower limit, where the menu stands over the handle; after ten presses in one series the menu is open, once, with the focus on an item; the double click on an item does what one press does: the theme, the step and the storage are unchanged, no file is saved, the focus is on the handle, and a single press after it works; the end of a drag presses nothing
+- Then: the early drag does nothing; the double click leaves the menu open with the focus on an item and the window where it was, also on the step `Backup and import` at 500×320 at the lower limit, where the menu stands over the handle; after ten presses in one series the menu is open, once, with the focus on an item; the double click on an item does what one press does: the theme, the step and the storage are unchanged, no file is saved, the focus is on the handle, and a single press after it works; the end of a drag presses nothing. The double click on `Move left` is checked with ordinary motion: with reduced motion the second click falls on the ground
 - Verified by: E2E `dg-125`, g19
 
 ### AS-MVW-20 The full circle of Tab
@@ -467,4 +467,4 @@ On a prototype: the mechanism of this spec put into `main` `2b4fde3` with all it
 
 ## Documents that change with the code
 
-`docs/window-shell.md` (the contract, the markup, rules 2, 3 and 7, R3, the exception of the broken title), `docs/wide-windows.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/first-run-city.md`, `docs/bookmarks-import.md` and `docs/confirmations.md` by the table in "Status", `docs/icons.md` with its guide, `docs/design-system.md` with the sample page (the handle, its menu, five icons), `docs/architecture.md`, `CHANGELOG.md`.
+`docs/window-shell.md` (the contract, the markup, rules 2, 3, 4 (the exception of decision 5) and 7, R3, the exception of the broken title), `docs/wide-windows.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/first-run-city.md`, `docs/bookmarks-import.md` and `docs/confirmations.md` by the table in "Status", `docs/icons.md` with its guide, `docs/design-system.md` with the sample page (the handle, its menu, five icons), `docs/architecture.md`, `CHANGELOG.md`.
