@@ -443,6 +443,7 @@ describe("draftResult", () => {
     ["a space around the name", link(), { label: " Example " }],
     ["an erased name equal to the domain", link({ label: "example.com" }), { label: "" }],
     ["a space in an empty Link", null, { url: " " }],
+    ["an address left behind under the stored file, taken off and chosen again", file(), { iconUrl: "https://typed.example/", picture: PICTURE }],
     ["an erased name that was the first 100 characters of a long domain", link({ url: LONG_URL, domain: LONG_DOMAIN, label: LONG_DOMAIN.slice(0, LINK_LABEL_MAX_LENGTH) }), { label: "" }],
     ["a space around the address", link(), { url: " https://example.com/ " }],
     ["the slash at the end of the address taken away", link(), { url: "https://example.com" }],
