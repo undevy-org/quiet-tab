@@ -1978,7 +1978,7 @@ function windows(c) {
       card("Backup and import", under),
       // The window of a 320px page with the title at its size under a browser font of 24px. Measured in Chrome with this page: "Appearance"
       // is 157px wide and has 146px beside the three buttons, so the product takes the title under them.
-      card("a 320px page, browser font 24px: \"Appearance\" does not fit beside the buttons", [settingsSample(), appearanceSample()], (shown, root) => {
+      card("a 320px page, only the title drawn as at a browser font of 24px: \"Appearance\" does not fit beside the buttons", [settingsSample(), appearanceSample()], (shown, root) => {
         root.style.setProperty("width", "288px");
         root.querySelector(".window__title").style.setProperty("font-size", "1.6875rem");
         root.querySelector(".window__head").dataset.below = "";
