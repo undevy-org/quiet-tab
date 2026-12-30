@@ -90,7 +90,8 @@ Icons that are seen together share their parts, so a switch between them does no
 - `upload` and `download`: the same tray.
 - `scaling` and `externalLink`: the same corner of the arrow and the same diagonal.
 - `droplet` and `mapPin`: a drop has a narrow top and no dot; a pin has a round head with a dot and a narrow end below.
-- `chevron*` and `arrow*`: a free arrow is a head of 13.5 and a shaft; an arrow in a tray has a head of 10.
+- `chevron*` and `arrow*`: a free arrow is a head of 13.5 and a shaft; an arrow in a tray has a head of 10. `arrowLeft`, `arrowRight`,
+  `arrowUp` and `arrowDown` are one arrow turned four ways: they stand together in the menu of a window's handle.
 
 ## Do not
 

@@ -6,6 +6,8 @@
 
 > **Amended by `docs/wide-windows.md`** (run 91): in the wide look the card is wider than 360 px and the stage (decision 10) is the left column.
 
+> **Amended by `docs/movable-windows.md`** (run 90): `Edit weather` can be moved aside; a press outside does nothing while there are unsaved changes (decision 7, AS-WTW-08); one more stop of Tab ("Controls").
+
 Run №88 (`weather-window`), idea 20. `Edit weather` gets the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, three switches under it, one button, and a line that names the city. It is the last window with rows and labels at the side; `Add link` and `Edit link` are run №87.
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: the fields stay `grid.w`, `grid.h`, `textAlign` and `showCity`, with the values of today.
@@ -92,7 +94,7 @@ The window is a form: a line about the city and three rows of equal weight, with
 6. **The line about the city** has the words of `docs/first-run-city.md` decision 7: `Weather for Berlin. Change the city in Settings.`, without a city `No city yet. Choose one in Settings.` It is a text, not a link (R3). It names the city by its name alone, as today (on the frame `Long` it has the country too: the text is right). It is never cut: a long name wraps, also inside a word. It describes the window (`aria-describedby` of the card), so a screen reader says it at the opening: it is no Tab stop and stands after the last one.
 
 7. **Saving.**
-   - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today.
+   - The choices are a draft. `Save` writes it once; the close button, Escape and a press outside throw it away without a question, as `Cancel` does today. *(Amended by `docs/movable-windows.md`: a press outside does nothing while the size, `Alignment` or `City name` differ from what the window opened with, by the comparison of this decision.)*
    - `Save` always works. When nothing differs from what the window opened with, it closes the window and writes nothing. A choice changed and changed back is not a change.
    - Only what was changed here is sent, as today: another tab's change of another field stays.
    - Enter on a choice is `Save`, as in the form of today (R4). A held Enter, also the one that opened the window, saves nothing, and after the window closes it does not press the tile the focus goes to.
@@ -152,7 +154,7 @@ First run: not touched. The grid has no weather window before the first run ends
 
 ## Controls
 
-Tab goes: Close, the size, `Alignment`, `City name`, `Save`, and round again; Shift+Tab the same way back. A group is one stop, on its marked choice; a dimmed group is no stop. The focus at the opening is on the marked size.
+Tab goes: Close, the size, `Alignment`, `City name`, `Save`, and round again; Shift+Tab the same way back. A group is one stop, on its marked choice; a dimmed group is no stop. The focus at the opening is on the marked size. *(Amended by `docs/movable-windows.md`: `Move window` is one stop before `Close`; the focus at the opening is the same.)*
 
 | Control | Name | Target |
 |---|---|---|
@@ -215,7 +217,7 @@ All by E2E `dg-123-weather-window.mjs` (group = the number of the scenario). Win
 ### AS-WTW-08 Closing throws the choices away
 - Given: a tile 2×2; writes are counted.
 - When: all three choices are changed; then the close button, Escape, a press outside.
-- Then: the window closes without a question, nothing is written, the tile on the grid is as before; opened again, the window shows the stored values.
+- Then: the window closes without a question, nothing is written, the tile on the grid is as before; opened again, the window shows the stored values. *(Amended by `docs/movable-windows.md`: with the choices changed the press outside does nothing; the close button and Escape close as here.)*
 - Verified by: E2E `dg-123-weather-window.mjs`
 
 ### AS-WTW-09 No city

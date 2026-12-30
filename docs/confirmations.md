@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-28 (run №89)
 
+> **Amended by `docs/movable-windows.md`** (run 90): a title of which a word does not fit beside the button goes under it, and the picture leaves by that higher head (decision 2); a press outside never takes the focus (decision 9).
+
 Run №89 (`confirmations`), idea 21. Five confirmations, the Add menu and the weather tile without data get the look that Kier accepted on 2026-12-26. `Edit weather` is not part of this run (run №88).
 
 **Data compatibility: not required** (no-users policy, `agent-config/CLAUDE.md`). The storage does not change: no field, no key, no version.
@@ -74,7 +76,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - The name of the window is its title. Its description is every line of text in the body: in `Delete link?` the name of the link and the sentence. The picture is hidden from assistive technology.
    - Distances: 16 px between a picture and what stands under it, 2 px between the name and the sentence, 8 px between two paragraphs, 16 px from the sizes up to the picture and 12 px down to the caption. The shell alone would put 12 px between any two parts, so the windows set 16, 2 and 8 themselves.
 
-2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (K7).
+2. **The picture and a low window.** The picture is shown while the whole window with it fits between the 16 px margins of the page. Where it does not, the window has no picture and nothing stands in its place. This is decided at the opening and at every change of the size of the page, always by the height the window has with the picture, so it does not flicker at the border (K7). *(Amended by `docs/movable-windows.md`: where a word of the title does not fit beside the close button, the title stands on a line of its own under it, the head is higher, and the picture leaves by that height.)*
    - With the usual text the picture goes below 414 px of height in `Delete link?` (434 with a name of two lines, 454 with three), 412 in `Hide`, 480 in `Tidy up the grid?` (528 in a window of 500 px, 568 in one of 320 px). With larger text it goes earlier by itself.
    - The text and the button do not change when the picture goes. If the rest does not fit either, the body scrolls by the rules of the contract.
    - The change comes before the shell chooses the place of the window, so the window without the picture stands in the middle of the page.
@@ -120,7 +122,7 @@ The answers of 2026-12-26 were "Все по рекомендациям" and, to 
    - Enter right after the opening presses the close button: nothing is ever deleted, hidden or reset by one key. A key that is held down does nothing more (the contract), also after the window has closed: it does not press what gets the focus, so the window does not open again and no other one opens. In the menu of `Add` too: the Enter that opened it, still held, presses nothing in it.
    - Within 300 ms after the opening, and for the second click of a double click, the window ignores presses (the contract); a press outside is ignored then too. A press outside that is the second click of a slower double click is ignored in all five windows; today only in `Tidy up the grid?` and `Size for all tiles`.
    - For 300 ms after any of the five windows has closed, a click of the pointer does nothing on the page, so the second click on `Delete` or `Hide` does not reach what was under the window. Today `Delete link?` and `Hide …?` do not have this guard; the other three do. Keys are not held back.
-   - **A press outside while the window writes** does not take the focus away (defect 331). It holds for every window of `newtab.js` with a backdrop.
+   - **A press outside while the window writes** does not take the focus away (defect 331). It holds for every window of `newtab.js` with a backdrop. *(Amended by `docs/movable-windows.md`: a press outside never takes the focus, also while nothing is written.)*
    - Tab goes round: the close button, in `Size for all tiles` the marked size, the main button when it is enabled. A body that scrolls and has no control of its own is one stop more, after the close button, so that it can be scrolled by keys. Shift+Tab goes back.
 
 10. **After the window.** Where the focus goes does not change:

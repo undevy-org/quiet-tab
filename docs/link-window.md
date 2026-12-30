@@ -7,6 +7,7 @@
 > **Amended by `docs/wide-windows.md`** (run 91): in the wide look the card is wider than 360 px and the stage (decision 13) is the left column, one for all steps; on `Custom color` the pair of light and dark takes its place and its height.
 > **Amended by `docs/weather-window.md`** (run 88): AS-LNW-27 ends for `Edit weather`, which is a window of the same kind now; `startWriting` and the label with a reason are shared with it.
 > **Amended by `docs/confirmations.md`** (run 89): AS-LNW-27 ends for the confirmations and `Size for all tiles`; the look of a window while it writes (decision 10) serves them too.
+> **Amended by `docs/movable-windows.md`** (run 90): `Add link` and `Edit link` can be moved aside; a press outside does nothing while there are unsaved changes (decision 3, AS-LNW-04, accepted exception 4); one more stop of Tab ("Controls").
 
 Run №87 (`link-window`), idea 20. Add link and Edit link get the look and the structure that Kier accepted on 2026-12-26: a stage with the real tile, two fields, three rows that open steps, one button. `Edit weather` is not part of this run.
 
@@ -77,7 +78,7 @@ The dialog has up to nine rows of equal weight. Two of them do nothing at 1×1 a
    - A picture by address is requested from its host when the address field of the picture is left (or by Enter) and the address reads, not at each key. If it does not load, the letter is shown, as on the grid. Leaving the step, by Back or Escape too, is leaving the field.
    - The stage keeps its icon while what the icon is drawn from (the icon, the address, the emoji, the picture; for a letter the name) is unchanged: a name, a size or a colour asks for nothing and the icon does not blink. While a picture is on its way its cell is empty, as on the grid; `Add` and `Save` do not wait for it.
 
-3. **The draft.** Everything typed or chosen in the window is one draft. Steps change only the draft; `Add` and `Save` write it once; with `Auto` a second write of the colour alone may follow, as today. The close button, Escape on the first screen and a press outside throw it away without a question, as `Cancel` does today; outside also from a step.
+3. **The draft.** Everything typed or chosen in the window is one draft. Steps change only the draft; `Add` and `Save` write it once; with `Auto` a second write of the colour alone may follow, as today. The close button, Escape on the first screen and a press outside throw it away without a question, as `Cancel` does today; outside also from a step. *(Amended by `docs/movable-windows.md`: a press outside does nothing while there are unsaved changes, that is while `Save` or `Add` would store something else than the window opened with, or would refuse something that was put in.)*
    The size in the draft of Edit link is the size the grid shows the link at now, as today, also when the stored place is missing or not valid. Add link starts at 1×1.
    What is chosen and then replaced stays in the draft until the window closes: the emoji under another icon, the address of a picture under a file, an own colour under `None`. What is sent to the service does not change: only the fields of the chosen icon and colour, the alignment and the picture only when changed here.
 
@@ -231,7 +232,7 @@ Gone from the link windows: `Cancel`, `Custom`, `Manual`, `Manual color`, `Light
 
 ## Controls
 
-Tab goes through the window in the order of the contract: the head, the body from top to bottom, the foot. First screen: Close, Link, Name, Icon, Color, Size and text, Add or Save. A step: Back, Close, then its controls; a radio group is one stop. In `Custom color`: Back, Close, the switch, the square, the field, Copy, the picker. Shift+Tab goes the same way back, and the ends meet.
+Tab goes through the window in the order of the contract: the head, the body from top to bottom, the foot. First screen: Close, Link, Name, Icon, Color, Size and text, Add or Save. A step: Back, Close, then its controls; a radio group is one stop. In `Custom color`: Back, Close, the switch, the square, the field, Copy, the picker. Shift+Tab goes the same way back, and the ends meet. *(Amended by `docs/movable-windows.md`: `Move window` is one stop before `Close`, on every screen; in the wide look the right head row is the arrow back, `Move window`, `Close`.)*
 
 | Control | Name | Target |
 |---|---|---|
@@ -271,7 +272,7 @@ All by E2E `dg-122-link-window.mjs` (group = the number of the scenario) unless 
 ### AS-LNW-04 Steps change only the draft
 - Given: Edit link of a stored link; writes are counted.
 - When: icon, colour, size, chips and alignment are changed in their steps, with Back after each; then the window is closed by the close button; the same again with Escape and with a press outside, once from a step.
-- Then: rows and stage show each choice after Back; nothing is written; opened again, the window shows the stored link. After every way of closing the focus is where it is today: on the tile that opened the window, or on `Add`.
+- Then: rows and stage show each choice after Back; nothing is written; opened again, the window shows the stored link. After every way of closing the focus is where it is today: on the tile that opened the window, or on `Add`. *(Amended by `docs/movable-windows.md`: the press outside, after these changes, does nothing; the close button and Escape close as here.)*
 - Verified by: E2E `dg-122-link-window.mjs`
 
 ### AS-LNW-05 One write for everything
@@ -419,7 +420,7 @@ At least 52 of 121 files of the private E2E set (listed by reading them, not by 
 1. After `Add` or `Save` with `Auto` the tile on the grid may have the colour of the domain for a moment, then the one the stage showed: the write is as today.
 2. A shadow of a 2×2 tile is cut by the edge of its half in the pair.
 3. The bright colour of a square is not shown, only its HEX for assistive technology: the tile never has the bright one.
-4. Closing throws the draft away without a question, also after many changes and by a press outside the window, as today.
+4. Closing throws the draft away without a question, also after many changes and by a press outside the window, as today. *(Amended by `docs/movable-windows.md`: not by a press outside: with unsaved changes it does nothing; the close button and Escape still throw them away without a question.)*
 5. Two squares can look alike in one theme if they differ in the other.
 6. In a window narrower than about 380 px the longest RGB and HSL values are cut: at 360 px the field `Color value` has about 118 px for its text, `hsl(220, 100%, 100%)` needs 137 px. In a window of 320 px the field `Color value` has about 78 px for its text: every HEX value is whole (up to 65 px), a long RGB or HSL value is cut and scrolls in the field, more than today (the room there is 124 px now); with a text of 24 px a HEX value is whole there too, with one of 32 px it is cut. Copy takes all of it.
 7. With a text of 26 px and larger in a window of 320 px, and of 32 px in one of 360 px, the names `Custom color` and `Size and text` take two lines in the head, so the stage of these steps stands lower than on the others (52 px at 32 px). Up to 24 px, the largest size in the list of Chrome, it stands in one place.
