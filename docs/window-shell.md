@@ -185,12 +185,12 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    shown screen is in the document.
 2. **Focus.** Going in puts it on the default control of the new step; the body is a group named by the title, so a screen reader says the
    step and then the control. Going back returns it to the control that had it when the deeper step opened, also when a finished work opened
-   that step and not a press, or to the control named in `from`; if that one is gone or disabled, to the default control. Tab goes round: the arrow, the ×, the controls of the body, of the foot. *(Amended by `docs/movable-windows.md`: `Move window` is one stop before the ×; the items of its menu are none. The focus never goes to the handle by itself.)*
+   that step and not a press, or to the control named in `from`; if that one is gone or disabled, to the default control. Tab goes round: the arrow, the ×, the controls of the body, of the foot. *(Amended by `docs/movable-windows.md`: `Move window` is one stop before the ×; the items of its menu are none. Neither the opening of a window nor a change of step puts the focus on the handle; a menu that the window closes by itself gives the focus that was in it back to the handle.)*
 3. **Escape** goes one level back, and closes on the first screen. A held key does one level only. *(Amended by `docs/movable-windows.md`: during a drag it brings the window back to where the drag began, and with the menu of the handle open it closes the menu; it does nothing else then.)*
 4. **Quick presses.** For 300 ms after a step was shown a pointer does nothing on a control and moves no focus. So does the rest of a series
    whose first press changed the step, however slow. On a button of `createWindowButton` and on a link only the first press of a series counts,
    so a double click makes one file and opens one tab. On rows, tiles, radio buttons and checkboxes every press counts. A held Enter presses
-   once; a held arrow moves a choice once. *(Amended by `docs/movable-windows.md`: on the handle and on an item of its menu only the first press of a series counts, and after an item the rest of the series presses nothing at all, neither what lay under the menu in the window or on the page, rows and choices included.)*
+   once; a held arrow moves a choice once. *(Amended by `docs/movable-windows.md`: on the handle and on an item of its menu only the first press of a series counts, and after an item the rest of the series presses nothing at all, neither what lay under the menu in the window nor what is on the page, rows and choices included.)*
 5. **Work.** While `isBusy()` is true or a button is marked by `busy` (without `hold: false`), the controls of the body and the foot do nothing: no press, no typing,
    no pasting, no arrow of a radio group. The focus stays where it is and Tab goes on; a step needs no `inert` of its own. `isBusy()` also
    holds the arrow, the × and Escape; `busy` does not. A press on a held control does not take the focus either. The caller that writes puts
@@ -200,7 +200,7 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 7.5rem (120px at the usual font size) would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
-   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view, also in a list that scrolls by itself in one look only, if it counts as in view: a focus or a press on it with any part of it in view says so, and only a scroll or a new size of the page that shows less of it than before takes that back *(Amended by `docs/movable-windows.md`)*; a scroll the person made
+   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view, also in a list that scrolls by itself in one look only, if it counts as in view. It counts from a focus or a press on it with any part of it in view. A new size first brings it back; it stops counting only when less of it is seen than before (after a scroll, or where a new size leaves less of it even so); seen whole again, it counts again *(Amended by `docs/movable-windows.md`)*. A scroll the person made
    away from it stays theirs. The same holds for an error or a result that the window shows (`.window__error`, else the line of the shell for a result, `.window__lines > .window__note`; a line of the step itself, such as what a file holds, is not followed): one that was in view stays in view, by the
    least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
@@ -336,7 +336,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-04 The full circle of Tab
 - Given: each step; the choice with each of its two rows marked, `Appearance` with each of the three themes chosen
 - When: Tab is pressed from the first stop and Shift+Tab from the first and from the last stop, once around
-- Then: the order is the arrow (not on the first screen), the ×, the controls of the body, those of the foot, and round again; a radio group is one stop, on its marked option; the disabled `Add` is no stop. The focus never leaves the window, and each focused control is whole in view with its ring
+- Then: the order is the arrow (not on the first screen), the ×, the controls of the body, those of the foot, and round again; a radio group is one stop, on its marked option; the disabled `Add` is no stop. The focus never leaves the window, and each focused control is whole in view with its ring *(Amended by `docs/movable-windows.md`: in a window that can be moved `Move window` is a stop between the arrow and the ×.)*
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-05 Escape, ×, backdrop

@@ -11,13 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings, Add link, Edit link, Edit weather and the city window can be moved aside to see the grid behind them: drag
   the window by its head, or use the new handle beside the close button, with the arrow keys (16 px, with Shift 64 px)
-  or with its menu (Move left, Center, Move right, and on a narrow page Move up and Move down). The confirmations and the
-  first run stay where they are.
+  or with its menu (Move left, Move right, Move up and Move down, each where the page has room for it, and Center). The
+  confirmations and the first run stay where they are.
 - A window opens in the middle every time; the place is not stored. A wide window that is moved becomes narrow, and
   Center gives it its wide look back.
 - A press outside a window does nothing while it has unsaved changes: in Add link, Edit link, Edit weather and on the
   marked folders of Import bookmarks. The close button and Escape close it without a question, as before.
-- A press on the ground behind a window leaves the focus where it was.
+- When a press outside does not close a window, the focus stays where it was.
 - A title of which a word does not fit beside the buttons of its window goes on a line of its own under them.
 - The lowest pixels of the arrow back and the close button answer a press now.
 
@@ -33,9 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Icons
 
-- All icons are redrawn in one soft outline style of Quiet Tab: the same meaning and composition as before, rounder
+- The icons that were there are redrawn in one soft outline style of Quiet Tab: the same meaning and composition, rounder
   vertices of chevrons, arrows and the check, smooth corners of containers, a fuller eye, drop and gear, a `link` of two full arches. The
-  thermometer is wider. Sizes and stroke are unchanged. The rules of the style are in `docs/icons.md`.
+  thermometer is wider. Sizes and stroke are unchanged. The five new icons of the handle and its menu are drawn in the
+  same style. The rules of the style are in `docs/icons.md`.
 - The icons are drawn by this project on a grid of its own, so `THIRD_PARTY_LICENSES.md` lists no icon set.
 
 ### License
