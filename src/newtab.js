@@ -2412,10 +2412,9 @@ function syncCityShown() {
   desktopShell?.update();
 }
 
-// The second click of a double click on a backdrop does not close; its press does not take the focus either.
+// The second click of a double click on a backdrop does not close.
 function ignoreSecondClick(backdrop) {
   backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
-  backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); });
 }
 
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.

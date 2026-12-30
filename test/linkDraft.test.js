@@ -386,6 +386,9 @@ describe("sizeLimits (decision 8)", () => {
   }
 });
 
+const LONG_DOMAIN = `${"a".repeat(60)}.${"b".repeat(60)}.com`;
+const LONG_URL = `https://${LONG_DOMAIN}/`;
+
 // docs/movable-windows.md decision 8: a draft whose result differs from that of the opened window has unsaved changes.
 describe("draftResult", () => {
   const link = (extra) => stored({ iconMode: "letter", ...extra });
@@ -422,6 +425,10 @@ describe("draftResult", () => {
     ["the address of the picture taken out", picture(), { iconUrl: "" }],
     ["a chosen file", picture(), { picture: PICTURE }],
     ["the stored file removed", file(), { picture: null }],
+    ["another file over a stored one", file(), { picture: { ...PICTURE, fingerprint: "def456" } }],
+    ["a text that is no emoji in a link that opens with Emoji and none", link({ iconMode: "emoji" }), { emoji: "abc" }],
+    ["a picture address that does not read in a link that opens with neither address nor file", link({ iconMode: "custom", customIconUrl: null }), { iconUrl: "img exa" }],
+    ["the full form typed over a stored emoji without its variation selector", link({ iconMode: "emoji", emoji: "\u263a" }), { emoji: "\u263a\ufe0f" }],
     ["a name hidden", link(), { showName: false }],
     ["an address hidden", link(), { showLink: false }],
     ["another alignment", link(), { textAlign: "left" }],
@@ -434,6 +441,9 @@ describe("draftResult", () => {
     ["an empty Add link", null],
     ["a letter typed and deleted", null, { url: "a" }, { url: "" }],
     ["a space around the name", link(), { label: " Example " }],
+    ["an erased name equal to the domain", link({ label: "example.com" }), { label: "" }],
+    ["a space in an empty Link", null, { url: " " }],
+    ["an erased name that was the first 100 characters of a long domain", link({ url: LONG_URL, domain: LONG_DOMAIN, label: LONG_DOMAIN.slice(0, LINK_LABEL_MAX_LENGTH) }), { label: "" }],
     ["a space around the address", link(), { url: " https://example.com/ " }],
     ["the slash at the end of the address taken away", link(), { url: "https://example.com" }],
     ["an address without its scheme", link(), { url: "example.com" }],
@@ -449,4 +459,32 @@ describe("draftResult", () => {
     ["a file chosen and removed again over an address", picture(), { picture: PICTURE }, { picture: undefined }]
   ];
   for (const [name, item, ...changes] of same) it(`is the same one: ${name}`, () => assert.equal(changedAfter(item, ...changes), false));
+
+  // A field that Save comes to send must be compared too: each key of the payload, changed through the draft, changes the result.
+  it("changes with every key that draftPayload can send", () => {
+    const changes = {
+      url: [link(), { url: "https://other.example/" }],
+      label: [link(), { label: "Other" }],
+      iconMode: [link(), { iconMode: "favicon" }],
+      backgroundColorSource: [link(), { source: "auto" }],
+      showName: [link(), { showName: false }],
+      showLink: [link(), { showLink: false }],
+      textAlign: [link(), { textAlign: "left" }],
+      backgroundColor: [link({ backgroundColorSource: "manual" }), { color: "#ff0000" }],
+      picture: [picture(), { picture: PICTURE }],
+      customIconUrl: [picture(), { iconUrl: "https://other.example/i.png" }],
+      emoji: [emoji(), { emoji: "\u{1F319}" }]
+    };
+    // the keys as the function writes them: a key added there and not here fails
+    const source = draftPayload.toString();
+    const written = [...source.matchAll(/^\s+(\w+): draft\.|payload\.(\w+) = /gm)].map((found) => found[1] ?? found[2]);
+    assert.deepEqual([...new Set(written)].sort(), Object.keys(changes).sort());
+    for (const [key, [item, change]] of Object.entries(changes)) {
+      const draft = editDraft(item);
+      const [sent, result] = [draftPayload(draft)[key], draftResult(draft)];
+      Object.assign(draft, change);
+      assert.notDeepStrictEqual(draftPayload(draft)[key], sent, `premise: ${key} is sent otherwise`);
+      assert.notEqual(draftResult(draft), result, key);
+    }
+  });
 });
