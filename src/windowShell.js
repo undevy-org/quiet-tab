@@ -624,9 +624,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const pane = () => (look === "wide" ? scroller() : list);
     const from = pane();
     const { top } = from.getBoundingClientRect();
-    // While the line about the file over the list is whole in view it is the first line, and nothing is to be kept.
-    const past = list.previousElementSibling.getBoundingClientRect().top < scroller().getBoundingClientRect().top - 1;
-    const row = (list.scrollTop || past) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
+    // The narrow list at its start can be seen through a scrolled step or card: its rows are kept then too. A step scrolled by
+    // 1 px still opens with the line about the file over the list.
+    const row = (list.scrollTop || scroller().scrollTop > 1) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
     return () => {
       shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
       const to = pane();
