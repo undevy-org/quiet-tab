@@ -441,6 +441,8 @@ describe("draftResult", () => {
     ["an empty Add link", null],
     ["a letter typed and deleted", null, { url: "a" }, { url: "" }],
     ["a space around the name", link(), { label: " Example " }],
+    ["spaces in the emoji field of a link that opens with Emoji and none", link({ iconMode: "emoji" }), { emoji: "  " }],
+    ["spaces in the address field of a link that opens with neither picture address nor file", link({ iconMode: "custom", customIconUrl: null }), { iconUrl: "  " }],
     ["an erased name equal to the domain", link({ label: "example.com" }), { label: "" }],
     ["a space in an empty Link", null, { url: " " }],
     ["an address left behind under the stored file, taken off and chosen again", file(), { iconUrl: "https://typed.example/", picture: PICTURE }],
@@ -476,10 +478,15 @@ describe("draftResult", () => {
       customIconUrl: [picture(), { iconUrl: "https://other.example/i.png" }],
       emoji: [emoji(), { emoji: "\u{1F319}" }]
     };
-    // the keys as the function writes them: a key added there and not here fails
+    // the keys as the function writes them in its two plain forms, and every key it has sent for these drafts: a new one without a case fails
     const source = draftPayload.toString();
     const written = [...source.matchAll(/^\s+(\w+): draft\.|payload\.(\w+) = /gm)].map((found) => found[1] ?? found[2]);
-    assert.deepEqual([...new Set(written)].sort(), Object.keys(changes).sort());
+    const sentKeys = Object.values(changes).flatMap(([item, change]) => {
+      const draft = editDraft(item);
+      const before = Object.keys(draftPayload(draft));
+      return [...before, ...Object.keys(draftPayload(Object.assign(draft, change)))];
+    });
+    assert.deepEqual([...new Set([...written, ...sentKeys])].sort(), Object.keys(changes).sort());
     for (const [key, [item, change]] of Object.entries(changes)) {
       const draft = editDraft(item);
       const [sent, result] = [draftPayload(draft)[key], draftResult(draft)];
