@@ -610,8 +610,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (!list) return () => {};
     const pane = () => (look === "wide" ? scroller() : list);
     const from = pane();
-    // The narrow list at its start can be seen through a scrolled step or card: then they say which rows were in view.
-    const top = Math.max(from.getBoundingClientRect().top, scroller().getBoundingClientRect().top);
+    const { top } = from.getBoundingClientRect();
+    // The narrow list at its start can be seen through a scrolled step or card: its rows in view are kept then too.
     const row = (from.scrollTop || scroller().scrollTop) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
     return () => {
       shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
