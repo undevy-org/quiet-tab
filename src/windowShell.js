@@ -203,9 +203,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     settle();
   };
   // Whether the focused control is to be kept in view (docs/window-shell.md rule 6): a focus or a press on it with any part of
-  // it in view says so, and only a scroll that shows less of it than before takes that back.
+  // it in view says so, and only a scroll or a new size of the page that shows less of it than before takes that back.
   let inView = false;
-  let shownPx = 0; // how much of it was seen when last noted
+  let shownPx = 0; // the most of it that was seen since that was last said, so that small steps add up
   let faultInView = false; // the error or the result that is shown was whole in view
   const focusedLine = () => {
     const focused = document.activeElement;
@@ -232,7 +232,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (line) {
       const { px, whole } = seen(line);
       inView = whole || (inView && px > shownPx - 1);
-      shownPx = px;
+      shownPx = inView ? Math.max(shownPx, px) : px;
     }
     noteFault();
   };
@@ -624,9 +624,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const pane = () => (look === "wide" ? scroller() : list);
     const from = pane();
     const { top } = from.getBoundingClientRect();
-    // The narrow list at its start can be seen through a scrolled step or card: its rows are kept then too. A step scrolled by
-    // 1 px still opens with the line about the file over the list.
-    const row = (list.scrollTop || scroller().scrollTop > 1) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
+    // The narrow list at its start can be seen through a scrolled step or card: its rows are kept then too.
+    const row = (list.scrollTop || scroller().scrollTop) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
     return () => {
       shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
       const to = pane();
