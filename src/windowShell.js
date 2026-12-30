@@ -178,9 +178,13 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     for (const [node, at] of scrolled) node.scrollTop = at; // a layout without the lines can clamp them
     mover?.follow();
   }
+  // What a change of the look scrolls to waits for the layout: the lines of a scrolled body move its content.
+  let afterPlace = null;
   // The place is worked out anew; the focused control and the error stay in view if they were.
   const settle = () => {
     place();
+    afterPlace?.();
+    afterPlace = null;
     const [line, fault] = [focusedLine(), shownFault()];
     if (line && inView) reveal(line); // the page may have shrunk over it
     if (fault && faultInView) reveal(fault, inView);
@@ -206,7 +210,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   };
   const shownFault = () => [".window__error", ".window__lines > .window__note"].flatMap((line) => [...root.querySelectorAll(`${line}:not(:empty)`)]).find((node) => node.getClientRects().length > 0);
   const seen = (line) => {
-    const port = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
+    const list = look === "narrow" && line.closest(OWN_SCROLL);
+    const port = (list || (scroller(line).contains(line) ? scroller(line) : root)).getBoundingClientRect();
     const box = line.getBoundingClientRect();
     return Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
   };
@@ -350,14 +355,15 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     });
     function restore(from) {
       moved = from.moved;
-      if (from.look !== look) {
+      const turned = from.look !== look;
+      if (turned) {
         // back to what it was; after a new size of the page the caller goes on from there to what the page holds by now
         syncLook(from.look, from.focus);
         if (from.own === stack[1]) byItself = true;
-        for (const [node, at] of from.scrolls) node.scrollTop = at;
       }
       ({ home, topEdge } = from);
       settle();
+      if (turned) for (const [node, at] of from.scrolls) node.scrollTop = at; // the end is nearer before settle()
     }
     // Ends a drag where the window stands; `undo`: the drag is given up. Says whether the window was being dragged.
     function end({ undo = false } = {}) {
@@ -592,6 +598,22 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return tile;
   }
 
+  // The list of folders scrolls by itself in the narrow look only (surfaces.css): the other look takes its row, not its number.
+  const OWN_SCROLL = ".folder-list";
+  function keepFirstRow() {
+    const list = shown.body.querySelector(OWN_SCROLL);
+    if (!list) return () => {};
+    const pane = () => (look === "wide" ? scroller() : list);
+    const from = pane();
+    const { top } = from.getBoundingClientRect();
+    const row = from.scrollTop && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
+    return () => {
+      shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
+      const to = pane();
+      if (row) to.scrollTop += row.getBoundingClientRect().top - to.getBoundingClientRect().top;
+    };
+  }
+
   // The only rule of the look, and the only place that writes it down.
   const media = wide ? matchMedia(WIDE) : null;
   const wanted = () => (media?.matches && !moved ? "wide" : "narrow"); // a moved window is narrow (decision 12)
@@ -601,6 +623,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const focused = held ?? (root.contains(document.activeElement) ? document.activeElement : null);
     const onRight = focused && (head.contains(focused) || main.contains(focused));
     const leaves = sections() && byItself && !moved && stack.length === 2 && !onRight; // a person who moves the window looks at the section (R11)
+    const keepRow = top() && keepFirstRow();
     root.dataset.look = look = next;
     rest = null; // it was counted with the height of the other look
     if (!top()) return;
@@ -623,7 +646,10 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         inView = true;
       }
     }
-    if (focused && inView) document.activeElement.scrollIntoView({ block: "nearest" }); // the list of folders scrolls by itself in one look only
+    afterPlace = () => {
+      if (same) keepRow();
+      if (focused && inView) document.activeElement.scrollIntoView({ block: "nearest" }); // the list of folders scrolls by itself in one look only
+    };
     turning = false;
   }
   media?.addEventListener("change", center, { signal }); // a new font size of the browser is no `resize`
