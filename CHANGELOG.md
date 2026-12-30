@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a press outside does not close a window, the focus stays where it was.
 - A title of which a word does not fit beside the buttons of its window goes on a line of its own under them.
 - The lowest pixels of the arrow back and the close button answer a press now.
+- A window that changes its size or look keeps the row with the focus in view, also one that was seen only in part.
 
 ### Wide windows
 

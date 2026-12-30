@@ -14,7 +14,7 @@ Nothing is open: Kier answered Q-78 to Q-81 (K6 to K9) and Q-82 (K10) on 2026-12
 
 | Spec | What changes |
 |---|---|
-| `docs/window-shell.md` | the options, the hooks of a step and the methods of the shell; the markup of the head; rule 2 (one more Tab stop); rule 3 (Escape ends a drag and closes the menu first); rule 4 (an exception for the series of presses after an item of the menu, decision 5); rule 7 (a moved window keeps its place through steps and a resize); R3: "no step keeps a draft" is no longer so, a press outside does nothing while there are unsaved changes; its accepted exception of a title that breaks inside a word at 32 px goes; the buttons of the head answer over their whole height (decision 13) |
+| `docs/window-shell.md` | the options, the hooks of a step and the methods of the shell; the markup of the head; rule 2 (one more Tab stop); rule 3 (Escape ends a drag and closes the menu first); rule 4 (an exception for the series of presses after an item of the menu, decision 5); rule 6 (when the focused control counts as in view and stays there through a new size or look); rule 7 (a moved window keeps its place through steps and a resize); R3: "no step keeps a draft" is no longer so, a press outside does nothing while there are unsaved changes; its accepted exception of a title that breaks inside a word at 32 px goes; the buttons of the head answer over their whole height (decision 13) |
 | `docs/link-window.md` | decision 3, AS-LNW-04 and accepted exception 4: a press outside with changes no longer closes; "Controls": the order of Tab |
 | `docs/weather-window.md` | decision 7 and AS-WTW-08: the same; "Controls": the order of Tab |
 | `docs/first-run-city.md` | "Controls" and AS-FRC-24: one more stop in the city window and in the step `City` of the settings |
@@ -467,4 +467,4 @@ On a prototype: the mechanism of this spec put into `main` `2b4fde3` with all it
 
 ## Documents that change with the code
 
-`docs/window-shell.md` (the contract, the markup, rules 2, 3, 4 (the exception of decision 5) and 7, R3, the exception of the broken title), `docs/wide-windows.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/first-run-city.md`, `docs/bookmarks-import.md` and `docs/confirmations.md` by the table in "Status", `docs/icons.md` with its guide, `docs/design-system.md` with the sample page (the handle, its menu, five icons), `docs/architecture.md`, `CHANGELOG.md`.
+`docs/window-shell.md` (the contract, the markup, rules 2, 3, 4 (the exception of decision 5), 6 and 7, R3, the exception of the broken title), `docs/wide-windows.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/first-run-city.md`, `docs/bookmarks-import.md` and `docs/confirmations.md` by the table in "Status", `docs/icons.md` with its guide, `docs/design-system.md` with the sample page (the handle, its menu, five icons), `docs/architecture.md`, `CHANGELOG.md`.
