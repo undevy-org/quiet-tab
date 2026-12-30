@@ -25,6 +25,9 @@
   font-size: var(--font-size-md);
 }
 
+/* The place of a moved window stops at the card: else each move of a drag restyles all that the window holds. */
+.window.window > * { --window-x: initial; --window-top: initial; }
+
 @supports (corner-shape: squircle) {
   .window.window {
     corner-shape: squircle;

@@ -1329,6 +1329,10 @@ a)[data-sample-state~="focus"] {
   box-shadow: var(--shadow-modal);
   font-size: var(--font-size-md);
 }
+.window.window > * {
+  --window-x: initial;
+  --window-top: initial;
+}
 @supports (corner-shape: squircle) {
   .window.window {
     corner-shape: squircle;
