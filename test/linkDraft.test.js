@@ -401,6 +401,8 @@ describe("draftResult", () => {
 
   const changed = [
     ["a letter in an empty Add link", null, { url: "a" }],
+    ["an address that does not read in an empty Add link", null, { url: "exa mple" }],
+    ["a letter too many after a name of 100 characters", link({ label: "x".repeat(100) }), { label: "x".repeat(101) }],
     ["a name in Add link without an address", null, { label: "Name" }],
     ["another size in Add link without an address", null, { w: 2, h: 2 }],
     ["another name", link(), { label: "Other" }],

@@ -161,8 +161,8 @@ export function draftPayload(draft) {
   return payload;
 }
 
-// What Save or Add would store, as one string, with a text it would refuse kept as it is: a draft whose result differs from that of the
-// opened window has unsaved changes (docs/movable-windows.md decision 8). What the draft only remembers is not in it.
+// What Save or Add would store, as one string: a draft whose result differs from that of the opened window has unsaved changes
+// (docs/movable-windows.md decision 8). What the draft only remembers is not in it. A text it would refuse differs from what was there.
 export function draftResult(draft) {
   const parsed = orNull(normalizeFavoriteUrl, draft.url);
   const mark = draft.iconMode === "custom" ? draftPictureMark(draft) : null;
@@ -170,8 +170,8 @@ export function draftResult(draft) {
     parsed?.url ?? draft.url.trim(),
     draft.label.trim() || (parsed?.domain.slice(0, LINK_LABEL_MAX_LENGTH) ?? ""),
     draft.iconMode,
-    draft.iconMode === "emoji" ? draftEmoji(draft) ?? draft.emoji.trim() : null,
-    draft.iconMode === "custom" && !mark ? orNull(normalizeNullableImageUrl, draft.iconUrl) ?? draft.iconUrl.trim() : null,
+    draft.iconMode === "emoji" ? draftEmoji(draft) : null, // refused: null, which no window opens with
+    draft.iconMode === "custom" && !mark ? orNull(normalizeNullableImageUrl, draft.iconUrl) : null,
     mark,
     draft.source,
     draft.source === "manual" ? draft.colorText ?? draft.color : null,
