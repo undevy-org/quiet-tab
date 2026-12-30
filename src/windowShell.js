@@ -202,36 +202,49 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     topEdge = Infinity;
     settle();
   };
-  // Whether the focused control is in view, as whole as it fits: noted before the page changes its size, because after a
-  // person has scrolled it away the scroll is theirs.
+  // Whether the focused control is to be kept in view (docs/window-shell.md rule 6): a focus or a press on it with any part of
+  // it in view says so, and only a scroll that shows less of it than before takes that back.
   let inView = false;
-  let faultInView = false; // the same of the error or the result that is shown
+  let shownPx = 0; // how much of it was seen when last noted
+  let faultInView = false; // the error or the result that is shown was whole in view
   const focusedLine = () => {
     const focused = document.activeElement;
     return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
   };
   const shownFault = () => [".window__error", ".window__lines > .window__note"].flatMap((line) => [...root.querySelectorAll(`${line}:not(:empty)`)]).find((node) => node.getClientRects().length > 0);
-  // In view is in view in every part that scrolls around the line: in the narrow look also in the list, inside the body or the card.
+  // How much of a line is seen, in px, through every part that scrolls around it (in the narrow look also the list, inside
+  // the body or the card), and whether that is as much of it as fits.
   const seen = (line) => {
     let { top, bottom, height } = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
     const list = look === "narrow" && line.closest(OWN_SCROLL)?.getBoundingClientRect();
     // how much of the line fits is told by the lower of the two parts, not by what a scroll has left of them together
     if (list) [top, bottom, height] = [Math.max(top, list.top), Math.min(bottom, list.bottom), Math.min(height, list.height)];
     const box = line.getBoundingClientRect();
-    return Math.min(box.bottom, bottom) - Math.max(box.top, top) >= Math.min(box.height, height - RING_PX) - 1;
+    const px = Math.max(0, Math.min(box.bottom, bottom) - Math.max(box.top, top));
+    return { px, whole: px >= Math.min(box.height, height - RING_PX) - 1 };
   };
   const noteFault = () => {
     const fault = top() && shownFault();
-    faultInView = Boolean(fault) && seen(fault);
+    faultInView = Boolean(fault) && seen(fault).whole;
   };
   const note = () => {
     const line = focusedLine();
-    if (line) inView = seen(line);
+    if (line) {
+      const { px, whole } = seen(line);
+      inView = whole || (inView && px > shownPx - 1);
+      shownPx = px;
+    }
     noteFault();
   };
-  root.addEventListener("focusin", () => turning || note(), { signal });
-  // A control the person has just pressed is in view, however little of it was (a row seen in part): the next scroll tells anew.
-  root.addEventListener("click", (event) => { if (event.target === document.activeElement) inView = true; }, { signal });
+  // The focus comes to a control, or it is pressed (also on its text or icon, also by a key).
+  const take = (event) => {
+    const line = focusedLine();
+    if (turning || !line?.contains(event.target)) return;
+    shownPx = seen(line).px;
+    if (shownPx || event.type === "focusin") inView = shownPx > 0;
+    noteFault();
+  };
+  for (const type of ["focusin", "pointerdown", "click"]) root.addEventListener(type, take, { signal });
   root.addEventListener("scroll", note, captured); // of the body and of the card: the event does not bubble
   const sizes = new ResizeObserver(() => (look === "wide" && top() ? settle() : place()));
   sizes.observe(root);
@@ -611,8 +624,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     const pane = () => (look === "wide" ? scroller() : list);
     const from = pane();
     const { top } = from.getBoundingClientRect();
-    // The narrow list at its start can be seen through a scrolled step or card: its rows in view are kept then too.
-    const row = (from.scrollTop || scroller().scrollTop) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
+    // While the line about the file over the list is whole in view it is the first line, and nothing is to be kept.
+    const past = list.previousElementSibling.getBoundingClientRect().top < scroller().getBoundingClientRect().top - 1;
+    const row = (list.scrollTop || past) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
     return () => {
       shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
       const to = pane();
