@@ -188,8 +188,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   };
   // The page has a new size. A moved window keeps its distance from the middle of it, as the grid does.
   const center = () => {
-    mover?.end({ undo: true }); // the new size counts for the window as it was before the drag
-    mover?.shut();
+    mover?.stop({ undo: true }); // the new size counts for the window as it was before the drag
     syncLook();
     home = moved ? home + (window.innerHeight - pageHeight) / 2 : null;
     rest = null;
@@ -354,7 +353,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       if (from.look !== look) {
         // back to what it was; after a new size of the page the caller goes on from there to what the page holds by now
         syncLook(from.look, from.focus);
-        if (from.own && from.own === stack[1]) byItself = true;
+        if (from.own === stack[1]) byItself = true;
         for (const [node, at] of from.scrolls) node.scrollTop = at;
       }
       ({ home, topEdge } = from);
@@ -377,6 +376,11 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       home = rest;
       topEdge = Infinity;
       settle();
+    }
+    // What ends everything the hand does: the drag and the menu.
+    function stop(how) {
+      end(how);
+      shut();
     }
     // Closes the menu. The focus that was in it, or that is nowhere, goes to the handle, or to the close button where the handle is hidden.
     // Says whether there was a menu.
@@ -527,7 +531,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
         // the release is the head's, wherever the pointer is then: it presses nothing, also after the drag has ended
         head.setPointerCapture(drag.id);
         root.dataset.moving = "";
-        if (look === "wide") shut(); // the head is laid anew
+        shut(); // first: the snapshot keeps the focus, which leaves the menu, and the head may be laid anew
         drag.from = snapshot();
         if (look === "wide") {
           turn();
@@ -547,16 +551,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
       event.stopPropagation();
     }, captured);
     // A write ends a drag, also one that is over before the pointer moves again, and closes the menu: every write marks the window.
-    const writes = new MutationObserver(() => {
-      end();
-      shut();
-    });
+    const writes = new MutationObserver(() => stop());
     writes.observe(root, { attributeFilter: ["aria-busy"] });
 
     return {
       handle,
-      end,
-      shut,
+      stop,
       follow,
       // The handle stands in the wide look and where the narrow window has room to go.
       show() {
@@ -572,8 +572,7 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   }
 
   function show(entry) {
-    mover?.end(); // what the window does by itself is stronger than the hand
-    mover?.shut();
+    mover?.stop(); // what the window does by itself is stronger than the hand
     delete root.dataset.turned;
     layOut(entry);
     changedAt = Date.now();
