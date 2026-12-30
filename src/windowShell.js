@@ -230,6 +230,8 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     noteFault();
   };
   root.addEventListener("focusin", () => turning || note(), { signal });
+  // A control the person has just pressed is in view, however little of it was (a row seen in part): the next scroll tells anew.
+  root.addEventListener("click", (event) => { if (event.target === document.activeElement) inView = true; }, { signal });
   root.addEventListener("scroll", note, captured); // of the body and of the card: the event does not bubble
   const sizes = new ResizeObserver(() => (look === "wide" && top() ? settle() : place()));
   sizes.observe(root);
@@ -608,8 +610,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     if (!list) return () => {};
     const pane = () => (look === "wide" ? scroller() : list);
     const from = pane();
-    const { top } = from.getBoundingClientRect();
-    const row = from.scrollTop && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
+    // The narrow list at its start can be seen through a scrolled step or card: then they say which rows were in view.
+    const top = Math.max(from.getBoundingClientRect().top, scroller().getBoundingClientRect().top);
+    const row = (from.scrollTop || scroller().scrollTop) && [...list.children].find((node) => node.getBoundingClientRect().top >= top - 1);
     return () => {
       shown.body.scrollTop = list.scrollTop = 0; // no place of an earlier look
       const to = pane();
