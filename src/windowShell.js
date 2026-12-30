@@ -352,9 +352,9 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     function restore(from) {
       moved = from.moved;
       if (from.look !== look) {
-        syncLook(from.look, from.focus); // first back to what it was
+        // back to what it was; after a new size of the page the caller goes on from there to what the page holds by now
+        syncLook(from.look, from.focus);
         if (from.own && from.own === stack[1]) byItself = true;
-        syncLook(); // then to what the page holds by now
         for (const [node, at] of from.scrolls) node.scrollTop = at;
       }
       ({ home, topEdge } = from);
