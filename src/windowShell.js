@@ -213,12 +213,12 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
   const shownFault = () => [".window__error", ".window__lines > .window__note"].flatMap((line) => [...root.querySelectorAll(`${line}:not(:empty)`)]).find((node) => node.getClientRects().length > 0);
   // In view is in view in every part that scrolls around the line: in the narrow look also in the list, inside the body or the card.
   const seen = (line) => {
-    let { top, bottom } = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
+    let { top, bottom, height } = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
     const list = look === "narrow" && line.closest(OWN_SCROLL)?.getBoundingClientRect();
-    if (list) [top, bottom] = [Math.max(top, list.top), Math.min(bottom, list.bottom)];
+    // how much of the line fits is told by the lower of the two parts, not by what a scroll has left of them together
+    if (list) [top, bottom, height] = [Math.max(top, list.top), Math.min(bottom, list.bottom), Math.min(height, list.height)];
     const box = line.getBoundingClientRect();
-    // at least 1 px: the two parts may not meet
-    return Math.min(box.bottom, bottom) - Math.max(box.top, top) >= Math.max(1, Math.min(box.height, bottom - top - RING_PX) - 1);
+    return Math.min(box.bottom, bottom) - Math.max(box.top, top) >= Math.min(box.height, height - RING_PX) - 1;
   };
   const noteFault = () => {
     const fault = top() && shownFault();
