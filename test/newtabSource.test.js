@@ -206,7 +206,7 @@ describe("newtab favorites source", () => {
     assert.match(code, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
     assert.match(code, /if \(onboardingWizardRoot \|\| desktopDialogRoot \|\| !document\.body\) return false;/);
     assert.doesNotMatch(code, /data-favorite-action="cancel"|"Cancel"/);
-    assert.match(code, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);/, "a press on the backdrop does nothing during a write");
+    assert.match(code, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "a press on the backdrop does nothing during a write");
   });
   it("renders everything into the one desktop root; the settings panel root is gone", async () => {
     const code = await source();
@@ -659,7 +659,7 @@ describe("newtab city modal source", () => {
     assert.match(build, /addEventListener\("focusin", \(\) => \{\s*onboardingWizardHadFocus = true;/);
     assert.doesNotMatch(build, /addEventListener\("pointerup"/);
     assert.match(build, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/, "a press on the backdrop keeps the focus");
-    assert.match(code, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);/, "the same for the backdrop of a window");
+    assert.match(code, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "the same for the backdrop of a window");
   });
 
   it("runs a city change with a timeout, clears the read error and redraws the weather", async () => {
@@ -3683,13 +3683,14 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
   const code = async () => stripComments(await source());
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
 
-  it("decision 11: openDesktopDialog cancels the mousedown default on the backdrop and on a non-control part of the dialog in the first DIALOG_BACKDROP_GUARD_MS and while a window writes (docs/confirmations.md decision 9)", async () => {
+  it("decision 11: openDesktopDialog keeps the focus from a press on the card while a press is not taken (docs/confirmations.md decision 9), and from every press on the backdrop (docs/movable-windows.md decision 9)", async () => {
     const open = topLevelFunction(await code(), "openDesktopDialog");
     assert.match(open, /const keepFocus = \(event\) => \{\s*if \(!favoritesBusy && Date\.now\(\) - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS\) return;\s*const target = event\.target instanceof Element \? event\.target : null;\s*if \(target && !target\.closest\("input, button, label, select, textarea, a"\)\) event\.preventDefault\(\);\s*\};/);
-    assert.match(open, /backdrop\.addEventListener\("mousedown", keepFocus\);\s*root\.addEventListener\("mousedown", keepFocus\);/);
+    assert.match(open, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/);
+    assert.match(open, /root\.addEventListener\("mousedown", keepFocus\);/);
     assert.equal((open.match(/DIALOG_BACKDROP_GUARD_MS/g) ?? []).length, 2, "the existing constant is used (the backdrop click guard and this one), no new one");
-    // the backdrop's own click guard is as before
-    assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*closeDesktopDialog\(\);\s*\}\);/);
+    // the backdrop's own click guard is as before; what the press does is the shell's to say
+    assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);\s*\}\);/);
     assert.equal((await code()).split("const DIALOG_BACKDROP_GUARD_MS =").length, 2, "no second constant");
   });
 

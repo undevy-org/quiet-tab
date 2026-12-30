@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-26 (run №85)
 
+> **Amended by `docs/movable-windows.md`** (run 90): the settings, the link windows, `Edit weather` and the city window can be moved aside: the options `movable` and `isDirty`, the hook `isDirty` of a step, the methods `outside` and `fitTitle`, a handle in the head, rules 2, 3, 4, 6 and 7, R3 (a press outside does nothing while there are unsaved changes), and a title of which a word does not fit beside the buttons goes under them.
+
 > **Amended by `docs/wide-windows.md`** (run 91): on a page of 768 x 392 px and more the settings, the link windows, `Edit weather` and the first run have a wide look of 720 x 440 px in two columns with two head rows: the size and place (rule 6), the order of Tab (rule 2), Escape on a section (rule 3), the section tiles as a column beside the shown section (rule 1), a step change that fades the right column only, and the result of an export and the error of a file over their button (decisions 2 and 4).
 
 > **Amended by `docs/confirmations.md`** (run 89): the confirmations and `Size for all tiles` are windows of this shell, so AS-WSH-23 and "Other windows" end for them; decision 4 and AS-WSH-17: a red button that works is dimmed to 0.8, a dark one does not answer the pointer.
@@ -49,7 +51,7 @@ Source: the README of the mockups and the audit of 2026-12-26, whose numbers K1 
 
 - R1. The window is 360 px wide, as in the accepted frames; today's dialogs are 420. Windows that this work does not touch keep 420. Cost: for some time two widths live side by side.
 - R2. The focus at opening goes to the first control of the step, not to the ×, as today. The × and the arrow stay two Tab stops at the start. Cost: one Shift+Tab more to close by keyboard; Escape closes anyway.
-- R3. A click on the backdrop closes the whole window from any step, like the ×. Nothing is lost by it: no step keeps a draft. Cost: a miss on `Import grid` means choosing the file again.
+- R3. A click on the backdrop closes the whole window from any step, like the ×. Nothing is lost by it: a miss on `Import grid` means choosing the file again. *(Amended by `docs/movable-windows.md`: the windows of a link and of the weather keep a draft, and `Import bookmarks` keeps changed marks; while there are unsaved changes a press outside does nothing, and the × and Escape close as before.)*
 - R4. The step with the choice has the title `Import grid`, as the step before it. Cost: two steps with one title; the text under it names the file.
 - R5. The theme pictures always show the two themes as they are, whatever theme the page has. Cost: five fixed colours in the tokens that must follow the palette; a test compares them.
 - R6. `.choice-row` goes away with its last two users. Its place is taken by the rows of a choice in one group. Cost: none seen.
@@ -117,7 +119,10 @@ A feature adds its steps in `newtab.js` or in a file of its own. It does not cha
 ```js
 const shell = createWindowShell(root, {
   onClose,               // the close button, and shell.escape() on the first screen
-  isBusy: () => false,   // true: close, back and Escape do nothing (a write is running)
+  isBusy: () => false,   // true: close, back and Escape do nothing (a write is running), and a press outside; no drag, arrow key or menu
+  isDirty: () => false,  // true: a press outside does nothing (unsaved changes); a step can return a hook of the same name
+  movable: false,        // true: a handle in the head, the drag by the head, its arrow keys and its menu; needs close: true
+  wide: null,            // "nav", "stage" or "step": the window has a wide look (docs/wide-windows.md)
   close: true,           // false: no close button (the first run)
   above: null            // a node over the title (the stepper of the first run)
 });
@@ -125,6 +130,8 @@ shell.open(step, { from }); // the first call shows the first screen, each next 
                          // gets the focus on the way back, by default the focused one. Several in a row are fine
 shell.back();            // one level out; false on the first screen or while isBusy() is true
 shell.escape();          // back, or onClose on the first screen; nothing while isBusy() is true
+shell.outside();         // for a press on the caller's backdrop: onClose, unless isBusy(), isDirty() or the hook of the shown step says no
+shell.fitTitle();        // the line of the title is chosen now: for a caller that measures the head before the window is shown
 shell.update();          // calls update() of every screen that is kept
 shell.dispose();         // the layer is going away: leave() of every screen, the deepest first
 shell.step; shell.depth; // the name of the shown step; 0 on the first screen
@@ -135,6 +142,8 @@ backdrop, the layer (`z-index`), `inert`, the focus trap, the opener and the Esc
 no class and no style of its own: `.window` sets its position (fixed, in the middle of the width), its size and scrolling (rule 6), its place
 (rule 7), the surface, the edge, the radius and the shadow, also over the classes the card has for its old look. A caller may handle Escape itself
 and not call `escape()` (the first run does); a caller that calls it leaves out the repeats of a held key (`event.repeat`), which the shell cannot see.
+
+*(Amended by `docs/movable-windows.md`:)* A caller that keeps a backdrop keeps its own guards, calls `outside()` for a press on it instead of closing, and cancels the default of `mousedown` on it, so the focus stays in the window. While a movable window is dragged or its menu is open the shell hears Escape before the caller and keeps it.
 
 ```js
 const step = {
@@ -148,7 +157,8 @@ const step = {
       focus: () => node, // any control of the window, also screen.arrow; null: the focus stays where it is; default: the marked radio button or the first
                          // enabled control of the body, else of the foot
       update() {},       // the screen is shown again after a deeper one, or shell.update() was called
-      leave() {}         // the step is taken away (back or close), not when a deeper one opens
+      leave() {},        // the step is taken away (back or close), not when a deeper one opens
+      isDirty: () => false // true while this step is shown: it has unsaved changes, a press outside does nothing
     };
   }
 };
@@ -167,18 +177,20 @@ const step = {
 `h2.window__title`, `button.window__close[aria-label=Close]`), `div.window__body[role=group][aria-labelledby]`, `div.window__foot` (absent
 when empty). The title has the id that `aria-labelledby` of the card names, so the name of the window is the title of its step.
 
+*(Amended by `docs/movable-windows.md`:)* A movable window has `button.window__move[aria-label="Move window"][aria-haspopup=menu][aria-expanded]` (with `aria-description="Arrow keys move the window"`) before the close button, and while its menu is open `div.add-menu.window__menu[role=menu][aria-label="Move window"]` in the head, with the items `.add-menu__item`. On the card `data-movable="true"` while there is room to move it (else the handle is hidden), `data-moving` during a drag, and `--window-x`, the place from the middle of the page, beside `--window-top`. In every window, also one that cannot be moved, a title of which a word does not fit beside the buttons gets a line of its own under them (`data-below` on the head, narrow look only); only a word wider than that whole line is broken. The buttons of the head lie over the body and answer over their whole height.
+
 **Rules.**
 
 1. **A screen under a deeper one is kept**, not rebuilt: its nodes, typed text, marked choice and scroll position (of the body, or of the card where the card scrolls) are as they were. Only the
    shown screen is in the document.
 2. **Focus.** Going in puts it on the default control of the new step; the body is a group named by the title, so a screen reader says the
    step and then the control. Going back returns it to the control that had it when the deeper step opened, also when a finished work opened
-   that step and not a press, or to the control named in `from`; if that one is gone or disabled, to the default control. Tab goes round: the arrow, the ×, the controls of the body, of the foot.
-3. **Escape** goes one level back, and closes on the first screen. A held key does one level only.
+   that step and not a press, or to the control named in `from`; if that one is gone or disabled, to the default control. Tab goes round: the arrow, the ×, the controls of the body, of the foot. *(Amended by `docs/movable-windows.md`: `Move window` is one stop before the ×; the items of its menu are none. Neither the opening of a window nor a change of step puts the focus on the handle; a menu that the window closes by itself gives the focus that was in it back to the handle.)*
+3. **Escape** goes one level back, and closes on the first screen. A held key does one level only. *(Amended by `docs/movable-windows.md`: during a drag it brings the window back to where the drag began, and with the menu of the handle open it closes the menu; it does nothing else then.)*
 4. **Quick presses.** For 300 ms after a step was shown a pointer does nothing on a control and moves no focus. So does the rest of a series
    whose first press changed the step, however slow. On a button of `createWindowButton` and on a link only the first press of a series counts,
    so a double click makes one file and opens one tab. On rows, tiles, radio buttons and checkboxes every press counts. A held Enter presses
-   once; a held arrow moves a choice once.
+   once; a held arrow moves a choice once. *(Amended by `docs/movable-windows.md`: on the handle and on an item of its menu only the first press of a series counts, and after an item the rest of the series presses nothing at all, neither what lay under the menu in the window nor what is on the page, rows and choices included.)*
 5. **Work.** While `isBusy()` is true or a button is marked by `busy` (without `hold: false`), the controls of the body and the foot do nothing: no press, no typing,
    no pasting, no arrow of a radio group. The focus stays where it is and Tab goes on; a step needs no `inert` of its own. `isBusy()` also
    holds the arrow, the × and Escape; `busy` does not. A press on a held control does not take the focus either. The caller that writes puts
@@ -188,12 +200,12 @@ when empty). The title has the id that `aria-labelledby` of the card names, so t
    scrolls between the head and the foot, which stay, each with a 1px line (`data-scrolls="true"`). Where less than 7.5rem (120px at the usual font size) would be left for the
    body, the whole card scrolls instead (`data-low="true"`). A new step opens at its top
    and is then scrolled only as far as the control that gets the focus needs to be whole in view; going back restores the scroll of what
-   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view if it was in view before, also in a list that scrolls by itself in one look only; a scroll the person made
+   scrolls, the body or the card. A new size of the page or a new look of the window keeps the focused control in view, also in a list that scrolls by itself in one look only, if it counts as in view. It counts from a focus or a press on it with any part of it in view. A new size first brings it back; it stops counting only when less of it is seen than before (after a scroll, or where a new size leaves less of it even so); seen whole again, it counts again *(Amended by `docs/movable-windows.md`)*. A scroll the person made
    away from it stays theirs. The same holds for an error or a result that the window shows (`.window__error`, else the line of the shell for a result, `.window__lines > .window__note`; a line of the step itself, such as what a file holds, is not followed): one that was in view stays in view, by the
    least scroll that does it, with the focused control still whole if it was in view; one the person scrolled away from is left where it is.
 7. **Place.** The window opens in the middle. After that its top edge stays when the height changes, and moves up only as far as the bottom
    needs to keep 16px. Within a step it never comes down again: a text that gets shorter moves no row from under the pointer. The place is worked
-   out anew when the step changes, in or back; a resize of the page centres the window again.
+   out anew when the step changes, in or back; a resize of the page centres the window again. *(Amended by `docs/movable-windows.md`: a window that a person has moved keeps the place instead: through steps and back its top edge stays and goes up only as far as the next screen needs; after a resize it keeps its distance from the middle of the page, pulled inside where that is not possible. `Center` of its menu, or a new opening, ends that.)*
 8. **Step change** is a fade of the body and the foot, 120 ms; the head changes at once. A direct child of the body with `data-still` does not
    fade: the stage has it, so it does not blink between steps that all show it. None with reduced motion.
 
@@ -238,6 +250,8 @@ The caller draws the tile of the stage: `windowShell.js` knows nothing of links 
 Every window of the page is in this list. The Add menu is not a window of the shell; its look is in `docs/confirmations.md` decision 11.
 
 ## Texts
+
+*(Amended by `docs/movable-windows.md`: the shell also has `Move window`, `Arrow keys move the window` and the items of the menu; see "Texts" there.)*
 
 Texts of the shell and the steps. A message that `docs/grid-backup.md` "Texts" has and this table does not name stays word for word, with its new place.
 
@@ -322,7 +336,7 @@ Measured in the prototype on 2026-12-26 by drawing the tokens of both colours of
 ### AS-WSH-04 The full circle of Tab
 - Given: each step; the choice with each of its two rows marked, `Appearance` with each of the three themes chosen
 - When: Tab is pressed from the first stop and Shift+Tab from the first and from the last stop, once around
-- Then: the order is the arrow (not on the first screen), the ×, the controls of the body, those of the foot, and round again; a radio group is one stop, on its marked option; the disabled `Add` is no stop. The focus never leaves the window, and each focused control is whole in view with its ring
+- Then: the order is the arrow (not on the first screen), the ×, the controls of the body, those of the foot, and round again; a radio group is one stop, on its marked option; the disabled `Add` is no stop. The focus never leaves the window, and each focused control is whole in view with its ring *(Amended by `docs/movable-windows.md`: in a window that can be moved `Move window` is a stop between the arrow and the ×.)*
 - Verified by: E2E `dg-120-window-shell.mjs`
 
 ### AS-WSH-05 Escape, ×, backdrop
@@ -519,7 +533,7 @@ Not measured: a live screen reader, Windows, the native forced colors of Windows
 ## Accepted exceptions
 
 - The width 360 beside dialogs of 420 (R1), until the runs of the first run and of the link windows.
-- With a browser font of 32 px at 320 px a long title breaks inside a word (`Appearance`).
+- With a browser font above 32 px at 320 px a word of a title can be wider than the window and is broken. *(Amended by `docs/movable-windows.md`: a title of which a word does not fit beside the buttons goes under them; until then a browser font of 32 px broke `Appearance` inside the word.)*
 - The five colours of the theme pictures do not follow the theme (R5) and are tokens outside the two theme blocks.
 - The field, the picture choice with icons, the ring and the stage have no user in the product until the next runs. They are here so that two parallel runs do not build them twice.
 - `System follows your computer.` stands there also when another theme is chosen, as in the accepted frame.

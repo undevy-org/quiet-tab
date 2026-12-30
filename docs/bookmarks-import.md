@@ -6,6 +6,8 @@
 
 > **Amended by `docs/wide-windows.md`** (run 91): in the wide look the error of a file stands over the button (decision 3), and the buttons and the text about what will be added stand in the foot, with a list that the page does not limit (decision 4).
 
+> **Amended by `docs/movable-windows.md`** (run 90): one more stop in the head of the settings, `Move window` ("Controls"); a press outside does nothing while the marks on the folders are other than those the step opened with.
+
 Run №84 (`bookmarks-import`), idea 5, part 2. The section `Backup and import` of the settings gets a row `Import bookmarks`, which opens a step. The step reads the HTML file that a browser exports, shows its folders, and adds the links of the marked ones to the grid.
 
 Kier's answers of 2026-12-26 to Q-55, Q-56 and Q-57 are K6 to K9; his decisions about the new look of the windows are K10 to K13. No open question is left.
@@ -211,7 +213,7 @@ The way to the file in Chrome: Google Chrome Help, "Create, find and edit bookma
 | a folder's row: a native checkbox | `Work, in Bookmarks bar, 21`; mixed: `…, 12 of 42` and the state "mixed" | the whole row, at least 42 px high, on purpose less than the 48 px of the other rows: the list is long; the box 20 px | an outline of 2 px inside the row |
 | `Export current grid first`, `Add` | the text | buttons of the shell | as the shell |
 
-The order of Tab is the order of the screen: the title with its controls, then every row, `Export current grid first`, `Add` (when it is enabled); how the circle closes is the shell's. Space changes a row. Each row is a stop: a list of native checkboxes is what screen readers know.
+The order of Tab is the order of the screen: the title with its controls, then every row, `Export current grid first`, `Add` (when it is enabled); how the circle closes is the shell's. Space changes a row. Each row is a stop: a list of native checkboxes is what screen readers know. *(Amended by `docs/movable-windows.md`: the title with its controls has one stop more, `Move window`, before the cross. A press outside does nothing while the marks on the folders are other than those the step opened with; the arrow back, the cross and Escape work as before.)*
 
 The list is a group named `Folders to add`, described by the line about the file and the text about the choice. A step opens inside an open window, whose own description is not read again, so the group carries both. In a file without folders there is no group, so the control that gets the focus (`Export current grid first`, or the arrow back on an empty grid) is described by both, and `Add` too: what can be added is heard when the step opens, also when `Add` is disabled.
 

@@ -9,6 +9,7 @@ import {
   draftFault,
   draftPayload,
   draftPictureMark,
+  draftResult,
   draftTile,
   enterCustomColor,
   mergeSquares,
@@ -383,4 +384,115 @@ describe("sizeLimits (decision 8)", () => {
   for (const [given, expected] of rows) {
     it(`${given.w}x${given.h} name ${given.showName}`, () => assert.deepEqual(sizeLimits(given), expected));
   }
+});
+
+const LONG_DOMAIN = `${"a".repeat(60)}.${"b".repeat(60)}.com`;
+const LONG_URL = `https://${LONG_DOMAIN}/`;
+
+// docs/movable-windows.md decision 8: a draft whose result differs from that of the opened window has unsaved changes.
+describe("draftResult", () => {
+  const link = (extra) => stored({ iconMode: "letter", ...extra });
+  const emoji = () => link({ iconMode: "emoji", emoji: "\u{1F680}" });
+  const picture = () => link({ iconMode: "custom", customIconUrl: "https://img.example/" });
+  const file = () => link({ iconMode: "custom", iconUpload: "abc123" });
+  const changedAfter = (item, ...changes) => {
+    const draft = item ? editDraft(item) : addDraft();
+    const opened = draftResult(draft);
+    for (const change of changes) Object.assign(draft, change);
+    return draftResult(draft) !== opened;
+  };
+
+  const changed = [
+    ["a letter in an empty Add link", null, { url: "a" }],
+    ["an address that does not read in an empty Add link", null, { url: "exa mple" }],
+    ["a letter too many after a name of 100 characters", link({ label: "x".repeat(100) }), { label: "x".repeat(101) }],
+    ["a name in Add link without an address", null, { label: "Name" }],
+    ["another size in Add link without an address", null, { w: 2, h: 2 }],
+    ["another name", link(), { label: "Other" }],
+    ["a name of 101 characters", link(), { label: "x".repeat(101) }],
+    ["a name of 101 characters where the domain stands for it", link({ label: "example.com" }), { label: "x".repeat(101) }],
+    ["an address that does not read", link(), { url: "exa mple" }],
+    ["another address", link(), { url: "https://other.example/" }],
+    ["a colour text that does not read", link({ backgroundColorSource: "manual" }), { colorText: "zz" }],
+    ["another own colour", link({ backgroundColorSource: "manual" }), { color: "#ff0000" }],
+    ["another colour choice", link(), { source: "auto" }],
+    ["abc as the emoji", link(), { iconMode: "emoji", emoji: "abc" }],
+    ["abc in the place of the stored emoji", emoji(), { emoji: "abc" }],
+    ["Emoji with nothing in its field", link(), { iconMode: "emoji" }],
+    ["the stored emoji taken out of its field", emoji(), { emoji: "" }],
+    ["another icon", link(), { iconMode: "favicon" }],
+    ["a picture address that does not read", picture(), { iconUrl: "img exa" }],
+    ["the address of the picture taken out", picture(), { iconUrl: "" }],
+    ["a chosen file", picture(), { picture: PICTURE }],
+    ["the stored file removed", file(), { picture: null }],
+    ["another file over a stored one", file(), { picture: { ...PICTURE, fingerprint: "def456" } }],
+    ["a text that is no emoji in a link that opens with Emoji and none", link({ iconMode: "emoji" }), { emoji: "abc" }],
+    ["a picture address that does not read in a link that opens with neither address nor file", link({ iconMode: "custom", customIconUrl: null }), { iconUrl: "img exa" }],
+    ["the full form typed over a stored emoji without its variation selector", link({ iconMode: "emoji", emoji: "\u263a" }), { emoji: "\u263a\ufe0f" }],
+    ["a name hidden", link(), { showName: false }],
+    ["an address hidden", link(), { showLink: false }],
+    ["another alignment", link(), { textAlign: "left" }],
+    ["another width", link(), { w: 2 }],
+    ["another height", link(), { h: 2 }]
+  ];
+  for (const [name, item, change] of changed) it(`is another one: ${name}`, () => assert.equal(changedAfter(item, change), true));
+
+  const same = [
+    ["an empty Add link", null],
+    ["a letter typed and deleted", null, { url: "a" }, { url: "" }],
+    ["a space around the name", link(), { label: " Example " }],
+    ["spaces in the emoji field of a link that opens with Emoji and none", link({ iconMode: "emoji" }), { emoji: "  " }],
+    ["spaces in the address field of a link that opens with neither picture address nor file", link({ iconMode: "custom", customIconUrl: null }), { iconUrl: "  " }],
+    ["an erased name equal to the domain", link({ label: "example.com" }), { label: "" }],
+    ["a space in an empty Link", null, { url: " " }],
+    ["an address left behind under the stored file, taken off and chosen again", file(), { iconUrl: "https://typed.example/", picture: PICTURE }],
+    ["an erased name that was the first 100 characters of a long domain", link({ url: LONG_URL, domain: LONG_DOMAIN, label: LONG_DOMAIN.slice(0, LINK_LABEL_MAX_LENGTH) }), { label: "" }],
+    ["a space around the address", link(), { url: " https://example.com/ " }],
+    ["the slash at the end of the address taken away", link(), { url: "https://example.com" }],
+    ["an address without its scheme", link(), { url: "example.com" }],
+    ["a space after the emoji", emoji(), { emoji: "\u{1F680} " }],
+    ["a space after the address of the picture", picture(), { iconUrl: "https://img.example/ " }],
+    ["the slash at the end of the address of the picture taken away", picture(), { iconUrl: "https://img.example" }],
+    ["the emoji left behind under Letter", link(), { iconMode: "emoji", emoji: "\u{1F680}" }, { iconMode: "letter" }],
+    ["the address of a picture left behind under Letter", link(), { iconMode: "custom", iconUrl: "img exa" }, { iconMode: "letter" }],
+    ["a chosen file left behind under Letter", link(), { iconMode: "custom", picture: PICTURE }, { iconMode: "letter" }],
+    ["an own colour left behind under None", link(), { source: "manual", color: "#ff0000" }, { source: "none" }],
+    ["a colour text left behind under None", link(), { source: "manual", colorText: "zz" }, { source: "none" }],
+    ["a size changed back", link(), { w: 2, h: 2 }, { w: 1, h: 1 }],
+    ["a file chosen and removed again over an address", picture(), { picture: PICTURE }, { picture: undefined }]
+  ];
+  for (const [name, item, ...changes] of same) it(`is the same one: ${name}`, () => assert.equal(changedAfter(item, ...changes), false));
+
+  // A field that Save comes to send must be compared too: each key of the payload, changed through the draft, changes the result.
+  it("changes with every key that draftPayload can send", () => {
+    const changes = {
+      url: [link(), { url: "https://other.example/" }],
+      label: [link(), { label: "Other" }],
+      iconMode: [link(), { iconMode: "favicon" }],
+      backgroundColorSource: [link(), { source: "auto" }],
+      showName: [link(), { showName: false }],
+      showLink: [link(), { showLink: false }],
+      textAlign: [link(), { textAlign: "left" }],
+      backgroundColor: [link({ backgroundColorSource: "manual" }), { color: "#ff0000" }],
+      picture: [picture(), { picture: PICTURE }],
+      customIconUrl: [picture(), { iconUrl: "https://other.example/i.png" }],
+      emoji: [emoji(), { emoji: "\u{1F319}" }]
+    };
+    // the keys as the function writes them in its two plain forms, and every key it has sent for these drafts: a new one without a case fails
+    const source = draftPayload.toString();
+    const written = [...source.matchAll(/^\s+(\w+): draft\.|payload\.(\w+) = /gm)].map((found) => found[1] ?? found[2]);
+    const sentKeys = Object.values(changes).flatMap(([item, change]) => {
+      const draft = editDraft(item);
+      const before = Object.keys(draftPayload(draft));
+      return [...before, ...Object.keys(draftPayload(Object.assign(draft, change)))];
+    });
+    assert.deepEqual([...new Set([...written, ...sentKeys])].sort(), Object.keys(changes).sort());
+    for (const [key, [item, change]] of Object.entries(changes)) {
+      const draft = editDraft(item);
+      const [sent, result] = [draftPayload(draft)[key], draftResult(draft)];
+      Object.assign(draft, change);
+      assert.notDeepStrictEqual(draftPayload(draft)[key], sent, `premise: ${key} is sent otherwise`);
+      assert.notEqual(draftResult(draft), result, key);
+    }
+  });
 });

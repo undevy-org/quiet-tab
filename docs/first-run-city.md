@@ -6,6 +6,7 @@
 
 > **Amended by `docs/wide-windows.md`** (run 91): in the wide look the stepper stands in the right head row, and the left column shows a preview of the grid that `Finish` makes.
 > **Amended by `docs/weather-window.md`** (run 88): decision 7: the words of the line about the city stay, its place in `Edit weather` is under `Save`, in the middle.
+> **Amended by `docs/movable-windows.md`** (run 90): the city window can be moved aside, and the settings with their step `City`: one more stop, `Move window`, before the cross ("Controls", AS-FRC-24). The first run does not move.
 
 Run №86 (`first-run-city`), idea 19. The first run, the city window and a new section `City` of the settings get the look accepted on 2026-12-26. The city is chosen by one and the same block in all three.
 
@@ -226,7 +227,7 @@ Gone: `Set a city` and `Change city` as titles, `Save` and `Cancel` of the city 
 | `Skip`, `Continue`, `Back`, `Finish` | the text | buttons of the shell | as the shell |
 | the section `City` | `City`, then the value | a tile of the shell | as the shell |
 
-The order of Tab is the order of the screen. City window: the cross, the field, then `Use my location` while the field is empty, or clear while there is text. Settings: the arrow back, the cross, then the same. Step 1: the field, one of these two, `Skip`, `Continue`. Step 2: the eight tiles, `Back`, `Finish`; locked: the group `Starter links`, `Finish`. A list never adds a stop, and nothing of the grid under the window is one.
+The order of Tab is the order of the screen. City window: the cross, the field, then `Use my location` while the field is empty, or clear while there is text. Settings: the arrow back, the cross, then the same. Step 1: the field, one of these two, `Skip`, `Continue`. Step 2: the eight tiles, `Back`, `Finish`; locked: the group `Starter links`, `Finish`. A list never adds a stop, and nothing of the grid under the window is one. *(Amended by `docs/movable-windows.md`: in the city window and in the step `City` `Move window` is a stop before the cross, so the city window goes: `Move window`, the cross, the field; the settings: the arrow back, `Move window`, the cross.)*
 
 The tiles are a group named `Starter links`. The stepper is an image named `Step 1 of 2`.
 
@@ -407,7 +408,7 @@ All by `dg-121-first-run-city.mjs`. The services are answered by the test, never
 ### AS-FRC-24 The full circle of Tab
 - Given: the city window, the step `City`, step 1 with `Continue` disabled and enabled, step 2, step 2 locked, also at 320×256; each with an open list where there is one
 - When: a full circle of Tab and of Shift+Tab from the first and from the last stop
-- Then: the stops are those of "Controls", in this order, both ways; the focus never leaves the window; the outline is whole and not under the head or the buttons; locked, the stops are the group and `Finish`, and the arrows scroll from the group in the low window
+- Then: the stops are those of "Controls" *(Amended by `docs/movable-windows.md`: with `Move window` in the city window and in the step `City`)*, in this order, both ways; the focus never leaves the window; the outline is whole and not under the head or the buttons; locked, the stops are the group and `Finish`, and the arrows scroll from the group in the low window
 - Verified by: E2E
 
 ### AS-FRC-25 Screen reader

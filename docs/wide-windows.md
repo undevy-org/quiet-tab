@@ -4,6 +4,8 @@
 
 `implemented` 2026-12-29 (run №91)
 
+> **Amended by `docs/movable-windows.md`** (run 90): a window that a person has moved is narrow also on a page that holds the wide look, and the section on the right stays open whoever opened it (decision 2); the handle stands before the close button in the right head row (decision 3); one more stop of Tab there (decision 10).
+
 The windows this spec builds on are on `main`: the first run and the city, the link window, the weather window and the confirmations (`docs/first-run-city.md`, `docs/link-window.md`, `docs/weather-window.md`, `docs/confirmations.md`).
 
 Moving a window aside (`docs/movable-windows.md`) comes after this spec and builds on it (Kier, 2026-12-27). This run adds no handle, no drag and no menu.
@@ -46,9 +48,9 @@ Accepted frames (private notes, branch `docs/adaptive-windows-mockups`): `superp
 
 ### 2. When a window is wide
 
-A wide window is shown when the page matches `(min-width: 48em) and (min-height: 24.5em)`: 768×392 px at the usual font size of the browser. The shell holds the answer in one place, `root.dataset.look` (`wide` or `narrow`): every rule of the wide look hangs on it, not on a media query of its own. Otherwise the window is the narrow one, exactly as it is today. The units are `em`, so a large browser font keeps the narrow window on a page that would not hold the wide one.
+A wide window is shown when the page matches `(min-width: 48em) and (min-height: 24.5em)`: 768×392 px at the usual font size of the browser. The shell holds the answer in one place, `root.dataset.look` (`wide` or `narrow`): every rule of the wide look hangs on it, not on a media query of its own. Otherwise the window is the narrow one, exactly as it is today. The units are `em`, so a large browser font keeps the narrow window on a page that would not hold the wide one. *(Amended by `docs/movable-windows.md`: a window that a person has moved is narrow too, on every page, until `Center` of its menu or a new opening.)*
 
-The page may cross this line while a window is open (a resize, a zoom). The window changes its look and keeps: the step, the draft and the typed text, the marked choices, a running work, and the focus on the same control. If that control is not there in the new look (a section tile, decision 4), the focus goes to the default control of the step.
+The page may cross this line while a window is open (a resize, a zoom). The window changes its look and keeps: the step, the draft and the typed text, the marked choices, a running work, and the focus on the same control. If that control is not there in the new look (a section tile, decision 4), the focus goes to the default control of the step. *(Amended by `docs/movable-windows.md`: a move by a person changes the look in the same way, by the same code.)*
 
 ### 3. The frame
 
@@ -61,7 +63,7 @@ The page may cross this line while a window is open (a resize, a zoom). The wind
 | Right column | the rest (322: the edge is inside the 720): a head row, the body, the foot |
 | Under the title of the left column | 16 |
 
-The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title.
+The height does not change between steps. The left column holds the title and one thing that stays while the right column changes; when its content does not fit, it scrolls by itself. The right head row holds, from left to right: the arrow back (only on a step deeper than the first screen of the right column), the name of the shown section or step, the close button at the right end. On the first screen of `Add link`, `Edit link` and `Edit weather` there is no name, only the close button: it would repeat the title at the left, and the body is named by that title. *(Amended by `docs/movable-windows.md`: in a window that can be moved the handle `Move window` stands right before the close button, also on a row without a name.)*
 
 The body of the right column scrolls by itself. The foot stays at the lower edge (K4); it holds the buttons of the step and, above them, the error of a write: also that of `Finish`, of `Add` and `Replace` of an import, of `Add` of the folders, and of a file that replaces a starter grid at once (the step `Import grid`). A step without buttons in the foot keeps such an error in the body, as today (the theme, the city in the settings), and the city block keeps every message of its own in its place, also on step 1 of the first run. While the body scrolls, the two lines of the shell part it from the head row and the foot, as in every window (`data-scrolls`), and a focused control and an error are never under them (rule 6 of the shell). In the wide look the buttons of `Export grid`, `Import grid`, `Import bookmarks` and the folders (`Export current grid first`, `Add`, `Replace`) stand in the foot, and the result of an export and the error of a file stand in the body, above them; in the narrow look they stay where they are today. The list of folders is not limited by the height of the page there: only the right body scrolls, there is no scroll inside a scroll. So the text about what will be added (`54 links will be added. There's no undo.`) stands in the foot too, over its buttons: it is in view whenever `Add` is. In the choice between `Add` and `Replace` that text stays in the body, under the two rows. The order in a foot is the text, the error of a write, the buttons. A wide window never scrolls as a whole: when less than 7.5rem would be left for the right body, the foot scrolls with the body.
 
@@ -77,7 +79,7 @@ A step deeper than a section (`Export grid`, `Import grid`, `Import bookmarks`, 
 
 The section tiles are held exactly when the arrow back is held: while the grid is being written. A change of theme holds nothing. A work that lets the person leave today (reading a file, an export, saving a city) lets them press another tile too, with the same result as the arrow back. A press on a tile is a change of step, so the 300 ms guard of the shell (rule 4) holds after it.
 
-Narrow look and wide look are the same stack: the narrow first screen (the tiles) is the left column, a narrow section step is the right column. Crossing to the narrow look while a section is shown leaves that section open, with the arrow back to the tiles; from the narrow first screen to the wide look shows `Appearance`, and the focus stays on the tile it was on. An `Appearance` shown by crossing the line is not a choice of the person: crossing back returns the four tiles, unless a tile was pressed or the focus is in the right column.
+Narrow look and wide look are the same stack: the narrow first screen (the tiles) is the left column, a narrow section step is the right column. Crossing to the narrow look while a section is shown leaves that section open, with the arrow back to the tiles; from the narrow first screen to the wide look shows `Appearance`, and the focus stays on the tile it was on. An `Appearance` shown by crossing the line is not a choice of the person: crossing back returns the four tiles, unless a tile was pressed or the focus is in the right column. *(Amended by `docs/movable-windows.md`: a move of the window is no crossing of the line for this rule: the person looks at the section while they move the window, so it stays, and from then on counts as chosen by them. A move that is given up leaves no trace.)*
 
 ### 5. `Add link` and `Edit link`
 
@@ -124,7 +126,7 @@ It does not change: the island table (`docs/app-settings.md` decision 4), the or
 
 ### 10. Keyboard and screen readers
 
-- Tab order: left column, then the right head row, the body, the foot; it goes round. In the link, weather and first-run windows the left column has nothing to focus, so the order is that of today.
+- Tab order: left column, then the right head row, the body, the foot; it goes round. In the link, weather and first-run windows the left column has nothing to focus, so the order is that of today. *(Amended by `docs/movable-windows.md`: in a window that can be moved the right head row is the arrow back, `Move window`, the close button.)*
 - A wide window: the dialog is named by the title of the left column, the group of the right body by the name of its section or step. A narrow window: the dialog is named by the title of the shown step, as today.
 - A control that is not there after the page crossed the line (the arrow back, a section tile) gives its focus to the default control of the step.
 - A new section or step is not announced apart from the focus: the section tile says `current`; a deeper step is told by its group name when the focus enters it.

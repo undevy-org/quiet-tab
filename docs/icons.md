@@ -71,7 +71,9 @@ turn each pair of numbers by the same angle. The straight legs are as long as th
 - Two parts that touch, touch fully: the end of a line lies on the contour.
 - Parts do not cross or thread through each other. Two halves of a chain are two arches with a bar between them. The
   exception is a mark over a drawing: the lines of `globe` and `grid3x3`, the slash of `eyeOff`.
-- A dot is a path of almost no length with a round cap: `M12 7.5L12.01 7.5`.
+- A dot is a path of almost no length with a round cap: `M12 7.5L12.01 7.5`. A dot that stands alone, with no line beside
+  it, reads faint at that size: the six of `grip` are each a diamond of side 0.71, filled by its own stroke
+  (`M8.5 4.5L9 5L8.5 5.5L8 5Z`). Not a `<circle>` smaller than the stroke: it shows a pin hole.
 - Keep the detail that carries the meaning and drop the rest. An icon is read at 16 px.
 - At most two decimals.
 
@@ -88,7 +90,8 @@ Icons that are seen together share their parts, so a switch between them does no
 - `upload` and `download`: the same tray.
 - `scaling` and `externalLink`: the same corner of the arrow and the same diagonal.
 - `droplet` and `mapPin`: a drop has a narrow top and no dot; a pin has a round head with a dot and a narrow end below.
-- `chevron*` and `arrow*`: a free arrow is a head of 13.5 and a shaft; an arrow in a tray has a head of 10.
+- `chevron*` and `arrow*`: a free arrow is a head of 13.5 and a shaft; an arrow in a tray has a head of 10. `arrowLeft`, `arrowRight`,
+  `arrowUp` and `arrowDown` are one arrow turned four ways: they stand together in the menu of a window's handle.
 
 ## Do not
 
@@ -107,6 +110,8 @@ Each of these was drawn once and passed a structural check. Only a picture showe
 | --- | --- | --- | --- |
 | `settings` | Settings | `chevron*` | open, go on, fold |
 | `arrowLeft` | back | `pencil` | edit |
+| `arrowRight`, `arrowUp`, `arrowDown`, `arrowLeft` | move the window that way, in its menu | `center` | put the window back in the middle |
+| `grip` | move the window: the handle | | |
 | `search` | search | `info` | About |
 | `contrast` | appearance | `plus`, `minus` | add, remove |
 | `check` | chosen, done | `x` | close, clear |

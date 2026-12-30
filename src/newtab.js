@@ -2139,6 +2139,7 @@ const foldersStep = ({ name, content, stored, room }) => ({
     screen.act(...[save, add].filter(Boolean), { text: about }).dataset.stack = "";
     return {
       focus: () => first, // never Add: everything is marked and there is no undo
+      isDirty: () => marked.size < rows[0].own.length, // other marks than those it opened with (docs/movable-windows.md decision 8)
       leave: () => screen.arrow.removeAttribute("aria-describedby")
     };
   }
@@ -2381,7 +2382,7 @@ function buildDialogContent(root, dialog) {
     }
     case "city":
     case "settings":
-      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, wide: dialog.kind === "settings" ? "nav" : null });
+      desktopShell = createWindowShell(root, { onClose: () => closeDesktopDialog(), isBusy: () => favoritesBusy, movable: true, wide: dialog.kind === "settings" ? "nav" : null });
       return dialog.kind === "city" ? cityWindowStep : settingsStep;
     case "confirm-hide-weather": {
       const item = itemById(dialog.id);
@@ -2411,10 +2412,9 @@ function syncCityShown() {
   desktopShell?.update();
 }
 
-// The second click of a double click on a backdrop does not close; its press does not take the focus either.
+// The second click of a double click on a backdrop does not close.
 function ignoreSecondClick(backdrop) {
   backdrop.addEventListener("click", (event) => { if (event.detail > 1) event.stopImmediatePropagation(); }, true);
-  backdrop.addEventListener("mousedown", (event) => { if (event.detail > 1) event.preventDefault(); });
 }
 
 // `opener`: { id, badge } of the control to refocus at close (a tile or its − badge), looked up again at close time.
@@ -2446,19 +2446,20 @@ function openDesktopDialog(dialog, { opener = focusedWidgetId() } = {}) {
   const backdrop = createNode("div", "desktop-backdrop");
   backdrop.addEventListener("click", () => {
     if (Date.now() - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS || favoritesBusy) return;
-    closeDesktopDialog();
+    desktopShell.outside();
   });
   // docs/tidy-up.md decision 9, docs/app-settings.md decision 7: the second click of a slow double click on the opener can land on the backdrop; the shell guards its own steps
   ignoreSecondClick(backdrop);
-  // The second press of a double click on whatever opened the dialog lands on the backdrop the first click has just put over the page (or on a part of the
-  // dialog that is not a control) and would move the focus to body: in the first 300 ms its default is cancelled, so the focus stays where this function put it
-  // (docs/backlog-closeout.md decision 11). Clicks and presses on controls are not touched. The same while a window writes (docs/confirmations.md decision 9).
+  // The second press of a double click on whatever opened the dialog can land on a part of it that is not a control and would move the focus to body: in the
+  // first 300 ms its default is cancelled, so the focus stays where this function put it (docs/backlog-closeout.md decision 11). Clicks and presses on
+  // controls are not touched. The same while a window writes (docs/confirmations.md decision 9). A press on the backdrop never takes the focus
+  // (docs/movable-windows.md decision 9).
   const keepFocus = (event) => {
     if (!favoritesBusy && Date.now() - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target && !target.closest("input, button, label, select, textarea, a")) event.preventDefault();
   };
-  backdrop.addEventListener("mousedown", keepFocus);
+  backdrop.addEventListener("mousedown", (event) => event.preventDefault());
   root.addEventListener("mousedown", keepFocus);
   desktopDialogRoot = root;
   desktopDialogOpenedAt = Date.now();

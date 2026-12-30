@@ -503,3 +503,12 @@ describe("sample page: the window with steps and its parts (AS-WSH-24)", () => {
     assert.doesNotMatch(generator, /class="(?:window|section-tile|row-group|row-choice|picture-choice|window-field|window-button|tile-stage)/);
   });
 });
+
+describe("sample page: the windows", () => {
+  it("draws a window whose handle shows as one that can be moved, as the product does", async () => {
+    const cards = (await page()).split('<div class="window" ').slice(1);
+    const shown = cards.filter((card) => /<button class="icon-button window__move"(?![^>]* hidden)/.test(card));
+    assert.ok(shown.length > 0, "no card with a handle was found");
+    assert.deepEqual(shown.filter((card) => !/^[^>]* data-movable="true"/.test(card)).map((card) => card.slice(0, 120)), []);
+  });
+});

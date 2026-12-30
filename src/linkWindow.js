@@ -7,7 +7,7 @@ import { keepOneEmoji } from "./favoritesShared.js";
 import { createLatestRead } from "./iconPicture.js";
 import { createIconNode } from "./icons.js";
 import {
-  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftTile, enterCustomColor, iconFault, mergeSquares, NO_ROOM_NOTE, sizeLimits, SMALL_TILE_NOTE,
+  autoSource, COLOR_UNREADABLE, colorMark, createLinkDraft, draftFault, draftPayload, draftPictureMark, draftResult, draftTile, enterCustomColor, iconFault, mergeSquares, NO_ROOM_NOTE, sizeLimits, SMALL_TILE_NOTE,
   takeOwnColor
 } from "./linkDraft.js";
 import {
@@ -59,6 +59,7 @@ export function startWriting(root, screen, button, text) {
 
 export function createLinkWindow({ item, root, deps }) {
   const draft = createLinkDraft(item, item ? deps.displayedSize(item) : { w: 1, h: 1 });
+  const opened = draftResult(draft); // before anything changes the draft
   const read = { url: draft.url, iconUrl: draft.iconUrl }; // the addresses as last read, behind the typing
   // Auto before the save: the colour last worked out, and what it was worked out from.
   const autoKey = (tile) => JSON.stringify([tile.url, tile.iconMode, tile.emoji, tile.customIconUrl, tile.iconUpload ?? null, Boolean(draft.picture)]);
@@ -95,7 +96,8 @@ export function createLinkWindow({ item, root, deps }) {
   window.addEventListener("mousedown", () => { pressed = true; }, capture);
   for (const type of RELEASES) window.addEventListener(type, () => { pressed = false; }, capture);
 
-  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing, wide: "stage" });
+  const shell = createWindowShell(root, { onClose: () => deps.close(), isBusy: () => writing,
+    isDirty: () => reading !== null || draftResult(draft) !== opened, movable: true, wide: "stage" });
   // Asked at every draw, which follows a change of the draft; the address of the link is drawn after a pause, so typing it asks too.
   function forgetWriteError() {
     if (!failedWrite || JSON.stringify(draft) === failedWrite.draft) return;

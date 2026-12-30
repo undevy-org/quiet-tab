@@ -121,3 +121,20 @@ describe("the link window source", () => {
     assert.match(code, /function createCityHintTile\(cell, item, editing = desktopUi\.editMode\) \{/);
   });
 });
+
+// docs/movable-windows.md decision 8 and the contract of the shell.
+describe("a press on the ground behind a window", () => {
+  it("is decided in one place of the shell: nothing while it writes, has unsaved changes or its shown step has them", async () => {
+    const shell = await read("src/windowShell.js");
+    assert.match(shell, /wide = null, isDirty = \(\) => false \}\)/);
+    assert.match(shell, /outside\(\) \{\s*if \(!isBusy\(\) && !isDirty\(\) && !top\(\)\.hooks\.isDirty\?\.\(\)\) onClose\(\);\s*\},/);
+  });
+
+  it("each window with a draft tells the shell of it, the step of the folders by its hook", async () => {
+    const link = await read("src/linkWindow.js");
+    assert.match(link, /const opened = draftResult\(draft\);/);
+    assert.match(link, /isDirty: \(\) => reading !== null \|\| draftResult\(draft\) !== opened,/);
+    assert.match(await read("src/weatherWindow.js"), /isDirty: \(\) => changed\(draft, opened\) !== null,/);
+    assert.match(await read("src/newtab.js"), /isDirty: \(\) => marked\.size < rows\[0\]\.own\.length,/);
+  });
+});

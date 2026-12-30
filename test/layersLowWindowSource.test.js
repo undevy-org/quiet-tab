@@ -205,11 +205,11 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(passesMode(focuses[0]), "the dialog-less branch passes a mode");
   });
 
-  it("decision 7 (a): Cancel, Escape, backdrop, the close after Add link and restoreFocusTo: null pass no mode; the other focusWidgetTarget callers keep a plain focus", async () => {
+  it("decision 7 (a): Cancel, Escape, the close after Add link and restoreFocusTo: null pass no mode; the other focusWidgetTarget callers keep a plain focus", async () => {
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 7, "exactly backdrop, Escape, the onClose of the window shell (its × and Escape, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 6, "exactly Escape, the onClose of the window shell (its ×, Escape and a press on the ground, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     const add = calls(fn(code, "finishLinkSave"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.join("") === "{ reveal: Boolean(item) }", "no reveal after a successful Add link (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");

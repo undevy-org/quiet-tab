@@ -852,6 +852,19 @@ function addMenu(c) {
   ]);
 }
 
+// The menu of the handle of a window, as src/windowShell.js builds it on a press: here it stands in the flow of the page.
+function moveMenu(c) {
+  const menu = (items, itemState = {}) => `<div class="add-menu window__menu" id="${c.id("move-menu")}" role="menu" aria-label="${esc(P("Move window"))}" style="position:static">${items.map(([text, glyph], i) => `<button type="button" class="add-menu__item" role="menuitem" tabindex="-1"${S(itemState[i] ?? "")}>${icon(glyph)}<span>${esc(P(text))}</span></button>`).join("")}</div>`;
+  const sides = [["Move left", "arrowLeft"], ["Center", "center"], ["Move right", "arrowRight"]];
+  const all = [sides[0], ["Move up", "arrowUp"], sides[1], ["Move down", "arrowDown"], sides[2]];
+  return row(c, "The menu of the handle", () => [
+    fig(c, "three items", menu(sides)),
+    fig(c, "five items on a narrow page, hover on one", menu(all, { 1: "hover" })),
+    fig(c, "focus on an item", menu(sides, { 0: "focus" })),
+    fig(c, "the handle while its menu is open", windowCard(c, [settingsSample()], (shown, root) => root.querySelector(".window__move").setAttribute("aria-expanded", "true")))
+  ], { note: "The look of the Add menu, 220px wide, under the handle or over it. A narrower page has no Move left and Move right." });
+}
+
 // The chip of the page (#desktop-status, always role=alert), as showDesktopStatus and showLayoutRestoreFailure fill it.
 function statusChips(c) {
   const chip = (cls, text, inner = "") => `<div class="desktop-status${cls}" id="${c.id("desktop-status")}" role="alert">${esc(text)}${inner}</div>`;
@@ -1378,14 +1391,16 @@ function writeCard(c, root) {
 }
 
 // One card with the steps opened one in another, the last of them shown. `after` gets the shown screen once it is on.
-function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null, wide = null } = {}) {
+// `movable`: as in the product, every window but a confirmation and the first run has the handle beside its close button.
+function windowCard(c, steps, after = () => {}, { dialog, close = true, above = () => null, wide = null, movable = close && !dialog?.startsWith("confirm") } = {}) {
   return withFakeDom((flush) => {
     const root = new FakeElement("div");
     if (dialog) root.dataset.dialog = dialog; // the sheet keys the parts of a window on its kind
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-labelledby", c.id("window-title"));
-    const shell = createWindowShell(root, { onClose() {}, close, above: above(), wide });
+    const shell = createWindowShell(root, { onClose() {}, close, movable, above: above(), wide });
     if (wide) root.dataset.scrolls = "false"; // the shell measures it in the product
+    if (movable) root.dataset.movable = "true"; // the same: every card here has room to go, or is wide
     let shown = null;
     steps.forEach((step, at) => {
       const go = wide === "nav" && at === 1 ? shell.choose : shell.open; // a section takes the place of the one beside the tiles
@@ -1961,6 +1976,13 @@ function windows(c) {
       card("first screen", [settingsSample()]),
       card("Appearance", [settingsSample(), appearanceSample()]),
       card("Backup and import", under),
+      // The window of a 320px page with the title at its size under a browser font of 24px. Measured in Chrome with this page: "Appearance"
+      // is 157px wide and has 146px beside the three buttons, so the product takes the title under them.
+      card("a 320px page, only the title drawn as at a browser font of 24px: \"Appearance\" does not fit beside the buttons", [settingsSample(), appearanceSample()], (shown, root) => {
+        root.style.setProperty("width", "288px");
+        root.querySelector(".window__title").style.setProperty("font-size", "1.6875rem");
+        root.querySelector(".window__head").dataset.below = "";
+      }),
       card("Export grid with a result", [...under, exportSample()], (shown) => shown.say(P("${n} exported.", { n: "8 links" }))),
       card("Import grid with an error", [...under, importSample()], (shown) => shown.fail(P("This file is too big to be a Quiet Tab grid file."), shown.body.querySelector(".window-button"))),
       card("the choice: Add missing links", [...under, importSample(), choiceSample("add")]),
@@ -2043,9 +2065,10 @@ function windows(c) {
       confirmCard("confirm-size-for-all", "Size for all tiles: 2\u00d72 marked", sizeSample(c, "2x2")),
       confirmCard("confirm-reset-grid", "Reset grid?", resetSample())
     ]),
+    moveMenu(c),
     row(c, "The states of the parts", () => [["the parts under the pointer", "hover"], ["the parts in keyboard focus", "focus"]].map(([caption, state]) =>
       card(caption, [settingsSample(), statedParts(c, state)], (shown, root) => {
-        for (const part of ["window__back", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
+        for (const part of ["window__back", "window__move", "window__close"]) root.querySelector(`.${part}`).dataset.sampleState = state;
       })
     ), { note: "Every part with a state at once; in use one control has it. A picture and an icon of a choice have no look of their own under the pointer." })
   ].join("");
