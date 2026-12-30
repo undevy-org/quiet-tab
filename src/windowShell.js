@@ -15,6 +15,8 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 const BODY_MIN_REM = 7.5; // less room than this between the head and the foot: the whole card scrolls (it grows with the font)
 // The page holds the wide look (docs/wide-windows.md decision 2). In em: a large font of the browser keeps the narrow window.
 export const WIDE = "(min-width: 48em) and (min-height: 24.5em)";
+// The list of folders scrolls by itself in the narrow look only (surfaces.css): the other look takes its row, not its number.
+const OWN_SCROLL = ".folder-list";
 const CONTROL = "button, a[href], input, select, textarea";
 // for the default focus: enabled, and not in an inert part
 const FREE = ':not(:disabled, [aria-disabled="true"], [inert] *)';
@@ -209,11 +211,14 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return top() && focused !== root && root.contains(focused) ? (focused.closest(".choice") ?? focused) : null;
   };
   const shownFault = () => [".window__error", ".window__lines > .window__note"].flatMap((line) => [...root.querySelectorAll(`${line}:not(:empty)`)]).find((node) => node.getClientRects().length > 0);
+  // In view is in view in every part that scrolls around the line: in the narrow look also in the list, inside the body or the card.
   const seen = (line) => {
-    const list = look === "narrow" && line.closest(OWN_SCROLL);
-    const port = (list || (scroller(line).contains(line) ? scroller(line) : root)).getBoundingClientRect();
+    let { top, bottom } = (scroller(line).contains(line) ? scroller(line) : root).getBoundingClientRect();
+    const list = look === "narrow" && line.closest(OWN_SCROLL)?.getBoundingClientRect();
+    if (list) [top, bottom] = [Math.max(top, list.top), Math.min(bottom, list.bottom)];
     const box = line.getBoundingClientRect();
-    return Math.min(box.bottom, port.bottom) - Math.max(box.top, port.top) >= Math.min(box.height, port.height - RING_PX) - 1;
+    // at least 1 px: the two parts may not meet
+    return Math.min(box.bottom, bottom) - Math.max(box.top, top) >= Math.max(1, Math.min(box.height, bottom - top - RING_PX) - 1);
   };
   const noteFault = () => {
     const fault = top() && shownFault();
@@ -598,8 +603,6 @@ export function createWindowShell(root, { onClose, isBusy = () => false, close =
     return tile;
   }
 
-  // The list of folders scrolls by itself in the narrow look only (surfaces.css): the other look takes its row, not its number.
-  const OWN_SCROLL = ".folder-list";
   function keepFirstRow() {
     const list = shown.body.querySelector(OWN_SCROLL);
     if (!list) return () => {};
