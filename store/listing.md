@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Quiet Tab
 
-Texts and assets for the Developer Dashboard. Version 0.2.0.
+Texts and assets for the Developer Dashboard. Version 0.3.0.
 
 ## Short description (≤132 characters)
 
@@ -16,7 +16,8 @@ YOUR LINKS, YOUR LAYOUT
 • Add any site as a tile. Icons come from the site itself, a letter, an emoji, or your own picture: an image address, or a file from your computer.
 • Four tile sizes: 1×1, 2×1, 1×2 and 2×2. Small tiles show just the icon, wide ones add the name, tall and large ones add the name and the address.
 • Drag tiles to any free cell. The grid fills the window and stays centered when the window changes.
-• Edit mode in one click: tiles jiggle, a − badge removes a link, a tap opens its settings.
+• Edit mode in one click: tiles jiggle, a − badge removes a link, a tap opens its settings. Tidy up gathers the tiles in the middle; Size for all gives links and weather tiles one size.
+• See the tile change while you edit it, and drag the window aside to see your grid.
 
 LOCAL WEATHER AS TILES
 • Temperature, chance of rain, air quality and UV index for the city you choose.

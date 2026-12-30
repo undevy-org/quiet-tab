@@ -55,15 +55,15 @@ tiles — nothing else.
 
 ## Performance
 
-Measured on 2026-12-27: Chromium 153 headless, Apple M1 Max, macOS 27.2.1, window 1440×900, a grid of 28 tiles,
+Measured on 2026-12-30: Chromium 153 headless, Apple M4 Pro, macOS 15.7.4, window 1440×900, a grid of 28 tiles,
 no city chosen (so no weather is requested), median of 20 new tabs after one warm-up tab.
 
 | What | Value |
 |---|---|
-| First paint of a new tab | 92 ms |
-| All 28 tiles in the page | 122 ms (slowest of 20: 134 ms) |
-| JavaScript memory of the page, after garbage collection | 1.7 MB |
-| Package (`npm run zip`) | about 320 KB |
+| First paint of a new tab | 56 ms |
+| All 28 tiles in the page | 101 ms (slowest of 20: 118 ms) |
+| JavaScript memory of the page, after garbage collection | 1.9 MB |
+| Package (`npm run zip`) | about 343 KB |
 
 The memory figure is the JavaScript heap of the page, not the whole memory of its Chrome process.
 
