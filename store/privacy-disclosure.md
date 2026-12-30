@@ -28,7 +28,7 @@ Keeps what the user sets up. chrome.storage.sync: the links and their looks, the
 ### favicon
 
 ```text
-Shows a site's icon on its link tile, also in the preview while the user adds or edits the link, through Chrome's own _favicon endpoint. When the color of a tile is set to Auto, the same icon is read on the page to choose that color. Only the sites of the user's own links are asked for.
+Shows a site's icon on its link tile, also in the preview while the user adds or edits the link, through Chrome's own _favicon endpoint. When the color of a tile is set to Auto, the same icon is read on the page to choose that color. Icons are asked for the user's own links and for the eight links the first run suggests.
 ```
 
 ### declarativeNetRequestWithHostAccess
@@ -76,8 +76,8 @@ Marked: Location. Not marked: everything else. All three certifications are mark
   addresses and names in the folders the user marks become saved links. The
   extension sends none of these files anywhere and has no access to the
   browser's bookmarks.
-- `favicon`: displays each saved link's site favicon via the Manifest V3
-  `_favicon` endpoint.
+- `favicon`: displays the site favicon of each saved link, of a link being added or edited, and of the
+  eight links the first run suggests, via the Manifest V3 `_favicon` endpoint.
 - `declarativeNetRequestWithHostAccess`: sets one request header, `User-Agent:
   QuietTab (+https://github.com/undevy-org/quiet-tab)`, on requests to
   `nominatim.openstreetmap.org`, which the extension makes when the user taps

@@ -24,7 +24,8 @@ saved when you press **Continue**. Nominatim and Open-Meteo see
 your IP address on those HTTPS requests, like any public API.
 
 For links, the extension may ask Chromium for a site's favicon through
-the Manifest V3 `_favicon` endpoint. Custom image URLs, if configured by the
+the Manifest V3 `_favicon` endpoint. The first run does the same for the eight links
+it suggests, marked or not. Custom image URLs, if configured by the
 user, are loaded by the new tab page so they can be displayed as tile icons.
 In **Add link** and **Edit link** the tile is shown before it is saved, so the request for
 a picture by address is made before the save: when you leave the address field (or press

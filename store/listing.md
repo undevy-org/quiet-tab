@@ -27,7 +27,7 @@ LOCAL WEATHER AS TILES
 QUIET BY DESIGN
 • A short first-run wizard: pick a city, add a few starter links, done.
 • Light and dark themes: follow your system, or choose one.
-• Works with the keyboard and screen readers.
+• Open, add and edit links from the keyboard. Tiles and buttons have names for screen readers.
 • Your links, city and theme sync between your signed-in Chrome browsers through Chrome's own sync. There is no account and no project-run server.
 • Export your grid to a file and import it back: add the missing links or replace the grid.
 • Bring links from your browser: export your bookmarks to a file, pick the folders, add them.
