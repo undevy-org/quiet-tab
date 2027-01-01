@@ -2,7 +2,7 @@
 
 ## Status
 
-draft
+implemented
 
 ## Why
 
@@ -71,6 +71,7 @@ Data compatibility: not required (nothing stored changes).
    | `desktopStatus.contains(document.activeElement)` | a question: is the focus in the chip |
    | `desktopStatus.append(reload)` with `layoutFailureChipShown = true` | one request: add this control to the chip and mark it as the failure chip |
    | reads `layoutFailureChipShown` | a question: is the failure chip shown |
+   | `if (!desktopStatus) return` before the control is added | a question: is there a chip |
    | `hideTooltip()`, `hideTooltipIfVisible()`, `showTooltipFor(trigger, owner)`, `openTooltipScrollWindow()`, `tooltipScrollWindowOpen()`, `keyboardTooltipTileId()`, `restoreKeyboardTooltip(id)` | the same seven, returned by the tooltip |
    | writes `suppressTooltipOnFocus` (`true`, `false`, and two computed values: `!tooltip`, `selector === EDIT_TILE_SELECTOR`) | a request that takes a boolean: stop or allow the tooltip on focus |
    | reads `tooltipLayer.hidden` | a question: is the tooltip shown |
@@ -144,7 +145,8 @@ Data compatibility: not required (nothing stored changes).
 ## Scope
 
 - New: `src/statusLine.js`, `src/pageTooltip.js`, `src/tileNodes.js`, their three test files.
-- Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, `docs/architecture.md`, the comment of
+- Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the number of packed files in
+  `test/buildZip.test.js` (63 becomes 66: three new files of `src/`), `docs/architecture.md`, the comment of
   `scripts/build-sample-page.mjs` that sends the reader to `src/newtab.js` for the markup of a tile, this document's status.
   In the private repo: the two stand checks and the breakages of decision 9, `e2e/tools/mutants.mjs` and its self-test,
   the reference files of decision 10.
@@ -267,3 +269,9 @@ Data compatibility: not required (nothing stored changes).
 - Scope: the comment of `scripts/build-sample-page.mjs` and the private files.
 - After the check of these changes (two Minor of the reviewer, his wording): AS-PSV-03 says "those that no longer apply";
   `ensureFailureShown()` stays as a function of `newtab.js`; decision 8 names the assertions of reads that became questions.
+
+## Changed during the implementation
+
+- Decision 5: one more question, "is there a chip" (the guard of the failure control read the node).
+- `showTooltipFor` and `openTooltipScrollWindow` have no pass-on function: after the move nothing of `newtab.js` calls them.
+- Scope: the count of packed files in `test/buildZip.test.js`.

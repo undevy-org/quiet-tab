@@ -46,7 +46,7 @@ describe("the link window source", () => {
   });
 
   it("has the texts of the picture file (docs/icon-upload.md), takes images only and lets the same file be chosen again", async () => {
-    const page = (await read("src/newtab.js")).replaceAll("\\u2026", "\u2026"); // the source writes the ellipsis as an escape
+    const page = (await read("src/tileNodes.js")).replaceAll("\\u2026", "\u2026"); // the source writes the ellipsis as an escape
     for (const text of [
       "Choose file\u2026",
       "Reading the file\u2026",

@@ -11,6 +11,21 @@ async function source() {
   return readFile(NEWTAB_SOURCE, "utf8");
 }
 
+// The text of a screen module without the two spaces of its factory: the helpers that slice a top-level function read it as they read newtab.js.
+async function moduleSource(name) {
+  return (await readFile(new URL(`../src/${name}`, import.meta.url), "utf8")).replace(/^ {2}/gm, "");
+}
+
+// The tooltip module, without comments: the pins of the moved tooltip code read it.
+async function tooltipSource() {
+  return stripComments(await moduleSource("pageTooltip.js"));
+}
+
+// The tile nodes module, the two spaces of its factory removed.
+async function tileSource() {
+  return moduleSource("tileNodes.js");
+}
+
 async function appStyles() {
   const base = new URL("../src/", import.meta.url);
   const [surfaces, controls, app] = await Promise.all([
@@ -282,7 +297,7 @@ describe("newtab favorites source", () => {
   });
 
   it("createFavoriteTile sets data-fill, --tile-hue and --tile-saturation from tileFillChannels(item.backgroundColor) for auto and manual only, and --chip-hue and --chip-saturation from the domain colour for the rest (decisions 4 and 5)", async () => {
-    const fn = (await source()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, iconSources\), item\)\) \{[\s\S]*?\n\}\n/)[0];
+    const fn = (await tileSource()).match(/function createFavoriteTile\(item, cell, icon = createFavoriteIconNode\(getFavoriteIconModel\(item, iconSources\), item\)\) \{[\s\S]*?\n\}\n/)[0];
     const filled = fn.match(/if \(item\.backgroundColorSource === "auto" \|\| item\.backgroundColorSource === "manual"\) \{([\s\S]*?)\} else \{([\s\S]*?)\}\n/);
     assert.ok(filled, "the branch on the colour source");
     assert.match(filled[1], /tileFillChannels\(item\.backgroundColor\)/);
@@ -358,15 +373,19 @@ describe("newtab favorites source", () => {
   });
   it("derives tile size from the displayed cell and reuses the shared icon module for the chrome tiles and the badge", async () => {
     const code = await source();
+    const tiles = await tileSource();
     assert.match(code, /from "\.\/icons\.js"/);
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
-    assert.match(code, /createIconNode\(icon, \{ size: 20 \}\)/);
-    assert.match(code, /createIconNode\("minus", \{ size: 12 \}\)/);
-    assert.doesNotMatch(code, /tileSpan/);
-    assert.doesNotMatch(code, /"⚙"/);
-    assert.doesNotMatch(code, /"‹"/);
-    assert.doesNotMatch(code, /"›"/);
-    assert.doesNotMatch(code, /"✎"/);
+    assert.match(tiles, /createIconNode\(icon, \{ size: 20 \}\)/);
+    assert.match(tiles, /createIconNode\("minus", \{ size: 12 \}\)/);
+    for (const text of [code, tiles]) {
+      assert.doesNotMatch(text, /dataset\.tileSize/);
+      assert.doesNotMatch(text, /tileSpan/);
+      assert.doesNotMatch(text, /"⚙"/);
+      assert.doesNotMatch(text, /"‹"/);
+      assert.doesNotMatch(text, /"›"/);
+      assert.doesNotMatch(text, /"✎"/);
+    }
   });
   it("builds icon/color/size choices as native radiogroups instead of <select>", async () => {
     const code = await source();
@@ -383,15 +402,17 @@ describe("newtab favorites source", () => {
     assert.match(code, /case "add-link":/);
     assert.match(code, /async function runDesktopMutation\(action, \{ renderPending = true, onFailure = null \} = \{\}\)/);
     assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/); // saveLink
-    assert.match(code, /function announce\(text, \{ inWindow = false \} = \{\}\)/);
+    assert.match(await moduleSource("statusLine.js"), /function announce\(text, \{ inWindow = false \} = \{\}\)/);
+    assert.match(code, /function announce\(text, options\) \{ return statusLine\.announce\(text, options\); \}/);
     assert.match(code, /querySelector\("#desktop-live"\)/);
     assert.match(await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8"), /role: "alert"|"role", "alert"/, "the error line of a window is the shell's");
   });
 
   it("clears the page status after 8 s or at the next action; the ensure failure is exempt from the timer only", async () => {
     const code = await source();
-    assert.match(code, /DESKTOP_STATUS_MS = 8000/);
-    assert.match(code, /if \(text !== "" && !persist\) desktopStatusTimer = setTimeout\(\(\) => showDesktopStatus\(""\), DESKTOP_STATUS_MS\);/);
+    const status = await moduleSource("statusLine.js");
+    assert.match(status, /DESKTOP_STATUS_MS = 8000/);
+    assert.match(status, /if \(text !== "" && !persist\) desktopStatusTimer = setTimeout\(\(\) => showDesktopStatus\(""\), DESKTOP_STATUS_MS\);/);
     assert.match(code, /if \(favoritesBusy\) return false;\n  showDesktopStatus\(""\);/);
     // Final review: a missing system tile must keep its explanation until the next action (no 8 s clear).
     assert.match(code, /if \(widgetsEnsureFailed\) showDesktopStatus\(ENSURE_FAILED_MESSAGE, \{ persist: true \}\);/);
@@ -525,17 +546,21 @@ describe("newtab favorites source", () => {
 
   it("uses one shared tooltip layer appended to body and placed by placeTooltip", async () => {
     const code = await source();
-    assert.match(code, /tooltipLayer\.id = "tooltip";/);
-    assert.match(code, /tooltipLayer\.setAttribute\("role", "tooltip"\);/);
-    assert.match(code, /document\.body\.appendChild\(tooltipLayer\);/);
-    assert.match(code, /placeTooltip\(/);
+    const tooltip = await moduleSource("pageTooltip.js");
+    assert.match(tooltip, /tooltipLayer\.id = "tooltip";/);
+    assert.match(tooltip, /tooltipLayer\.setAttribute\("role", "tooltip"\);/);
+    assert.match(tooltip, /document\.body\.appendChild\(tooltipLayer\);/);
+    assert.match(tooltip, /placeTooltip\(/);
     assert.doesNotMatch(code, /createTooltip/);
-    assert.match(code, /suppressTooltipOnFocus = true;/);
+    assert.doesNotMatch(tooltip, /createTooltip/);
+    assert.match(code, /pageTooltip\.suppressOnFocus\(true\);/);
+    assert.match(tooltip, /suppressOnFocus\(suppress\) \{\s*suppressTooltipOnFocus = suppress;\s*\}/);
     assert.match(code, /function renderDesktop\(\) \{[\s\S]*?hideTooltip\(\);/);
   });
   it("shows tooltips in normal mode only: guard in showTooltipFor, hidden on edit toggle and drag press", async () => {
     const code = await source();
-    assert.match(code, /function showTooltipFor\(trigger, owner\) \{\s*if \(desktopUi\.editMode \|\| dragSession\) return;/);
+    assert.match(await moduleSource("pageTooltip.js"), /function showTooltipFor\(trigger, owner\) \{\s*if \(!mayShow\(\)\) return;/);
+    assert.match(code, /mayShow: \(\) => !\(desktopUi\.editMode \|\| dragSession\)/);
     assert.match(code, /function setEditMode\(on\) \{[\s\S]*?hideTooltip\(\);/);
     assert.match(code, /function beginPointerDrag\([\s\S]*?hideTooltip\(\);[\s\S]*?dragSession = \{/);
   });
@@ -592,7 +617,7 @@ describe("newtab city modal source", () => {
     const code = await source();
     const handler = between(code, 'if (event.key !== "Escape")', 'if (event.key !== "Tab"');
     const order = [
-      'tooltip: !tooltipLayer.hidden',
+      'tooltip: pageTooltip.isShown()',
       "onboardingWizard: Boolean(onboardingWizardRoot)",
       'layer === "tooltip"',
       'layer === "onboardingWizard"',
@@ -601,6 +626,7 @@ describe("newtab city modal source", () => {
     ].map((n) => handler.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
     assert.deepEqual([...order].sort((a, b) => a - b), order);
+    assert.match(await tooltipSource(), /isShown: \(\) => !tooltipLayer\.hidden/);
     assert.match(handler, /if \(!event\.repeat && !cityPicker\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
   });
   it("traps Tab inside the modal; open list items are part of the cycle, hidden controls are not", async () => {
@@ -990,30 +1016,32 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(code, /createNode\("div", "desktop-grid"\)/);
     assert.match(code, /grid\.style\.setProperty\("--grid-columns", String\(columns\)\);/);
     assert.match(code, /grid\.style\.setProperty\("--rows", /);
-    assert.match(code, /button\.dataset\.chromeRole = item\.role;/);
-    assert.match(code, /createNode\("button", "tile-remove"\)/);
-    assert.match(code, /badge\.dataset\.removeFor = item\.id;/);
+    assert.match(await tileSource(), /button\.dataset\.chromeRole = item\.role;/);
+    assert.match(await tileSource(), /createNode\("button", "tile-remove"\)/);
+    assert.match(await tileSource(), /badge\.dataset\.removeFor = item\.id;/);
     for (const v of ["--x", "--y", "--w", "--h"]) assert.ok(fn(code, "placeTile").includes(`setProperty("${v}"`), v);
     assert.match(fn(code, "placeTile"), /node\.dataset\.w = String\(cell\.w\);\s*node\.dataset\.h = String\(cell\.h\);/);
     assert.match(code, /favoritesRoot\.dataset\.edit = String\(desktopUi\.editMode\);/);
   });
 
   it("names the system tiles Edit grid (with aria-pressed), Add and Settings, the tooltip with the name, and the badges Delete / Hide", async () => {
-    const code = await source();
+    const code = await tileSource();
     assert.match(code, /const CHROME_TILES = \{ edit: \["Edit grid", "grid3x3"\], add: \["Add", "plus"\], settings: \["Settings", "settings"\] \};/);
     const chrome = fn(code, "createChromeTile");
     assert.match(chrome, /button\.dataset\.tooltipTrigger = "";/);
     assert.equal(chrome.match(/aria-pressed/g).length, 1, "only Edit grid is a toggle");
     assert.match(chrome, /button\.dataset\.tooltipLabel = label;\s*button\.setAttribute\("aria-label", label\);/);
-    assert.match(chrome, /if \(item\.role === "edit"\) button\.setAttribute\("aria-pressed", String\(desktopUi\.editMode\)\);/);
-    const badge = fn(await source(), "createRemoveBadge");
+    assert.match(chrome, /if \(item\.role === "edit"\) button\.setAttribute\("aria-pressed", String\(editMode\(\)\)\);/);
+    assert.match(await source(), /editMode: \(\) => desktopUi\.editMode,/);
+    const badge = fn(await tileSource(), "createRemoveBadge");
     assert.match(badge, /hidden \? `Hide \$\{label\}` : `Delete \$\{label\}`/);
   });
 
   it("leaving edit mode and losing the strip put the focus on Edit grid, without its tooltip (docs/app-settings.md decision 2)", async () => {
     const code = await source();
     assert.match(fn(code, "setEditMode"), /else if \(leavesPanel\) focusWidgetTarget\(\[EDIT_TILE_ID\], \{ preventScroll: true \}\);/);
-    assert.match(fn(code, "applyPendingFocus"), /suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;\s*try \{\s*target\.focus/);
+    assert.match(await tooltipSource(), /suppressOnFocus\(suppress\) \{\s*suppressTooltipOnFocus = suppress;\s*\}/);
+    assert.match(fn(code, "applyPendingFocus"), /pageTooltip\.suppressOnFocus\(selector === EDIT_TILE_SELECTOR\);\s*try \{\s*target\.focus/);
   });
 
   it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
@@ -1054,7 +1082,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("names a link tile Open <label> in normal mode and Edit <label> in edit mode; text only via text nodes", async () => {
-    const tile = fn(await source(), "createFavoriteTile");
+    const tile = fn(await tileSource(), "createFavoriteTile");
     // the name is built by the pure favoriteTileName (docs/tile-text-options.md decision 3: the host joins the label when it is the only text drawn); the tile never builds it itself
     assert.match(tile, /button\.setAttribute\("aria-label", favoriteTileName\(item, cell, editing\)\);/);
     assert.doesNotMatch(tile, /`Edit \$\{|`Open \$\{/);
@@ -1177,7 +1205,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("shows a failed ensure in the page-level status line (text only)", async () => {
     const code = await source();
     assert.match(code, /if \(widgetsEnsureFailed\) showDesktopStatus\(ENSURE_FAILED_MESSAGE, \{ persist: true \}\);/);
-    assert.match(fn(code, "showDesktopStatus"), /desktopStatus\.textContent = text;/);
+    assert.match(fn(await moduleSource("statusLine.js"), "showDesktopStatus"), /desktopStatus\.textContent = text;/);
   });
 
   it("Task 10: edit, confirm-delete and weather dialogs, the Add menu and the hide/restore actions (copy, kinds, wiring)", async () => {
@@ -1273,16 +1301,21 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(open, /item\.grid\.[wh]/);
     assert.match(open, /size: displayedSize\(item\),/);
     assert.match(await weatherWindowSource(), /size: `\$\{deps\.size\.w\}x\$\{deps\.size\.h\}`,/);
-    assert.match(fn(code, "displayedSize"), /displayLayout\(widgetsState\.items, currentColumns\(\)\)\.get\(item\.id\)/);
-    assert.match(fn(code, "displayedSize"), /cell \? \{ w: cell\.w, h: cell\.h \} : \{ w: 1, h: 1 \}/);
+    const tiles = await tileSource();
+    assert.match(fn(tiles, "displayedSize"), /displayLayout\(gridState\(\)\.items, currentColumns\(\)\)\.get\(item\.id\)/);
+    assert.match(code, /gridState: \(\) => widgetsState,/);
+    assert.match(fn(tiles, "displayedSize"), /cell \? \{ w: cell\.w, h: cell\.h \} : \{ w: 1, h: 1 \}/);
   });
 
   it("Task 11: the Add menu is named Add; the Add tile announces its menu only when it can open one", async () => {
     const code = await source();
     assert.match(fn(code, "activateAddTile"), /menu\.setAttribute\("aria-label", "Add"\);/);
-    const chrome = fn(code, "createChromeTile");
-    assert.match(chrome, /else if \(item\.role === "add" && desktopUi\.editMode && hiddenMetrics\(\)\.length > 0\) \{\s*button\.setAttribute\("aria-haspopup", "menu"\);/);
-    assert.match(chrome, /button\.setAttribute\("aria-expanded", String\(addMenuRoot !== null\)\);/);
+    const chrome = fn(await tileSource(), "createChromeTile");
+    assert.match(code, /editMode: \(\) => desktopUi\.editMode,/);
+    assert.match(code, /addMenuRoot: \(\) => addMenuRoot,/);
+    assert.match(code, /hiddenMetrics: \(\) => hiddenMetrics\(\),/);
+    assert.match(chrome, /else if \(item\.role === "add" && editMode\(\) && hiddenMetrics\(\)\.length > 0\) \{\s*button\.setAttribute\("aria-haspopup", "menu"\);/);
+    assert.match(chrome, /button\.setAttribute\("aria-expanded", String\(addMenuRoot\(\) !== null\)\);/);
     assert.match(fn(code, "closeAddMenu"), /syncAddTileExpanded\(\);/);
     assert.match(fn(code, "activateAddTile"), /syncAddTileExpanded\(\);\s*desktopUi = openMenu\(desktopUi, "add"\);\s*fillAddMenu\(\);\s*placeAddMenu\(\);\s*focusMenuItem\(0\);/);
   });
@@ -1355,7 +1388,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("draws the text of a link tile from favoriteTileText and marks a tile with no text (docs/tile-text-options.md decisions 2 and 3)", async () => {
-    const code = await source();
+    const code = await tileSource();
     assert.match(code, /import \{[^}]*\bfavoriteTileText\b[^}]*\} from "\.\/favoritesShared\.js";/);
     const tile = fn(code, "createFavoriteTile");
     assert.match(tile, /\} else if \(cell\.w === 2 \|\| cell\.h === 2\) \{\s*button\.dataset\.tileText = "none";\s*\}/, "only a size that has a text box and draws no line is marked");
@@ -1374,10 +1407,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("marks left and right on both kinds of tiles through markTextAlign, not at 1x1; center has no rule, and no rule asks for the grid or the id (docs/tile-text-align.md)", async () => {
     const code = await source();
-    assert.match(topLevelFunction(code, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
-    assert.match(topLevelFunction(code, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
+    const tiles = await tileSource();
+    assert.match(topLevelFunction(tiles, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
+    assert.match(topLevelFunction(tiles, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
     assert.match(topLevelFunction(code, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
-    assert.equal(code.match(/dataset\.textAlign/g).length, 1);
+    assert.equal(`${code}\n${tiles}`.match(/dataset\.textAlign/g).length, 1);
     const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
     const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((x) => x.includes("data-text-align"));
     assert.ok(selectors.length >= 4, `${selectors.length} rules`);
@@ -1386,7 +1420,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("a cut name or city keeps room for its ellipsis only while it does not fit, and an unseen copy of the text tells that, never the text with the room in it (docs/tile-text-align.md decision 1)", async () => {
     const styles = await css();
-    const code = await source();
+    const code = await tileSource();
     assert.match(styles, /@keyframes text-cut \{ from, to \{ --text-cut: block; \} \}/);
     // `infinite`: this animation never finishes, and what waits for the end of the animations of the page skips the endless ones
     assert.match(styles, /timeline-scope: --text-copy; animation: text-cut linear infinite both; animation-timeline: --text-copy; \}/);
@@ -1474,8 +1508,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(failure, /createNode\("button", "button desktop-status__reload", "Reload"\)/);
     assert.match(failure, /reload\.type = "button";/);
     assert.match(failure, /location\.reload\(\)/);
-    assert.match(failure, /layoutFailureChipShown = true;/);
-    assert.ok(failure.indexOf("showDesktopStatus(") < failure.indexOf("desktopStatus.append(reload)"), "the button after the text (showDesktopStatus resets the chip)");
+    assert.match(failure, /statusLine\.addFailureControl\(reload\);/);
+    assert.match(await moduleSource("statusLine.js"), /addFailureControl\(control\) \{\s*desktopStatus\.append\(control\);\s*layoutFailureChipShown = true;\s*\}/);
+    const added = failure.indexOf("statusLine.addFailureControl(reload)");
+    assert.ok(added > -1 && failure.indexOf("showDesktopStatus(") < added, "the button after the text (showDesktopStatus resets the chip)");
     assert.match(recover, /if \(outcome\.failed\) leaveEditModeAfterFailedHeal\(\);/);
     assert.ok(recover.indexOf("leaveEditModeAfterFailedHeal(") < recover.indexOf("finishFavoritesAction("), "layers left before the render");
     assert.match(recover, /if \(outcome\.failed\) \{\s*showLayoutRestoreFailure\(\);\s*return;/);
@@ -1499,7 +1535,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const styles = await css();
     // decision 2: the tone is set on every call, so it never sticks; only the reset message is neutral
-    const show = fn(code, "showDesktopStatus");
+    const status = await moduleSource("statusLine.js");
+    const show = fn(status, "showDesktopStatus");
     assert.match(show, /tone = "error"/);
     assert.match(show, /classList\.toggle\("desktop-status--info", tone === "info"\)/);
     assert.match(show, /layoutFailureChipShown = false;/); // any new message ends the chip state
@@ -1507,11 +1544,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(styles, /\.desktop-status__reload \{[^}]*display: flex;/s);
     assert.match(styles, /\.desktop-status__reload:focus-visible \{\s*background: var\(--soft-fill-strong\);\s*box-shadow: 0 0 0 2px var\(--focus-overlay-ring\);\s*outline-color: transparent;[^}]*\}/);
     // decision 1: Escape, the lowest layer, dismisses only the chip and returns focus from Reload to #favorites
-    assert.match(code, /status: layoutFailureChipShown/);
+    assert.match(code, /status: statusLine\.failureChipShown\(\)/);
+    assert.match(status, /failureChipShown: \(\) => layoutFailureChipShown,/);
     assert.match(code, /else if \(layer === "status"\) \{\s*dismissLayoutFailureChip\(\);/);
     const dismiss = fn(code, "dismissLayoutFailureChip");
-    assert.match(dismiss, /desktopStatus\?\.contains\(document\.activeElement\)/);
-    assert.ok(dismiss.indexOf("contains(") < dismiss.indexOf('showDesktopStatus("")'), "focus is read before the chip is emptied");
+    assert.match(dismiss, /const focusWasInside = statusLine\.hasFocus\(\);/);
+    assert.match(status, /hasFocus: \(\) => Boolean\(desktopStatus\?\.contains\(document\.activeElement\)\),/);
+    assert.ok(dismiss.indexOf("hasFocus(") > -1 && dismiss.indexOf("hasFocus(") < dismiss.indexOf('showDesktopStatus("")'), "focus is read before the chip is emptied");
     assert.match(dismiss, /if \(focusWasInside\) focusGridContainer\(\);/);
     assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);[^}]*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
     // decision 3: the wizard heals after its starters are written and shows the kept outcome on both closing exits
@@ -1938,7 +1977,8 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
 
   it("PLP pin 4: both letter nodes are aria-hidden (the name is carried by the tile aria-label and the row label)", async () => {
     const code = await source();
-    const grid = code.slice(code.indexOf("function createFavoriteLetterNode("), code.indexOf("\n}\n", code.indexOf("function createFavoriteLetterNode(")));
+    const tiles = await tileSource();
+    const grid = tiles.slice(tiles.indexOf("function createFavoriteLetterNode("), tiles.indexOf("\n}\n", tiles.indexOf("function createFavoriteLetterNode(")));
     assert.match(grid, /^\s*span\.setAttribute\("aria-hidden", "true"\);/m, "the grid letter");
     const row = code.slice(code.indexOf("function createOnboardingStarterIcon("), code.indexOf("\n}\n", code.indexOf("function createOnboardingStarterIcon(")));
     assert.match(row, /const fallback = \(\) => \{[^}]*\bspan\.setAttribute\("aria-hidden", "true"\);[^}]*return span;/, "the wizard fallback letter (block form, the attribute is set inside the fallback body)");
@@ -2027,7 +2067,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   }
 
   it("custom-untouched: every checker use in createFavoriteIconNode sits inside the if (item.iconMode !== \"custom\") block", async () => {
-    const body = functionText(await source(), "createFavoriteIconNode");
+    const body = functionText(await tileSource(), "createFavoriteIconNode");
     const header = body.match(/if\s*\(\s*item\.iconMode\s*!==\s*"custom"\s*\)\s*\{/);
     assert.ok(header, 'an if (item.iconMode !== "custom") { ... } block');
     const block = balancedBlock(body, header.index + header[0].length - 1);
@@ -2042,7 +2082,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("attribute-before-insert: the pending attribute is written before the load listener and before the node is returned", async () => {
-    const code = await source();
+    const code = await tileSource();
     const helper = functionText(code, CHECK_HELPER);
     const pending = helper.search(/dataset\.iconCheck\s*=\s*"pending"|setAttribute\(\s*"data-icon-check",\s*"pending"\s*\)/);
     const load = helper.search(/addEventListener\(\s*"load"/);
@@ -2061,7 +2101,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   it("error-handler-kept: the error listener still swaps the image for the letter in the grid and in the onboarding rows", async () => {
     const code = await source();
     assert.match(
-      functionText(code, "createFavoriteIconNode"),
+      functionText(await tileSource(), "createFavoriteIconNode"),
       /addEventListener\("error",\s*\(\)\s*=>\s*\{\s*image\.replaceWith\(createFavoriteLetterNode\(item, "letter"\)\);/
     );
     assert.match(
@@ -2071,7 +2111,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("connected-guard: after the last await the handler returns on a detached node before every effect (replaceWith / done)", async () => {
-    const helper = functionText(await source(), CHECK_HELPER);
+    const helper = functionText(await tileSource(), CHECK_HELPER);
     const awaits = [...helper.matchAll(/\bawait\b/g)].map((m) => m.index);
     assert.ok(awaits.length >= 1, "the decision awaits the checker");
     const afterAwait = helper.slice(awaits[awaits.length - 1]);
@@ -2103,13 +2143,13 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("sentinel-url: getDefaultFaviconChecker builds the sentinel URL with getFaviconUrl, DEFAULT_FAVICON_SENTINEL_PAGE and FAVICON_SIZE", async () => {
-    const body = functionText(await source(), "getDefaultFaviconChecker");
+    const body = functionText(await tileSource(), "getDefaultFaviconChecker");
     assert.match(body, /getFaviconUrl\(\s*\{[^}]*\bpageUrl:\s*DEFAULT_FAVICON_SENTINEL_PAGE\b[^}]*\}\s*\)/);
     assert.match(body, /getFaviconUrl\(\s*\{[^}]*\bsize:\s*FAVICON_SIZE\b[^}]*\}\s*\)/);
   });
 
   it("lazy-kept: the grid tile image still loads lazily", async () => {
-    const body = functionText(await source(), "createFavoriteIconNode");
+    const body = functionText(await tileSource(), "createFavoriteIconNode");
     assert.match(body, /\.loading\s*=\s*"lazy"|setAttribute\(\s*"loading",\s*"lazy"\s*\)/);
   });
 
@@ -2117,10 +2157,11 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
     const code = await source();
     const body = functionText(code, "createOnboardingStarterIcon");
     assert.match(body, new RegExp(`${CHECK_HELPER}\\(\\s*icon,`));
-    const helper = functionText(code, CHECK_HELPER);
+    const tiles = await tileSource();
+    const helper = functionText(tiles, CHECK_HELPER);
     assert.match(helper, /\.verdictFor\(/);
     assert.match(helper, /\.check\(/);
-    assert.match(code, /from "\.\/defaultFavicon\.js";/);
+    assert.match(tiles, /from "\.\/defaultFavicon\.js";/);
   });
 
   it("accent-uses-checker: the auto accent classifies the loaded image and samples that same image", async () => {
@@ -2295,7 +2336,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   it("the Add tile carries aria-controls = the menu id while the menu is open and drops it when it closes", async () => {
     const code = await source();
     assert.match(code, /menu\.id = "add-menu";/);
-    assert.match(functionText(code, "createChromeTile"), /setAttribute\("aria-controls", "add-menu"\)/);
+    assert.match(functionText(await tileSource(), "createChromeTile"), /setAttribute\("aria-controls", "add-menu"\)/);
     const sync = functionText(code, "syncAddTileExpanded");
     assert.match(sync, /setAttribute\("aria-controls", "add-menu"\)/);
     assert.match(sync, /removeAttribute\("aria-controls"\)/);
@@ -2443,7 +2484,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   // Expands a 1-4 value px shorthand (or the -inline pair) to [top, right, bottom, left]; null when absent.
   // The announce function evaluated against stubbed rAF / timers / live region (behavioural pins, not text pins).
   async function createAnnounceHarness() {
-    const code = await strippedSource();
+    const code = stripComments(await moduleSource("statusLine.js"));
     const body = topLevelFunction(code, "announce");
     const helpers = [...code.matchAll(/^(?:let|const|var) [^\n]*announce[^\n]*$/gim)].map((m) => m[0]).join("\n");
     const history = [];
@@ -2818,7 +2859,7 @@ describe("drag scrolling source pins (run 47, docs/drag-scroll-target.md)", () =
 
   it("a chip cleared while a drop settles hands its reserve to the hold in the same task (checkpoint L2-01)", async () => {
     const code = stripComments(await source());
-    const status = topLevelFunction(code, "showDesktopStatus");
+    const status = topLevelFunction(stripComments(await moduleSource("statusLine.js")), "showDesktopStatus");
     assert.match(status, /text === "" && !desktopStatus\.hidden\) keepHoldAcrossChipRelease\(\)/);
     const keep = topLevelFunction(code, "keepHoldAcrossChipRelease");
     assert.match(keep, /if \(!dragSettling\) return;/);
@@ -2891,9 +2932,10 @@ describe("typography and copy source pins (run 49)", () => {
   });
 
   it("showTooltipFor reads trigger.dataset.tooltipLabel first and the [data-tooltip-text] child second (decision 6)", async () => {
-    const show = topLevelFunction(await source(), "showTooltipFor");
+    const show = topLevelFunction(await tooltipSource(), "showTooltipFor");
     assert.match(show, /const text = trigger\.dataset\.tooltipLabel \?\? trigger\.querySelector\("\[data-tooltip-text\]"\)\?\.textContent;/);
-    assert.match(show, /if \(desktopUi\.editMode \|\| dragSession\) return;/, "edit mode and drag still show no tooltip");
+    assert.match(show, /if \(!mayShow\(\)\) return;/, "edit mode and drag still show no tooltip");
+    assert.match(await source(), /mayShow: \(\) => !\(desktopUi\.editMode \|\| dragSession\)/);
   });
 
   it("the texts of newtab.js follow decisions 4 and 5: the em dash, tiles, links and the grid", async () => {
@@ -2906,8 +2948,12 @@ describe("typography and copy source pins (run 49)", () => {
 
   it("only the hint tile, the system tiles and showTooltipFor know the tooltip label: the weather tiles are unchanged (decision 6)", async () => {
     let code = stripComments(await source()); // a comment that names the label elsewhere is no use of it
-    for (const name of ["createCityHintTile", "createChromeTile", "showTooltipFor"]) code = code.replace(topLevelFunction(code, name), "");
-    assert.doesNotMatch(code, /tooltipLabel|data-tooltip-label/);
+    code = code.replace(topLevelFunction(code, "createCityHintTile"), "");
+    let tiles = stripComments(await tileSource());
+    tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
+    let tooltip = await tooltipSource();
+    tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
+    for (const text of [code, tiles, tooltip, stripComments(await moduleSource("statusLine.js"))]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
@@ -2957,7 +3003,7 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
 });
 
 // The one statement of run 64 (docs/small-defects.md decision 6, row 185) that a healthy re-read makes on the status line: it hides the Reload chip and keeps its focus.
-const HIDE_RELOAD_CHIP = /if \(layoutFailureChipShown\) changeStatusKeepFocus\(\(\) => showDesktopStatus\(""\)\);/;
+const HIDE_RELOAD_CHIP = /if \(statusLine\.failureChipShown\(\)\) changeStatusKeepFocus\(\(\) => showDesktopStatus\(""\)\);/;
 describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md decisions 5 to 7)", () => {
   const strippedFn = async (name) => topLevelFunction(stripComments(await source()), name);
   const REREAD = ["currentDeskDecision", "refreshDeskOnReturn", "applyReadDesk", "healReadDesk", "scheduleDeferredDeskRefresh"];
@@ -3289,13 +3335,14 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
   const surfaces = () => readFile(new URL("../src/surfaces.css", import.meta.url), "utf8");
 
   it("decision 2: showDesktopStatus writes --status-reserve at once for a non-empty text, after the text and the unhide; the hide path writes nothing there", async () => {
-    const show = await stripped("showDesktopStatus");
+    const status = stripComments(await moduleSource("statusLine.js"));
+    const show = topLevelFunction(status, "showDesktopStatus");
     const hide = show.indexOf("desktopStatus.hidden = text === \"\";");
     const write = show.indexOf('if (text !== "") writeStatusReserve(desktopStatus.getBoundingClientRect().height);');
     assert.ok(hide > -1 && write > hide, "the write comes after the unhide");
     assert.ok(show.indexOf("keepHoldAcrossChipRelease();") < show.indexOf("desktopStatus.textContent = text;"), "the hold takes the reserve of the shown chip first");
     assert.doesNotMatch(show, /--status-reserve|"0px"/, "no literal write of the reserve, no 0px before keepHoldAcrossChipRelease");
-    const writer = await stripped("writeStatusReserve");
+    const writer = topLevelFunction(status, "writeStatusReserve");
     assert.match(writer, /setProperty\("--status-reserve", desktopStatus\.hidden \|\| height <= 0 \? "0px" : `\$\{height \+ offset\}px`\)/);
     assert.match(writer, /--status-chip-offset-bottom/);
     const keep = await stripped("keepHoldAcrossChipRelease");
@@ -3453,7 +3500,7 @@ describe("run 58 task 4: the city label of the weather tiles (docs/tile-text-opt
 
 describe("run 58 task 5: the plain image (docs/tile-text-options.md decision 6, AS-TTO-15, 16, 22)", () => {
   it("a custom icon is a plain <img> of the typed link: the letter on error, no canvas or network read of the image, and the globe check only for a favicon", async () => {
-    const node = stripComments(topLevelFunction(await source(), "createFavoriteIconNode"));
+    const node = stripComments(topLevelFunction(await tileSource(), "createFavoriteIconNode"));
     assert.match(node, /image\.addEventListener\("error", \(\) => \{\s*image\.replaceWith\(createFavoriteLetterNode\(item, "letter"\)\);/);
     assert.match(node, /image\.dataset\.iconSource = model\.own \? "upload" : item\.iconMode === "custom" \? "custom" : "favicon";/);
     assert.match(node, /if \(item\.iconMode !== "custom"\) \{\s*const letter = attachDefaultFaviconCheck/);
@@ -3517,30 +3564,32 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
     const restore = render.indexOf("restoreKeyboardTooltip(keyboardTooltipId);");
     assert.ok(restore > render.indexOf("restoreFocus(focusTarget)") && restore > scrollTo, "after restoreFocus and after the scrollTo of the hold branch");
     assert.match(render, /restoreKeyboardTooltip\(keyboardTooltipId\);\s*\}$/, "nothing but the closing brace follows: it is the last statement of renderDesktop");
-    const which = topLevelFunction(code, "keyboardTooltipTileId");
+    const tooltip = await tooltipSource();
+    const which = topLevelFunction(tooltip, "keyboardTooltipTileId");
     assert.match(which, /document\.activeElement !== trigger \|\| !trigger\.matches\(":focus-visible"\)/, "the tile is the focused element and matches :focus-visible");
     assert.match(which, /tooltipLayer\.hidden/);
-    const back = topLevelFunction(code, "restoreKeyboardTooltip");
+    const back = topLevelFunction(tooltip, "restoreKeyboardTooltip");
     assert.match(back, /tile\.dataset\.widgetId !== id/);
     assert.match(back, /!tile\.matches\("\[data-tooltip-trigger\]"\)/, "only a tooltip trigger gets its tooltip back");
     assert.match(back, /!tile\.matches\(":focus-visible"\)/);
-    assert.match(back, /if \(desktopUi\.editMode \|\| dragSession\) return;/);
+    assert.match(back, /if \(!mayShow\(\)\) return;/);
+    assert.match(code, /mayShow: \(\) => !\(desktopUi\.editMode \|\| dragSession\)/);
     // checkpoint L1-01: a tile wholly outside the window (another tab carried it away; restoreFocus does not scroll to it) gets no tooltip; the test is
     // the intersection of its rectangle with the window and comes before the scroll window opens and before the show
     assert.match(back, /const box = tile\.getBoundingClientRect\(\);\s*const root = document\.documentElement;\s*if \(box\.bottom <= 0 \|\| box\.top >= root\.clientHeight \|\| box\.right <= 0 \|\| box\.left >= root\.clientWidth\) return;\s*openTooltipScrollWindow\(\);\s*showTooltipFor\(tile, "keyboard"\);/);
     // a window resize is not covered: its listener hides the tooltip before the render, so nothing is remembered and the resize handler stays as it is
-    assert.match(code, /window\.addEventListener\("resize", hideTooltip\);/);
+    assert.match(tooltip, /window\.addEventListener\("resize", hideTooltip\);/);
   });
 
   it("decision 7: a document scroll hides the tooltip unless the clock window or the one-shot flag covers it; a focus and the restore open the window; an animation-frame callback closes the flag", async () => {
-    const code = stripComments(await source());
+    const code = await tooltipSource();
     assert.match(code, /const tooltipScrollWindowOpen = \(\) => ignoreNextScroll \|\| performance\.now\(\) < ignoreScrollUntil;/);
     const open = topLevelFunction(code, "openTooltipScrollWindow");
     assert.match(open, /ignoreScrollUntil = performance\.now\(\) \+ TOOLTIP_FOCUS_SCROLL_MS;/);
     assert.match(open, /ignoreNextScroll = true;/);
     assert.match(open, /requestAnimationFrame\(\(\) => \{\s*if \(token === scrollWindowToken\) ignoreNextScroll = false;\s*\}\);/);
     assert.match(code, /const TOOLTIP_FOCUS_SCROLL_MS = 250;/);
-    const handler = topLevelFunction(code, "onWindowScroll");
+    const handler = topLevelFunction(stripComments(await source()), "onWindowScroll");
     assert.ok(handler.indexOf("if (!tooltipScrollWindowOpen()) hideTooltip();") !== -1 && handler.indexOf("if (!tooltipScrollWindowOpen()) hideTooltip();") < handler.indexOf("dragSession?.started"), "the hide comes first, then the drag target and the hold release as before");
     // the older listener of #favorites (scroll in a nested scroller, wheel, touchmove) stays, on the same window
     assert.match(code, /favoritesRoot\?\.addEventListener\(\s*"scroll",\s*\(\) => \{\s*if \(!tooltipScrollWindowOpen\(\)\) hideTooltip\(\);\s*\},\s*true\s*\);/);
@@ -3624,7 +3673,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
   it("decision 3 and L0-28, run 64 decision 6: the one helper reads the focus BEFORE the change, runs it, then puts the focus on Edit grid without scrolling; the silent branch spends the flag and hides any persistent chip through it", async () => {
     const all = await code();
     const helper = topLevelFunction(all, "changeStatusKeepFocus");
-    const read = helper.indexOf("const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));");
+    const read = helper.indexOf("const focusWasInStatus = statusLine.hasFocus();");
     const change = helper.indexOf("change();");
     const focus = helper.indexOf("focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });");
     assert.ok(read !== -1 && change !== -1 && focus !== -1, "all three statements exist");
@@ -3632,7 +3681,10 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.match(helper, /if \(focusWasInStatus\) focusWidgetTarget/, "only a focus that was inside the chip moves");
     const silent = topLevelFunction(all, "applySilentHeal");
     assert.ok(silent.indexOf("widgetsEnsureFailed = false;") !== -1 && silent.indexOf("widgetsEnsureFailed = false;") < silent.indexOf("changeStatusKeepFocus("), "the flag is spent first");
-    assert.match(silent, /changeStatusKeepFocus\(\(\) => \{ if \(desktopStatusPersistent\) showDesktopStatus\(""\); \}\);/, "any persistent chip: the ensure chip and the Reload chip");
+    assert.match(silent, /changeStatusKeepFocus\(\(\) => \{ if \(statusLine\.persistentShown\(\)\) showDesktopStatus\(""\); \}\);/, "any persistent chip: the ensure chip and the Reload chip");
+    const status = stripComments(await moduleSource("statusLine.js"));
+    assert.match(status, /hasFocus: \(\) => Boolean\(desktopStatus\?\.contains\(document\.activeElement\)\),/);
+    assert.match(status, /persistentShown: \(\) => desktopStatusPersistent,/);
     assert.doesNotMatch(silent, /focusWidgetTarget|document\.activeElement/, "no second copy of the focus logic");
   });
 
@@ -3640,11 +3692,11 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     const all = await code();
     const reread = topLevelFunction(all, "refreshDeskOnReturn");
     const apply = reread.indexOf("applyReadDesk(fresh);");
-    const hide = reread.indexOf('if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));');
+    const hide = reread.indexOf('if (statusLine.failureChipShown()) changeStatusKeepFocus(() => showDesktopStatus(""));');
     assert.ok(apply !== -1 && hide > apply, "the chip goes after applyReadDesk");
     assert.ok(hide < reread.indexOf("await healReadDesk(fresh)"), "in the healthy branch, before the heal branch");
-    assert.equal((reread.match(/layoutFailureChipShown/g) ?? []).length, 1, "one use of the flag: only the Reload chip, never the ensure chip or the persistent flag");
-    assert.doesNotMatch(applyReadDeskText(all), /layoutFailureChipShown|showDesktopStatus|changeStatusKeepFocus/, "applyReadDesk itself is untouched");
+    assert.equal((reread.match(/failureChipShown/g) ?? []).length, 1, "one use of the flag: only the Reload chip, never the ensure chip or the persistent flag");
+    assert.doesNotMatch(applyReadDeskText(all), /layoutFailureChipShown|failureChipShown|showDesktopStatus|changeStatusKeepFocus/, "applyReadDesk itself is untouched");
     assert.match(topLevelFunction(all, "clearEnsureChipOnHealthyRead"), /if \(!hasEverySystemTile\(fresh\.items\)\) return;/, "the ensure chip keeps its own rule");
     const loud = topLevelFunction(all, "healReadDesk");
     assert.ok(loud.indexOf("showLayoutRestoreFailure();") < loud.indexOf("changeStatusKeepFocus("), "a failed heal returns before: the chip stays as on the base");
@@ -3658,7 +3710,8 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     assert.ok(clear !== -1 && clear < apply, "the clear precedes applyReadDesk (which returns on an equal state)");
     const fn = topLevelFunction(all, "clearEnsureChipOnHealthyRead");
     assert.match(fn, /if \(!hasEverySystemTile\(fresh\.items\)\) return;\s*widgetsEnsureFailed = false;\s*if \(ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
-    assert.match(all, /const ensureFailureShown = \(\) => desktopStatusPersistent && desktopStatus\?\.textContent === ENSURE_FAILED_MESSAGE;/);
+    assert.match(all, /function ensureFailureShown\(\) \{ return statusLine\.persistentMessageIs\(ENSURE_FAILED_MESSAGE\); \}/);
+    assert.match(stripComments(await moduleSource("statusLine.js")), /persistentMessageIs: \(text\) => desktopStatusPersistent && desktopStatus\?\.textContent === text,/);
     assert.doesNotMatch(applyReadDeskText(all), /widgetsEnsureFailed|hasEverySystemTile/, "applyReadDesk itself is untouched");
   });
 
@@ -3666,7 +3719,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
     const all = await code();
     assert.match(await weatherWindowSource(), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
     const retry = topLevelFunction(all, "retryWeather");
-    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !desktopStatusPersistent\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
+    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !statusLine\.persistentShown\(\)\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
     assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncCityShown\(\);/, "the replaced branch");
     assert.match(topLevelFunction(all, "syncCityShown"), /desktopShell\?\.update\(\);/);
     assert.match(topLevelFunction(all, "renderFavorites"), /weatherWindow\?\.sync\(\);/);
@@ -4290,8 +4343,8 @@ describe("run 62 Task 3: the chip group and the chip (AS-VLC-07, AS-VLC-08)", ()
 describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", () => {
   const tooltipPart = (code) => {
     const start = code.indexOf("const tooltipLayer = createNode");
-    const end = code.indexOf("function createStatus(", start);
-    assert.ok(start > -1 && end > start, "the tooltip part of newtab.js");
+    const end = code.indexOf("function keyboardTooltipTileId(", start);
+    assert.ok(start > -1 && end > start, "the tooltip part of pageTooltip.js");
     return code.slice(start, end);
   };
   const ruleBody = (rules, selector) => {
@@ -4322,7 +4375,7 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
   });
 
   it("showTooltipFor writes the side of placeTooltip to data-side and marks a tooltip that would overlap its trigger as pass-through", async () => {
-    const code = stripComments(await source());
+    const code = await tooltipSource();
     assert.match(code, /import \{ placeTooltip, tooltipPassesThrough \} from "\.\/widgetsLayout\.js";/);
     const show = topLevelFunction(code, "showTooltipFor");
     assert.match(show, /const \{ left, top, side \} = placeTooltip\(/);
@@ -4333,7 +4386,7 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
   });
 
   it("a pointer tooltip that covers another tile is pass-through: showTooltipFor passes the boxes of the other tiles of the grid, the trigger left out (stage 5)", async () => {
-    const code = stripComments(await source());
+    const code = await tooltipSource();
     const show = topLevelFunction(code, "showTooltipFor");
     assert.match(show, /others: otherTileBoxes\(trigger\)/);
     const boxes = topLevelFunction(code, "otherTileBoxes");
@@ -4343,7 +4396,7 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
   });
 
   it("a pass-through pointer tooltip closes when the pointer leaves its trigger: the pointerout of #favorites hides it whatever the tooltip's attribute (stage 5)", async () => {
-    const code = stripComments(await source());
+    const code = await tooltipSource();
     const m = /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{([\s\S]*?)\n\}\);/.exec(code);
     assert.ok(m, "the pointerout listener of favoritesRoot exists");
     assert.match(m[1], /hideTooltip\(\);/);
@@ -4351,24 +4404,25 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
   });
 
   it("every call of showTooltipFor in newtab.js names its owner, \"pointer\" or \"keyboard\" (a call without one would leave the owner undefined, round 2)", async () => {
-    const code = stripComments(await source());
+    const code = await tooltipSource();
     const calls = [...code.matchAll(/(?<!function )\bshowTooltipFor\(([^)]*)\)/g)].map((m) => m[1].trim());
     assert.ok(calls.length >= 3, `the pointer, the focus and the restore call it: ${calls.length}`);
     for (const args of calls) assert.match(args, /^[\w.]+,\s*"(pointer|keyboard)"$/, `showTooltipFor(${args}) names no owner`);
+    // newtab.js may call the tooltip too: every call there names its owner as well
+    const passed = [...stripComments(await source()).matchAll(/(?<!function )\bshowTooltipFor\(([^)]*)\)/g)].map((m) => m[1].trim());
+    for (const args of passed) assert.match(args, /^[\w.]+,\s*"(pointer|keyboard)"$/, `newtab.js: showTooltipFor(${args}) names no owner`);
     assert.ok(calls.some((c) => /"pointer"/.test(c)) && calls.filter((c) => /"keyboard"/.test(c)).length >= 2, "the pointer call and both keyboard calls exist");
   });
 
   it("the trigger keeps the tooltip when the pointer goes onto it; the tooltip closes when the pointer leaves it for anything but its trigger; there is no timer", async () => {
-    const code = stripComments(await source());
-    const part = tooltipPart(code);
+    const part = tooltipPart(await tooltipSource());
     assert.match(part, /favoritesRoot\?\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?[^.]trigger\.contains\(event\.relatedTarget\)[\s\S]*?keyboardOwnsTooltip\(\)[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
     assert.match(part, /tooltipLayer\.addEventListener\("pointerout", \(event\) => \{[\s\S]*?tooltipLayer\.contains\(event\.relatedTarget\)[\s\S]*?tooltipTrigger\?\.contains\(event\.relatedTarget\)[\s\S]*?hideTooltip\(\);/);
     assert.doesNotMatch(part, /setTimeout|setInterval/, "no grace timer (Ruling 8)");
   });
 
   it("the owner of a tooltip is remembered when it is shown (pointer or keyboard), never worked out from :focus-visible later; a tooltip the keyboard owns ignores the pointer and takes none", async () => {
-    const code = stripComments(await source());
-    const part = tooltipPart(code);
+    const part = tooltipPart(await tooltipSource());
     assert.match(part, /let tooltipOwner = null;/);
     assert.match(part, /function showTooltipFor\(trigger, owner\) \{/);
     assert.match(part, /tooltipOwner = owner;/);
@@ -4383,7 +4437,7 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
 
   it("a wheel turn or a touch move over the tooltip hides it as over the grid; Escape and the focus rules are unchanged", async () => {
     const code = stripComments(await source());
-    const part = tooltipPart(code);
+    const part = tooltipPart(await tooltipSource());
     assert.match(part, /tooltipLayer\.addEventListener\("wheel", hideTooltip, \{ passive: true \}\);/);
     assert.match(part, /tooltipLayer\.addEventListener\("touchmove", hideTooltip, \{ passive: true \}\);/);
     assert.match(part, /favoritesRoot\?\.addEventListener\("focusout", \(event\) => \{\s*if \(tooltipTriggerOf\(event\) === tooltipTrigger\) hideTooltip\(\);/);
@@ -4391,9 +4445,10 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
   });
 
   it("the tooltip is not a control: it has no click, press or focus handler and no tabindex", async () => {
-    const code = stripComments(await source());
-    assert.doesNotMatch(code, /tooltipLayer\.addEventListener\("(?:click|pointerdown|mousedown|keydown|focus)"/);
-    assert.doesNotMatch(code, /tooltipLayer\.tabIndex|tooltipLayer\.setAttribute\("tabindex"/);
+    for (const code of [stripComments(await source()), await tooltipSource()]) {
+      assert.doesNotMatch(code, /tooltipLayer\.addEventListener\("(?:click|pointerdown|mousedown|keydown|focus)"/);
+      assert.doesNotMatch(code, /tooltipLayer\.tabIndex|tooltipLayer\.setAttribute\("tabindex"/);
+    }
   });
 
   it("the Add menu is one list: Add link, a separator, the hidden weather tiles in a group named by its caption (docs/confirmations.md decision 11)", async () => {
@@ -4407,7 +4462,7 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
     assert.match(code, /const METRIC_LABELS = \{ temperature: "Temperature", precipitation: "Precipitation", airQuality: "Air quality", uv: "UV index" \};/);
     const activate = topLevelFunction(code, "activateAddTile");
     assert.doesNotMatch(activate, /aria-haspopup/);
-    assert.match(code, /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
+    assert.match(stripComments(await tileSource()), /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
   });
 
   it("row 202 (decision 10): the plus of the Add tile is moved by half a CSS pixel in both axes, by one rule for the plus of a .chrome-tile alone; no other rule moves an icon", async () => {
@@ -4732,7 +4787,7 @@ describe("the hint of the Emoji field (run 67, emoji-icon decision 2)", () => {
 
 describe("the emoji of a tile (docs/emoji-icon.md decision 6)", () => {
   it("is a node of its own class, hidden from assistive technology, holding the emoji as a text node", async () => {
-    const js = await readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+    const js = await tileSource();
     const body = js.match(/function createFavoriteEmojiNode\(emoji\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
     assert.match(body, /createNode\("span", "favorite-emoji", emoji\)/);
     assert.match(body, /setAttribute\("aria-hidden", "true"\)/);
@@ -4783,7 +4838,7 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
 
   it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
     assert.match(await fnOf("runDesktopMutation"), /endTidyStrip\(\);/);
-    assert.match(await fnOf("showDesktopStatus"), /if \(text !== ""\) endTidyStrip\(\);/);
+    assert.match(topLevelFunction(stripComments(await moduleSource("statusLine.js")), "showDesktopStatus"), /if \(text !== ""\) endTidyStrip\(\);/);
     assert.match(await fnOf("onDragPointerMove"), /holdActionRoom\(\);\s*desktopUi = startDrag\(/);
   });
 
@@ -4898,7 +4953,7 @@ describe("icon upload: the chosen file and the tile", () => {
   const code = async () => stripComments(await source());
   const fn = async (name) => topLevelFunction(await code(), name);
   it("decodes a chosen file without a CORS mode", async () => {
-    const decode = await fn("decodePicture");
+    const decode = topLevelFunction(stripComments(await tileSource()), "decodePicture");
     assert.match(decode, /image\.onerror = \(\) => reject\(/);
     assert.doesNotMatch(decode, /crossOrigin/);
   });
@@ -4913,10 +4968,11 @@ describe("icon upload: the chosen file and the tile", () => {
   });
 
   it("the tile: the second tooltip line, its own picture not lazy, the same source everywhere, the colour (decisions 7 to 9)", async () => {
-    const tile = await fn("createFavoriteTile");
+    const tiles = stripComments(await tileSource());
+    const tile = topLevelFunction(tiles, "createFavoriteTile");
     assert.match(tile, /button\.title = isPictureMissing\(item\) \? `\$\{item\.label\}\\n\$\{PICTURE_COPY\.missingTitle\}` : item\.label;/);
     assert.match(tile, /getFavoriteIconModel\(item, iconSources\)/);
-    const icon = await fn("createFavoriteIconNode");
+    const icon = topLevelFunction(tiles, "createFavoriteIconNode");
     assert.match(icon, /if \(!model\.own\) image\.loading = "lazy";/);
     const refresh = await fn("refreshAutoAccent");
     assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
@@ -5000,10 +5056,12 @@ describe("icon upload: the busy cursor and Auto for an own picture, run", () => 
       favoritesRoot: { querySelector: (selector) => (drawn.get(item.id)?.dataset.iconSource === "letter" && selector.includes('[data-icon-source="letter"]') ? drawn.get(item.id) : null) }
     };
     vm.createContext(sandbox);
+    const tiles = stripComments(await tileSource());
     const parts = [
-      await statement(/^const isPictureMissing = .*$/m),
-      await statement(/^const brokenPictures = new Set\(\);/m),
-      await fn("createFavoriteIconNode"),
+      tiles.match(/^const isPictureMissing = .*$/m)[0],
+      tiles.match(/^const brokenPictures = new Set\(\);/m)[0],
+      `const tileNodes = { ${tiles.match(/^\s*pictureFailed: .*$/m)[0]} };`,
+      topLevelFunction(tiles, "createFavoriteIconNode"),
       await statement(/^const pictureHasArrived = [\s\S]*?;$/m)
     ];
     const { draw, arrived } = vm.runInContext(`${parts.join("\n")}\n;({ draw: (item) => createFavoriteIconNode(getFavoriteIconModel(item, iconSources), item), arrived: pictureHasArrived })`, sandbox);
@@ -5062,11 +5120,30 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
     const run = topLevelFunction(await code(), "importGrid");
     const clear = run.indexOf("if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});");
     assert.ok(clear > -1 && clear < run.indexOf("restorePictures(") && clear < run.indexOf("takeStoredDesk("));
-    assert.match(run, /if \(!layoutFailureChipShown\) showDesktopStatus\(sentences\(healed, text\), \{ tone: "info" \}\);/);
+    assert.match(run, /if \(!statusLine\.failureChipShown\(\)\) showDesktopStatus\(sentences\(healed, text\), \{ tone: "info" \}\);/);
   });
 
   // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
   it("closing the settings window, from any step, guards the next click", async () => {
     assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasOpen = desktopDialogRoot !== null;[\s\S]*?if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);/);
   });
+});
+
+// docs/page-services.md decision 8: the whole-file absences pinned above for newtab.js covered the code that now stands in the three modules; they hold there too.
+describe("the modules that left newtab.js keep the absences pinned for it", () => {
+  const ABSENT = [
+    /innerHTML|insertAdjacentHTML|outerHTML/, /favoritesMode/, /favoritesUiState\.js/, /data-favorite-action="cancel"|"Cancel"/, /#favorites-panel/, /favoritesPanelRoot/,
+    /iconModel\.type === "image" \? iconModel\.src : ""/, /createNode\("select"/, /\[data-favorite-action="delete"\]/, /Delete inside the edit dialog/, /"close-settings"/,
+    /favorites-panel__footer/, /pendingGearFocus/, /ResizeObserver\(publishWeatherReserve\)/, /--weather-reserve/, /createTooltip/, /CHANGE_CITY_SELECTOR/,
+    /The request took too long/, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/, /weatherLocationError = error/, /\.isDismissed\(\)/, /onFirstRunDismissed/,
+    /weatherPromptStore\.dismiss/, /desktop-dialog__city|"text-button"/, /toStored|toDisplayed|originColumn/, /onboarding-wizard__row/, /onboarding-wizard__preview/,
+    /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
+    /desktop-status__reload/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
+  ];
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
+    it(`${name} holds none of them`, async () => {
+      const text = await moduleSource(name);
+      for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);
+    });
+  }
 });

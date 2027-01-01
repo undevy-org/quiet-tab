@@ -1,20 +1,14 @@
 import {
   extractImageBackgroundColor,
-  fallbackColorForDomain,
-  tileFillChannels
+  fallbackColorForDomain
 } from "./favoriteColor.js";
-import {
-  DEFAULT_FAVICON_SENTINEL_PAGE,
-  DEFAULT_FAVICON_TIMEOUT_MS,
-  createDefaultFaviconChecker
-} from "./defaultFavicon.js";
 import { BOOKMARKS_FILE_MAX_BYTES, chosenLinks, folderRows, readBookmarks } from "./bookmarksFile.js";
 import { GRID_FILE_MAX_BYTES, GridFileError, gridFileName, isStarterGrid, readGridFile, writeGridFile } from "./gridFile.js";
 import { readColor } from "./colorValue.js";
 import { createIconPictureStore } from "./iconPictureStore.js";
 import { readPicture, redrawPicture } from "./iconPicture.js";
 import { FAVICON_SIZE, getFaviconUrl, getFavoriteIconModel, getFavoriteLetter } from "./favoriteIcon.js";
-import { favoriteTileName, favoriteTileText, toEmoji } from "./favoritesShared.js";
+import { toEmoji } from "./favoritesShared.js";
 import { createIconNode } from "./icons.js";
 import {
   createNode, createPictureChoice, createRowChoice, createRowGroup, createSectionTiles, createTileStage, createWindowActions, createWindowButton,
@@ -45,6 +39,9 @@ import {
 } from "./desktopUiState.js";
 import { isSameValue } from "./storeUtils.js";
 import { createTheme } from "./theme.js";
+import { createStatusLine } from "./statusLine.js";
+import { createPageTooltip } from "./pageTooltip.js";
+import { PICTURE_COPY, createTileNodes } from "./tileNodes.js";
 import { cityLabel, cityNote, createCityPicker } from "./cityPicker.js";
 import { commonSize, sampleTiles, sizeForAllText } from "./sizeForAll.js";
 import { createWidgetsService, missingLinks } from "./widgetsService.js";
@@ -58,7 +55,6 @@ import {
   inspectWidgetsMeta,
   resetUnreadableWidgets
 } from "./widgetsStore.js";
-import { placeTooltip, tooltipPassesThrough } from "./widgetsLayout.js";
 import { MAX_FAVORITE_WIDGETS, NEWER_WIDGETS_MESSAGE, SYNC_WRITE_ERROR, weatherMetricKey } from "./widgetsShared.js";
 import { WeatherApiError, weatherErrorMessage } from "./weatherApi.js";
 import { createWeatherService } from "./weatherService.js";
@@ -89,232 +85,37 @@ import {
   weatherRetryPhase
 } from "./weatherUiState.js";
 const favoritesRoot = document.querySelector("#favorites");
-const desktopStatus = document.querySelector("#desktop-status");
+const gridBar = document.querySelector("#grid-bar");
+const gridActions = document.querySelector("#grid-actions");
+const statusLine = createStatusLine({
+  chip: document.querySelector("#desktop-status"),
+  live: document.querySelector("#desktop-live"),
+  gridBar,
+  keepHoldAcrossChipRelease,
+  endTidyStrip,
+  scheduleCityMessage,
+  windowLiveLine: () => desktopDialogRoot?.querySelector("[data-live]")
+});
 
 const ENSURE_FAILED_MESSAGE =
   "Couldn't add the weather and settings tiles — Chrome Sync may be full or unavailable. Free up sync space, then reload this tab to try again.";
 
-const desktopLive = document.querySelector("#desktop-live");
-const DESKTOP_STATUS_MS = 8000;
-let desktopStatusTimer = 0;
-let layoutFailureChipShown = false; // the chip with the Reload button is up: Escape dismisses it (the `status` layer)
-let desktopStatusPersistent = false; // the shown message is a `persist` one (the ensure failure): a retry failure must not displace it
+function rootPx(name) { return statusLine.rootPx(name); }
+function writeActionRoom() { return statusLine.writeActionRoom(); }
+function showDesktopStatus(text, options) { return statusLine.showDesktopStatus(text, options); }
+function ensureFailureShown() { return statusLine.persistentMessageIs(ENSURE_FAILED_MESSAGE); }
+function announce(text, options) { return statusLine.announce(text, options); }
 
-// docs/layers-low-window.md decision 12: --status-reserve (px) on :root is the distance from the window bottom to the chip's
-// top while the chip exists (border box height + --status-chip-offset-bottom), 0 when it is hidden. The chip is
-// position: fixed, so it takes no room by itself; the CSS uses the property for .desktop padding-bottom and the root
-// scroll-padding-bottom only, never for any layout input (columns, viewportRows) and nothing is written to storage.
-// docs/tidy-up.md decision 3: --action-room (px) is the same distance for the action panel and the strip above it, 0 while neither is shown.
-const gridBar = document.querySelector("#grid-bar");
-const gridActions = document.querySelector("#grid-actions");
-const rootPx = (name) => Number.parseFloat(document.documentElement.style.getPropertyValue(name)) || 0;
-function writeActionRoom() {
-  const { height } = gridBar.getBoundingClientRect();
-  document.documentElement.style.setProperty("--action-room", height > 0 ? `${height + Number.parseFloat(getComputedStyle(gridBar).bottom)}px` : "0px");
-}
-
-function writeStatusReserve(height) {
-  const offset = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--status-chip-offset-bottom")) || 0;
-  document.documentElement.style.setProperty("--status-reserve", desktopStatus.hidden || height <= 0 ? "0px" : `${height + offset}px`);
-}
-
-// Page-level status line (role="alert"), text only. It clears after 8 s or at the next action. `persist` skips the
-// 8 s clear (the ensure failure: an Edit grid, Add or Settings tile may be missing, so its explanation stays until the next action).
-// `tone: "info"` is the neutral look (a reset notice); every other call is the danger look, set on each call so it never sticks.
-// `quiet`: the text has been told already, so with it the chip is no alert (docs/first-run-city.md decision 11).
-// docs/layers-weather-polish.md decision 2: a non-empty text writes the reserve at once (a forced layout), so a caller that reveals something right
-// after showing the chip reads the reserve of the chip it shows; the observer below writes the same value one tick later. The hide path writes
-// nothing here: keepHoldAcrossChipRelease runs first and reads the reserve of the shown chip.
-function showDesktopStatus(text, { persist = false, tone = "error", quiet = false } = {}) {
-  if (!desktopStatus) return;
-  if (text === "" && !desktopStatus.hidden) keepHoldAcrossChipRelease();
-  if (text !== "") endTidyStrip(); // the chip and the strip are never shown together (docs/tidy-up.md decision 10)
-  clearTimeout(desktopStatusTimer);
-  layoutFailureChipShown = false;
-  desktopStatus.classList.toggle("desktop-status--info", tone === "info");
-  if (quiet) desktopStatus.removeAttribute("role");
-  else desktopStatus.setAttribute("role", "alert");
-  desktopStatus.textContent = text;
-  desktopStatus.hidden = text === ""; // the only place the chip is hidden: keepHoldAcrossChipRelease depends on the call above
-  desktopStatusPersistent = persist && text !== "";
-  if (text !== "") writeStatusReserve(desktopStatus.getBoundingClientRect().height); // the observer's border-box height, so both writes agree to the pixel (offsetHeight rounds)
-  if (text !== "" && !persist) desktopStatusTimer = setTimeout(() => showDesktopStatus(""), DESKTOP_STATUS_MS);
-  if (text === "") scheduleCityMessage();
-}
-
-const ensureFailureShown = () => desktopStatusPersistent && desktopStatus?.textContent === ENSURE_FAILED_MESSAGE;
-
-if (desktopStatus && typeof ResizeObserver === "function") {
-  new ResizeObserver((entries) => {
-    const entry = entries[entries.length - 1];
-    writeStatusReserve(entry.borderBoxSize?.[0]?.blockSize ?? desktopStatus.offsetHeight);
-  }).observe(desktopStatus);
-}
-
-// Polite live region for outcomes that have no visible change at the focused element.
-// The region is cleared at once and the text is set on the next frame (timer fallback for a hidden tab), so an identical
-// string is a fresh mutation and is read again. A later call replaces the pending text; announce("") only clears.
-// `inWindow`: the line of the window that is open when the text is set, because what is outside of a modal window may not be read; without one, the page's.
-const ANNOUNCE_FALLBACK_MS = 50;
-let announcePending = null; // { frame, timer } of the text waiting for its frame
-let announceLine = desktopLive;
-function announce(text, { inWindow = false } = {}) {
-  if (!desktopLive) return;
-  const cancelPending = () => {
-    if (!announcePending) return;
-    cancelAnimationFrame(announcePending.frame);
-    clearTimeout(announcePending.timer);
-    announcePending = null;
-  };
-  cancelPending();
-  announceLine.textContent = "";
-  if (text === "") return;
-  const pending = { frame: 0, timer: 0 };
-  const setText = () => {
-    if (announcePending !== pending) return;
-    cancelPending();
-    announceLine = (inWindow && desktopDialogRoot?.querySelector("[data-live]")) || desktopLive;
-    announceLine.textContent = text;
-  };
-  pending.frame = requestAnimationFrame(setText);
-  pending.timer = setTimeout(setText, ANNOUNCE_FALLBACK_MS);
-  announcePending = pending;
-}
-
-// One shared tooltip for every trigger, appended to body so no scrolling container clips it.
-const tooltipLayer = createNode("div", "tooltip");
-tooltipLayer.id = "tooltip";
-tooltipLayer.setAttribute("role", "tooltip");
-tooltipLayer.hidden = true;
-document.body.appendChild(tooltipLayer);
-
-let tooltipTrigger = null;
-// Who opened the tooltip, remembered when it is shown: "keyboard" (focus-visible focus) or "pointer". Never worked out again later (decision 6, Ruling 8).
-let tooltipOwner = null;
-let suppressTooltipOnFocus = false;
-// The scroll that a tooltip's own focus (or the render that brought it back) causes must not hide it (docs/backlog-closeout.md decision 7).
-// The window is the clock (250 ms) or a flag held until the next frame, whichever still covers the event: the scroll event of a scroll caused by a
-// focus comes in the next frame's scroll steps, before that frame's animation-frame callbacks, so the flag (cleared by such a callback, it covers
-// every scroll event up to then, not one event) covers a frame that a busy thread delayed past the 250 ms. A hidden tab runs no callbacks: the flag then stays until its first frame (accepted, exception 12).
-const TOOLTIP_FOCUS_SCROLL_MS = 250;
-let ignoreScrollUntil = 0;
-let ignoreNextScroll = false;
-let scrollWindowToken = 0;
-
-function openTooltipScrollWindow() {
-  ignoreScrollUntil = performance.now() + TOOLTIP_FOCUS_SCROLL_MS; // the browser may scroll the tile into view
-  ignoreNextScroll = true;
-  const token = (scrollWindowToken += 1);
-  requestAnimationFrame(() => {
-    if (token === scrollWindowToken) ignoreNextScroll = false;
-  });
-}
-const tooltipScrollWindowOpen = () => ignoreNextScroll || performance.now() < ignoreScrollUntil;
-
-function hideTooltip() {
-  tooltipLayer.hidden = true;
-  tooltipTrigger = null;
-  tooltipOwner = null;
-}
-
-function hideTooltipIfVisible() {
-  if (tooltipLayer.hidden) return false;
-  hideTooltip();
-  return true;
-}
-
-// The boxes of every other tile of the grid (a link, a weather tile, a system tile, the hint tile), for the tooltip that covers one of them.
-function otherTileBoxes(trigger) {
-  return [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])]
-    .filter((tile) => tile !== trigger)
-    .map((tile) => {
-      const r = tile.getBoundingClientRect();
-      return { left: r.left, top: r.top, width: r.width, height: r.height };
-    });
-}
-
-function showTooltipFor(trigger, owner) {
-  if (desktopUi.editMode || dragSession) return; // tooltips are for normal mode only
-  // the text is the trigger's data-tooltip-label (a tile with no text node: the 1×1 city hint) or the [data-tooltip-text] child of a weather tile
-  const text = trigger.dataset.tooltipLabel ?? trigger.querySelector("[data-tooltip-text]")?.textContent;
-  if (!text) return;
-  tooltipTrigger = trigger;
-  tooltipOwner = owner;
-  tooltipLayer.textContent = text;
-  tooltipLayer.style.visibility = "hidden";
-  tooltipLayer.hidden = false;
-  const t = trigger.getBoundingClientRect();
-  const w = tooltipLayer.getBoundingClientRect();
-  const { left, top, side } = placeTooltip({
-    trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
-    tooltip: { width: w.width, height: w.height },
-    viewport: { width: window.innerWidth, height: window.innerHeight }
-  });
-  tooltipLayer.style.left = `${left}px`;
-  tooltipLayer.style.top = `${top}px`;
-  tooltipLayer.dataset.side = side; // the strip of the tooltip's ::before faces the trigger
-  // Not hoverable (pass-through, as on the base): a tooltip the keyboard owns, one the clamp left over its trigger, one with less than the gap
-  // between it and the trigger (its strip would cover the tile's edge), and one that covers another tile (stage 5; it closes when the pointer
-  // leaves the trigger, the pointerout of #favorites). Only a tooltip the pointer opened is hoverable (decision 6, Ruling 8).
-  tooltipLayer.toggleAttribute(
-    "data-passthrough",
-    owner === "keyboard" ||
-      tooltipPassesThrough({
-        trigger: { top: t.top, bottom: t.bottom, left: t.left, width: t.width },
-        tooltip: { left, top, width: w.width, height: w.height },
-        others: otherTileBoxes(trigger)
-      })
-  );
-  tooltipLayer.style.visibility = "";
-}
-
-const tooltipTriggerOf = (event) =>
-  event.target instanceof Element ? event.target.closest("[data-tooltip-trigger]") : null;
-
-favoritesRoot?.addEventListener("pointerover", (event) => {
-  const trigger = tooltipTriggerOf(event);
-  if (trigger && trigger !== tooltipTrigger) showTooltipFor(trigger, "pointer");
+const pageTooltip = createPageTooltip({
+  root: favoritesRoot,
+  mayShow: () => !(desktopUi.editMode || dragSession)
 });
-// A tooltip the keyboard owns stays while the focus stays, whatever the pointer does, and it takes no pointer events (decision 6).
-const keyboardOwnsTooltip = () => tooltipOwner === "keyboard";
 
-// The trigger keeps the tooltip when the pointer goes onto it (the strip included); the tooltip's own pointerout closes it when the pointer
-// goes anywhere but the trigger or itself. No timer (Ruling 8).
-favoritesRoot?.addEventListener("pointerout", (event) => {
-  const trigger = tooltipTriggerOf(event);
-  if (!trigger || trigger !== tooltipTrigger || trigger.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
-  if (tooltipLayer.contains(event.relatedTarget)) return;
-  hideTooltip();
-});
-tooltipLayer.addEventListener("pointerout", (event) => {
-  if (tooltipLayer.contains(event.relatedTarget) || tooltipTrigger?.contains(event.relatedTarget) || keyboardOwnsTooltip()) return;
-  hideTooltip();
-});
-favoritesRoot?.addEventListener("focusin", (event) => {
-  if (suppressTooltipOnFocus) return;
-  const trigger = tooltipTriggerOf(event);
-  if (!trigger || !trigger.matches(":focus-visible")) return;
-  openTooltipScrollWindow();
-  requestAnimationFrame(() => {
-    if (document.activeElement === trigger) showTooltipFor(trigger, "keyboard");
-  });
-});
-favoritesRoot?.addEventListener("focusout", (event) => {
-  if (tooltipTriggerOf(event) === tooltipTrigger) hideTooltip();
-});
-favoritesRoot?.addEventListener(
-  "scroll",
-  () => {
-    if (!tooltipScrollWindowOpen()) hideTooltip();
-  },
-  true
-);
-favoritesRoot?.addEventListener("wheel", hideTooltip, { passive: true });
-favoritesRoot?.addEventListener("touchmove", hideTooltip, { passive: true });
-window.addEventListener("resize", hideTooltip);
-// The tooltip is outside #favorites, so a wheel turn or a touch move over it needs its own listener
-tooltipLayer.addEventListener("wheel", hideTooltip, { passive: true });
-tooltipLayer.addEventListener("touchmove", hideTooltip, { passive: true });
+function tooltipScrollWindowOpen() { return pageTooltip.tooltipScrollWindowOpen(); }
+function hideTooltip() { return pageTooltip.hideTooltip(); }
+function hideTooltipIfVisible() { return pageTooltip.hideTooltipIfVisible(); }
+function keyboardTooltipTileId() { return pageTooltip.keyboardTooltipTileId(); }
+function restoreKeyboardTooltip(id) { return pageTooltip.restoreKeyboardTooltip(id); }
 
 function createStatus(text, { error = false, live = "polite", full = false } = {}) {
   const status = createNode(
@@ -472,151 +273,34 @@ function effectiveWeatherResult() {
 const currentLocation = () => weatherResult?.location ?? weatherLocation;
 const knownCity = () => (weatherLocationError ? null : currentLocation());
 
-function createFavoriteLetterNode(item, source) {
-  const span = createNode("span", "favorite-letter", getFavoriteLetter(item));
-  span.dataset.iconSource = source;
-  span.setAttribute("aria-hidden", "true"); // the tile's aria-label already names the link (docs/favicon-letter-pending.md)
-  return span;
-}
+const tileNodes = createTileNodes({
+  faviconBaseUrl,
+  iconSources,
+  currentColumns,
+  editMode: () => desktopUi.editMode,
+  busy: () => favoritesBusy,
+  gridState: () => widgetsState,
+  addMenuRoot: () => addMenuRoot,
+  hiddenMetrics: () => hiddenMetrics(),
+  metricLabels: () => METRIC_LABELS
+});
 
-// One checker per page load, created on first use (docs/favicon-globe-fallback.md); null without the favicon endpoint.
-let defaultFaviconChecker;
-function getDefaultFaviconChecker() {
-  if (defaultFaviconChecker !== undefined) return defaultFaviconChecker;
-  defaultFaviconChecker = faviconBaseUrl
-    ? createDefaultFaviconChecker({
-        sentinelUrl: getFaviconUrl({ baseUrl: faviconBaseUrl, pageUrl: DEFAULT_FAVICON_SENTINEL_PAGE, size: FAVICON_SIZE }),
-        loadImage: loadBrowserImage,
-        createCanvas: createBrowserCanvas,
-        timeoutMs: DEFAULT_FAVICON_TIMEOUT_MS
-      })
-    : null;
-  return defaultFaviconChecker;
-}
+function createFavoriteLetterNode(item, source) { return tileNodes.createFavoriteLetterNode(item, source); }
+function getDefaultFaviconChecker() { return tileNodes.getDefaultFaviconChecker(); }
+function isPictureMissing(item) { return tileNodes.isPictureMissing(item); }
+function attachDefaultFaviconCheck(image, url, makeLetter) { return tileNodes.attachDefaultFaviconCheck(image, url, makeLetter); }
+function createFavoriteIconNode(model, item) { return tileNodes.createFavoriteIconNode(model, item); }
+function markTextAlign(tile, item, cell) { return tileNodes.markTextAlign(tile, item, cell); }
+function createFavoriteTile(item, cell, icon) { return tileNodes.createFavoriteTile(item, cell, icon); }
+function createIconButton(className, text, iconName) { return tileNodes.createIconButton(className, text, iconName); }
+function displayedSize(item) { return tileNodes.displayedSize(item); }
+function loadBrowserImage(src) { return tileNodes.loadBrowserImage(src); }
+function decodePicture(src) { return tileNodes.decodePicture(src); }
+function createBrowserCanvas(width, height) { return tileNodes.createBrowserCanvas(width, height); }
+function createChromeTile(item) { return tileNodes.createChromeTile(item); }
+function createRemoveBadge(item) { return tileNodes.createRemoveBadge(item); }
 
-// docs/icon-upload.md decision 7: the link has a picture of its own that is not on this computer.
-const isPictureMissing = (item) => getFavoriteIconModel(item, iconSources).missingPicture === true;
-
-const PICTURE_COPY = {
-  choose: "Choose file\u2026",
-  reading: "Reading the file\u2026",
-  rules: "PNG, JPEG, WebP, GIF or SVG, up to 10 MB. A square one looks best, other shapes get empty space around. An animation keeps its first frame.",
-  stays: "The file stays on this computer: Quiet Tab has no server, and Chrome sync has no room for pictures. Your other devices show the first letter of the name until you choose the same file there.",
-  elsewhere: "Another file, or removing the picture, takes it off your other devices too.",
-  missing: "This picture isn't on this computer, so the tile shows the first letter of the name. Quiet Tab has no server, and Chrome sync has no room for pictures. Choose the same file here to see it. Another file, or removing the picture, takes it off your other devices too.",
-  missingName: "Not on this computer",
-  missingTitle: "Its picture isn't on this computer. Edit the link to choose it here."
-};
 const PICTURE_SLOW_READ_MS = 300; // decision 2: the button names the wait only when it is long
-
-// Shared by the grid tile and the onboarding row so the rules cannot drift. Call it BEFORE `image.src` is set and
-// before the node is inserted. A known "default" verdict returns the letter node to use instead of the image; a
-// known "real" verdict or a failed checker returns null and leaves the image as it is; an unknown URL shows the
-// neutral chip (`data-icon-check="pending"`, set now, before insertion; no globe pixel) until its first `load` has been classified.
-function attachDefaultFaviconCheck(image, url, makeLetter) {
-  const checker = getDefaultFaviconChecker();
-  if (!checker || checker.failed) return null;
-  const verdict = checker.verdictFor(url);
-  if (verdict === "default") return makeLetter();
-  if (verdict === "real") return null;
-  image.dataset.iconCheck = "pending";
-  image.addEventListener(
-    "load",
-    async () => {
-      const result = await checker.check(url, image);
-      if (!image.isConnected) return;
-      if (result === "default") image.replaceWith(makeLetter());
-      else image.dataset.iconCheck = "done";
-    },
-    { once: true }
-  );
-  return null;
-}
-
-// Marks of own pictures that are here but that Chrome could not decode: their letter is final (see pictureHasArrived).
-const brokenPictures = new Set();
-
-// docs/emoji-icon.md decision 6: the emoji is text in the icon cell; the tile's aria-label already names the link.
-function createFavoriteEmojiNode(emoji) {
-  const span = createNode("span", "favorite-emoji", emoji);
-  span.setAttribute("aria-hidden", "true");
-  return span;
-}
-
-function createFavoriteIconNode(model, item) {
-  if (model.type === "emoji") return createFavoriteEmojiNode(model.emoji);
-
-  if (model.type === "image") {
-    const image = createNode("img", "favorite-icon");
-    image.alt = "";
-    // Its own picture is here already (docs/icon-upload.md decision 8): neither lazy nor decoded late, so the cell is never empty.
-    if (!model.own) image.loading = "lazy";
-    image.decoding = model.own ? "sync" : "async";
-    image.dataset.iconSource = model.own ? "upload" : item.iconMode === "custom" ? "custom" : "favicon";
-    image.addEventListener("error", () => {
-      image.replaceWith(createFavoriteLetterNode(item, "letter"));
-      if (model.own) brokenPictures.add(item.iconUpload);
-    });
-    if (item.iconMode !== "custom") {
-      const letter = attachDefaultFaviconCheck(image, model.src, () => createFavoriteLetterNode(item, "letter"));
-      if (letter) return letter;
-    }
-    image.src = model.src;
-    return image;
-  }
-
-  return createFavoriteLetterNode(item, "letter");
-}
-
-// docs/tile-text-align.md decision 1: only left and right are marked, and never on a 1×1 tile (it is always centered and keeps the choice for a larger size).
-function markTextAlign(tile, item, cell) {
-  if ((cell.w > 1 || cell.h > 1) && item.textAlign && item.textAlign !== "center") tile.dataset.textAlign = item.textAlign;
-}
-
-// Spec § Tile content by size: the lines come from favoriteTileText (docs/tile-text-options.md decision 2); text only via text nodes.
-function createFavoriteTile(item, cell, icon = createFavoriteIconNode(getFavoriteIconModel(item, iconSources), item)) {
-  const button = createNode("button", "favorite-tile");
-  const editing = desktopUi.editMode;
-
-  button.type = "button";
-  button.dataset.favoriteAction = editing ? "edit" : "open";
-  button.dataset.favoriteId = item.id;
-  button.dataset.widgetId = item.id;
-  // docs/icon-upload.md decision 7: the second line says why the letter is there; it is the tile's description, not its name.
-  button.title = isPictureMissing(item) ? `${item.label}\n${PICTURE_COPY.missingTitle}` : item.label;
-  button.setAttribute("aria-label", favoriteTileName(item, cell, editing)); // docs/tile-text-options.md decision 3: the host joins the name when it is the only text
-  // The colour of a tile (docs/visual-language-foundation.md decisions 2, 4 and 5): a tile whose source is auto or manual is filled with a soft colour made
-  // from its stored colour (the hue and the saturation are variables, the theme tokens in the CSS pick the lightness); a tile whose source is none stays the card
-  // colour and carries the soft colour of its domain for the letter circle and the pending chip.
-  if (item.backgroundColorSource === "auto" || item.backgroundColorSource === "manual") {
-    const { hue, saturation } = tileFillChannels(item.backgroundColor);
-    button.dataset.fill = "color";
-    button.style.setProperty("--tile-hue", String(hue));
-    button.style.setProperty("--tile-saturation", String(saturation));
-  } else {
-    const { hue, saturation } = tileFillChannels(fallbackColorForDomain(item.domain));
-    button.style.setProperty("--chip-hue", String(hue));
-    button.style.setProperty("--chip-saturation", String(saturation));
-  }
-  button.appendChild(icon);
-  // Which lines the tile draws is decided by favoriteTileText (docs/tile-text-options.md decision 2): a 1×1 tile none, a 2×1 tile one line
-  // (the name, or the host in its place), a 1×2 and a 2×2 tile the name and the host as the switches allow. A size that has a text box
-  // and draws no line is marked.
-  const lines = favoriteTileText(item, cell);
-  if (lines.name || lines.host) {
-    const text = createNode("span", "favorite-tile__text");
-    if (lines.name) text.appendChild(createNode("span", "favorite-tile__label", item.label)).dataset.text = item.label;
-    if (lines.host) text.appendChild(createNode("span", "favorite-tile__host", item.domain));
-    button.appendChild(text);
-  } else if (cell.w === 2 || cell.h === 2) {
-    button.dataset.tileText = "none";
-  }
-  markTextAlign(button, item, cell);
-
-  button.disabled = favoritesBusy;
-  button.setAttribute("aria-disabled", String(favoritesBusy));
-  return button;
-}
 
 // One option of a segmented control (variant "segment") or one chip of the On tile row (variant "chip"): label.segmented__option / label.chip > input + b.segmented__label[data-text] > i.segmented__content (glyph + the one text span).
 // The glyph and the text are one unit (content), centred in a label that is as wide as the bold face needs: data-text feeds the bold-face reserve
@@ -686,12 +370,6 @@ function createToggleGroup(items) {
   return group;
 }
 
-function createIconButton(className, text, iconName) {
-  const button = createNode("button", className);
-  button.append(createIconNode(iconName), document.createTextNode(text));
-  return button;
-}
-
 // docs/emoji-icon.md decision 2: the hint names the keys of the user's own system.
 function emojiPickerHint() {
   const platform = navigator.userAgentData?.platform;
@@ -712,43 +390,9 @@ function createColorButton(className, name, icon) {
   return button;
 }
 
-// The size the tile is shown at: its cell in the displayed layout (an item whose stored grid is missing or malformed
-// is shown unplaced at its fallback size), else 1×1.
-function displayedSize(item) {
-  const cell = widgetsState ? displayLayout(widgetsState.items, currentColumns()).get(item.id) : null;
-  return cell ? { w: cell.w, h: cell.h } : { w: 1, h: 1 };
-}
-
 function readSize(value) {
   const match = /^([12])x([12])$/.exec(String(value ?? ""));
   return match ? { w: Number(match[1]), h: Number(match[2]) } : null;
-}
-
-function loadBrowserImage(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Image failed to load"));
-    image.src = src;
-  });
-}
-
-// The image of a chosen file (docs/icon-upload.md decision 3): a data: address, so no CORS mode; it rejects what Chrome cannot decode.
-function decodePicture(src) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Image failed to load"));
-    image.src = src;
-  });
-}
-
-function createBrowserCanvas(width, height) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  return canvas;
 }
 
 // docs/emoji-icon.md decision 7: the emoji drawn on a canvas with its painted box on the centre; its colour is read as the colour of a site icon is.
@@ -1555,39 +1199,6 @@ function createCityHintTile(cell, item, editing = desktopUi.editMode) {
   return button;
 }
 
-// The three system tiles (docs/app-settings.md decisions 1 and 5): role -> the name, which is the tooltip too, and the icon.
-const CHROME_TILES = { edit: ["Edit grid", "grid3x3"], add: ["Add", "plus"], settings: ["Settings", "settings"] };
-
-function createChromeTile(item) {
-  const [label, icon] = CHROME_TILES[item.role];
-  const button = createNode("button", "chrome-tile");
-  button.type = "button";
-  button.dataset.widgetId = item.id;
-  button.dataset.chromeRole = item.role;
-  button.dataset.tooltipTrigger = "";
-  button.dataset.tooltipLabel = label;
-  button.setAttribute("aria-label", label);
-  if (item.role === "edit") button.setAttribute("aria-pressed", String(desktopUi.editMode));
-  else if (item.role === "add" && desktopUi.editMode && hiddenMetrics().length > 0) {
-    button.setAttribute("aria-haspopup", "menu"); // spec § Add menu: it opens the Add menu instead of the dialog
-    button.setAttribute("aria-expanded", String(addMenuRoot !== null));
-    if (addMenuRoot !== null) button.setAttribute("aria-controls", "add-menu");
-  }
-  button.appendChild(createIconNode(icon, { size: 20 }));
-  return button;
-}
-
-function createRemoveBadge(item) {
-  const hidden = item.type === "weather-metric";
-  const label = hidden ? METRIC_LABELS[weatherMetricKey(item.id)] : item.label;
-  const badge = createNode("button", "tile-remove");
-  badge.type = "button";
-  badge.dataset.removeFor = item.id;
-  badge.setAttribute("aria-label", hidden ? `Hide ${label}` : `Delete ${label}`);
-  badge.appendChild(createIconNode("minus", { size: 12 }));
-  return badge;
-}
-
 // ---- A new link's tile that is off screen is scrolled to and ringed for 2 s (docs/link-dialog-validation.md decision 4) ----
 const ADDED_HIGHLIGHT_MS = 2000;
 const ADDED_EDGE_MARGIN_PX = 6; // the tiles' scroll-margin: a tile closer to an edge than this has its ring cut
@@ -2003,8 +1614,8 @@ async function importGrid(screen, content, replace, button) {
   closeDesktopDialog();
   if (replace) window.scrollTo(0, 0);
   // The message of a heal of a cleared storage stays before the result, and the chip with the button Reload stays alone.
-  const healed = desktopStatus?.textContent === LAYOUT_RESET_MESSAGE && LAYOUT_RESET_MESSAGE;
-  if (!layoutFailureChipShown) showDesktopStatus(sentences(healed, text), { tone: "info" });
+  const healed = statusLine.shownText() === LAYOUT_RESET_MESSAGE && LAYOUT_RESET_MESSAGE;
+  if (!statusLine.failureChipShown()) showDesktopStatus(sentences(healed, text), { tone: "info" });
 }
 
 async function runImport(screen, content, replace, button, text) {
@@ -2767,12 +2378,12 @@ function focusWidgetTarget(targets, { preventScroll = false, reveal = false, too
     const selector = badge ? `[data-remove-for="${CSS.escape(id)}"]` : `.desktop-grid > [data-widget-id="${CSS.escape(id)}"]`;
     const node = favoritesRoot?.querySelector(selector);
     if (!(node instanceof HTMLElement) || node.matches(":disabled")) continue;
-    suppressTooltipOnFocus = !tooltip;
+    pageTooltip.suppressOnFocus(!tooltip);
     try {
       if (preventScroll) node.focus({ preventScroll: true });
       else node.focus();
     } finally {
-      suppressTooltipOnFocus = false;
+      pageTooltip.suppressOnFocus(false);
     }
     if (reveal && !isSafelyInsideWindow(node)) node.scrollIntoView({ block: "nearest", behavior: "auto" });
     return true;
@@ -3066,7 +2677,7 @@ function healNoticeFor(shownState) {
 // Runs `change` (it hides or replaces the status chip) and gives a focus that was inside the chip (on `Reload`) to the Edit grid tile without scrolling
 // (docs/small-defects.md decision 6). The focus is read BEFORE `change`: hiding a focused element drops the focus to `body`.
 function changeStatusKeepFocus(change) {
-  const focusWasInStatus = Boolean(desktopStatus?.contains(document.activeElement));
+  const focusWasInStatus = statusLine.hasFocus();
   change();
   if (focusWasInStatus) focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
 }
@@ -3075,7 +2686,7 @@ function changeStatusKeepFocus(change) {
 // `Reload` chip of an earlier failed heal), the focus by `changeStatusKeepFocus`.
 function applySilentHeal() {
   widgetsEnsureFailed = false;
-  changeStatusKeepFocus(() => { if (desktopStatusPersistent) showDesktopStatus(""); });
+  changeStatusKeepFocus(() => { if (statusLine.persistentShown()) showDesktopStatus(""); });
 }
 
 // A healthy re-read that has every default tile (docs/backlog-closeout.md decision 3, 154 (4)): the ensure that failed at load has been completed
@@ -3110,17 +2721,16 @@ function focusGridContainer({ ring = true } = {}) {
 function showLayoutRestoreFailure() {
   focusGridContainer();
   showDesktopStatus(LAYOUT_RESTORE_FAILED_MESSAGE, { persist: true });
-  if (!desktopStatus) return;
+  if (!statusLine.hasChip()) return;
   const reload = createNode("button", "button desktop-status__reload", "Reload");
   reload.type = "button";
   reload.addEventListener("click", () => location.reload());
-  desktopStatus.append(reload);
-  layoutFailureChipShown = true;
+  statusLine.addFailureControl(reload);
 }
 
 // Escape on the failure chip: hide it; if focus was inside (on Reload) it returns to the desk container, never to body.
 function dismissLayoutFailureChip() {
-  const focusWasInside = Boolean(desktopStatus?.contains(document.activeElement));
+  const focusWasInside = statusLine.hasFocus();
   showDesktopStatus("");
   if (focusWasInside) focusGridContainer();
 }
@@ -3272,7 +2882,7 @@ async function refreshDeskOnReturn() {
       clearEnsureChipOnHealthyRead(fresh);
       applyReadDesk(fresh);
       // docs/small-defects.md decision 6: after the render (Edit grid is drawn), also when the grid did not change
-      if (layoutFailureChipShown) changeStatusKeepFocus(() => showDesktopStatus(""));
+      if (statusLine.failureChipShown()) changeStatusKeepFocus(() => showDesktopStatus(""));
     } else await healReadDesk(fresh);
   } finally {
     deskRefreshRunning = false;
@@ -3285,7 +2895,7 @@ async function refreshDeskOnReturn() {
 // A drawn letter can have its picture by now with an equal state: the picture was written but the sync write failed while the
 // stored link already had the mark, or an earlier read of local storage failed here (docs/icon-upload.md decision 8).
 const pictureHasArrived = (items) =>
-  items.some((item) => item.iconMode === "custom" && item.iconUpload && !isPictureMissing(item) && !brokenPictures.has(item.iconUpload) &&
+  items.some((item) => item.iconMode === "custom" && item.iconUpload && !isPictureMissing(item) && !tileNodes.pictureFailed(item.iconUpload) &&
     favoritesRoot?.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(item.id)}"] > [data-icon-source="letter"]`));
 
 // A healthy state, synchronously (nothing may change between the decision and the render): equal means nothing happens, no DOM change at all;
@@ -3385,14 +2995,14 @@ function focusedWidgetId() {
 function restoreFocus(target) {
   if (!target || (document.activeElement && document.activeElement !== document.body)) return;
   const selector = target.badge ? `[data-remove-for="${CSS.escape(target.id)}"]` : `[data-widget-id="${CSS.escape(target.id)}"]`;
-  suppressTooltipOnFocus = true;
+  pageTooltip.suppressOnFocus(true);
   try {
     const node = favoritesRoot.querySelector(selector) ?? (target.badge ? favoritesRoot.querySelector(EDIT_TILE_SELECTOR) : null);
     // the node was focused before the re-render replaced it: putting the focus back must not scroll the page (docs/onboarding-wizard-polish.md
     // decision 2: a re-render right after Finish re-focused Edit grid and scrolled to it)
     node?.focus({ preventScroll: true });
   } finally {
-    suppressTooltipOnFocus = false;
+    pageTooltip.suppressOnFocus(false);
   }
 }
 
@@ -3607,30 +3217,6 @@ function alignJiggle(grid) {
   for (const animation of grid.getAnimations({ subtree: true })) {
     if (animation.animationName === "tile-jiggle") animation.startTime = 0;
   }
-}
-
-// The widget id of the tile whose tooltip is shown for KEYBOARD focus (the tile is the focused element and matches :focus-visible), else null.
-// A tooltip that is open for the pointer is not remembered: the pointer opens it again on the next move (docs/backlog-closeout.md decision 6).
-function keyboardTooltipTileId() {
-  const trigger = tooltipTrigger;
-  if (!trigger || tooltipLayer.hidden || document.activeElement !== trigger || !trigger.matches(":focus-visible")) return null;
-  return trigger.dataset.widgetId ?? null;
-}
-
-// After the render: when the focused element is that tile's new node (same data-widget-id, still keyboard-focused) show its tooltip again
-// (normal mode, no drag: showTooltipFor returns in the others), and open the scroll window, because the render may have scrolled.
-function restoreKeyboardTooltip(id) {
-  if (!id) return;
-  const tile = document.activeElement;
-  if (!(tile instanceof HTMLElement) || tile.dataset.widgetId !== id || !tile.matches("[data-tooltip-trigger]") || !tile.matches(":focus-visible")) return;
-  if (desktopUi.editMode || dragSession) return;
-  // A tile that another tab carried wholly out of the window (the focus does not scroll to it: restoreFocus uses preventScroll) gets no tooltip: it would
-  // stand against the window edge with no tile beside it (docs/backlog-closeout.md decision 6, checkpoint L1-01).
-  const box = tile.getBoundingClientRect();
-  const root = document.documentElement;
-  if (box.bottom <= 0 || box.top >= root.clientHeight || box.right <= 0 || box.left >= root.clientWidth) return;
-  openTooltipScrollWindow();
-  showTooltipFor(tile, "keyboard"); // the owner is the keyboard: the tooltip stays pass-through and closes with the focus only
 }
 
 // A resize only re-renders (when the column count, the cell size or the rows of the window changed); it never writes.
@@ -3857,11 +3443,11 @@ function reattachDrag() {
 function focusDragTile(domId) {
   const tile = favoritesRoot?.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(domId)}"]`);
   if (!(tile instanceof HTMLElement)) return;
-  suppressTooltipOnFocus = true;
+  pageTooltip.suppressOnFocus(true);
   try {
     tile.focus();
   } finally {
-    suppressTooltipOnFocus = false;
+    pageTooltip.suppressOnFocus(false);
   }
 }
 
@@ -4014,11 +3600,11 @@ function applyPendingFocus() {
     const target = document.querySelector(selector); // an opener may live in a desktop dialog, outside the grid
     if (target instanceof HTMLElement && !target.matches(":disabled")) {
       // The switch of edit mode is the place of a focus that lost its own: it shows no tooltip (docs/app-settings.md decision 5), as after every other return.
-      suppressTooltipOnFocus = selector === EDIT_TILE_SELECTOR;
+      pageTooltip.suppressOnFocus(selector === EDIT_TILE_SELECTOR);
       try {
         target.focus({ preventScroll });
       } finally {
-        suppressTooltipOnFocus = false;
+        pageTooltip.suppressOnFocus(false);
       }
       return;
     }
@@ -4314,9 +3900,9 @@ if (favoritesRoot) {
       return;
     }
     const layer = escapeLayer(desktopUi, {
-      tooltip: !tooltipLayer.hidden,
+      tooltip: pageTooltip.isShown(),
       onboardingWizard: Boolean(onboardingWizardRoot),
-      status: layoutFailureChipShown
+      status: statusLine.failureChipShown()
     });
     if (layer === "drag") {
       event.preventDefault();
@@ -4510,7 +4096,7 @@ async function retryWeather({ automatic = false, ignorePause = false } = {}) {
     weatherLocation = null;
     weatherLocationError = "";
     clearTimeout(weatherRetryTimer);
-    if (!automatic && !desktopStatusPersistent) showDesktopStatus(""); // a failure text of an earlier attempt would now contradict the hint tile
+    if (!automatic && !statusLine.persistentShown()) showDesktopStatus(""); // a failure text of an earlier attempt would now contradict the hint tile
     syncCityShown(); // an open window follows the city that is gone (decision 4)
     weatherOnlineMemory = null; // the memory is cleared in every outcome that is still current; after this one nothing is due
     renderFavorites();
@@ -4538,7 +4124,7 @@ async function retryWeather({ automatic = false, ignorePause = false } = {}) {
 
   if (failed) {
     if (!automatic) {
-      if (desktopStatusPersistent) {
+      if (statusLine.persistentShown()) {
         announce(outcome.failed); // the ensure message keeps the status line; the failure is spoken once
       } else {
         showDesktopStatus(""); // clear first so an identical text is announced again
@@ -4548,7 +4134,7 @@ async function retryWeather({ automatic = false, ignorePause = false } = {}) {
     clearTimeout(weatherRetryTimer);
     weatherRetryTimer = setTimeout(endWeatherRetryCooldown, Math.max(0, weatherUi.retry.availableAt - Date.now()) + 10);
   } else if (!automatic) {
-    if (!desktopStatusPersistent) showDesktopStatus(""); // an earlier failure text would now contradict the tiles
+    if (!statusLine.persistentShown()) showDesktopStatus(""); // an earlier failure text would now contradict the tiles
     announce("Weather updated");
   }
   replayRememberedOnline(generation);
@@ -4617,7 +4203,7 @@ function scheduleCityMessage() {
 
 function showCityMessage() {
   if (!cityMessage || desktopDialogRoot || favoritesBusy) return;
-  const free = desktopStatus.hidden && !tidyStrip;
+  const free = statusLine.chipHidden() && !tidyStrip;
   const { text, failed } = cityMessage;
   if (!free && failed) return;
   cityMessage = null;

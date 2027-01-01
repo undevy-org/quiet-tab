@@ -57,6 +57,8 @@ function stripJs(text) {
 }
 
 const js = async () => stripJs(await read("newtab.js"));
+// The status line module, the two spaces of its factory removed, so that a top-level function is sliced as in newtab.js.
+const statusJs = async () => stripJs((await read("statusLine.js")).replace(/^ {2}/gm, ""));
 function fn(code, name) {
   const start = code.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
   assert.notEqual(start, -1, `function ${name} exists`);
@@ -129,17 +131,18 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(covered.some((r) => /opacity:\s*0(?![.\d])|clip-path|color:\s*transparent/.test(r.body)), "the chip is made unpainted");
     assert.ok(hasDecl(rulesFor(css, ".desktop-status"), "z-index: 50;"), "the chip stays at z-index 50");
     const code = await js();
-    assert.doesNotMatch(code, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
+    for (const text of [code, await statusJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
   });
 
   it("decision 12: --status-reserve is written by a ResizeObserver on #desktop-status from the border box plus --status-chip-offset-bottom", async () => {
-    const code = await js();
+    const code = await statusJs();
     const at = code.indexOf("new ResizeObserver(");
     assert.notEqual(at, -1, "a ResizeObserver exists");
     const block = enclosing(code, at);
     const target = block.match(/\.observe\(\s*(\w+)\s*\)/);
     assert.ok(target, "it observes one element");
-    assert.match(code, new RegExp(`const ${target[1]} = document\\.(?:querySelector\\(["']#desktop-status["']\\)|getElementById\\(["']desktop-status["']\\))`), "that element is #desktop-status");
+    assert.match(code, new RegExp(`const \\{ chip: ${target[1]}\\b[^}]*\\} = deps;`), "that element is the chip handed in");
+    assert.match(await js(), /createStatusLine\(\{\s*chip: document\.querySelector\("#desktop-status"\),/, "that element is #desktop-status");
     // since run 53 (docs/layers-weather-polish.md decision 2) the observer and showDesktopStatus share one writer, writeStatusReserve
     assert.match(block, /writeStatusReserve\(/, "it writes --status-reserve through the shared writer");
     const writer = code.slice(code.indexOf("function writeStatusReserve("), code.indexOf("\n}\n", code.indexOf("function writeStatusReserve(")));
@@ -154,7 +157,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const desktop = rulesFor(css, ".desktop");
     assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold; since run 69, the room of the action panel and the strip) to the grid pad");
     assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px))"), "the root's scroll-padding-bottom is the reserve and the room");
-    assert.doesNotMatch(await js(), /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
+    for (const text of [await js(), await statusJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
   });
 
   it("decision 7 / 12: revealAddedTile's bottom edge accounts for the chip reserve (through isSafelyInsideWindow, which it calls)", async () => {
@@ -163,7 +166,8 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const inside = fn(code, "isSafelyInsideWindow");
     assert.match(inside, /--status-reserve/, "it reads the property by name");
     assert.match(inside, /rootPx\("--status-reserve"\) \+ rootPx\("--action-room"\)/, "it reads both values, the chip's and the panel's (run 69)");
-    assert.match(code, /const rootPx = \(name\) => Number\.parseFloat\(document\.documentElement\.style\.getPropertyValue\(name\)\) \|\| 0;/);
+    assert.match(await statusJs(), /const rootPx = \(name\) => Number\.parseFloat\(document\.documentElement\.style\.getPropertyValue\(name\)\) \|\| 0;/);
+    assert.match(code, /function rootPx\(name\) \{ return statusLine\.rootPx\(name\); \}/);
     assert.match(inside, /clientHeight\s*-/, "the safe bottom edge is the window height minus the reserve while a chip is shown");
   });
 
