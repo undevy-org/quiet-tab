@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`. No UI change and no change of `src/`: the page is byte for byte the same. Run 94.
+`implemented`. No UI change and no change of `src/`: the page is byte for byte the same. Run 94.
 
 ## Intake log
 

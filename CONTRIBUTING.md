@@ -44,6 +44,7 @@ Both must pass before a release.
   weather API client (`weatherApi.js`), weather persistence
   (`weatherStore.js`), weather mutations (`weatherService.js`), UI
   (`newtab.js`).
+- No new shared state in `src/newtab.js` and no new module-level `let` in `src/`: a new feature keeps its state in its own module (`docs/newtab-state-map.md`, "Rules of a screen module"); `test/newtabState.test.js` checks it.
 
 ## Feature specs and private paths
 
