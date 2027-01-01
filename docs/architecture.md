@@ -12,6 +12,9 @@ forecast cache, a per-device "city prompt dismissed" flag and the pictures of
 links chosen from files persist to `chrome.storage.local`. The whole setup can be
 saved to a file and read back (`docs/grid-backup.md`).
 
+The variables of `src/newtab.js` are mapped to the screens that own them, and no new shared state may be added there:
+the map, the rules of a screen module and the test that holds both are described in `docs/newtab-state-map.md`.
+
 ## Components
 
 | File | Responsibility |
