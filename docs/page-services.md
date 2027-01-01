@@ -45,19 +45,22 @@ Data compatibility: not required (nothing stored changes).
      `tooltipTrigger`, `tooltipOwner`, `suppressTooltipOnFocus`, `ignoreScrollUntil`, `ignoreNextScroll`, `scrollWindowToken`.
    - `tiles`: `createFavoriteLetterNode`, `getDefaultFaviconChecker`, `attachDefaultFaviconCheck`, `createFavoriteEmojiNode`,
      `createFavoriteIconNode`, `markTextAlign`, `createFavoriteTile`, `createIconButton`, `displayedSize`, `loadBrowserImage`,
-     `decodePicture`, `createBrowserCanvas`, `createChromeTile`, `createRemoveBadge`, the constants `PICTURE_COPY` and
-     `CHROME_TILES`, and the state `defaultFaviconChecker` and `brokenPictures`.
+     `decodePicture`, `createBrowserCanvas`, `createChromeTile`, `createRemoveBadge`, `isPictureMissing`, the constants
+     `PICTURE_COPY` and `CHROME_TILES`, and the state `defaultFaviconChecker` and `brokenPictures`. `PICTURE_SLOW_READ_MS`
+     stays in `newtab.js`: only the link window uses it.
    - A helper that only moved code uses moves with it. A helper that code left in `newtab.js` also uses stays in `newtab.js`
      and is passed through `deps`, or, if it is pure, moves to the pure module where its kind already lives and is imported by
      both. `createStatus` (the paragraph of the unreadable grid) stays: it belongs to `core`.
 
 4. **What stays in `newtab.js`.** The nodes of the page that other screens own or share (`#favorites`, `#grid-bar`,
-   `#grid-actions`) are looked up in `newtab.js` and passed in. `#desktop-status` and `#desktop-live` are looked up in
-   `newtab.js` and passed to `createStatusLine`; after the move no code of `newtab.js` reads or writes these two nodes, it
-   asks the status line (decision 5).
+   `#grid-actions`) are looked up in `newtab.js` and passed in. `#desktop-status` and `#desktop-live` are looked up inside
+   the arguments of the call, `createStatusLine({ chip: document.querySelector("#desktop-status"), ... })`, with no `const`
+   of their own: a `const` would stay a row of the map. After the move no code of `newtab.js` reads or writes these two
+   nodes, it asks the status line (decision 5).
 
 5. **No screen touches the state of another (rule 3).** Every read or write of the moved state from outside becomes a call.
-   The names of the returned functions are the implementer's, the set of questions and requests is fixed here:
+   The set of questions and requests is fixed here. A function that exists today keeps its name as a property of the
+   returned object; the names of the new questions are the implementer's.
 
    | Today, from another screen | After |
    |---|---|
@@ -69,9 +72,10 @@ Data compatibility: not required (nothing stored changes).
    | `desktopStatus.append(reload)` with `layoutFailureChipShown = true` | one request: add this control to the chip and mark it as the failure chip |
    | reads `layoutFailureChipShown` | a question: is the failure chip shown |
    | `hideTooltip()`, `hideTooltipIfVisible()`, `showTooltipFor(trigger, owner)`, `openTooltipScrollWindow()`, `tooltipScrollWindowOpen()`, `keyboardTooltipTileId()`, `restoreKeyboardTooltip(id)` | the same seven, returned by the tooltip |
-   | writes `suppressTooltipOnFocus = true / false` | a request: stop or allow the tooltip on focus |
+   | writes `suppressTooltipOnFocus` (`true`, `false`, and two computed values: `!tooltip`, `selector === EDIT_TILE_SELECTOR`) | a request that takes a boolean: stop or allow the tooltip on focus |
    | reads `tooltipLayer.hidden` | a question: is the tooltip shown |
    | `brokenPictures.has(mark)` | a question: did this picture fail to decode |
+   | `createFavoriteTile`, `createIconButton`, `createChromeTile`, `createRemoveBadge`, `createFavoriteLetterNode`, `createFavoriteIconNode`, `markTextAlign`, `attachDefaultFaviconCheck`, `getDefaultFaviconChecker`, `loadBrowserImage`, `decodePicture`, `createBrowserCanvas`, `displayedSize`, `isPictureMissing` | the same fourteen, returned by the tile nodes |
    | `PICTURE_COPY` | a constant exported by `src/tileNodes.js`, imported where it is used |
    | `tile.dataset.tooltipTrigger = ""` in the tile makers | unchanged: it is a mark on a node, not state of the tooltip |
 
@@ -79,14 +83,29 @@ Data compatibility: not required (nothing stored changes).
    the chip goes (`keepHoldAcrossChipRelease`), the end of the Tidy up strip (`endTidyStrip`), the wait of the city message
    (`scheduleCityMessage`), the live line of the open window; for the tooltip "may a tooltip be shown now" (not edit mode, no
    drag) and the root of the grid; for the tile nodes the favicon base address, the icon sources, the current columns, edit
-   mode, the busy flag, the hidden weather metrics and their labels. Values that change are passed as functions that read
-   them at the moment of use, never as a copy.
+   mode, the busy flag, the state of the grid (`displayedSize` reads it), the root of the Add menu (`createChromeTile` reads
+   it), the hidden weather metrics and their labels. A value that changes, and every name that `newtab.js` declares below
+   the call of the factory (for example `METRIC_LABELS`, `hiddenMetrics`), is passed as a function that reads it at the
+   moment of use, never as a copy: a copy of a changing value goes stale, and a name declared lower cannot be read yet
+   when the factory is called.
+
+   **How `newtab.js` calls them.** The object of each factory is one top-level `const` (`statusLine`, `pageTooltip`,
+   `tileNodes`); it is never destructured, because every name of a destructuring is a row of the map. For each function of
+   the table that keeps its name, `newtab.js` keeps a function declaration of that name that only passes its arguments on
+   (`function announce(text, options) { return statusLine.announce(text, options); }`). So the text of every call in the
+   code that stays is unchanged, the source assertions and the deliberate breakages that speak of those calls keep
+   holding, and a call changes once, in the run that moves its screen out. A pass-on function is not state and is not on
+   the map; it is deleted when its last caller leaves `newtab.js`. The new questions have no pass-on function: the code
+   that asked the variable asks the object (`statusLine.<question>()`).
 
 6. **The order of what the page does at load does not change.** Today the tooltip node is appended to `body` and the tooltip
    listeners are added while `newtab.js` is evaluated, before every listener that stands below them in the file. After the
-   move `newtab.js` calls `createPageTooltip` and `createStatusLine` at the place where their first moved statement stood, so
-   every node is created and every listener is added in the same order relative to the ones that stay. The factory does this
-   work when it is called; loading the three files alone does nothing (rule 4).
+   move `newtab.js` calls `createStatusLine`, `createPageTooltip` and `createTileNodes` at the place where the first moved
+   statement of each stood, so every node is created and every listener is added in the same order relative to the ones
+   that stay. The lookup of `#grid-bar` and `#grid-actions`, which stands ten lines lower today, moves above the call of
+   `createStatusLine` (two lookups of nodes, no effect on the page). Everything else that a factory needs and that is
+   declared lower is passed as a function (decision 5). The factory does its work when it is called; loading the three
+   files alone does nothing (rule 4).
 
 7. **The map shrinks (rule 6).** The 18 rows of `status`, `tooltip` and `tiles` leave `test/newtabStateMap.js`. The three
    objects the factories return are three new top-level `const` of `newtab.js` and get three rows of kind `binding`, owned by
@@ -95,18 +114,26 @@ Data compatibility: not required (nothing stored changes).
    today. If the move shows that one of the 18 cannot leave (for example a value that `newtab.js` itself must own), the row
    stays, the limit is higher by one and the plan of the run says which name and why.
 
-8. **Tests move with the code (rule 5).** A source assertion of `test/newtabSource.test.js`, `test/weatherSource.test.js`
-   or `test/layersLowWindowSource.test.js` that pins moved text reads the new file and keeps its meaning; none is deleted or
+8. **Tests move with the code (rule 5).** A source assertion of `test/newtabSource.test.js`, `test/weatherSource.test.js`,
+   `test/layersLowWindowSource.test.js` or `test/linkWindowSource.test.js` (it looks for the texts of `PICTURE_COPY`), and of
+   any other test file that `npm test` shows red after the move, that pins moved text reads the new file and keeps its
+   meaning. Two known cases: the assertion of `test/layersLowWindowSource.test.js` that wants
+   `const X = document.querySelector("#desktop-status")` in `newtab.js` is rewritten for the lookup inside the call and the
+   observer in `src/statusLine.js`; the test of `test/newtabSource.test.js` that builds a sandbox from `brokenPictures`,
+   `createFavoriteIconNode` and `pictureHasArrived` takes each piece from the file where it now lives. None is deleted or
    loosened, and an assertion of the kind "newtab.js does not contain X" keeps holding for `newtab.js` and is also held for
    the new file where X could now appear. Each new module gets its own test file that runs the factory with test `deps` and
    hand-made stand-ins for the few nodes it touches (no browser, no new dependency): at least the state that moved and the
    questions of decision 5.
 
-9. **The E2E stand.** Scenarios that read the text of `src/newtab.js` or count calls by the stack frame `src/newtab.js`
-   (`visual-moments`, `tab-return`, `various-defects`, `window-shell-2`, `lib/smallDefects.mjs`) are checked against the
-   move: where a check is tied to the file name and the code it means has moved, the check follows the code and keeps its
-   strictness. The three deliberate breakages whose patch touches moved lines (`link-align-2x1-ignored`,
-   `link-manual-fill-ignored`, `sets-tooltip-edit-mode`) are re-made against the new files with the same breakage.
+9. **The E2E stand.** Two checks read the head of the run by the name of the file: `visual-moments` (it counts calls whose
+   stack names `src/newtab.js`) and `window-shell-2` (it counts window titles and `role="dialog"` in the text of
+   `src/newtab.js`). Both also take the three new files, with the same expected numbers. The other places of the stand that
+   name `src/newtab.js` read the base or a pinned build and are not touched. Every deliberate breakage whose patch no
+   longer applies to the head of the run is re-made against the new files with the same breakage; three are known, their
+   patch changes moved lines: `link-align-2x1-ignored`, `link-manual-fill-ignored`, `sets-tooltip-edit-mode`. The tool
+   `e2e/tools/mutants.mjs` applies patches to `origin/main` only, so it gets a key `--ref <rev>` (default `origin/main`)
+   for `check` and `run`, with a case in its self-test: before the merge the breakages are applied to the head of the run.
 
 10. **Documents.** `docs/architecture.md` names the three modules; `agent-config/reference/modules.md` and
     `agent-config/reference/screens.md` (private) are brought up to date. `docs/newtab-state-map.md` is the record of run 94
@@ -115,8 +142,10 @@ Data compatibility: not required (nothing stored changes).
 ## Scope
 
 - New: `src/statusLine.js`, `src/pageTooltip.js`, `src/tileNodes.js`, their three test files.
-- Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, `docs/architecture.md`, this
-  document's status.
+- Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, `docs/architecture.md`, the comment of
+  `scripts/build-sample-page.mjs` that sends the reader to `src/newtab.js` for the markup of a tile, this document's status.
+  In the private repo: the two stand checks and the breakages of decision 9, `e2e/tools/mutants.mjs` and its self-test,
+  the reference files of decision 10.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, every other module of `src/`.
 
 ## Non-goals
@@ -149,17 +178,19 @@ Data compatibility: not required (nothing stored changes).
 ### AS-PSV-03: the deliberate breakages are still caught
 
 - Given the 62 breakages of `e2e/mutants/`, three of them re-made (decision 9).
-- When `mutants.mjs check` runs against the head of this run, and the set of breakages runs on the new scenario set.
-- Then all 62 patches apply and touch only `src/`, and all 62 are caught; the three re-made ones are caught by the same
-  scenarios as before.
-- Verified by: `node e2e/tools/mutants.mjs check` and `run --set new`.
+- When `mutants.mjs check --ref <head of the run>` runs, and then `run --set new --ref <head of the run>`.
+- Then all 62 patches apply to the head and touch only `src/`, and all 62 are caught; each re-made one is caught by the
+  scenarios its entry of `mutants.json` names, unchanged.
+- Verified by: the two commands. The whole set takes hours (about 5 on one place), so it runs once, on the head that the
+  code review passed, while the design review goes on; a later commit in `src/` repeats it for the breakages of the
+  changed files.
 
 ### AS-PSV-04: the three modules keep the rules
 
 - Given the three new files.
 - When `npm test` runs.
 - Then `test/newtabState.test.js` passes with the limits of decision 7: no top-level `let` in the three files, 12 fewer
-  state rows and 3 fewer binding rows for `newtab.js`.
+  state rows and 3 fewer binding rows for `newtab.js` (6 leave, 3 come).
 - And when a top-level `let` is added to one of the three files, or a `let` to the top of `newtab.js`, the same test fails
   and names it.
 - Verified by: `npm test`; the second step by mutation on the real files, with the file restored after.
@@ -168,8 +199,9 @@ Data compatibility: not required (nothing stored changes).
 
 - Given `src/newtab.js` after the move.
 - When its text is searched for the 12 moved state names, for `tooltipLayer` and `brokenPictures`, and for `desktopStatus` and `desktopLive`.
-- Then the 12 names, `tooltipLayer` and `brokenPictures` do not occur, and `desktopStatus` and `desktopLive` occur only where the node is
-  looked up and passed to `createStatusLine`.
+- Then the 12 names, `tooltipLayer`, `brokenPictures`, `desktopStatus` and `desktopLive` do not occur as a variable (a
+  property name after a dot, as in `dataset.tooltipTrigger`, does not count), and the selectors `"#desktop-status"` and
+  `"#desktop-live"` occur once each, inside the call of `createStatusLine`.
 - And none of the three new files imports `newtab.js` or one of the other two.
 - Verified by: a source test added by this run for the names; the import ban on `newtab.js` by the existing test of run 94;
   the ban between the three by review.
@@ -214,3 +246,20 @@ Data compatibility: not required (nothing stored changes).
 2. The ban on a screen module importing another screen module has no test in this run (Non-goals).
 3. `newtab.js` gains three top-level `const` (the three objects); they are on the map as `binding` rows.
 4. The first paint loads three more files. The gate of AS-PSV-02 judges it; no file is merged to save a request.
+
+## Changed after the review of the spec
+
+- Decision 4: the two nodes of the status line are looked up inside the call, with no `const` (a `const` would stay on the
+  map and the limit would be 45, not 43). AS-PSV-05 follows.
+- Decision 5: the returned functions of the tile nodes are listed; the request about the tooltip on focus takes a boolean;
+  the `deps` gain the state of the grid and the root of the Add menu; how `newtab.js` calls the modules is decided (one
+  `const` per object, never destructured, pass-on function declarations for the names that exist today). The reviewer's
+  default was to write the object before every call; pass-on declarations were chosen because they leave every call, every
+  source assertion of a call and every breakage of a call untouched until the screen of the caller moves.
+- Decision 3: `isPictureMissing` moves, `PICTURE_SLOW_READ_MS` stays.
+- Decision 6: names declared below a factory call come as functions; the two node lookups move above the first call; the
+  place of `createTileNodes` is named.
+- Decision 8: `test/linkWindowSource.test.js` and the two known rewritten assertions are named.
+- Decision 9 and AS-PSV-03: which stand checks depend on the head; breakages are applied to the head of the run through a
+  new key `--ref` of the tool; the count "three" became "every patch that no longer applies".
+- Scope: the comment of `scripts/build-sample-page.mjs` and the private files.
