@@ -16,7 +16,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
 
 - `src/newtab.js` has 4715 lines: 36 imports, 217 function declarations, 114 top-level `const` and 93 top-level `let`, no `var`, no `class`. One more `let` that lives as long as the page, `backgroundPressed`, is declared inside the block `if (favoritesRoot) { … }` at the end of the file. Every part of the page (the grid, the weather, the first run, the windows, edit mode, drag) reads and writes these variables directly.
 - A scan by name (each variable looked up in every top-level function and statement) finds that 43 of the 93 variables are read or written by the code of another screen than the one they belong to. The widest: `favoritesBusy` is read from 8 other screens, `desktopDialogRoot` from 8, `widgetsState` is read from 5 and written from 2, `desktopUi` is written from 3.
-- Nothing stops a new feature from adding variable 94. Three other modules keep `let` at their top level: `src/cityPicker.js`, `src/favoritesShared.js`, `src/windowShell.js`.
+- Nothing stops a new feature from adding variable 95. Three other modules keep `let` at their top level: `src/cityPicker.js`, `src/favoritesShared.js`, `src/windowShell.js`.
 
 ## Decisions
 
@@ -42,7 +42,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
    - a `let` or a `var` (class `state`);
    - a `const` whose initializer is neither a function nor a plain value (class `binding`): an object or an array literal, a call, `new`, a DOM node, a store, a service, a name of another binding.
 
-   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function and class, whatever its indentation, and that includes a declaration inside a block of the top level (`if`, `for`, a bare `{}`): such a binding lives as long as the page, like `backgroundPressed` today. A declaration with several names or a destructuring pattern lists every name. A `class` declared at the top level is refused outright (there is none today): its static fields would be state under a third keyword.
+   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function and class, whatever its indentation, and that includes a declaration inside a block of the top level (`if`, `for`, a bare `{}`): such a binding lives as long as the page, like `backgroundPressed` today. A declaration with several names or a destructuring pattern lists every name. A name declared in the head of a `for` (`for (const node of list)`) is not a top-level binding: it lives for one turn of the loop. A `class` declared at the top level is refused outright (there is none today): its static fields would be state under a third keyword.
 
    Reason for the second class: a `const` that holds a `Set`, a node or an object is shared state under another keyword, and without it the ratchet is walked around with one word.
 
@@ -107,8 +107,8 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 
 - Given the tree of AS-NSM-01.
 - When one of these lines is added to `src/newtab.js`, each alone: `let added = 0;` at column 0; the same line indented by two spaces at the top level; `var added = 0;`; `const added = new Map();`; `const added = [];`; `const added = { n: 0 };`; `const added = document.createElement("div");`; `const added = (() => { let n = 0; return () => n++; })();`; `let a = 1, added = 2;`; `const { added } = someObject;`; `let added = 0;` inside the block `if (favoritesRoot) { … }` and inside a new bare block `{ … }` at the top level; `class Added { static items = new Map(); }`.
-- Then the test fails each time and the message contains `added` and the words `test/newtabStateMap.js`. The indented line fails by the column check of decision 5 (the message shows the line), the class with a message that a class is not declared at the top of `newtab.js`, the others as a binding that is not on the map.
-- Verified by: the cases run as mutations by the implementer and again by the code reviewer; the reader's classification of the same ten lines is a unit test of `test/topLevel.test.js`.
+- Then the test fails each time and, but for the class, the message contains `added` and the words `test/newtabStateMap.js`. The indented line fails by the column check of decision 5 (the message shows the line), the class with a message that a class is not declared at the top of `newtab.js`, the others as a binding that is not on the map.
+- Verified by: the cases run as mutations by the implementer and again by the code reviewer; the reader's classification of the same thirteen sources is a unit test of `test/topLevel.test.js`.
 
 ### AS-NSM-03 What is not state is not refused
 
@@ -142,7 +142,7 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 
 - Given the tree of AS-NSM-01.
 - When `import "./newtab.js";` or `await import("./newtab.js")` is added to any file of `src/` other than `newtab.js`.
-- Then the test fails and names the file. On the unchanged tree it passes, although four modules name `newtab.js` in a comment (only the specifier of an import counts), and it has looked at every `src/*.js` (the message of the passing assertion is not enough: the test asserts that the list of files it read has at least the 44 entries of `de2302e` and contains `src/newtab.js`).
+- Then the test fails and names the file. On the unchanged tree it passes, although four modules name `newtab.js` in a comment (only the specifier of an import counts), and it has looked at every `.js` file under `src/` (the message of the passing assertion is not enough: the test asserts that the list of files it read has at least the 44 entries of `de2302e` and contains `src/newtab.js`).
 - Verified by: mutation in `src/theme.js`.
 
 ### AS-NSM-08 The reader is not fooled and does not fail in silence
@@ -357,3 +357,4 @@ By screen, in the order of the file. The checker decides for each whether it is 
 - The second count of decision 5 covers the declarations outside blocks; a column-0 look-alike inside a comment or a template fails on purpose (accepted exception 5).
 - State exported by another module is named as an accepted exception (6).
 - Decisions 6 and 8 read the whole tree of `src/` and count `export let`; two more fixtures of the reader; the list of what a screen module may import names the network clients and the shared components.
+- After the check of these changes: the head of a `for` is not a binding (decision 2), and four wordings (variable 95, thirteen sources, the message of the class, the files of AS-NSM-07).
