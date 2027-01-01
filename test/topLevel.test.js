@@ -148,6 +148,56 @@ describe("the reader is not fooled", () => {
   });
 });
 
+// A decision by the text of a token must also look at its type: a string, a template literal and a property name can
+// spell the same characters as an operator or a keyword.
+describe("the reader: look-alikes of operators and keywords", () => {
+  const nested = "{\n  focus()\n  { let added = 0; }\n}";
+  const blocks = [
+    ["a property named function", "favoritesRoot.function()\n{ let added = 0; }"],
+    ["a property named function behind ?.", "a?.function()\n{ let added = 0; }"],
+    ["a string that spells function", '"function"\nfocus()\n{ let added = 0; }'],
+    ["a string that spells =", `"="\n${nested}`],
+    ["a string that spells (", `"("\n${nested}`],
+    ["a template literal that spells =", `x;\n\`=\`\n${nested}`],
+    ["a string that spells return", `"return"\n${nested}`],
+    ["a property named default", `x.default\n${nested}`],
+    ["a property named await", `x.await\n${nested}`]
+  ];
+  for (const [title, source] of blocks) {
+    it(`a block is a block after ${title}`, () => assert.deepEqual(names(source), ["added"]));
+  }
+
+  it("a class after a string or a property that spells an operator or a keyword", () => {
+    for (const source of ['"="\nclass Added {}', '"("\nclass Added {}', '"new"\nclass Added {}', "x.return\nclass Added {}", "x.new\nclass Added {}"]) {
+      assert.deepEqual(topLevelBindings(source).classes.map((c) => c.name), ["Added"], source);
+    }
+  });
+
+  it("a method whose name is a string that spells a head word keeps its own declarations", () => {
+    assert.deepEqual(names('x = { "if"() { let inside; }, "for"(a) { let inside2; } };'), []);
+  });
+
+  it("a slash after a keyword that follows a string that spells a dot starts a regular expression", () => {
+    assert.deepEqual(names('"."\ntypeof /[{]/;\nlet after = 1;'), ["after"]);
+  });
+
+  it("a string that spells in, of or instanceof on a new line begins a new statement", () => {
+    for (const word of ["in", "of", "instanceof"]) {
+      assert.deepEqual(brief(`const a = 1\n"${word}";`), [["a", "const", "plain", false]], word);
+    }
+  });
+
+  it("a property named as a keyword declares nothing and opens nothing", () => {
+    const source = "x.let\nadded = 1;\nx.const\nb = 1;\nx.var\nc = 1;\nx.class\n{ let d; }\nx.for(e);\nx?.let\nf = 1;\nconst g = x.function\n{ }";
+    assert.deepEqual(names(source), ["d", "g"]);
+    assert.deepEqual(topLevelBindings(source).classes, []);
+  });
+
+  it("no import in a property named import or in two strings in a row", () => {
+    assert.deepEqual(importSpecifiers('x.import("./newtab.js");\n"import"\n"./newtab.js";\n"from"\n"./newtab.js";\nx.from\n"./newtab.js";\nf("(", "./newtab.js");'), []);
+  });
+});
+
 describe("the reader of imports", () => {
   it("static, dynamic and re-export specifiers, not the ones of a comment or a string", () => {
     const source = '// import "./a.js"\nimport "./b.js";\nimport { c } from "./c.js";\nexport * from "./d.js";\nawait import("./e.js");\nf(`${await import(`./g.js`)}`);\nh("import \'./i.js\'");';

@@ -20,6 +20,12 @@ function fail(message, line) {
 const isWordChar = (c) => c !== undefined && /[\p{ID_Continue}$\u200c\u200d]/u.test(c);
 const isWordStart = (c) => /[\p{ID_Start}$_#]/u.test(c);
 
+// The value of a token says nothing without its type: a string is held without its quotes, so `"="` has the value of the
+// operator. A keyword is asked by `wordOf`, an operator by `is`. A word after `.` or `?.` is a property (type "name").
+const wordOf = (token) => (token?.type === "word" ? token.value : undefined);
+const textOf = (token) => (token?.type === "word" || token?.type === "punct" ? token.value : undefined);
+const is = (token, value) => token?.type === "punct" && token.value === value;
+
 // The tokens of `source`, without comments. A template literal is one token; the tokens of its `${}` are in `inner`.
 function tokenize(source) {
   let i = 0;
@@ -38,7 +44,7 @@ function tokenize(source) {
     function slashStartsRegex() {
       const last = tokens.at(-1);
       if (!last) return true;
-      if (last.type === "word") return BEFORE_EXPRESSION.has(last.value) && tokens.at(-2)?.value !== ".";
+      if (last.type === "word") return BEFORE_EXPRESSION.has(last.value);
       if (last.type !== "punct") return false;
       if (last.value === ")") return last.closesHead === true;
       return !["]", "++", "--"].includes(last.value);
@@ -113,14 +119,15 @@ function tokenize(source) {
       } else if (isWordStart(c)) {
         let j = i + 1;
         while (isWordChar(source[j])) j += 1;
-        push("word", source.slice(i, j), start);
+        const property = is(tokens.at(-1), ".") || is(tokens.at(-1), "?.");
+        push(property ? "name" : "word", source.slice(i, j), start);
         i = j;
       } else {
         const value = PUNCTUATORS.find((p) => source.startsWith(p, i)) ?? c;
         i += value.length;
         if (value === "(") {
-          const before = tokens.at(-1)?.value === "await" ? tokens.at(-2) : tokens.at(-1);
-          const head = HEAD_WORDS.has(before?.value) && tokens.at(-2)?.value !== "." ? before.value : null;
+          const before = wordOf(tokens.at(-1)) === "await" ? tokens.at(-2) : tokens.at(-1);
+          const head = HEAD_WORDS.has(wordOf(before)) ? before.value : null;
           open.push({ value, head });
           push("punct", value, start);
         } else if (value === "[" || value === "{") {
@@ -148,7 +155,6 @@ function tokenize(source) {
 
 const OPENERS = new Set(["(", "[", "{"]);
 const CLOSERS = new Set([")", "]", "}"]);
-const is = (token, value) => token?.type === "punct" && token.value === value;
 
 // The index of the bracket that closes the one at `from` (or `from` of the one that it closes, going back).
 function matching(tokens, from, step = 1) {
@@ -177,7 +183,7 @@ function expressionEnd(tokens, from) {
 }
 
 const endsExpression = (token) => (token.type === "punct" ? CLOSERS.has(token.value) || token.value === "++" || token.value === "--" : !(token.type === "word" && BEFORE_EXPRESSION.has(token.value)));
-const beginsStatement = (token) => token.type !== "punct" && !["in", "instanceof", "of"].includes(token.value) && token.type !== "template";
+const beginsStatement = (token) => token.type !== "punct" && token.type !== "template" && !["in", "instanceof", "of"].includes(wordOf(token));
 
 function classify(tokens) {
   const [first, second] = tokens;
@@ -250,7 +256,7 @@ function declarations(tokens, from) {
 const BEFORE_OBJECT = new Set(["=", "(", ",", "[", "?", "return", "default", "...", "||", "&&", "??", "||=", "&&=", "??=", "yield", "await"]);
 
 // Whether the parameter list that begins at `paren` follows the word `function`, with or without a name and a star.
-const followsFunction = (tokens, paren) => [1, 2, 3].some((back) => tokens[paren - back]?.value === "function" && tokens.slice(paren - back + 1, paren).every((t) => t.type === "word" || is(t, "*")));
+const followsFunction = (tokens, paren) => [1, 2, 3].some((back) => wordOf(tokens[paren - back]) === "function" && tokens.slice(paren - back + 1, paren).every((t) => t.type === "word" || is(t, "*")));
 
 // What the `{` at `index` opens: the body of a function or a class ("boundary"), or a block or an object.
 // `around` is the frame of the bracket the `{` stands in.
@@ -259,8 +265,8 @@ function opensBoundary(tokens, index, around) {
   if (is(before, "=>")) return true;
   if (!is(before, ")")) return false;
   const paren = matching(tokens, index - 1, -1);
-  const word = tokens[paren - 1]?.value === "await" ? tokens[paren - 2] : tokens[paren - 1];
-  if (HEAD_WORDS.has(word?.value) && tokens[paren - 2]?.value !== ".") return false;
+  const word = wordOf(tokens[paren - 1]) === "await" ? tokens[paren - 2] : tokens[paren - 1];
+  if (HEAD_WORDS.has(wordOf(word))) return false;
   // On a new line the `)` may end a call statement without a semicolon, and the `{` then opens a block. A function body
   // is there only after `function`, or for a method of an object literal or a class.
   if (!tokens[index].newline) return true;
@@ -284,23 +290,23 @@ export function topLevelBindings(source) {
     const next = tokens[i + 1];
     if (token.type === "punct" && OPENERS.has(token.value)) {
       const frame = { boundary: false, brace: token.value === "{", forHead: false, holdsMethods: false };
-      if (token.value === "(") frame.forHead = previous?.value === "for" || (previous?.value === "await" && tokens[i - 2]?.value === "for");
+      if (token.value === "(") frame.forHead = wordOf(previous) === "for" || (wordOf(previous) === "await" && wordOf(tokens[i - 2]) === "for");
       if (token.value === "{") {
         const classBody = classAt === open.length;
         frame.boundary = classBody || opensBoundary(tokens, i, open.at(-1));
         const inBrackets = open.length > 0 && (!open.at(-1).brace || open.at(-1).holdsMethods);
-        frame.holdsMethods = classBody || BEFORE_OBJECT.has(previous?.value) || (is(previous, ":") && inBrackets);
+        frame.holdsMethods = classBody || BEFORE_OBJECT.has(textOf(previous)) || (is(previous, ":") && inBrackets);
         if (classBody) classAt = null;
         if (frame.boundary) boundaries += 1;
       }
       open.push(frame);
     } else if (token.type === "punct" && CLOSERS.has(token.value)) {
       if (open.pop().boundary) boundaries -= 1;
-    } else if (token.type === "word" && !is(previous, ".") && !is(previous, "?.")) {
+    } else if (token.type === "word") {
       const inBlock = open.some((frame) => frame.brace);
       if (token.value === "class" && !is(next, ":") && !is(next, "(")) {
         classAt = open.length;
-        if (boundaries === 0 && !NOT_A_CLASS_STATEMENT_AFTER.has(previous?.value)) classes.push({ name: next?.value, line: token.line, inBlock });
+        if (boundaries === 0 && !NOT_A_CLASS_STATEMENT_AFTER.has(textOf(previous))) classes.push({ name: next?.value, line: token.line, inBlock });
       } else if (["let", "const", "var"].includes(token.value) && ((next?.type === "word" && next.value !== "in") || is(next, "{") || is(next, "["))) {
         // A `let` or a `const` of a `for` head lives for one turn of the loop; a `var` there belongs to the module.
         if (boundaries === 0 && (token.value === "var" || !open.at(-1)?.forHead)) {
@@ -321,8 +327,8 @@ export function importSpecifiers(source) {
     tokens.forEach((token, i) => {
       if (token.type === "template") token.inner.forEach(walk);
       if (token.type !== "string" && !(token.type === "template" && token.inner.length === 0)) return;
-      const previous = tokens[i - 1]?.value;
-      const dynamic = is(tokens[i - 1], "(") && tokens[i - 2]?.value === "import";
+      const previous = wordOf(tokens[i - 1]);
+      const dynamic = is(tokens[i - 1], "(") && wordOf(tokens[i - 2]) === "import";
       if (dynamic || previous === "import" || (previous === "from" && token.type === "string")) specifiers.push(token.value);
     });
   };

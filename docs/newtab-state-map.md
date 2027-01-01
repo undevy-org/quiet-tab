@@ -176,7 +176,8 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 4. **The three older modules keep their top-level `let`.** `MODULE_STATE` allows them at today's counts; this run does not rewrite them.
 5. **A line of text that looks like a declaration.** A line that begins at column 0 with `let `, `const ` or `var ` inside a comment or a template literal fails the second count of decision 5 on purpose: the test cannot be both independent of the reader and blind to such a line. Indent it.
 6. **State in another module.** `export const bag = {}` in any other file of `src/`, imported by `newtab.js` or by two screens, is shared state that no check of this run sees: decision 6 holds `let` and `var` only. Rule 1 of a screen module forbids it and the review of the code holds it.
-7. **`binding` is wider than "mutable".** A table that nobody changes (`METRIC_LABELS`, `THEMES`) is on the map too: the test cannot tell a table from a bag of state, and a new table belongs to the module of its screen anyway.
+7. **The reader is not a parser.** It tells the body of a function from a block, and an object literal from a block, by the tokens around the brace. Ordinary code and every construct named in the scenarios are read right; a construct written to mislead it (a block placed where only the shape of the line before says it is not a function body) can hide a declaration inside a block. A declaration outside every block cannot hide: the second count of decision 5 sees its line. The review of the code holds the rest.
+8. **`binding` is wider than "mutable".** A table that nobody changes (`METRIC_LABELS`, `THEMES`) is on the map too: the test cannot tell a table from a bag of state, and a new table belongs to the module of its screen anyway.
 
 ## Appendix: the owners on `de2302e`
 
@@ -363,3 +364,4 @@ By screen, in the order of the file. The checker decides for each whether it is 
 
 - A `var` in the head of a `for` is a binding; `let of`, a bare block after a call without a semicolon and an import of `newtab.js` with a query are caught (decisions 2 and 8, AS-NSM-02, AS-NSM-07).
 - A reassigned function declaration is named in accepted exception 1.
+- A property named `function` and a string `"="` before a block no longer mislead the reader; what is left of that kind is accepted exception 7.
