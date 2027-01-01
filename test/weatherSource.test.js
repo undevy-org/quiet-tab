@@ -331,7 +331,7 @@ describe("newtab weather retry source (AS-WR-13)", () => {
     const retry = fn(code, "retryWeather");
     const gone = retry.slice(retry.indexOf('outcome === "gone"'), retry.indexOf("const failed ="));
     // run 50: only the manual path clears the status line; the automatic one never touches it (companion pin below)
-    assert.match(gone, /clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !desktopStatusPersistent\) showDesktopStatus\(""\);/);
+    assert.match(gone, /clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !statusLine\.persistentShown\(\)\) showDesktopStatus\(""\);/);
   });
 
   it("the cooldown end updates nodes in place and never re-renders", async () => {

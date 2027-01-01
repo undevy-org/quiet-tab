@@ -58,26 +58,11 @@ export const STATE = [
   { name: "onboardingStore", owner: "core", kind: "binding" },
   { name: "weatherService", owner: "core", kind: "binding" },
   // status
-  { name: "desktopStatusTimer", owner: "status", kind: "state" },
-  { name: "layoutFailureChipShown", owner: "status", kind: "state" },
-  { name: "desktopStatusPersistent", owner: "status", kind: "state" },
-  { name: "announcePending", owner: "status", kind: "state" },
-  { name: "announceLine", owner: "status", kind: "state" },
-  { name: "desktopStatus", owner: "status", kind: "binding" },
-  { name: "desktopLive", owner: "status", kind: "binding" },
+  { name: "statusLine", owner: "status", kind: "binding" },
   // tooltip
-  { name: "tooltipTrigger", owner: "tooltip", kind: "state" },
-  { name: "tooltipOwner", owner: "tooltip", kind: "state" },
-  { name: "suppressTooltipOnFocus", owner: "tooltip", kind: "state" },
-  { name: "ignoreScrollUntil", owner: "tooltip", kind: "state" },
-  { name: "ignoreNextScroll", owner: "tooltip", kind: "state" },
-  { name: "scrollWindowToken", owner: "tooltip", kind: "state" },
-  { name: "tooltipLayer", owner: "tooltip", kind: "binding" },
+  { name: "pageTooltip", owner: "tooltip", kind: "binding" },
   // tiles
-  { name: "defaultFaviconChecker", owner: "tiles", kind: "state" },
-  { name: "PICTURE_COPY", owner: "tiles", kind: "binding" },
-  { name: "brokenPictures", owner: "tiles", kind: "binding" },
-  { name: "CHROME_TILES", owner: "tiles", kind: "binding" },
+  { name: "tileNodes", owner: "tiles", kind: "binding" },
   // weather
   { name: "weatherResult", owner: "weather", kind: "state" },
   { name: "weatherLocation", owner: "weather", kind: "state" },
@@ -174,7 +159,7 @@ export const STATE = [
 ];
 
 // How many rows of each kind there are. These numbers only go down: a diff that raises one is refused in review.
-export const STATE_LIMIT = { state: 94, binding: 46 };
+export const STATE_LIMIT = { state: 82, binding: 43 };
 
 // Files of src/ with a `let` or `var` at their top level, and how many (decision 6). A new file gets no row: its state
 // lives inside the factory it exports. The counts only go down.
