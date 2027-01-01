@@ -2,7 +2,7 @@
 
 ## Status
 
-implemented
+`implemented`. No change of behaviour: the code moved, it was not rewritten. Run 95.
 
 ## Why
 
