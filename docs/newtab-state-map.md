@@ -14,7 +14,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
 
 ## Current state (`main` at `de2302e`)
 
-- `src/newtab.js` has 4715 lines: 36 imports, 217 function declarations, 114 top-level `const` and 93 top-level `let`, no `var`. Every part of the page (the grid, the weather, the first run, the windows, edit mode, drag) reads and writes the same 93 variables directly.
+- `src/newtab.js` has 4715 lines: 36 imports, 217 function declarations, 114 top-level `const` and 93 top-level `let`, no `var`, no `class`. One more `let` that lives as long as the page, `backgroundPressed`, is declared inside the block `if (favoritesRoot) { … }` at the end of the file. Every part of the page (the grid, the weather, the first run, the windows, edit mode, drag) reads and writes these variables directly.
 - A scan by name (each variable looked up in every top-level function and statement) finds that 43 of the 93 variables are read or written by the code of another screen than the one they belong to. The widest: `favoritesBusy` is read from 8 other screens, `desktopDialogRoot` from 8, `widgetsState` is read from 5 and written from 2, `desktopUi` is written from 3.
 - Nothing stops a new feature from adding variable 94. Three other modules keep `let` at their top level: `src/cityPicker.js`, `src/favoritesShared.js`, `src/windowShell.js`.
 
@@ -42,7 +42,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
    - a `let` or a `var` (class `state`);
    - a `const` whose initializer is neither a function nor a plain value (class `binding`): an object or an array literal, a call, `new`, a DOM node, a store, a service, a name of another binding.
 
-   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function, block, class and template literal, whatever its indentation; a declaration with several names or a destructuring pattern lists every name.
+   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function and class, whatever its indentation, and that includes a declaration inside a block of the top level (`if`, `for`, a bare `{}`): such a binding lives as long as the page, like `backgroundPressed` today. A declaration with several names or a destructuring pattern lists every name. A `class` declared at the top level is refused outright (there is none today): its static fields would be state under a third keyword.
 
    Reason for the second class: a `const` that holds a `Set`, a node or an object is shared state under another keyword, and without it the ratchet is walked around with one word.
 
@@ -54,15 +54,15 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
    - a row has an owner that is not in `SCREENS`, a name is listed twice, or a screen of `SCREENS` is not in the table of decision 1 of this document (and the other way round);
    - `STATE_LIMIT` is not equal to the number of rows of each kind. The two numbers only go down: a diff that raises one is refused in review, and the message of the test says so.
 
-   The numbers of this run: `state` is 93. `binding` is what the checker counts on `de2302e`; the scan of this spec gives 46 (the appendix lists them together with the 31 plain values, which stay off the map; with the 37 functions that is the 114). If the checker counts another number, the run names each differing binding and the rule of decision 2 that decides it; the rule wins over the count.
+   The numbers of this run: `state` is 94 (the 93 at the start of a line and `backgroundPressed`). `binding` is what the checker counts on `de2302e`; the scan of this spec gives 46 (the appendix lists them together with the 31 plain values, which stay off the map; with the 37 functions that is the 114). If the checker counts another number, the run names each differing binding and the rule of decision 2 that decides it; the rule wins over the count.
 
-5. **How the test reads the file.** No parser is added (the repository has no dependencies). A small reader in `test/topLevel.js` walks the text once, skipping comments, strings, template literals (with their `${}`) and regular expressions, and tracks the depth of `{}`, `()` and `[]`; it exports `topLevelBindings(source)` that returns `{ name, keyword, kind, line }` for every top-level declaration. It throws when the depth at the end of the file is not zero. The test of `newtab.js` also checks the reader against the file by a second, independent count: the lines that begin at column 0 with `let `, `const ` or `var ` are exactly the top-level declarations the reader found (same lines). A disagreement fails the test with both lists, so a construct the reader misreads cannot pass in silence.
+5. **How the test reads the file.** No parser is added (the repository has no dependencies). A small reader in `test/topLevel.js` walks the text once, skipping comments, strings, template literals (with their `${}`) and regular expressions, and tracks the depth of `{}`, `()` and `[]`; it exports `topLevelBindings(source)` that returns `{ name, keyword, kind, line, inBlock }` for every top-level declaration of decision 2 (`inBlock` is true for one inside a block of the top level) and the top-level `class` declarations. It throws when the depth at the end of the file is not zero. The test of `newtab.js` also checks the reader against the file by a second, independent count: the lines that begin at column 0 with `let `, `const ` or `var ` are exactly the declarations the reader found outside every block (same lines). A disagreement fails the test with both lists, so a construct the reader misreads cannot pass in silence.
 
-6. **No new module-level `let` anywhere in `src/`.** `MODULE_STATE` lists the files of `src/` that have a top-level `let` or `var` today, with the count: `src/newtab.js` 93, `src/cityPicker.js` 3, `src/favoritesShared.js` 1, `src/windowShell.js` 1. The test fails for a file of `src/*.js` with more top-level `let` or `var` than its row allows, for a file with some and no row, and for a row whose count is higher than the file has (the counts go down with the code). A screen module keeps its state inside the factory it exports (decision 7), so that a test makes as many independent copies as it needs and a module loaded later has nothing to initialise at import.
+6. **No new module-level `let` anywhere in `src/`.** `MODULE_STATE` lists the files of `src/` (the whole tree, by path, so a later `src/screens/x.js` is read too) that have a top-level `let` or `var` today, `export let` included, with the count: `src/newtab.js` 94, `src/cityPicker.js` 3, `src/favoritesShared.js` 1, `src/windowShell.js` 1. The test fails for a `.js` file under `src/` with more top-level `let` or `var` than its row allows, for a file with some and no row, and for a row whose count is higher than the file has (the counts go down with the code). A screen module keeps its state inside the factory it exports (decision 7), so that a test makes as many independent copies as it needs and a module loaded later has nothing to initialise at import.
 
 7. **The rules of a screen module.** They are the section "Rules of a screen module" below, in the words a contributor reads. The test checks the two that a text check can hold: nothing in `src/` imports `newtab.js` (decision 8), and decision 6.
 
-8. **Nothing imports the page script.** The test fails when a file of `src/*.js` has an `import` (static or `import()`) whose specifier ends with `/newtab.js`. `newtab.js` is the only place that knows every screen; a screen that needs something of the page gets it through the `deps` it is created with.
+8. **Nothing imports the page script.** The test fails when a `.js` file under `src/` has an `import` (static or `import()`) whose specifier ends with `/newtab.js`. `newtab.js` is the only place that knows every screen; a screen that needs something of the page gets it through the `deps` it is created with.
 
 9. **Where it is written down.** `docs/architecture.md` gets one paragraph that points here; `CONTRIBUTING.md` gets one line among the conventions. `CHANGELOG.md` is not changed: nothing a user can see or do changes.
 
@@ -71,7 +71,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
 A screen is one part of the page that a person can name (the weather tiles, the first run, the drag). Its code lives in its own file of `src/`, and `newtab.js` only connects the screens.
 
 1. **One factory.** The module exports `create<Name>(deps)` and, if needed, pure helpers and constants. Everything the screen remembers lives in the closure of the factory. The module has no top-level `let` and no top-level object, `Map`, `Set` or node that it changes.
-2. **Everything foreign comes through `deps`.** The grid state, the render, a mutation, the status line, another screen: the module does not reach for them, `newtab.js` passes functions in (`getState`, `render`, `runMutation`, `showStatus`, and so on). The module imports only pure modules, stores, services and the shared pieces of windows and tiles, never `newtab.js` and never another screen module.
+2. **Everything foreign comes through `deps`.** The grid state, the render, a mutation, the status line, another screen: the module does not reach for them, `newtab.js` passes functions in (`getState`, `render`, `runMutation`, `showStatus`, and so on). The module imports only pure modules, stores, services, the clients of the network and the wrappers of the browser (`weatherApi.js`, `browserGeolocation.js`) and the shared components (`windowShell.js`, `linkWindow.js`, `weatherWindow.js`, `confirmWindows.js`, `cityPicker.js`, `gridPreview.js` are shared components, not screen modules), never `newtab.js` and never another screen module.
 3. **State has one owner.** Another screen reads it through a function the owner returns (`isOpen()`, `city()`), and changes it only by asking the owner (`close()`, `forget()`). No screen assigns a variable of another.
 4. **No work at import.** Loading the file does nothing: no listener, no node in the page, no read of the storage. The factory does the work when `newtab.js` calls it, so a screen can be loaded when it is first opened.
 5. **Its own tests.** The module is tested with the `deps` of the test, without the page; the source pins of `test/newtabSource.test.js` that speak of its code move with it.
@@ -100,20 +100,20 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 
 - Given `main` with this run.
 - When `npm test` runs.
-- Then `test/newtabState.test.js` passes: the `state` rows of `STATE` are exactly the 93 top-level `let` of `src/newtab.js`, the `binding` rows are exactly the top-level `const` of decision 2, `STATE_LIMIT` equals both counts, and every owner is one of the eleven screens, each of which owns at least one row.
+- Then `test/newtabState.test.js` passes: the `state` rows of `STATE` are exactly the 94 top-level `let` of `src/newtab.js` (93 outside every block and `backgroundPressed`), the `binding` rows are exactly the top-level `const` of decision 2, `STATE_LIMIT` equals both counts, and every owner is one of the eleven screens, each of which owns at least one row.
 - Verified by: `npm test`; the count 93 is also checked by hand with `grep -c '^let ' src/newtab.js`.
 
 ### AS-NSM-02 New state in `newtab.js` is refused
 
 - Given the tree of AS-NSM-01.
-- When one of these lines is added to `src/newtab.js`, each alone: `let added = 0;` at column 0; the same line indented by two spaces at the top level; `var added = 0;`; `const added = new Map();`; `const added = [];`; `const added = { n: 0 };`; `const added = document.createElement("div");`; `const added = (() => { let n = 0; return () => n++; })();`; `let a = 1, added = 2;`; `const { added } = someObject;`.
-- Then the test fails each time and the message contains `added` and the words `test/newtabStateMap.js`. The indented line fails by the column check of decision 5 (the message shows the line), the others as a binding that is not on the map.
+- When one of these lines is added to `src/newtab.js`, each alone: `let added = 0;` at column 0; the same line indented by two spaces at the top level; `var added = 0;`; `const added = new Map();`; `const added = [];`; `const added = { n: 0 };`; `const added = document.createElement("div");`; `const added = (() => { let n = 0; return () => n++; })();`; `let a = 1, added = 2;`; `const { added } = someObject;`; `let added = 0;` inside the block `if (favoritesRoot) { … }` and inside a new bare block `{ … }` at the top level; `class Added { static items = new Map(); }`.
+- Then the test fails each time and the message contains `added` and the words `test/newtabStateMap.js`. The indented line fails by the column check of decision 5 (the message shows the line), the class with a message that a class is not declared at the top of `newtab.js`, the others as a binding that is not on the map.
 - Verified by: the cases run as mutations by the implementer and again by the code reviewer; the reader's classification of the same ten lines is a unit test of `test/topLevel.test.js`.
 
 ### AS-NSM-03 What is not state is not refused
 
 - Given the tree of AS-NSM-01.
-- When one of these is added to `src/newtab.js`, each alone: `function added() {}`; `const added = () => 1;`; `const added = async (a, { b = () => {} } = {}) => a;`; `const added = function () {};`; `const ADDED_MS = 300;`; `const ADDED = "a { b";`; `` const ADDED = `a ( b`; ``; `const ADDED = -1;`; a `let added = 0;` inside an existing function; a `let added = 0;` inside an `if` block at the top level; the text `let added = 0;` inside a comment, inside a string and inside a template literal that spans lines.
+- When one of these is added to `src/newtab.js`, each alone: `function added() {}`; `const added = () => 1;`; `const added = async (a, { b = () => {} } = {}) => a;`; `const added = function () {};`; `const ADDED_MS = 300;`; `const ADDED = "a { b";`; `` const ADDED = `a ( b`; ``; `const ADDED = -1;`; a `let added = 0;` inside an existing function, inside an arrow function and inside a method of an object literal; the text `let added = 0;`, indented, inside a comment, inside a string and inside a template literal that spans lines.
 - Then the test passes each time.
 - Verified by: unit tests of the reader on these sources; the first, the fifth and the function-local case also as mutations of the real file.
 
@@ -121,20 +121,20 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 
 - Given the tree of AS-NSM-01.
 - When a `let` of the map is removed from `src/newtab.js` together with its uses (for example `resizeFrame` becomes a local of its statement), or renamed everywhere, and `test/newtabStateMap.js` is not changed.
-- Then the test fails and names the stale row. After the row is removed and `STATE_LIMIT.state` is lowered to 92 the test passes; with the row removed and the limit left at 93 it fails and names the limit.
+- Then the test fails and names the stale row. After the row is removed and `STATE_LIMIT.state` is lowered to 93 the test passes; with the row removed and the limit left at 94 it fails and names the limit.
 - Verified by: mutation, all three steps.
 
 ### AS-NSM-05 The limits and the owners are held
 
 - Given the tree of AS-NSM-01.
-- When, each alone: a row is added for a new `let` and `STATE_LIMIT.state` is raised to 94 (the test passes: this is the case that review refuses, and the failing message of AS-NSM-02 has already said that the limits only go down); a row's owner is changed to `misc`; a row is repeated; a row's kind is changed from `state` to `binding`; the row of a screen is removed from the table of decision 1 of this document.
+- When, each alone: a row is added for a new `let` and `STATE_LIMIT.state` is raised to 95 (the test passes: this is the case that review refuses, and the failing message of AS-NSM-02 has already said that the limits only go down); a row's owner is changed to `misc`; a row is repeated; a row's kind is changed from `state` to `binding`; the row of a screen is removed from the table of decision 1 of this document.
 - Then the second to the fifth case fail, each with a message that names the row or the screen.
 - Verified by: mutation for each; the comparison with this document reads the table under the heading `## Decisions` by its first column.
 
 ### AS-NSM-06 No new module-level `let` in `src/`
 
 - Given the tree of AS-NSM-01.
-- When, each alone: `let added = 0;` is added at the top of `src/theme.js` (a file without a row); the same in `src/cityPicker.js` (a file with a row); a new file `src/added.js` with a top-level `let`; the count of the row of `src/windowShell.js` is raised by one without a change of the file.
+- When, each alone: `let added = 0;` is added at the top of `src/theme.js` (a file without a row); the same in `src/cityPicker.js` (a file with a row); a new file `src/added.js` with a top-level `let`; a new file `src/screens/added.js` with one; `export let added = 0;` in `src/theme.js`; the count of the row of `src/windowShell.js` is raised by one without a change of the file.
 - Then the test fails each time and names the file and both counts. A new file without a top-level `let` or `var` passes.
 - Verified by: mutation.
 
@@ -148,9 +148,9 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 ### AS-NSM-08 The reader is not fooled and does not fail in silence
 
 - Given `test/topLevel.js`.
-- When it reads sources with: a `}` inside a string, a template literal and a regular expression (`/[}]/`, `/\//`, a division `a / b / c` on one line); a `//` inside a string and inside a regular expression; a nested template `` `${ `${"}"}` }` ``; a block comment with `let x`; a class with a field; an arrow function whose body is an object literal in parentheses; a label and an object literal at the start of a statement.
+- When it reads sources with: a `}` inside a string, a template literal and a regular expression (`/[}]/`, `/\//`, a division `a / b / c` on one line); a `//` inside a string and inside a regular expression; a nested template `` `${ `${"}"}` }` ``; a block comment with `let x`; a class with a field; an arrow function whose body is an object literal in parentheses; a label and an object literal at the start of a statement; a `const` with a number or a string and a comment after it that holds an apostrophe and backticks (as `WAIT_RING_TURN_MS` and `ADDED_EDGE_MARGIN_PX` have), and one whose string stands on the next line (as `ENSURE_FAILED_MESSAGE`): all three are plain values.
 - Then the top-level bindings it returns are exactly the expected ones for each source, and for a source with an unclosed brace it throws an error that names the line where the depth last was zero.
-- And on `src/newtab.js` of `de2302e` it ends at depth zero, returns 93 `let`, 114 `const` and no `var`, and its lines equal the column-0 lines of decision 5.
+- And on `src/newtab.js` of `de2302e` it ends at depth zero, returns 93 `let`, 114 `const`, no `var` and no `class` outside every block, inside blocks one `let` (`backgroundPressed`) and two `const` that are functions, and its lines outside blocks equal the column-0 lines of decision 5.
 - Verified by: `test/topLevel.test.js` and `test/newtabState.test.js`.
 
 ### AS-NSM-09 Nothing else moved
@@ -174,13 +174,15 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 2. **The limits are numbers in the repository.** A diff can raise them together with a new row (AS-NSM-05, first case). The test cannot compare with the base; the refusal is the reviewer's.
 3. **The scan of "Current state" is by name.** A local variable with the name of a top-level one would be counted as a use. The numbers (43 of 93, the readers of each) describe the size of the work and are not pinned by a test.
 4. **The three older modules keep their top-level `let`.** `MODULE_STATE` allows them at today's counts; this run does not rewrite them.
-5. **`binding` is wider than "mutable".** A table that nobody changes (`METRIC_LABELS`, `THEMES`) is on the map too: the test cannot tell a table from a bag of state, and a new table belongs to the module of its screen anyway.
+5. **A line of text that looks like a declaration.** A line that begins at column 0 with `let `, `const ` or `var ` inside a comment or a template literal fails the second count of decision 5 on purpose: the test cannot be both independent of the reader and blind to such a line. Indent it.
+6. **State in another module.** `export const bag = {}` in any other file of `src/`, imported by `newtab.js` or by two screens, is shared state that no check of this run sees: decision 6 holds `let` and `var` only. Rule 1 of a screen module forbids it and the review of the code holds it.
+7. **`binding` is wider than "mutable".** A table that nobody changes (`METRIC_LABELS`, `THEMES`) is on the map too: the test cannot tell a table from a bag of state, and a new table belongs to the module of its screen anyway.
 
 ## Appendix: the owners on `de2302e`
 
 The input of the run. "Written from" and "Read from" are the other screens whose code touches the variable today (the scan by name of "Current state"); they are not copied into the map.
 
-### The 93 `let`
+### The 94 `let`
 
 **`core`** (21)
 
@@ -311,13 +313,14 @@ The input of the run. "Written from" and "Read from" are the other screens whose
 | `gridLines` |  |  |
 | `tidyStrip` |  | `weather` |
 
-**`editFocus`** (3)
+**`editFocus`** (4)
 
 | Variable | Written from other screens | Read from other screens |
 | --- | --- | --- |
 | `pendingFocus` | `firstRun` |  |
 | `addMenuRoot` |  | `tiles` |
 | `addMenuDismissPress` |  | `core` |
+| `backgroundPressed` (inside `if (favoritesRoot)`) |  |  |
 
 **`drag`** (6)
 
@@ -347,3 +350,10 @@ By screen, in the order of the file. The checker decides for each whether it is 
 | `gridActions` | `gridActions`, `TIDY_COPY`, `ALREADY_TIDY_MESSAGE`, `TIDY_STRIP_MS`, `tidyButton`, `sizeForAllButton`, `GRID_LINES_KEY`, `gridLinesButton`, `gridStrip` |
 | `editFocus` | `MENU_GAP_PX`, `MENU_MARGIN_PX` |
 | `drag` | `DRAG_THRESHOLD_PX`, `AUTOSCROLL_EDGE_PX`, `AUTOSCROLL_STEP_PX`, `DROP_RETURN_MS` |
+
+## Changed after the review of the spec
+
+- A binding inside a block of the top level is on the map (`backgroundPressed`, `state` 94), and a top-level `class` is refused (decision 2, AS-NSM-02, AS-NSM-03, AS-NSM-08).
+- The second count of decision 5 covers the declarations outside blocks; a column-0 look-alike inside a comment or a template fails on purpose (accepted exception 5).
+- State exported by another module is named as an accepted exception (6).
+- Decisions 6 and 8 read the whole tree of `src/` and count `export let`; two more fixtures of the reader; the list of what a screen module may import names the network clients and the shared components.
