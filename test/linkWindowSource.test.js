@@ -120,7 +120,10 @@ describe("the link window source", () => {
     const weather = await read("src/weatherScreen.js");
     assert.match(weather, /function createWeatherMetricTile\(item, cell, view, editing = deps\.editMode\(\)\) \{/);
     assert.match(weather, /function createCityHintTile\(cell, item, editing = deps\.editMode\(\)\) \{/);
-    assert.match(code, /editMode: \(\) => desktopUi\.editMode,/, "the default is the edit mode of the moment");
+    const start = code.indexOf("const weatherScreen = createWeatherScreen({");
+    assert.ok(start > -1);
+    const handed = code.slice(start, code.indexOf("\n});", start)); // createTileNodes is handed a line of the same text
+    assert.match(handed, /\n  editMode: \(\) => desktopUi\.editMode,\n/, "the default is the edit mode of the moment");
     assert.doesNotMatch(weather, /cleanTileCopy/, "a copy is cleaned in newtab.js alone");
   });
 });

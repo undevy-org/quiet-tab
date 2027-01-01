@@ -259,6 +259,38 @@ describe("the source of the weather screen (AS-WSC-05)", () => {
     assert.deepEqual(STATE_NAMES.filter((name) => !usesName(module, name)), [], "every name is a state of the module");
   });
 
+  // The pins of the module read `deps.x()`: what stands behind each of them is said here.
+  it("newtab.js hands the screen exactly these deps", async () => {
+    const page = await read("newtab.js");
+    const start = page.indexOf("const weatherScreen = createWeatherScreen({\n");
+    assert.ok(start > -1);
+    const lines = page.slice(start, page.indexOf("\n});", start)).split("\n").slice(1);
+    assert.deepEqual(lines, [
+      "  weatherService,",
+      "  weatherLocationStore,",
+      "  root: favoritesRoot,",
+      "  renderFavorites: () => renderFavorites(),",
+      "  gridState: () => widgetsState,",
+      "  gridNewer: () => widgetsNewer,",
+      "  gridUnreadable: () => widgetsUnreadable,",
+      "  busy: () => favoritesBusy,",
+      "  focusedWidgetId: () => focusedWidgetId(),",
+      "  editTileId: () => EDIT_TILE_ID,",
+      "  showDesktopStatus,",
+      "  announce,",
+      "  persistentShown: () => statusLine.persistentShown(),",
+      "  chipHidden: () => statusLine.chipHidden(),",
+      "  markTextAlign: (tile, item, cell) => tileNodes.markTextAlign(tile, item, cell),",
+      "  closeDesktopDialog: () => closeDesktopDialog(),",
+      "  windowOpen: () => Boolean(desktopDialogRoot),",
+      "  refreshWeatherWindow: () => weatherWindow?.sync(),",
+      "  syncCityShown: () => syncCityShown(),",
+      "  tidyStripShown: () => Boolean(tidyStrip),",
+      "  editMode: () => desktopUi.editMode,",
+      "  focusWidgetTarget: (targets, options) => focusWidgetTarget(targets, options)"
+    ]);
+  });
+
   it("the module imports neither the page script nor another screen module", async () => {
     const paths = importedPaths(await read("weatherScreen.js"));
     assert.ok(paths.length > 0);

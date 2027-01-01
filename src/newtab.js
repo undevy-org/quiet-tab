@@ -2439,6 +2439,7 @@ async function dropCityClearedElsewhere() {
   forgetWeather();
 }
 
+// Which message a successful heal shows (docs/backlog-closeout.md decision 3, 154 (2)): the pure rule `healNotice` from the failed-ensure flag and the
 // state this tab showed BEFORE the heal (each site reads it at its start, before the heal's result replaces `widgetsState`). "silent" is this tab's own
 // retry of an ensure that failed at load; "reset" is a storage that another tab really cleared.
 function healNoticeFor(shownState) {

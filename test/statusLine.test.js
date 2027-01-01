@@ -144,9 +144,9 @@ describe("newtab.js and the moved state", () => {
     }
   });
 
-  it("none of the three modules imports newtab.js or one of the other two", async () => {
-    for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
-      assert.doesNotMatch(uncommented(await read(name)), /["'](?:\.\/)?(?:newtab|statusLine|pageTooltip|tileNodes)\.js/, name);
+  it("no screen module imports newtab.js or another screen module", async () => {
+    for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js"]) {
+      assert.doesNotMatch(uncommented(await read(name)), /["'](?:\.\/)?(?:newtab|statusLine|pageTooltip|tileNodes|weatherScreen)\.js/, name);
     }
   });
 });
