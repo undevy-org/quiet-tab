@@ -24,8 +24,9 @@ Data compatibility: not required (nothing stored changes).
 
 1. **One module.** `src/weatherScreen.js` exports `createWeatherScreen(deps)` and follows the seven rules of
    `docs/newtab-state-map.md` ("Rules of a screen module"). `newtab.js` calls the factory once. The module imports the pure
-   and service modules it needs (`weatherTiles.js`, `weatherApi.js`, `cityPicker.js`, `widgetsShared.js`, `icons.js`, the
-   module of the retry state and of the weather decisions that `newtab.js` imports for this code today); it imports
+   and service modules it needs (`weatherTiles.js`, `weatherApi.js`, `weatherUiState.js`, `cityPicker.js`,
+   `widgetsShared.js`, `icons.js`, `windowShell.js` for `createNode`, and whatever else `newtab.js` imports for this code
+   today); it imports
    neither `newtab.js` nor `statusLine.js`, `pageTooltip.js`, `tileNodes.js`.
 
 2. **The code moves, it is not rewritten.** The body of every moved function stays the same statement for statement, except
@@ -54,8 +55,9 @@ Data compatibility: not required (nothing stored changes).
      function.
 
 4. **What stays in `newtab.js`, although the inventory counted it as `weather`.**
-   - `onTabVisibilityChange`: it is the handler of the return to the tab. Of its five statements one is about the weather
-     (a call of `retryWeather`); the others start the re-read of the grid, the theme and the first run. It stays, its
+   - `onTabVisibilityChange`: it is the handler of the return to the tab. Of the five statements after its check of the visibility one is about
+     the weather (a call of `retryWeather`); the others start the re-read of the grid and of the theme and wake the first
+     run and the message of an arrived grid. It stays, its
      owner is `core`, its text does not change.
    - `syncCityShown`: its body is `desktopShell?.update()`, the state of `windows`. It stays and is passed in through
      `deps`.
@@ -70,18 +72,19 @@ Data compatibility: not required (nothing stored changes).
 
    | Today, from another screen | After |
    |---|---|
-   | `effectiveWeatherResult()`, `createWeatherMetricTile(...)`, `createCityHintTile(...)`, `scheduleWeatherAppearanceCheck()`, `retryWeather(options)`, `onBrowserOnline()`, `readStoredCity()`, `cancelCityAttempt()`, `scheduleCityMessage()`, `dropShownCity()`, `dropCityChange()`, `storeCity(city, options)`, `currentLocation()`, `knownCity()`, `forgetWeather()`, `takeStoredCity(city)` | the same sixteen, returned by the weather screen |
+   | `effectiveWeatherResult()`, `createWeatherMetricTile(...)`, `createCityHintTile(...)`, `scheduleWeatherAppearanceCheck()`, `retryWeather(options)`, `onBrowserOnline()`, `readStoredCity()`, `cancelCityAttempt()`, `scheduleCityMessage()`, `dropShownCity()`, `storeCity(city, options)`, `currentLocation()`, `knownCity()`, `forgetWeather()`, `takeStoredCity(city)` | the same fifteen, returned by the weather screen |
    | `promptLiveState` reads `weatherLocationKnown && !weatherLocationError` | a question: was the city read without an error |
-   | `promptLiveState`, `takeStoredDesk`, `importGrid`, `dropCityClearedElsewhere` read `weatherLocation` | a question: the stored city this tab knows (the value, or `null`) |
-   | `importGrid` writes `cityHold = write.then(dropCityChange, () => {})` | a request that takes the promise of the write and does the same inside: a saving of a city waits for its end, and a later act wins |
+   | `promptLiveState`, `takeStoredDesk`, `importGrid`, `dropCityClearedElsewhere` read `weatherLocation` | a question: the value of `weatherLocation` itself (the city as stored, or `null`). It is neither `currentLocation()` nor `knownCity()`, which also look at the result and at the error |
+   | `importGrid` writes `cityHold = write.then(dropCityChange, () => {})` | a request that takes the promise of the write and does the same inside: a saving of a city waits for its end, and a later act wins. `dropCityChange` has no caller outside the module after this and is not returned |
    | the first run writes `cityPicker = picker` and `cityPicker = null` | a request: this is the open block of the city, or none |
    | the first run and the start block read `cityPicker` (`.city`, `.node`, `.accept`, `.rest`, `.escape`, the value itself) | a question: the open block of the city (the object, or `null`); the code that read the variable reads the answer |
    | `cityWindowStep`, `cityStep` | two properties of the returned object, read where the variable was read |
    | `METRIC_LABELS`, `HIDE_COPY`, `METRIC_GLYPHS`, `metricName` | exports of `src/weatherScreen.js`, imported by `newtab.js` |
    | `tile.dataset.favoriteAction = "retry-weather"`, `"set-city"` in the tile makers | unchanged: a mark on a node |
 
-   The three names `weatherTileShown`, `weatherOpenLoadStarted` (written by `takeStoredCity`) and the eight that
-   `forgetWeather` writes have no outside reader or writer once the two functions have moved.
+   Once `forgetWeather` and `takeStoredCity` have moved, nothing outside the module writes any of the 19 names except
+   through the two requests of the table (`cityHold`, `cityPicker`). The reads that stay outside are those of
+   `weatherLocation`, `weatherLocationError`, `weatherLocationKnown` and `cityPicker`: the questions of the table.
 
    What the module needs from others comes through `deps`:
    - of `core`: the weather service and the store of the city (both may be absent), the root of the grid, `renderFavorites`,
@@ -99,7 +102,7 @@ Data compatibility: not required (nothing stored changes).
    store of the city and the root of the grid are declared above the call and never change: they may be passed as values.
 
    **How `newtab.js` calls it.** The object of the factory is one top-level `const weatherScreen`; it is never
-   destructured. For each of the sixteen functions that keeps its name, `newtab.js` keeps a function declaration of that
+   destructured. For each of the fifteen functions that keeps its name, `newtab.js` keeps a function declaration of that
    name that only passes its arguments on, as long as code of `newtab.js` still calls it; a name with no caller left gets
    none. The new questions, the requests and the two steps have no pass-on: the code asks the object
    (`weatherScreen.<name>`). The pass-on functions of the status line and of the tile nodes that only the moved code
@@ -108,8 +111,9 @@ Data compatibility: not required (nothing stored changes).
 6. **The order of what the page does at load does not change.** The moved code adds no listener and creates no node while
    `newtab.js` is evaluated; the only work of the factory at its call is the first value of the retry state
    (`createInitialWeatherUiState()`, pure). `newtab.js` calls `createWeatherScreen` at the place where
-   `effectiveWeatherResult` stands today, above `createTileNodes`, whose `deps` read the labels of the metrics. Loading
-   the file alone does nothing (rule 4).
+   `effectiveWeatherResult` stands today, below `createStatusLine` and above `createTileNodes`. While `newtab.js` is
+   evaluated nothing above that line calls a pass-on of the weather screen (`createStatusLine` only keeps the function
+   `scheduleCityMessage` and calls it later). Loading the file alone does nothing (rule 4).
 
 7. **The map shrinks (rule 6).** The 19 state rows and the 5 binding rows of `weather` leave `test/newtabStateMap.js`; the
    object of the factory is one new `binding` row owned by `weather`. `STATE_LIMIT` goes from `{ state: 82, binding: 43 }`
@@ -120,12 +124,17 @@ Data compatibility: not required (nothing stored changes).
 8. **Tests move with the code (rule 5).** A source assertion (`test/weatherSource.test.js` first of all, and any other test
    file that pins moved text or that `npm test` shows red after the move) reads the new file and keeps its meaning. For
    every moved name the implementer looks for every slice of the kind `topLevelFunction("<name>")` in `test/*.test.js`: on
-   a one-line pass-on such a slice stays green and proves less, so it is moved too. An assertion that pins, in code that
+   a one-line pass-on such a slice stays green and proves less, so it is moved too; the same holds for the helpers `fn` and
+   `functionBody` and for a slice made with `code.search` and `indexOf("\n}\n")`. A test reads the text of the module
+   without the two spaces of the factory (the helper `moduleSource` of `test/newtabSource.test.js`, or the same thing in
+   the file that needs it): inside the factory a slice that ends at `\n}\n` would run to the end of the factory, so a
+   positive check would stay green on the text of another function. An assertion that pins, in code that
    stays, a read of moved state that became a question is rewritten to the question and keeps its strictness. None is
    deleted or loosened, and an assertion of the kind "newtab.js does not contain X" keeps holding for `newtab.js` and is
    also held for the new file. The module gets its own test file that runs the factory with test `deps` and hand-made
    stand-ins (no browser, no new dependency): at least the questions and requests of decision 5, `forgetWeather`,
-   `takeStoredCity`, `cancelCityAttempt`, and `effectiveWeatherResult` in its four cases.
+   `takeStoredCity`, `cancelCityAttempt`, and `effectiveWeatherResult` in its five outcomes (`null` while a known city is
+   being changed, the result, the error, no city, `null`).
 
 9. **The E2E stand.** The checks that read the head of the run by the name of the file or by a frame of the stack
    (`visual-moments`, `window-shell-2`) also take the new file, with the same expected numbers; the check of the packed
@@ -137,14 +146,17 @@ Data compatibility: not required (nothing stored changes).
     against the moved code. None is fixed here (decision 2); a row that the move makes wrong (a file name, a function
     name) is corrected in the closing of the run.
 
-11. **Documents.** `docs/architecture.md` names the module; `agent-config/reference/modules.md`, `screens.md` and
+11. **Documents.** `docs/architecture.md` names the module; `docs/design-system.md` (line 8) and the comments of
+    `scripts/build-sample-page.mjs` that send the reader to `src/newtab.js` for the markup of a weather tile and of the hint
+    tile name `src/weatherScreen.js`; `agent-config/reference/modules.md`, `screens.md` and
     `weather.md` (private) are brought up to date. `CHANGELOG.md` gets no line: behaviour does not change.
 
 ## Scope
 
 - New: `src/weatherScreen.js`, `test/weatherScreen.test.js`.
 - Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the number of packed files in
-  `test/buildZip.test.js` (66 becomes 67), `docs/architecture.md`, this document's status. In the private repo: the stand
+  `test/buildZip.test.js` (66 becomes 67), `docs/architecture.md`, `docs/design-system.md`, the comments of
+  `scripts/build-sample-page.mjs`, this document's status. In the private repo: the stand
   checks and the breakages of decision 9, the reference files of decision 11.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, every other module of `src/`.
 
@@ -199,7 +211,8 @@ Data compatibility: not required (nothing stored changes).
 
 - Given `src/newtab.js` after the move.
 - When its text is searched for the 19 moved state names.
-- Then none occurs as a variable (a property name after a dot does not count).
+- Then none occurs as a variable: comments and strings are taken out first, a match is a whole identifier
+  (`weatherLocation` is not found in `weatherLocationStore`), and a property name after a dot does not count.
 - And `src/weatherScreen.js` imports neither `newtab.js` nor another screen module.
 - Verified by: a source test added by this run for the names; the import ban on `newtab.js` by the existing test of
   run 94; the ban between screen modules by review.
@@ -222,8 +235,9 @@ Data compatibility: not required (nothing stored changes).
 
 - Given the invariant of `CLAUDE.md` about Open-Meteo.
 - When the moved `startWeather`, `retryWeather` and `checkWeatherTileAppeared` are read after the move.
-- Then each still leaves before any call of the service unless a weather tile is shown, by the same test as on
-  `origin/main`, and the answer of that test comes from the state of the grid at the moment of the call.
+- Then `startWeather` and `retryWeather` still leave before any call of the service unless a weather tile is shown;
+  `checkWeatherTileAppeared` still takes "is a tile shown" from the state of the grid at the moment of the call and gives
+  it to `weatherAppearanceDecision`, which starts nothing without a shown tile; all as on `origin/main`.
 - Verified by: the code review, and the scenarios of AS-WSC-01 that count the requests.
 
 ## Review focus
@@ -249,3 +263,14 @@ Data compatibility: not required (nothing stored changes).
 4. The first paint loads one more file. The gate of AS-WSC-02 judges it.
 5. Two functions change their owner against the inventory of run 94 (`forgetWeather`, `takeStoredCity` come to `weather`),
    and three names stay in `newtab.js` (`onTabVisibilityChange`, `syncCityShown`, `hiddenMetrics`): decisions 3 and 4.
+
+## Changed after the review of the spec
+
+- Decision 5: the paragraph under the table said which names have no outside reader and was wrong; it now says what is
+  written and what is read outside. `dropCityChange` is not returned (its one outside call goes into the request of
+  `cityHold`): fifteen functions keep their name, not sixteen. The question about `weatherLocation` is the raw value.
+- Decision 8: the slice of a function inside a factory (the two spaces), the helpers `fn` and `functionBody`; five outcomes
+  of `effectiveWeatherResult`.
+- AS-WSC-08: `checkWeatherTileAppeared` does not leave by itself, it passes "is a tile shown" to the pure rule.
+- Decisions 1, 4, 6, 11, Scope and AS-WSC-05: the two imports named, the count of statements, the reason of the place of
+  the call, `docs/design-system.md` and `scripts/build-sample-page.mjs`, how the source test matches a name.
