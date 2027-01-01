@@ -198,7 +198,7 @@ describe("newtab favorites source", () => {
   });
   it("wires edit mode: Edit grid aria-pressed, live-region announcements, background click, Escape through escapeLayer", async () => {
     const code = await source();
-    assert.match(code, /aria-pressed/);
+    assert.match(await tileSource(), /aria-pressed/);
     assert.match(code, /desktop-live/);
     assert.match(code, /Editing grid\. Activate Edit grid to finish\./);
     assert.match(code, /Grid editing off/);
@@ -246,7 +246,7 @@ describe("newtab favorites source", () => {
   });
 
   it("tags every icon with its source for observability", async () => {
-    const code = await source();
+    const code = await tileSource();
     assert.match(code, /data-icon-source|dataset\.iconSource/);
   });
 
@@ -1444,7 +1444,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1640,7 +1640,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -2572,8 +2572,14 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
 
   it("AS-CMF-10: desktopLive is written only inside announce; the call site keeps announce(\"Weather updated\")", async () => {
     const code = await strippedSource();
-    const body = topLevelFunction(code, "announce");
-    assert.doesNotMatch(code.replace(body, ""), /desktopLive\.textContent\s*=(?!=)/, "no other assignment to the live region");
+    // the region and announce live in statusLine.js (docs/page-services.md); the module writes it as desktopLive and, in announce, as its alias announceLine
+    const status = stripComments(await moduleSource("statusLine.js"));
+    const body = topLevelFunction(status, "announce");
+    assert.ok(body.endsWith("announcePending = pending;\n}"), "the slice is the body of announce and stops at its end");
+    assert.match(body, /announceLine\.textContent = text;/);
+    const write = /(?:desktopLive|announceLine)\??\.textContent\s*=(?!=)/;
+    assert.doesNotMatch(status.replace(body, ""), write, "no other assignment to the live region in the module");
+    assert.doesNotMatch(code, write, "no assignment to the live region in newtab.js");
     assert.match(code, /announce\("Weather updated"\)/);
   });
 
@@ -5138,7 +5144,7 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /The request took too long/, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/, /weatherLocationError = error/, /\.isDismissed\(\)/, /onFirstRunDismissed/,
     /weatherPromptStore\.dismiss/, /desktop-dialog__city|"text-button"/, /toStored|toDisplayed|originColumn/, /onboarding-wizard__row/, /onboarding-wizard__preview/,
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
-    /desktop-status__reload/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
+    /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
   for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
     it(`${name} holds none of them`, async () => {
