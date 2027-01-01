@@ -42,7 +42,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
    - a `let` or a `var` (class `state`);
    - a `const` whose initializer is neither a function nor a plain value (class `binding`): an object or an array literal, a call, `new`, a DOM node, a store, a service, a name of another binding.
 
-   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function and class, whatever its indentation, and that includes a declaration inside a block of the top level (`if`, `for`, a bare `{}`): such a binding lives as long as the page, like `backgroundPressed` today. A declaration with several names or a destructuring pattern lists every name. A name declared in the head of a `for` (`for (const node of list)`) is not a top-level binding: it lives for one turn of the loop. A `class` declared at the top level is refused outright (there is none today): its static fields would be state under a third keyword.
+   Not on the map: a function declaration, a `const` whose initializer is an arrow function or a `function` expression (with or without `async`), and a `const` whose whole initializer is one string literal, one template literal without `${`, or one number literal, with an optional leading `-` (a plain value cannot change). A top-level binding is one declared outside every function and class, whatever its indentation, and that includes a declaration inside a block of the top level (`if`, `for`, a bare `{}`): such a binding lives as long as the page, like `backgroundPressed` today. A declaration with several names or a destructuring pattern lists every name. A `let` or a `const` declared in the head of a `for` (`for (const node of list)`) is not a top-level binding: it lives for one turn of the loop. A `var` in the head of a `for` is one: it belongs to the whole module. A `class` declared at the top level is refused outright (there is none today): its static fields would be state under a third keyword.
 
    Reason for the second class: a `const` that holds a `Set`, a node or an object is shared state under another keyword, and without it the ratchet is walked around with one word.
 
@@ -62,7 +62,7 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
 
 7. **The rules of a screen module.** They are the section "Rules of a screen module" below, in the words a contributor reads. The test checks the two that a text check can hold: nothing in `src/` imports `newtab.js` (decision 8), and decision 6.
 
-8. **Nothing imports the page script.** The test fails when a `.js` file under `src/` has an `import` (static or `import()`) whose specifier ends with `/newtab.js`. `newtab.js` is the only place that knows every screen; a screen that needs something of the page gets it through the `deps` it is created with.
+8. **Nothing imports the page script.** The test fails when a `.js` file under `src/` has an `import` (static or `import()`) whose specifier, without a query (`?…`) and a fragment (`#…`), ends with `/newtab.js`. `newtab.js` is the only place that knows every screen; a screen that needs something of the page gets it through the `deps` it is created with.
 
 9. **Where it is written down.** `docs/architecture.md` gets one paragraph that points here; `CONTRIBUTING.md` gets one line among the conventions. `CHANGELOG.md` is not changed: nothing a user can see or do changes.
 
@@ -106,9 +106,9 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 ### AS-NSM-02 New state in `newtab.js` is refused
 
 - Given the tree of AS-NSM-01.
-- When one of these lines is added to `src/newtab.js`, each alone: `let added = 0;` at column 0; the same line indented by two spaces at the top level; `var added = 0;`; `const added = new Map();`; `const added = [];`; `const added = { n: 0 };`; `const added = document.createElement("div");`; `const added = (() => { let n = 0; return () => n++; })();`; `let a = 1, added = 2;`; `const { added } = someObject;`; `let added = 0;` inside the block `if (favoritesRoot) { … }` and inside a new bare block `{ … }` at the top level; `class Added { static items = new Map(); }`.
+- When one of these lines is added to `src/newtab.js`, each alone: `let added = 0;` at column 0; the same line indented by two spaces at the top level; `var added = 0;`; `const added = new Map();`; `const added = [];`; `const added = { n: 0 };`; `const added = document.createElement("div");`; `const added = (() => { let n = 0; return () => n++; })();`; `let a = 1, added = 2;`; `const { added } = someObject;`; `let added = 0;` inside the block `if (favoritesRoot) { … }` and inside a new bare block `{ … }` at the top level; `class Added { static items = new Map(); }`; `for (var added = 0; added < 0; added++) {}` and `for (var added of []) {}`; `let of = 0;` (the name is `of`); a bare block with `let added = 0;` on the line after a call that has no semicolon (`focus()` then `{ let added = 0; }`).
 - Then the test fails each time and, but for the class, the message contains `added` and the words `test/newtabStateMap.js`. The indented line fails by the column check of decision 5 (the message shows the line), the class with a message that a class is not declared at the top of `newtab.js`, the others as a binding that is not on the map.
-- Verified by: the cases run as mutations by the implementer and again by the code reviewer; the reader's classification of the same thirteen sources is a unit test of `test/topLevel.test.js`.
+- Verified by: the cases run as mutations by the implementer and again by the code reviewer; the reader's classification of the same seventeen sources is a unit test of `test/topLevel.test.js`.
 
 ### AS-NSM-03 What is not state is not refused
 
@@ -141,7 +141,7 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 ### AS-NSM-07 Nothing imports the page script
 
 - Given the tree of AS-NSM-01.
-- When `import "./newtab.js";` or `await import("./newtab.js")` is added to any file of `src/` other than `newtab.js`.
+- When `import "./newtab.js";`, `await import("./newtab.js")` or `import "./newtab.js?x";` is added to any file of `src/` other than `newtab.js`.
 - Then the test fails and names the file. On the unchanged tree it passes, although four modules name `newtab.js` in a comment (only the specifier of an import counts), and it has looked at every `.js` file under `src/` (the message of the passing assertion is not enough: the test asserts that the list of files it read has at least the 44 entries of `de2302e` and contains `src/newtab.js`).
 - Verified by: mutation in `src/theme.js`.
 
@@ -170,7 +170,7 @@ Every scenario is verified by `npm test`; there is nothing to see in the browser
 
 ## Accepted exceptions
 
-1. **State that the test cannot see.** A property put on a function, a node, `window` or `globalThis`; a field added to an object that is already on the map; a variable inside a long-lived closure of a function of `newtab.js`. The test does not look for them: the rule is in "Rules of a screen module" and the review of the code holds it.
+1. **State that the test cannot see.** A property put on a function, a node, `window` or `globalThis`; a field added to an object that is already on the map; a variable inside a long-lived closure of a function of `newtab.js`; a function declaration that is assigned another value later (`function bag() {}` and then `bag = new Map()`). The test does not look for them: the rule is in "Rules of a screen module" and the review of the code holds it.
 2. **The limits are numbers in the repository.** A diff can raise them together with a new row (AS-NSM-05, first case). The test cannot compare with the base; the refusal is the reviewer's.
 3. **The scan of "Current state" is by name.** A local variable with the name of a top-level one would be counted as a use. The numbers (43 of 93, the readers of each) describe the size of the work and are not pinned by a test.
 4. **The three older modules keep their top-level `let`.** `MODULE_STATE` allows them at today's counts; this run does not rewrite them.
@@ -358,3 +358,8 @@ By screen, in the order of the file. The checker decides for each whether it is 
 - State exported by another module is named as an accepted exception (6).
 - Decisions 6 and 8 read the whole tree of `src/` and count `export let`; two more fixtures of the reader; the list of what a screen module may import names the network clients and the shared components.
 - After the check of these changes: the head of a `for` is not a binding (decision 2), and four wordings (variable 95, thirteen sources, the message of the class, the files of AS-NSM-07).
+
+## Changed after the review of the code
+
+- A `var` in the head of a `for` is a binding; `let of`, a bare block after a call without a semicolon and an import of `newtab.js` with a query are caught (decisions 2 and 8, AS-NSM-02, AS-NSM-07).
+- A reassigned function declaration is named in accepted exception 1.

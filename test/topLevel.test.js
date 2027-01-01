@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { importSpecifiers, topLevelBindings } from "./topLevel.js";
+import { importedPaths, importSpecifiers, topLevelBindings } from "./topLevel.js";
 
 const brief = (source) => topLevelBindings(source).bindings.map(({ name, keyword, kind, inBlock }) => [name, keyword, kind, inBlock]);
 const names = (source) => topLevelBindings(source).bindings.map((b) => b.name);
 
-// AS-NSM-02: every one of the thirteen sources is new state (or a class) for the map.
+// AS-NSM-02: every one of the seventeen sources is new state (or a class) for the map.
 describe("the reader: new state", () => {
   const cases = [
     ["a let at column 0", "let added = 0;", [["added", "let", "state", false]]],
@@ -19,11 +19,35 @@ describe("the reader: new state", () => {
     ["two names", "let a = 1, added = 2;", [["a", "let", "state", false], ["added", "let", "state", false]]],
     ["a pattern", "const { added } = someObject;", [["added", "const", "binding", false]]],
     ["a let in an if block", "if (favoritesRoot) {\n  let added = 0;\n}", [["added", "let", "state", true]]],
-    ["a let in a bare block", "{\n  let added = 0;\n}", [["added", "let", "state", true]]]
+    ["a let in a bare block", "{\n  let added = 0;\n}", [["added", "let", "state", true]]],
+    ["a var in the head of a for", "for (var added = 0; added < 0; added++) {}", [["added", "var", "state", false]]],
+    ["a var in the head of a for of", "for (var added of []) {}", [["added", "var", "state", false]]],
+    ["a let named of", "let of = 0;", [["of", "let", "state", false]]],
+    ["a bare block after a call without a semicolon", "focus()\n{ let added = 0; }", [["added", "let", "state", true]]]
   ];
   for (const [title, source, expected] of cases) {
     it(title, () => assert.deepEqual(brief(source), expected));
   }
+
+  it("an indented let named of, a var and a const with that name", () => {
+    assert.deepEqual(names("  let of = 0;\nvar of = 1;"), ["of", "of"]);
+    assert.deepEqual(names("const of = new Map();"), ["of"]);
+  });
+
+  it("a var in the head of a for in, and in a for inside a block", () => {
+    assert.deepEqual(brief("{\n  for (var added in o) {}\n}"), [["added", "var", "state", true]]);
+  });
+
+  it("a brace on its own line is still a body for a function and a method", () => {
+    const body = "\n{ let inside = 0; }";
+    for (const source of [`function f()${body}`, `function* g()${body}`, `x = function ()${body};`, `x = { m()${body} };`, `f({ a: 1, m()${body} });`, `f(class { m()${body} });`, `if (a) x = function named()${body}`]) {
+      assert.deepEqual(names(source), [], source);
+    }
+  });
+
+  it("a brace on its own line after the head of a statement or a call inside a block is a block", () => {
+    assert.deepEqual(names("if (a)\n{ let a1; }\nif (b) {\n  c()\n  { let a2; }\n}\nlabel: {\n  c()\n  { let a3; }\n}"), ["a1", "a2", "a3"]);
+  });
 
   it("a class of the top level, with the static field that would be state", () => {
     const read = topLevelBindings("class Added { static items = new Map(); }");
@@ -75,7 +99,7 @@ describe("the reader: what is not state", () => {
   });
 
   it("the head of a for", () => {
-    assert.deepEqual(names("for (const node of list) node.remove();\nfor (let i = 0; i < 2; i++) {}\nfor await (const a of b) {}"), []);
+    assert.deepEqual(names("for (const node of list) node.remove();\nfor (let of = 0; of < 1; of++) {}\nfor (let i = 0; i < 2; i++) {}\nfor await (const a of b) {}"), []);
   });
 
   it("the same text in a comment, a string and a template literal of several lines", () => {
@@ -128,5 +152,9 @@ describe("the reader of imports", () => {
   it("static, dynamic and re-export specifiers, not the ones of a comment or a string", () => {
     const source = '// import "./a.js"\nimport "./b.js";\nimport { c } from "./c.js";\nexport * from "./d.js";\nawait import("./e.js");\nf(`${await import(`./g.js`)}`);\nh("import \'./i.js\'");';
     assert.deepEqual(importSpecifiers(source), ["./b.js", "./c.js", "./d.js", "./e.js", "./g.js"]);
+  });
+
+  it("the paths of the specifiers have no query and no fragment", () => {
+    assert.deepEqual(importedPaths('import "./newtab.js?x";\nawait import("./newtab.js#a");\nimport "../newtab.js?a=1#b";'), ["./newtab.js", "./newtab.js", "../newtab.js"]);
   });
 });

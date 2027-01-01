@@ -246,14 +246,25 @@ function declarations(tokens, from) {
   }
 }
 
+// After one of these a `{` opens an object literal, not a block. A colon does so only inside brackets (a label opens a block).
+const BEFORE_OBJECT = new Set(["=", "(", ",", "[", "?", "return", "default", "...", "||", "&&", "??", "||=", "&&=", "??=", "yield", "await"]);
+
+// Whether the parameter list that begins at `paren` follows the word `function`, with or without a name and a star.
+const followsFunction = (tokens, paren) => [1, 2, 3].some((back) => tokens[paren - back]?.value === "function" && tokens.slice(paren - back + 1, paren).every((t) => t.type === "word" || is(t, "*")));
+
 // What the `{` at `index` opens: the body of a function or a class ("boundary"), or a block or an object.
-function opensBoundary(tokens, index) {
+// `around` is the frame of the bracket the `{` stands in.
+function opensBoundary(tokens, index, around) {
   const before = tokens[index - 1];
   if (is(before, "=>")) return true;
   if (!is(before, ")")) return false;
   const paren = matching(tokens, index - 1, -1);
   const word = tokens[paren - 1]?.value === "await" ? tokens[paren - 2] : tokens[paren - 1];
-  return !(HEAD_WORDS.has(word?.value) && tokens[paren - 2]?.value !== ".");
+  if (HEAD_WORDS.has(word?.value) && tokens[paren - 2]?.value !== ".") return false;
+  // On a new line the `)` may end a call statement without a semicolon, and the `{` then opens a block. A function body
+  // is there only after `function`, or for a method of an object literal or a class.
+  if (!tokens[index].newline) return true;
+  return Boolean(around?.holdsMethods) || followsFunction(tokens, paren);
 }
 
 // Every `let`, `const` and `var` that stands outside every function and class, and the classes declared there.
@@ -272,11 +283,13 @@ export function topLevelBindings(source) {
     const previous = tokens[i - 1];
     const next = tokens[i + 1];
     if (token.type === "punct" && OPENERS.has(token.value)) {
-      const frame = { boundary: false, brace: token.value === "{", forHead: false };
+      const frame = { boundary: false, brace: token.value === "{", forHead: false, holdsMethods: false };
       if (token.value === "(") frame.forHead = previous?.value === "for" || (previous?.value === "await" && tokens[i - 2]?.value === "for");
       if (token.value === "{") {
         const classBody = classAt === open.length;
-        frame.boundary = classBody || opensBoundary(tokens, i);
+        frame.boundary = classBody || opensBoundary(tokens, i, open.at(-1));
+        const inBrackets = open.length > 0 && (!open.at(-1).brace || open.at(-1).holdsMethods);
+        frame.holdsMethods = classBody || BEFORE_OBJECT.has(previous?.value) || (is(previous, ":") && inBrackets);
         if (classBody) classAt = null;
         if (frame.boundary) boundaries += 1;
       }
@@ -288,8 +301,9 @@ export function topLevelBindings(source) {
       if (token.value === "class" && !is(next, ":") && !is(next, "(")) {
         classAt = open.length;
         if (boundaries === 0 && !NOT_A_CLASS_STATEMENT_AFTER.has(previous?.value)) classes.push({ name: next?.value, line: token.line, inBlock });
-      } else if (["let", "const", "var"].includes(token.value) && ((next?.type === "word" && next.value !== "in" && next.value !== "of") || is(next, "{") || is(next, "["))) {
-        if (boundaries === 0 && !open.at(-1)?.forHead) {
+      } else if (["let", "const", "var"].includes(token.value) && ((next?.type === "word" && next.value !== "in") || is(next, "{") || is(next, "["))) {
+        // A `let` or a `const` of a `for` head lives for one turn of the loop; a `var` there belongs to the module.
+        if (boundaries === 0 && (token.value === "var" || !open.at(-1)?.forHead)) {
           for (const found of declarations(tokens, i)) bindings.push({ ...found, line: token.line, inBlock });
         }
       }
@@ -314,4 +328,9 @@ export function importSpecifiers(source) {
   };
   walk(tokenize(source));
   return specifiers;
+}
+
+// The same specifiers without a query and a fragment: both name the same module.
+export function importedPaths(source) {
+  return importSpecifiers(source).map((specifier) => specifier.replace(/(?<=.)[?#].*$/s, ""));
 }

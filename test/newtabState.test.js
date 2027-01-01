@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { MODULE_STATE, SCREENS, STATE, STATE_LIMIT } from "./newtabStateMap.js";
-import { importSpecifiers, topLevelBindings } from "./topLevel.js";
+import { importedPaths, topLevelBindings } from "./topLevel.js";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
@@ -122,7 +122,7 @@ describe("the modules of src/", () => {
   it("do not import the page script", () => {
     // The 44 files of the base: a check that reads less than the tree proves nothing.
     assert.ok(files.length >= 44 && files.includes("src/newtab.js"), `the walk of src/ read only ${files.length} files`);
-    const importers = files.filter((path) => importSpecifiers(sources.get(path)).some((specifier) => specifier.endsWith("/newtab.js")));
+    const importers = files.filter((path) => importedPaths(sources.get(path)).some((specifier) => specifier.endsWith("/newtab.js")));
     assert.deepEqual(importers, [], `these files import newtab.js: ${importers.join(", ")}. A screen gets what it needs of the page through the deps it is created with (${SPEC}, "Rules of a screen module")`);
   });
 });
