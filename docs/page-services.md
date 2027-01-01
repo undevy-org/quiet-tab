@@ -96,7 +96,9 @@ Data compatibility: not required (nothing stored changes).
    code that stays is unchanged, the source assertions and the deliberate breakages that speak of those calls keep
    holding, and a call changes once, in the run that moves its screen out. A pass-on function is not state and is not on
    the map; it is deleted when its last caller leaves `newtab.js`. The new questions have no pass-on function: the code
-   that asked the variable asks the object (`statusLine.<question>()`).
+   that asked the variable asks the object (`statusLine.<question>()`). One exception keeps a call unchanged:
+   `function ensureFailureShown()` stays in `newtab.js` and asks the status line whether the persistent message is
+   `ENSURE_FAILED_MESSAGE`.
 
 6. **The order of what the page does at load does not change.** Today the tooltip node is appended to `body` and the tooltip
    listeners are added while `newtab.js` is evaluated, before every listener that stands below them in the file. After the
@@ -120,8 +122,8 @@ Data compatibility: not required (nothing stored changes).
    meaning. Two known cases: the assertion of `test/layersLowWindowSource.test.js` that wants
    `const X = document.querySelector("#desktop-status")` in `newtab.js` is rewritten for the lookup inside the call and the
    observer in `src/statusLine.js`; the test of `test/newtabSource.test.js` that builds a sandbox from `brokenPictures`,
-   `createFavoriteIconNode` and `pictureHasArrived` takes each piece from the file where it now lives. None is deleted or
-   loosened, and an assertion of the kind "newtab.js does not contain X" keeps holding for `newtab.js` and is also held for
+   `createFavoriteIconNode` and `pictureHasArrived` takes each piece from the file where it now lives. A source assertion that pins, in code that stays, a read of moved state that became a question is rewritten to the
+   question and keeps its strictness. None is deleted or loosened, and an assertion of the kind "newtab.js does not contain X" keeps holding for `newtab.js` and is also held for
    the new file where X could now appear. Each new module gets its own test file that runs the factory with test `deps` and
    hand-made stand-ins for the few nodes it touches (no browser, no new dependency): at least the state that moved and the
    questions of decision 5.
@@ -177,7 +179,7 @@ Data compatibility: not required (nothing stored changes).
 
 ### AS-PSV-03: the deliberate breakages are still caught
 
-- Given the 62 breakages of `e2e/mutants/`, three of them re-made (decision 9).
+- Given the 62 breakages of `e2e/mutants/`, those that no longer apply re-made (decision 9).
 - When `mutants.mjs check --ref <head of the run>` runs, and then `run --set new --ref <head of the run>`.
 - Then all 62 patches apply to the head and touch only `src/`, and all 62 are caught; each re-made one is caught by the
   scenarios its entry of `mutants.json` names, unchanged.
@@ -263,3 +265,5 @@ Data compatibility: not required (nothing stored changes).
 - Decision 9 and AS-PSV-03: which stand checks depend on the head; breakages are applied to the head of the run through a
   new key `--ref` of the tool; the count "three" became "every patch that no longer applies".
 - Scope: the comment of `scripts/build-sample-page.mjs` and the private files.
+- After the check of these changes (two Minor of the reviewer, his wording): AS-PSV-03 says "those that no longer apply";
+  `ensureFailureShown()` stays as a function of `newtab.js`; decision 8 names the assertions of reads that became questions.
