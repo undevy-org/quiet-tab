@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 
 // The titles of windows and dialogs: one text in one tone. The title in two tones, which only `Delete link?` had, went with docs/confirmations.md decision 13.
 const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8");
+// The weather screen module, the two spaces of its factory removed.
+const screen = async () => (await read("weatherScreen.js")).replace(/^ {2}/gm, "");
 const stripCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 const cssRules = (text) => [...stripCssComments(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
 // JavaScript without line comments (strings are skipped), for pins on code and not on prose.
@@ -40,7 +42,7 @@ const functionText = (code, name) => {
 
 describe("the titles are one text (newtab.js)", () => {
   it("nothing of the title in two tones is left", async () => {
-    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
+    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
   });
 
   it("each window and each step names its title as a text", async () => {
@@ -54,14 +56,15 @@ describe("the titles are one text (newtab.js)", () => {
   });
 
   it("the city window's title stays one text node (City), written by the shell as text", async () => {
-    const code = stripJsComments(await read("newtab.js"));
+    const code = stripJsComments(await screen());
     assert.match(code, /const cityWindowStep = \{\s*name: "city",\s*title: "City",/);
     assert.match(stripJsComments(await read("windowShell.js")), /if \(node\.textContent !== text\) node\.textContent = text;[\s\S]*?setText\(title, [^;]*\.step\.title\);\s*setText\(name, named \? entry\.step\.title : ""\);/);
   });
 
   it("HIDE_COPY keeps the whole titles and the announcements", async () => {
-    const code = stripJsComments(await read("newtab.js"));
+    const code = stripJsComments(await screen());
     const start = code.indexOf("const HIDE_COPY = {");
+    assert.ok(start > -1);
     const table = code.slice(start, code.indexOf("};", start));
     assert.match(table, /temperature: \{ title: "Hide temperature\?", done: "Temperature hidden" \}/);
     assert.match(table, /precipitation: \{ title: "Hide precipitation\?", done: "Precipitation hidden" \}/);

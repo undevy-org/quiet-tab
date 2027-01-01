@@ -8,6 +8,11 @@ async function source() {
   return readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
 }
 
+// src/weatherScreen.js without the two spaces of the factory, so that a slice of a function ends where the function ends.
+async function screen() {
+  return (await readFile(new URL("../src/weatherScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
+}
+
 async function picker() {
   return readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
 }
@@ -35,34 +40,40 @@ const fn = (code, name) => {
 describe("newtab weather source", () => {
   it("renders weather as grid tiles from weatherTiles.js instead of a separate root", async () => {
     const code = await source();
+    const weather = await screen();
     assert.doesNotMatch(code, /querySelector\("#weather"\)/);
     assert.doesNotMatch(code, /weatherRoot/);
-    assert.match(code, /from "\.\/weatherTiles\.js"/);
-    assert.match(code, /describeWeatherMetric\(\{ metricKey: weatherMetricKey\(item\.id\)/);
+    assert.doesNotMatch(weather, /querySelector\("#weather"\)|weatherRoot/);
+    assert.match(weather, /from "\.\/weatherTiles\.js"/);
+    assert.match(weather, /describeWeatherMetric\(\{ metricKey: weatherMetricKey\(item\.id\)/);
   });
 
   it("wires weatherApi/weatherStore/weatherService/weatherUiState modules", async () => {
     const code = await source();
-    assert.match(code, /from "\.\/weatherUiState\.js"/);
+    const weather = await screen();
+    assert.match(weather, /from "\.\/weatherUiState\.js"/);
     assert.match(code, /from "\.\/weatherApi\.js"/);
+    assert.match(weather, /from "\.\/weatherApi\.js"/);
     assert.match(code, /from "\.\/weatherService\.js"/);
     assert.match(code, /from "\.\/weatherStore\.js"/);
   });
 
   it("initializes weather independently of the favorites boot", async () => {
-    const code = await source();
+    const code = await screen();
     // run 48: the boot load has the same 15 s guard as the retry and the city change
     assert.match(code, /result = await withTimeout\(weatherService\.initialize\(\)\);/);
     assert.match(code, /weatherResult = result;/);
     // run 53: the call moved from the boot to the one hook that every route of a changed state passes (decision 10)
     assert.match(code, /if \(decision\.action === "load"\) void startWeather\(\);/);
     assert.equal(code.match(/\bvoid startWeather\(/g).length, 1, "only the hook starts the load at open");
+    assert.doesNotMatch(await source(), /startWeather\(/);
   });
 
   it("saves a picked city through selectLocation and keeps the window open with the error on failure", async () => {
     const code = await source();
+    const weather = await screen();
     // run 44: change mode persists after the forecast (the wizard saves first, after a check for an arriving grid: docs/new-device-onboarding.md decision 6)
-    const save = fn(code, "saveCity");
+    const save = fn(weather, "saveCity");
     assert.match(save, /await storeCity\(city, \{ persist: "after-forecast", beforeSave: \(\) => cityHold \}\);/);
     assert.match(save, /if \(done\.failure\) \{\s*if \(open\) picker\.fail\(weatherErrorMessage\(done\.failure\), /);
     assert.doesNotMatch(save, /closeDesktopDialog/);
@@ -70,6 +81,7 @@ describe("newtab weather source", () => {
     assert.match(wizard, /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
     assert.match(wizard, /if \(done\.failure\) picker\.fail\(weatherErrorMessage\(done\.failure\), [^\n]*\n\s*else showStarters\(\);/);
     assert.doesNotMatch(code, /weatherFormError/);
+    assert.doesNotMatch(weather, /weatherFormError/);
   });
 
   it("closes the city window through the shell, with no editing state", async () => {
@@ -78,6 +90,7 @@ describe("newtab weather source", () => {
     assert.doesNotMatch(code, /"edit-city"/);
     assert.doesNotMatch(code, /"cancel-edit-city"/);
     assert.doesNotMatch(code, /startEditingCity|stopEditingCity|isEditingCity/);
+    assert.doesNotMatch(await screen(), /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
   });
   it("blocks city actions while a saving or a lookup is in flight", async () => {
     const code = await picker();
@@ -126,7 +139,7 @@ describe("newtab weather source", () => {
   });
 
   it("a waiting tile keeps aria-busy, its name and its description; the ring is decorative and carries no name of its own (run 65 Task 3, AS-VLM-08)", async () => {
-    const code = await source();
+    const code = await screen();
     const tile = code.slice(code.indexOf("function createWeatherMetricTile("), code.indexOf("function createCityHintTile("));
     assert.match(tile, /if \(model\.busy\) tile\.setAttribute\("aria-busy", "true"\);/);
     assert.match(tile, /createNode\("span", "sr-only", model\.description\)/);
@@ -136,7 +149,7 @@ describe("newtab weather source", () => {
   });
 
   it("builds focusable weather tiles described by a screen-reader-only text", async () => {
-    const code = await source();
+    const code = await screen();
     const start = code.indexOf("function createWeatherMetricTile(");
     const end = code.indexOf("function createCityHintTile(", start);
     const tile = code.slice(start, end);
@@ -151,6 +164,7 @@ describe("newtab weather source", () => {
     assert.match(tile, /tile\.dataset\.tooltipTrigger = "";/);
     assert.match(tile, /tile\.dataset\.widgetId = item\.id;/);
     assert.doesNotMatch(code, /function createTooltip\(/);
+    assert.doesNotMatch(await source(), /function createTooltip\(/);
   });
 
   it("sizes weather tiles from their cell (no span or fixed tile height)", async () => {
@@ -168,7 +182,7 @@ describe("newtab weather source", () => {
   });
 
   it("marks stale tiles with data-stale and a dashed border instead of a floating status", async () => {
-    const code = await source();
+    const code = await screen();
     const styles = await css();
 
     assert.match(code, /if \(model\.stale\) tile\.dataset\.stale = "true";/);
@@ -193,11 +207,12 @@ describe("newtab weather source", () => {
   });
 
   it("saves a picked city without a separate geocoding round-trip", async () => {
-    const code = await source();
+    const code = await screen();
     assert.match(code, /pick: \(city, option\) => void saveCity\(city, option, picker,/);
     assert.match(fn(code, "saveCity"), /await storeCity\(city, \{/);
     assert.match(fn(code, "storeCity"), /return weatherService\.selectLocation\(\{ name, country, latitude, longitude \}, \{ isStale, \.\.\.options \}\);/);
     assert.doesNotMatch(code, /geocodeCity|weatherService\.setCity/);
+    assert.doesNotMatch(await source(), /geocodeCity|weatherService\.setCity/);
   });
 
   it("keeps the input focused when clicking a suggestion, and a press cancels the pending request", async () => {
@@ -214,7 +229,7 @@ describe("newtab weather source", () => {
     // the list stays when the focus leaves it (docs/first-run-city.md), and the block has no Escape handler of its own
     assert.doesNotMatch(code, /"blur"|"focusout"|"Escape"/);
     assert.match(code, /escape\(\) \{\s*if \(working \|\| \(input\.value === "" && suggestions\.length === 0\)\) return false;\s*empty\(\);\s*return true;\s*\},/);
-    assert.match(await source(), /if \(!event\.repeat && !cityPicker\?\.escape\(\)\) desktopShell\.escape\(\);/);
+    assert.match(await source(), /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) desktopShell\.escape\(\);/);
   });
 
   it("ignores a suggestion response that arrives while focus is on a list item", async () => {
@@ -259,9 +274,10 @@ describe("newtab weather source", () => {
   });
 
   it("never replaces a stale first load or an open city picker when weather results arrive late", async () => {
-    const code = await source();
+    const code = await screen();
 
     assert.doesNotMatch(code, /formHost/);
+    assert.doesNotMatch(await source(), /formHost/);
     // run 48: startWeather also records the known city between the result and the render
     assert.match(code, /weatherResult = result;\s*if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncCityShown\(\);[^\n]*\n\s*\}\s*renderFavorites\(\);/);
     assert.match(code, /if \(generation !== weatherGeneration\) \{\s*return;\s*\}/);
@@ -284,7 +300,7 @@ describe("newtab weather source", () => {
 describe("newtab weather retry source (AS-WR-13)", () => {
 
   it("the tile is a native button with the retry action, built without innerHTML", async () => {
-    const code = await source();
+    const code = await screen();
     const tile = fn(code, "createWeatherMetricTile");
     assert.match(tile, /tile\.dataset\.favoriteAction = "retry-weather";/);
     assert.match(tile, /tile\.dataset\.retry = model\.retry;/);
@@ -300,7 +316,7 @@ describe("newtab weather retry source (AS-WR-13)", () => {
   });
 
   it("retryWeather guards before the call, uses withTimeout and a token, and never echoes error.message", async () => {
-    const code = await source();
+    const code = await screen();
     const retry = fn(code, "retryWeather");
     const start = retry.indexOf("startWeatherRetry(");
     const call = retry.indexOf("weatherService.initialize()");
@@ -317,7 +333,7 @@ describe("newtab weather retry source (AS-WR-13)", () => {
   });
 
   it("a thrown or timed-out attempt never assigns weatherResult", async () => {
-    const code = await source();
+    const code = await screen();
     const retry = fn(code, "retryWeather");
     const handler = retry.slice(retry.indexOf("catch (error)"), retry.indexOf("catch (error)") + 400);
     assert.ok(retry.includes("catch (error)"));
@@ -327,15 +343,15 @@ describe("newtab weather retry source (AS-WR-13)", () => {
   });
 
   it("the gone outcome clears a non-persist status line and the cooldown timer", async () => {
-    const code = await source();
+    const code = await screen();
     const retry = fn(code, "retryWeather");
     const gone = retry.slice(retry.indexOf('outcome === "gone"'), retry.indexOf("const failed ="));
     // run 50: only the manual path clears the status line; the automatic one never touches it (companion pin below)
-    assert.match(gone, /clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !statusLine\.persistentShown\(\)\) showDesktopStatus\(""\);/);
+    assert.match(gone, /clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !deps\.persistentShown\(\)\) showDesktopStatus\(""\);/);
   });
 
   it("the cooldown end updates nodes in place and never re-renders", async () => {
-    const code = await source();
+    const code = await screen();
     const end = fn(code, "endWeatherRetryCooldown");
     assert.doesNotMatch(end, /renderFavorites|renderDesktop/);
     assert.match(end, /weather-tile--retry/);
@@ -344,7 +360,7 @@ describe("newtab weather retry source (AS-WR-13)", () => {
   });
 
   it("a successful city change resets the retry state after weatherLocationError, not between generation and result", async () => {
-    const code = await source();
+    const code = await screen();
     const take = fn(code, "takeNewCity");
     assert.match(take, /weatherGeneration \+= 1;[^\n]*\n\s*weatherResult = result;/);
     assert.match(take, /weatherLocationError = "";[^\n]*\n\s*weatherRetryToken \+= 1;[^\n]*\n\s*weatherUi = resetWeatherRetry\(weatherUi\);/);
@@ -360,7 +376,7 @@ describe("newtab weather retry source (AS-WR-13)", () => {
   });
 
   it("startWeather (run 48): withTimeout, location and read error set after the generation check, now passed to the tile model", async () => {
-    const code = await source();
+    const code = await screen();
     const start = code.indexOf("async function startWeather()");
     const body = code.slice(start, code.indexOf("\n}\n", start));
     assert.match(body, /await withTimeout\(weatherService\.initialize\(\)\)/);
@@ -400,13 +416,15 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
 
   it("retryWeather takes the options object; the manual call site stays void retryWeather();", async () => {
     const code = await source();
-    assert.match(code, /async function retryWeather\(\{ automatic = false, ignorePause = false \} = \{\}\) \{/);
+    const weather = await screen();
+    assert.match(weather, /async function retryWeather\(\{ automatic = false, ignorePause = false \} = \{\}\) \{/);
     assert.match(code, /action === "retry-weather"\) \{\s*void retryWeather\(\);/);
-    assert.equal(code.match(/\bvoid retryWeather\(/g).length, 5, "the click branch, the two automatic calls, the tile-appears hook and the replay of a remembered online (run 59, replayRememberedOnline) start an attempt, nothing else does");
+    assert.equal(code.match(/\bvoid retryWeather\(/g).length, 2, "the click branch and the return to the tab");
+    assert.equal(weather.match(/\bvoid retryWeather\(/g).length, 3, "online, the tile-appears hook and the replay of a remembered online (run 59, replayRememberedOnline) start an attempt, nothing else does");
   });
 
   it("the gate of an automatic attempt is weatherRefreshDue on the shown result, the manual one stays error or stale", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     assert.match(retry, /const shown = effectiveWeatherResult\(\);/);
     assert.match(retry, /const due = automatic \? weatherRefreshDue\(shown, Date\.now\(\)\) : shown\?\.status === "error" \|\| shown\?\.status === "stale";\s*if \(!due\) return;/);
     assert.match(retry, /const started = startWeatherRetry\(weatherUi, Date\.now\(\), \{ ignorePause \}\);/);
@@ -414,7 +432,7 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
   });
 
   it("the automatic attempt never writes the status line and never announces: those calls sit in !automatic branches only", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     assert.ok(retry.includes("showDesktopStatus(") && retry.includes("announce("), "the manual path still reports");
     const rest = withoutManualParts(retry);
     assert.doesNotMatch(rest, /showDesktopStatus\(/);
@@ -423,7 +441,7 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
   });
 
   it("an attempt whose shown result is ready does not render at its start (it has no retry control to show)", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     const beforeAwait = retry.slice(0, retry.indexOf("await withTimeout("));
     assert.match(beforeAwait, /const silentStart = automatic && shown\?\.status === "ready";/);
     assert.match(beforeAwait, /if \(!silentStart\) renderFavorites\(\);/);
@@ -432,13 +450,13 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
   });
 
   it("a thrown or timed-out attempt on a ready tile changes nothing: the result is replaced only by the service's own answer", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     assert.match(retry, /const replaced = Boolean\(result\) && !downgrade;/);
     assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;/);
   });
 
   it("the gone outcome moves focus to the hint only if it was on a weather tile when the attempt started (read before the first render)", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     const capture = retry.indexOf("const focusWasOnWeatherTile =");
     assert.ok(capture > -1 && capture < retry.indexOf("renderFavorites()"), "read before the first render");
     assert.match(retry, /const focusWasOnWeatherTile = automatic && document\.activeElement instanceof Element && document\.activeElement\.closest\("\.weather-tile"\) !== null;/);
@@ -446,7 +464,7 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
   });
 
   it("a failed automatic attempt starts the usual pause: the same finish and the same end-of-pause timer, outside the manual branches", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     const rest = withoutManualParts(retry);
     // as whole statements on their own lines: an unbraced `if (!automatic) …` in front of either would not be removed above and must not pass
     assert.match(rest, /^  weatherUi = finishWeatherRetry\(weatherUi, Date\.now\(\), !failed\);$/m);
@@ -454,7 +472,7 @@ describe("newtab weather on return (run 50, docs/tab-return-refresh.md, AS-TRR-0
   });
 
   it("the pause timer of a failed attempt is shared with the manual path (no new timer)", async () => {
-    const retry = fn(await source(), "retryWeather");
+    const retry = fn(await screen(), "retryWeather");
     assert.equal(retry.match(/setTimeout\(/g).length, 1);
     assert.match(retry, /weatherRetryTimer = setTimeout\(endWeatherRetryCooldown,/);
   });
@@ -478,45 +496,50 @@ describe("newtab weather requests only while a weather tile is shown (run 53, do
   };
 
   it("the shown-tile rule reads the displayed items only: an unreadable or newer grid draws none", async () => {
-    const code = await source();
-    assert.match(fn(code, "displayedWidgetItems"), /widgetsNewer \|\| widgetsUnreadable \|\| !widgetsState \? \[\] : widgetsState\.items/);
+    const code = await screen();
+    assert.match(fn(code, "displayedWidgetItems"), /deps\.gridNewer\(\) \|\| deps\.gridUnreadable\(\) \|\| !deps\.gridState\(\) \? \[\] : deps\.gridState\(\)\.items/);
     assert.match(fn(code, "weatherTileShownNow"), /return hasShownWeatherTile\(displayedWidgetItems\(\)\);/);
   });
 
   it("the load at open and every attempt start with the shown-tile gate; the city flows are not gated", async () => {
-    const code = await source();
+    const code = await screen();
+    const page = await source();
     assert.match(fn(code, "startWeather"), /^async function startWeather\(\) \{\n  if \(!weatherService \|\| !weatherTileShownNow\(\)\) \{\n    return;\n  \}/);
     const retry = fn(code, "retryWeather");
     assert.match(retry, /^async function retryWeather\([^)]*\) \{\n  if \(!weatherService \|\| !weatherTileShownNow\(\)\) return;/, "the manual and the automatic path alike");
     assert.ok(retry.indexOf("weatherTileShownNow()") < retry.indexOf("effectiveWeatherResult()"), "the gate comes before anything is read or started");
-    for (const name of ["storeCity", "saveCity", "takeNewCity", "buildCityStep", "continueWizard"]) {
-      const at = code.search(new RegExp(`function ${name}\\(`));
+    for (const [name, text] of [["storeCity", code], ["saveCity", code], ["takeNewCity", code], ["buildCityStep", code], ["continueWizard", page]]) {
+      const at = text.search(new RegExp(`function ${name}\\(`));
       assert.ok(at > -1, name);
-      assert.doesNotMatch(code.slice(at, code.indexOf("\n}\n", at)), /weatherTileShownNow|hasShownWeatherTile/, `${name} is not gated (Accepted exception 6)`);
+      assert.doesNotMatch(text.slice(at, text.indexOf("\n}\n", at)), /weatherTileShownNow|hasShownWeatherTile/, `${name} is not gated (Accepted exception 6)`);
     }
     assert.doesNotMatch(await picker(), /weatherTileShownNow|hasShownWeatherTile/, "the picker searches and looks up without a tile");
   });
 
   it("the one hook: scheduled from renderFavorites by a microtask, the remembered value updated before anything starts, the tab flag set from the decision", async () => {
     const code = await source();
+    const weather = await screen();
     assert.match(fn(code, "renderFavorites"), /renderDesktop\(\);\n  applyPendingFocus\(\);\n  scheduleDeferredDeskRefresh\(\);\n  scheduleWeatherAppearanceCheck\(\);/);
-    const schedule = fn(code, "scheduleWeatherAppearanceCheck");
+    const schedule = fn(weather, "scheduleWeatherAppearanceCheck");
     assert.match(schedule, /queueMicrotask\(\(\) => \{\s*weatherAppearanceQueued = false;\s*checkWeatherTileAppeared\(\);/);
-    const hook = fn(code, "checkWeatherTileAppeared");
+    const hook = fn(weather, "checkWeatherTileAppeared");
     assert.match(hook, /changing: weatherChanging,/);
     assert.match(hook, /online: navigator\.onLine !== false,/);
     assert.match(hook, /loadInFlight: weatherLoadInFlight/);
     const remembered = hook.indexOf("weatherTileShown = shown;");
     assert.ok(remembered > hook.indexOf("weatherAppearanceDecision(") && remembered < hook.indexOf("void startWeather()") && remembered < hook.indexOf("void retryWeather("), "updated before it starts anything");
     assert.match(hook, /weatherOpenLoadStarted = decision\.openLoadStarted;/);
-    assert.match(code, /^let weatherTileShown = false;$/m, "the initial value is none: the first render of a tab with a tile is the change that starts the load at open");
-    assert.match(code, /^let weatherOpenLoadStarted = false;$/m);
-    assert.equal(code.match(/\bvoid startWeather\(/g).length, 1);
-    assert.doesNotMatch(code, /weatherOpenLoadStarted = true/, "the flag is only ever set from the pure decision, never cleared");
+    assert.match(weather, /^let weatherTileShown = false;$/m, "the initial value is none: the first render of a tab with a tile is the change that starts the load at open");
+    assert.match(weather, /^let weatherOpenLoadStarted = false;$/m);
+    assert.equal(weather.match(/\bvoid startWeather\(/g).length, 1);
+    assert.doesNotMatch(code, /startWeather\(/);
+    assert.doesNotMatch(weather, /weatherOpenLoadStarted = true/, "the flag is only ever set from the pure decision, never cleared");
+    assert.doesNotMatch(code, /weatherOpenLoadStarted = true/);
   });
 
   it("the shared flag: set by the load at open and by every attempt, cleared by the attempt that still owns it, by a city change when its answer is applied; an automatic attempt respects it, a manual press does not", async () => {
-    const code = await source();
+    const code = await screen();
+    const page = await source();
     assert.match(fn(code, "endWeatherLoad"), /if \(generation === weatherGeneration\) weatherLoadInFlight = false;/);
     const start = fn(code, "startWeather");
     assert.ok(start.indexOf("weatherLoadInFlight = true;") < start.indexOf("await withTimeout(") && start.indexOf("endWeatherLoad(generation);") > start.indexOf("await withTimeout(") && start.indexOf("endWeatherLoad(generation);") < start.indexOf("generation !== weatherGeneration"));
@@ -525,7 +548,7 @@ describe("newtab weather requests only while a weather tile is shown (run 53, do
     assert.ok(retry.indexOf("if (automatic && weatherLoadInFlight) return;") > retry.indexOf("if (!due) return;") && retry.indexOf("if (automatic && weatherLoadInFlight) return;") < retry.indexOf("startWeatherRetry("), "after the due test, before the in-flight guard of the retry state");
     assert.ok(retry.indexOf("weatherLoadInFlight = true;") > retry.indexOf("const generation = weatherGeneration;") && retry.indexOf("weatherLoadInFlight = true;") < retry.indexOf("await withTimeout("), "the attempt owns the flag from its own generation");
     assert.ok(retry.indexOf("endWeatherLoad(generation);") > retry.indexOf("await withTimeout(") && retry.indexOf("endWeatherLoad(generation);") < retry.indexOf("token !== weatherRetryToken"), "released when the attempt ends, before its result is dropped or applied");
-    assert.match(fn(code, "dropCityClearedElsewhere"), /forgetWeather\(\);/);
+    assert.match(fn(page, "dropCityClearedElsewhere"), /forgetWeather\(\);/);
     assert.match(fn(code, "forgetWeather"), /weatherGeneration \+= 1;[\s\S]*weatherLoadInFlight = false;[\s\S]*weatherResult = null;/, "a dropped or replaced city supersedes an open load and clears the flag itself");
     const store = fn(code, "storeCity");
     assert.ok(store.indexOf("if (cityAttempt !== attempt) return null;") < store.indexOf("takeNewCity(done)"), "only the answer of the newest attempt is applied");
