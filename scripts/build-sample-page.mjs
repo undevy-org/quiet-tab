@@ -3,7 +3,7 @@
 //   Command: node scripts/build-sample-page.mjs          (writes the page and prints the number of components and states)
 //            node scripts/build-sample-page.mjs --selftest (two builds into a temporary folder must be the same bytes; prints `ok`)
 //   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, windows.css, newtab.css, src/icons.js, src/windowShell.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
-//   and after a change of the markup of a builder in newtab.js, firstRunScreen.js, settingsScreen.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited by hand; no test sees a miss.
+//   and after a change of the markup of a builder in newtab.js, windowsScreen.js, gridActionsScreen.js, firstRunScreen.js, settingsScreen.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited by hand; no test sees a miss.
 //
 // The page is static: no script, no request (the font is the vendored one, by a relative path). The five stylesheets are read, not copied by hand:
 //   - `:root`, `html` and `body` become the two theme containers, [data-sample-theme="light"] and [data-sample-theme="dark"];
@@ -14,8 +14,8 @@
 //     beside the rest state without a pointer; disabled, selected, checked and the like are the real attributes;
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
-// The markup is copied from the builders of weatherScreen.js (createWeatherMetricTile, createCityHintTile), of src/newtab.js (createSegmentedOption, createToggleGroup, buildDialogContent,
-// fillAddMenu), of src/tileNodes.js (createFavoriteTile, createChromeTile, createRemoveBadge) and of src/pageTooltip.js (showTooltipFor) as they stand at the commit copied from `626ca4f` (main); buildOnboardingWizard and startersStep stand in src/firstRunScreen.js. A change of a builder
+// The markup is copied from these builders as they stand at the commit copied from `626ca4f` (main): those of weatherScreen.js (createWeatherMetricTile, createCityHintTile), of src/windowsScreen.js (createSegmentedOption, createToggleGroup, buildDialogContent), of src/newtab.js
+// (fillAddMenu), of src/tileNodes.js (createFavoriteTile, createChromeTile, createRemoveBadge) and of src/pageTooltip.js (showTooltipFor); buildOnboardingWizard and startersStep stand in src/firstRunScreen.js. A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
 // step puts into its body (the step objects of src/settingsScreen.js and of src/firstRunScreen.js, whose factories need the whole page) is written again below, with the product's texts through `P`.
@@ -876,7 +876,7 @@ function statusChips(c) {
   ]);
 }
 
-// The action panel of edit mode (#grid-actions in newtab.html, tidyButton in newtab.js): a named group of ordinary buttons.
+// The action panel of edit mode (#grid-actions in newtab.html, tidyButton in gridActionsScreen.js): a named group of ordinary buttons.
 function actionPanel(c) {
   const text = P("Grid lines");
   const gridLinesSwitch = (on, state) => `<button type="button" class="chip" aria-pressed="${on}"${S(state)}><b class="segmented__label segmented__label--eye" data-text="${esc(text)}"><i class="segmented__content"><i class="chip__glyph" aria-hidden="true">${eyes()}</i><span>${esc(text)}</span></i></b></button>`;
