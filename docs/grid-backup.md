@@ -94,7 +94,7 @@ K8-K11: "Да, все семь" to the recommendations, with the pictures of the
    - `Export current grid first` does what `Export grid` does. The window stays open with the result line and the focus where it was. It is an offer, not a condition.
    - While that export runs, the action, the choice rows and the button itself do nothing (the button has `aria-busy="true"`, the wait cursor stands over all of them), so Replace never comes before the copy is made. Cancel, Escape and the backdrop close the window; then there is no download.
    - An error is also the description of the button that was pressed, as long as it is shown. A new action and a change of the marked row clear the result and the error; a new text is scrolled into view.
-   - Marking `Replace my grid` brings the whole warning and `Export current grid first` above the footer; where they do not fit together with the row, the warning is in view first.
+   - Marking `Replace my grid` brings the whole warning into view, and the marked row stays whole. `Export current grid first` and `Replace` stand under the body, in the foot of the window; in a window so low that they do not fit, Tab or scrolling brings them into view.
    - The line about the file is the description of the window. A held Enter on a button of the footer is one press: it does not open the settings window from the tile that gets the focus.
    - Cancel, Escape and a click on the backdrop close the window without a change; the focus goes to the Settings tile. The settings window does not come back.
    - While the import runs the window has `aria-busy="true"` and the wait cursor over its buttons and its choice rows; Cancel, Escape and the backdrop do nothing, and the marked row cannot be changed. It stays so however long the storage takes: there is no time limit and no message about waiting. `Export current grid first` does nothing then either: no download and no line.
@@ -472,7 +472,7 @@ On the prototype (private notes, `prototype.patch`) over `main` `f9605aa` (with 
 14. While Replace is being written, the emptied keys still count: 200 of them take about 9.6 KB, so a grid of more than about 92 KB does not go over another full one. Nothing is changed then, and the usual message about Chrome sync is shown. A grid made by hand is far below that.
 15. On another device, or in a request that was already running, a city with the name of the old one and other coordinates may show the old weather until its stored copy ends (30 minutes), as after a change of the city today.
 16. In a file changed by hand, tiles that lie on one another at the very edge of the 1,000 cells are moved apart by the usual rule and may end a few cells beyond it. The grid works; a later import of that grid gives such a tile a free place.
-17. In a window so low that the import window scrolls, `Export current grid first` stands right on the footer until there is a result under it: the lower 2px of its focus ring are covered, the other three sides and the fill show the focus.
+17. This exception describes nothing that happens today: the window is a card with steps (`docs/window-shell.md`) and has no sticky footer. `Export current grid first` stands in the foot above `Replace`, and its focus ring is whole on all four sides, also in a window so low that it scrolls (measured at 640 by 400 and 1280 by 320).
 
 ## Non-goals
 
