@@ -151,8 +151,10 @@ Data compatibility: not required (nothing stored changes).
     decision about `Replace my grid` and in its accepted exception 17, a sticky footer of the import window that the
     window has not had since it moved to the shell with steps. The two places are rewritten to what the built window does
     today, measured on the stand in a window so low that the card scrolls (640 by 400 and 1280 by 320) with
-    `Replace my grid` chosen; if the exception describes nothing that happens today, it says so and names row 299 of the
-    backlog, which holds the live defect of that layout. No file of `src/` changes for this.
+    `Replace my grid` chosen; if the exception describes nothing that happens today, it says so, and it
+    names row 299 of the backlog only if the measurement shows that the defect of that row is still there; the numbers
+    of the measurement go into the record of the run, and a row 299 that the measurement makes wrong is corrected in the
+    closing of the run. No file of `src/` changes for this.
 
 ## Scope
 
@@ -284,3 +286,4 @@ Data compatibility: not required (nothing stored changes).
 - Decision 11 and Scope: the descriptions of the screens in `docs/newtab-state-map.md` and `test/newtabStateMap.js`, and
   the line of `README.md`.
 - AS-SET-05: every top-level name and import of `newtab.js`, not only the listed dependencies.
+- Decision 12: row 299 is named only if the measurement confirms it (the check of the corrections).
