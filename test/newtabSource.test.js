@@ -62,6 +62,18 @@ function windowsDeps(page) {
   return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
 }
 
+// The grid actions screen module (docs/windows-grid-actions.md), the two spaces of its factory removed.
+async function gridActionsSource() {
+  return moduleSource("gridActionsScreen.js");
+}
+
+// The deps handed to the grid actions screen, cut from its own call.
+function gridActionsDeps(page) {
+  const start = page.indexOf("const gridActionsScreen = createGridActionsScreen({\n");
+  assert.ok(start > -1, "the grid actions screen is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
 // The tile nodes module, the two spaces of its factory removed.
 async function tileSource() {
   return moduleSource("tileNodes.js");
@@ -431,7 +443,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
     assert.match(tiles, /createIconNode\(icon, \{ size: 20 \}\)/);
     assert.match(tiles, /createIconNode\("minus", \{ size: 12 \}\)/);
-    for (const text of [code, tiles, await firstRunSource(), await settingsSource(), await windowsSource()]) {
+    for (const text of [code, tiles, await firstRunSource(), await settingsSource(), await windowsSource(), await gridActionsSource()]) {
       assert.doesNotMatch(text, /dataset\.tileSize/);
       assert.doesNotMatch(text, /tileSpan/);
       assert.doesNotMatch(text, /"⚙"/);
@@ -512,7 +524,8 @@ describe("newtab favorites source", () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
     assert.match(await settingsSource(), /^import \{ ENSURED_IDS, INVALID_WIDGETS_MESSAGE \} from "\.\/widgetsStore\.js";$/m);
-    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(await gridActionsSource(), /^import \{ INVALID_WIDGETS_MESSAGE \} from "\.\/widgetsStore\.js";$/m);
+    assert.match(code, /import \{\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -1325,6 +1338,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const weather = await screenSource();
     const windows = await windowsSource();
     const build = fn(windows, "buildDialogContent");
+    const panel = await gridActionsSource(); // docs/windows-grid-actions.md: the confirmed actions live with the panel
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
     // docs/confirmations.md decision 3: the title alone, the whole name (else the domain) under the tile, the sentence
     assert.match(build, /title: "Delete link\?",\s*picture: stageOf\(createStageTile\(item, size, copyDrawnIcon\(item\)\), size\),\s*parts: \[createNode\("p", "confirm__name", item\.label\.trim\(\) \|\| item\.domain\), createWindowText\("This deletes the link from your grid\."\)\],/);
@@ -1340,6 +1354,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
     assert.doesNotMatch(windows, /desktop-dialog__city|"text-button"/);
     assert.doesNotMatch(weather, /desktop-dialog__city|"text-button"/);
+    assert.doesNotMatch(panel, /desktop-dialog__city|"text-button"/);
     assert.match(windows, /aria-labelledby/);
     // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, Hide, announcement.
     for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
@@ -1365,11 +1380,13 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "activateAddTile"), /if \(addMenuRoot\) \{\s*focusMenuItem\(0\);\s*return;/, "a second activation keeps the one menu");
     assert.match(code, /\} else if \(layer === "menu"\) \{\s*closeAddMenu\(\{ focusAdd: true \}\);/);
     // Hide / restore / delete go through the atomic runner; the hint's badge carries its metric id, never weather:hint.
-    assert.match(fn(code, "hideWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: false \}, \{ columns \}\)/);
-    assert.match(fn(code, "restoreWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: true \}, \{ columns \}\)/);
-    assert.match(fn(code, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
+    assert.match(fn(panel, "hideWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: false \}, \{ columns \}\)/);
+    assert.match(fn(panel, "restoreWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: true \}, \{ columns \}\)/);
+    assert.match(fn(panel, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
     assert.match(windowsDeps(code), /\n  editTileId: \(\) => EDIT_TILE_ID,\n/);
-    assert.match(windowsDeps(code), /\n  hideWeatherMetric: \(metricId\) => hideWeatherMetric\(metricId\)\n/);
+    assert.match(windowsDeps(code), /\n  hideWeatherMetric: \(metricId\) => gridActionsScreen\.hideWeatherMetric\(metricId\)\n/);
+    assert.match(gridActionsDeps(code), /\n  editTileId: \(\) => EDIT_TILE_ID,\n/);
+    assert.match(code, /^function restoreWeatherMetric\(metricId\) \{ return gridActionsScreen\.restoreWeatherMetric\(metricId\); \}$/m);
     assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), EDIT_TILE_ID\]/);
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
     assert.match(fn(weather, "createCityHintTile"), /if \(!editing\) button\.dataset\.favoriteAction = "set-city";/);
@@ -1565,7 +1582,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1764,7 +1781,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -2374,7 +2391,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     const apply = functionText(code, "applyPendingFocus");
     assert.match(apply, /const selectors = pendingFocus;\s*const preventScroll = selectors\.preventScroll === true;\s*pendingFocus = null;/);
     assert.match(apply, /target\.focus\(\{ preventScroll \}\);/);
-    assert.equal(`${code}\n${wizard}\n${await windowsSource()}`.split("preventScroll = true").length, 2, "one place sets the flag");
+    assert.equal(`${code}\n${wizard}\n${await windowsSource()}\n${await gridActionsSource()}`.split("preventScroll = true").length, 2, "one place sets the flag");
     // a re-render that happens after the focus (the node is replaced) restores it without scrolling too
     assert.match(functionText(code, "restoreFocus"), /node\?\.focus\(\{ preventScroll: true \}\);/);
   });
@@ -2715,6 +2732,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.doesNotMatch(stripComments(await firstRunSource()), write, "no assignment to the live region in firstRunScreen.js");
     assert.doesNotMatch(stripComments(await settingsSource()), write, "no assignment to the live region in settingsScreen.js");
     assert.doesNotMatch(stripComments(await windowsSource()), write, "no assignment to the live region in windowsScreen.js");
+    assert.doesNotMatch(stripComments(await gridActionsSource()), write, "no assignment to the live region in gridActionsScreen.js");
     assert.match(weather, /announce\("Weather updated"\)/);
   });
 
@@ -3104,14 +3122,15 @@ describe("typography and copy source pins (run 49)", () => {
     tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
     let tooltip = await tooltipSource();
     tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
-    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource()), stripComments(await settingsSource()), stripComments(await windowsSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
+    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource()), stripComments(await settingsSource()), stripComments(await windowsSource()), stripComments(await gridActionsSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
 describe("a held Enter (docs/confirmations.md decision 9)", () => {
   it("one listener on the grid and on the two buttons of the panel, none on a tile of its own: whatever gets the focus from a closing window is not pressed", async () => {
     const code = stripComments(await source());
-    assert.match(code, /for \(const node of \[favoritesRoot, tidyButton, sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
+    assert.match(code, /for \(const node of \[favoritesRoot, gridActionsScreen\.tidyButton, gridActionsScreen\.sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
+    assert.doesNotMatch(stripComments(await gridActionsSource()), /ignoreHeldEnter/);
     assert.match(code, /menu\.addEventListener\("keydown", ignoreHeldEnter\);/, "the menu of Add stands outside the grid");
     assert.equal(code.split("ignoreHeldEnter").length - 1, 3, "the function and the two places that use it");
   });
@@ -3921,7 +3940,7 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
     assert.equal((open.match(/DIALOG_BACKDROP_GUARD_MS/g) ?? []).length, 2, "the existing constant is used (the backdrop click guard and this one), no new one");
     // the backdrop's own click guard is as before; what the press does is the shell's to say
     assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| busy\(\)\) return;\s*desktopShell\.outside\(\);\s*\}\);/);
-    assert.equal(`${await code()}\n${stripComments(await windowsSource())}`.split("const DIALOG_BACKDROP_GUARD_MS =").length, 2, "no second constant");
+    assert.equal(`${await code()}\n${stripComments(await windowsSource())}\n${stripComments(await gridActionsSource())}`.split("const DIALOG_BACKDROP_GUARD_MS =").length, 2, "no second constant");
   });
 
   it("decision 13: the error of a window has a stable id, and the shell describes the control with it and takes it back", async () => {
@@ -4318,7 +4337,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
   it("a confirmation sets aria-busy while it writes, through the look of the link window; Edit weather does not disable a button for a write", async () => {
     const code = await source();
     assert.match(await readFile(new URL("../src/confirmWindows.js", import.meta.url), "utf8"), /const end = startWriting\(root, screen, button, working\);/);
-    for (const text of [code, await windowsSource()]) assert.equal((text.match(/(?:desktopDialogRoot|dialogRoot\(\))\??\.setAttribute\("aria-busy"/g) ?? []).length, 0, "no other place sets it on a dialog");
+    for (const text of [code, await windowsSource(), await gridActionsSource()]) assert.equal((text.match(/(?:desktopDialogRoot|dialogRoot\(\))\??\.setAttribute\("aria-busy"/g) ?? []).length, 0, "no other place sets it on a dialog");
   });
 
   it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {
@@ -4850,16 +4869,18 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
 
   it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip", async () => {
     const code = stripComments(await source());
+    const panel = stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the strip is built with the panel
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
-    assert.equal((code.match(/action-strip/g) ?? []).length, 2);
-    assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
+    assert.equal((`${code}\n${panel}`.match(/action-strip/g) ?? []).length, 2);
+    assert.equal((topLevelFunction(panel, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
     // docs/window-shell.md decision 6: the old choice row and its builder are gone
-    assert.doesNotMatch(code + html, word("choice-row"));
-    assert.doesNotMatch(code, word("icon-bar"));
+    assert.doesNotMatch(code + panel + html, word("choice-row"));
+    assert.doesNotMatch(code + panel, word("icon-bar"));
     assert.doesNotMatch(html, word("icon-bar"));
     for (const name of ["counter", "tag"]) {
       assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
+      assert.doesNotMatch(panel, asClass(name), `gridActionsScreen.js: class ${name}`);
       assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
     }
     assert.match('el.classList.add("tag"); x.className = "a counter"; <i class="b tag">', asClass("tag"), "the class reader reads the three forms");
@@ -4875,7 +4896,7 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
     const dir = new URL("../src/", import.meta.url);
     for (const file of (await readdir(dir)).filter((f) => f.endsWith(".js") && f !== "newtab.js")) {
       const code = stripComments(await readFile(new URL(file, dir), "utf8"));
-      for (const name of ["choice-row", "icon-bar", "action-strip"]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
+      for (const name of ["choice-row", "icon-bar", ...(file === "gridActionsScreen.js" ? [] : ["action-strip"])]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
     }
   });
 });
@@ -4883,6 +4904,8 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
 describe("run 66 task 3: the row offset of the page (docs/vertical-center.md decisions 3, 4, 8, 10)", () => {
   const code = async () => stripComments(await source());
   const fnOf = async (name) => topLevelFunction(await code(), name);
+  const panel = async () => stripComments(await gridActionsSource());
+  const panelFn = async (name) => topLevelFunction(await panel(), name);
   const count = (text, needle) => text.split(needle).length - 1;
 
   it("has one offset, computed in one place from the window of the render and held otherwise", async () => {
@@ -4892,7 +4915,11 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.equal(count(all, "rowOffset(layout"), 1, "the one computation");
     assert.equal(count(shown, "rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()))"), 1);
     assert.equal(count(all, "pageRowOffset = "), 4, "the declaration, the two writes of shownRows and, since run 69, the Undo that puts it back");
-    assert.match(await fnOf("undoTidy"), /else if \(held\.at === windowKey\(\)\) pageRowOffset = held\.row;\s*else rowOffsetStale = true;/);
+    assert.match(await panelFn("undoTidy"), /else if \(held\.at === windowKey\(\)\) setPageRowOffset\(held\.row\);\s*else markRowOffsetStale\(\);/);
+    assert.match(all, /^function setPageRowOffset\(row\) \{ pageRowOffset = row; \}/m);
+    assert.equal(count(await panel(), "setPageRowOffset(held.row)"), 1, "the Undo alone");
+    assert.equal(count(await panel(), "pageRowOffset = "), 0);
+    assert.match(gridActionsDeps(all), /\n  pageRowOffset: \(\) => pageRowOffset,\n  setPageRowOffset: \(row\) => setPageRowOffset\(row\),\n  offsetWindow: \(\) => offsetWindow,\n  windowKey: \(\) => windowKey\(\),\n/);
     assert.equal(count(shown, "pageRowOffset = "), 2);
     assert.match(shown, /if \(rowOffsetStale\) \{[\s\S]*offsetWindow = windowKey\(\);\s*rowOffsetStale = false;/);
     // the one exception to holding it: a tile would stand above the top
@@ -4907,10 +4934,15 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window;
     // since run 71 the grid of another device that the page takes whole
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 10);
-    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "markRowOffsetStale", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 7);
+    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "markRowOffsetStale", "releaseDeferredRowOffset"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
+    // the three moments of the panel ask through markRowOffsetStale (docs/windows-grid-actions.md decision 5)
+    for (const name of ["pressTidy", "confirmTidy", "undoTidy"]) assert.equal(count(await panelFn(name), "markRowOffsetStale()"), 1, name);
+    assert.equal(count(await panel(), "markRowOffsetStale()"), 3);
+    assert.equal(count(await panel(), "rowOffsetStale = true"), 0);
+    assert.match(gridActionsDeps(all), /\n  markRowOffsetStale: \(\) => markRowOffsetStale\(\),\n/);
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
     assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
     assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
@@ -4928,7 +4960,10 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
     assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
     assert.match(note, /if \(widgetsState && cells\(widgetsState\) !== cells\(next\)\) rowOffsetStale = true;/);
-    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and an Undo that finds another grid (run 69)");
+    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and the line that hands it to the panel");
+    assert.match(gridActionsDeps(all), /\n  noteReReadState: \(state\) => noteReReadState\(state\),\n/);
+    assert.equal(count(stripComments(await gridActionsSource()), "noteReReadState("), 1, "an Undo that finds another grid (run 69)");
+    assert.equal(count(topLevelFunction(stripComments(await gridActionsSource()), "undoTidy"), "noteReReadState("), 1, "and it is the Undo's");
     assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.doesNotMatch(await fnOf("runDesktopMutation"), /noteReReadState|rowOffsetStale/, "an own write keeps the offset");
@@ -5010,7 +5045,10 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
   });
 
   it("a render outside edit mode reads no style for the panel: it returns before the measurement", async () => {
-    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActions\.hidden !== desktopUi\.editMode\) return;\s*gridActions\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActionsScreen\.panel\.hidden !== desktopUi\.editMode\) return;\s*gridActionsScreen\.panel\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    const panel = stripComments(await gridActionsSource());
+    assert.match(panel, /^const gridActions = document\.querySelector\("#grid-actions"\);$/m);
+    assert.match(panel, /panel: gridActions\n/);
     const render = await fnOf("renderDesktop");
     assert.ok(render.indexOf("syncGridActions();") < render.indexOf("const holding ="), "the room is right before the hold of a drag is measured");
   });
@@ -5031,8 +5069,8 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
   });
 
   it("Undo goes back to the offset and the window of the moment before the write of the tidy (decision 8)", async () => {
-    const confirm = await fnOf("confirmTidy");
-    const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
+    const confirm = topLevelFunction(stripComments(await gridActionsSource()), "confirmTidy");
+    const held = confirm.indexOf("const held = { row: pageRowOffset(), at: offsetWindow() };");
     assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
   });
 });
@@ -5051,7 +5089,7 @@ describe("the theme on the page", () => {
   it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
     const text = await code();
     assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
-    assert.equal((`${text}\n${stripComments(await firstRunSource())}\n${stripComments(await settingsSource())}\n${stripComments(await windowsSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.equal((`${text}\n${stripComments(await firstRunSource())}\n${stripComments(await settingsSource())}\n${stripComments(await windowsSource())}\n${stripComments(await gridActionsSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
     assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
   });
 
@@ -5087,7 +5125,7 @@ describe("the theme on the page", () => {
 
 // docs/grid-lines.md decisions 4 to 6.
 describe("newtab.js: the switch Grid lines", () => {
-  const code = async () => stripComments(await source());
+  const code = async () => stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the switch lives with the panel
 
   it("is a button with the label of a chip, the third of the panel, told by aria-pressed", async () => {
     const text = await code();
@@ -5099,7 +5137,7 @@ describe("newtab.js: the switch Grid lines", () => {
     const text = await code();
     assert.match(topLevelFunction(text, "readGridLines"), /try \{\s*gridLines = localStorage\.getItem\(GRID_LINES_KEY\) !== "off";\s*\} catch \{\s*\}/);
     assert.match(text, /try \{\s*localStorage\.setItem\(GRID_LINES_KEY, gridLines \? "on" : "off"\);\s*\} catch/);
-    assert.equal((text.match(/localStorage\.\w+Item\(GRID_LINES_KEY/g) ?? []).length, 2);
+    assert.equal((`${text}\n${stripComments(await source())}`.match(/localStorage\.\w+Item\(GRID_LINES_KEY/g) ?? []).length, 2);
     assert.match(text, /if \(event\.key === GRID_LINES_KEY \|\| event\.key === null\) readGridLines\(\);\s*\}\);\s*readGridLines\(\);/);
   });
 
@@ -5114,7 +5152,7 @@ describe("newtab.js: the switch Grid lines", () => {
 });
 
 describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", () => {
-  const code = async () => stripComments(await source());
+  const code = async () => stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the dialog's code lives with the panel
 
   it("the second button of the action panel, after Tidy up, with the icon scaling", async () => {
     const text = await code();
@@ -5124,8 +5162,10 @@ describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", 
 
   it("a press opens the dialog only while there is a tile to resize, else the chip says so", async () => {
     const press = topLevelFunction(await code(), "pressSizeForAll");
-    assert.match(press, /if \(favoritesBusy \|\| windowsScreen\.dialogRoot\(\) \|\| !widgetsState\) return;/);
-    assert.match(press, /commonSize\(widgetsState\.items, currentColumns\(\)\)/);
+    assert.match(press, /if \(busy\(\) \|\| dialogRoot\(\) \|\| !gridState\(\)\) return;/);
+    assert.match(press, /commonSize\(gridState\(\)\.items, currentColumns\(\)\)/);
+    const handed = gridActionsDeps(stripComments(await source()));
+    for (const line of ["  busy: () => favoritesBusy,", "  gridState: () => widgetsState,", "  dialogRoot: () => windowsScreen.dialogRoot(),"]) assert.ok(handed.includes(`\n${line}\n`), line);
     assert.match(press, /showDesktopStatus\("There are no links or weather tiles on the grid\.", \{ tone: "info" \}\);/);
   });
 
@@ -5336,7 +5376,7 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
     /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
-  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js"]) {
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
     it(`${name} holds none of them`, async () => {
       const text = await moduleSource(name);
       for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);
@@ -5344,11 +5384,11 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
   }
 
   // docs/settings-screen.md decision 8: the absences pinned for newtab.js outside the list above, which the code of the settings could break.
-  for (const name of ["settingsScreen.js", "windowsScreen.js"]) {
+  for (const name of ["settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
     it(`${name} holds none of the other absences pinned for newtab.js`, async () => {
       const text = stripComments(await moduleSource(name));
       for (const pattern of [
-        /(?:desktopDialogRoot|dialogRoot)(?:\(\))?\??\.setAttribute\("aria-busy"/, /tooltipLayer/, /(?<![\w-])(?:action-strip|choice-row|icon-bar)(?![\w-])/,
+        /(?:desktopDialogRoot|dialogRoot)(?:\(\))?\??\.setAttribute\("aria-busy"/, /tooltipLayer/, name === "gridActionsScreen.js" ? /(?<![\w-])(?:choice-row|icon-bar)(?![\w-])/ : /(?<![\w-])(?:action-strip|choice-row|icon-bar)(?![\w-])/, // the strip is built by the panel
         /alertSpoken|unreadableAlert(?:Spoken|Done)/
       ]) assert.doesNotMatch(text, pattern);
     });

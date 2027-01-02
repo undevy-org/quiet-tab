@@ -44,7 +44,7 @@ const functionText = (code, name) => {
 
 describe("the titles are one text (newtab.js)", () => {
   it("nothing of the title in two tones is left", async () => {
-    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
+    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
   });
 
   it("each window and each step names its title as a text", async () => {

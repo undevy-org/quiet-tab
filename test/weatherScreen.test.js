@@ -285,7 +285,7 @@ describe("the source of the weather screen (AS-WSC-05)", () => {
       "  windowOpen: () => Boolean(windowsScreen.dialogRoot()),",
       "  refreshWeatherWindow: () => windowsScreen.syncWeatherWindow(),",
       "  syncCityShown: () => windowsScreen.syncCityShown(),",
-      "  tidyStripShown: () => Boolean(tidyStrip),",
+      "  tidyStripShown: () => gridActionsScreen.tidyStripShown(),",
       "  editMode: () => desktopUi.editMode,",
       "  focusWidgetTarget: (targets, options) => focusWidgetTarget(targets, options)"
     ]);

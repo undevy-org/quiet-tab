@@ -151,7 +151,7 @@ function codeOf(source) {
 const usesName = (code, name) => new RegExp(`(?<![\\w$]|(?<!\\.\\.)\\.)${name}(?![\\w$])`).test(code);
 
 describe("the source of the windows screen (AS-WGA-04, AS-WGA-05, AS-WGA-08, AS-WGA-09)", () => {
-  // Decision 3 of the spec without the nine names newtab.js passes on and the two constants it imports.
+  // Decision 3 of the spec without the names newtab.js passes on, those only deps name and the two constants it imports.
   const MOVED_NAMES = [
     "POST_CLOSE_CLICK_GUARD_MS", "postCloseGuardUntil", "clearPostCloseClickGuard", "PICTURE_SLOW_READ_MS", "createSegmentedOption", "createSegmentedControl",
     "createToggleGroup", "emojiPickerHint", "colorPick", "createColorButton", "drawEmojiCanvas", "resolveAutoBackgroundColor",
@@ -162,9 +162,11 @@ describe("the source of the windows screen (AS-WGA-04, AS-WGA-05, AS-WGA-08, AS-
     "buildDialogContent", "syncCityShown", "ignoreSecondClick", "quietUnreadableAlert"
   ];
   const PASSED_ON = [
-    "armPostCloseClickGuard", "postCloseGuardActive", "createOptionLabel", "readSize", "applyJustAdded", "isSafelyInsideWindow",
-    "cleanTileCopy", "openDesktopDialog", "closeDesktopDialog"
+    "armPostCloseClickGuard", "postCloseGuardActive", "applyJustAdded", "isSafelyInsideWindow",
+    "openDesktopDialog", "closeDesktopDialog"
   ];
+  // Names of the module that newtab.js neither passes on nor uses: their only users are the deps of the other screens.
+  const DEPS_ONLY = ["createOptionLabel", "readSize", "cleanTileCopy"];
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
   // a key of an object literal is no use of a name
   const withoutKeys = (code) => code.replace(/([{,]\s*)[\w$]+\s*:/g, "$1");
@@ -174,9 +176,9 @@ describe("the source of the windows screen (AS-WGA-04, AS-WGA-05, AS-WGA-08, AS-
     // the reader swallowed nothing: the brackets still pair, and what stands at the end of the file is still there
     for (const [open, close] of [["{", "}"], ["(", ")"], ["[", "]"]]) assert.equal(code.split(open).length, code.split(close).length, `${open}${close}`);
     assert.ok(usesName(code, "windowsScreen") && usesName(code, "onTabVisibilityChange"));
-    assert.deepEqual(MOVED_NAMES.filter((name) => usesName(withoutKeys(code), name)), []);
+    assert.deepEqual([...MOVED_NAMES, ...DEPS_ONLY].filter((name) => usesName(withoutKeys(code), name)), []);
     const module = codeOf(await read("windowsScreen.js"));
-    assert.deepEqual([...MOVED_NAMES, ...PASSED_ON].filter((name) => !usesName(module, name)), [], "every name is a name of the module");
+    assert.deepEqual([...MOVED_NAMES, ...PASSED_ON, ...DEPS_ONLY].filter((name) => !usesName(module, name)), [], "every name is a name of the module");
   });
 
   it("a name newtab.js passes on is its one-line pass-on to the object and nothing else", async () => {
@@ -195,8 +197,9 @@ describe("the source of the windows screen (AS-WGA-04, AS-WGA-05, AS-WGA-08, AS-
     const declared = (source) => [...source.matchAll(/^ *(?:export )?(?:async )?(?:function|const|let) ([\w$]+)/gm)].map((m) => m[1]);
     const handed = module.match(/const \{([^}]*)\} = deps;/)[1].split(",").map((entry) => entry.split(":").at(-1).trim());
     const own = new Set([...imported(module), ...declared(module), ...handed]);
-    const foreign = [...new Set([...imported(page), ...[...page.matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)].map((m) => m[1])])].filter((name) => !own.has(name));
-    assert.ok(["favoritesBusy", "widgetsState", "statusLine", "weatherScreen", "tileNodes", "settingsScreen", "EDIT_TILE_ID", "TIDY_COPY", "ignoreHeldEnter", "createTheme"].every((name) => foreign.includes(name)), "the list holds the names that became dependencies or stayed");
+    const panel = codeOf(await read("gridActionsScreen.js")); // what has left newtab.js for the panel is as foreign as it was there
+    const foreign = [...new Set([...imported(page), ...[...page.matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)].map((m) => m[1]), ...[...panel.matchAll(/^  (?:async )?(?:function|const|let) ([\w$]+)/gm)].map((m) => m[1])])].filter((name) => !own.has(name));
+    assert.ok(["favoritesBusy", "widgetsState", "statusLine", "weatherScreen", "tileNodes", "settingsScreen", "EDIT_TILE_ID", "gridActionsScreen", "ignoreHeldEnter", "createTheme"].every((name) => foreign.includes(name)), "the list holds the names that became dependencies or stayed");
     const code = withoutKeys(module);
     assert.deepEqual(foreign.filter((name) => usesName(code, name)), []);
   });
@@ -277,16 +280,16 @@ describe("the source of the windows screen (AS-WGA-04, AS-WGA-05, AS-WGA-08, AS-
       "  scheduleCityMessage: () => scheduleCityMessage(),",
       "  cityWindowStep: () => weatherScreen.cityWindowStep,",
       "  settingsWindowStep: () => settingsScreen.settingsStep,",
-      "  tidyCopy: () => TIDY_COPY,",
-      "  tidyButton: () => tidyButton,",
-      "  sizeForAllButton: () => sizeForAllButton,",
-      "  windowRows: () => windowRows(),",
-      "  drawnFills: () => drawnFills(),",
-      "  copyDrawnIcon: (item) => copyDrawnIcon(item),",
-      "  syncSizeForAllDialog: (root, spoken) => syncSizeForAllDialog(root, spoken),",
-      "  confirmTidy: (size) => confirmTidy(size),",
-      "  confirmDeleteFavorite: (id) => confirmDeleteFavorite(id),",
-      "  hideWeatherMetric: (metricId) => hideWeatherMetric(metricId)"
+      "  tidyCopy: () => gridActionsScreen.TIDY_COPY,",
+      "  tidyButton: () => gridActionsScreen.tidyButton,",
+      "  sizeForAllButton: () => gridActionsScreen.sizeForAllButton,",
+      "  windowRows: () => gridActionsScreen.windowRows(),",
+      "  drawnFills: () => gridActionsScreen.drawnFills(),",
+      "  copyDrawnIcon: (item) => gridActionsScreen.copyDrawnIcon(item),",
+      "  syncSizeForAllDialog: (root, spoken) => gridActionsScreen.syncSizeForAllDialog(root, spoken),",
+      "  confirmTidy: (size) => gridActionsScreen.confirmTidy(size),",
+      "  confirmDeleteFavorite: (id) => gridActionsScreen.confirmDeleteFavorite(id),",
+      "  hideWeatherMetric: (metricId) => gridActionsScreen.hideWeatherMetric(metricId)"
     ]);
   });
 });

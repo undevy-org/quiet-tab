@@ -31,6 +31,9 @@ export function createWindowsScreen(deps) {
     confirmDeleteFavorite, hideWeatherMetric
   } = deps;
 
+  // The second click of a double click on a button of the wizard or of a window arrives after the node is gone (or the step has
+  // switched) and lands on the tile or row under it (docs/onboarding-wizard-polish.md decision 1). A pointer click (detail > 0) in this window after the close is swallowed;
+  // keyboard activation (detail 0) is not guarded.
   const POST_CLOSE_CLICK_GUARD_MS = 300;
   let postCloseGuardUntil = 0;
 

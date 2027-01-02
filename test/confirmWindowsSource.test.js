@@ -21,7 +21,7 @@ describe("the confirmation windows source", () => {
   });
 
   it("the picture of Size for all has the cells of the new width before the shell puts the window in the middle", async () => {
-    const page = await readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
+    const page = await readFile(new URL("../src/gridActionsScreen.js", import.meta.url), "utf8");
     assert.match(page, /function syncSizeStage\(stage, size, columns\) \{\s*applyGridMetrics\(\);/);
   });
 

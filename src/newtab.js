@@ -5,7 +5,7 @@ import { createNode } from "./windowShell.js";
 import {
   canPlace, cellFromPoint, clampDropCell, displayLayout, effectiveColumns, gridMetrics, maxDropRow, rowOffset, shiftRows, viewportRows
 } from "./desktopLayout.js";
-import { holdReleasable, isTidy, pageHoldHeight } from "./desktopLayout.js";
+import { holdReleasable, pageHoldHeight } from "./desktopLayout.js";
 import {
   createDesktopUiState,
   endDrag,
@@ -26,10 +26,8 @@ import { createStatusLine } from "./statusLine.js";
 import { createPageTooltip } from "./pageTooltip.js";
 import { PICTURE_COPY, createTileNodes } from "./tileNodes.js";
 import { HIDE_COPY, METRIC_GLYPHS, METRIC_LABELS, createWeatherScreen, metricName } from "./weatherScreen.js";
-import { commonSize, sampleTiles, sizeForAllText } from "./sizeForAll.js";
 import { createWidgetsService } from "./widgetsService.js";
 import {
-  INVALID_WIDGETS_MESSAGE,
   WIDGETS_META_KEY,
   createWidgetsStore,
   ensureWidgetsLayout,
@@ -44,11 +42,11 @@ import { createOnboardingStore, readOnboardingFlags } from "./onboardingStore.js
 import { hasLinks } from "./onboardingSync.js";
 import { createFirstRunScreen } from "./firstRunScreen.js";
 import { createSettingsScreen } from "./settingsScreen.js";
+import { createGridActionsScreen } from "./gridActionsScreen.js";
 import { ADD_TILE_SELECTOR, DIALOG_BACKDROP_GUARD_MS, createWindowsScreen } from "./windowsScreen.js";
 import { createWeatherCacheStore, createWeatherLocationStore, createWeatherPromptStore } from "./weatherStore.js";
 const favoritesRoot = document.querySelector("#favorites");
 const gridBar = document.querySelector("#grid-bar");
-const gridActions = document.querySelector("#grid-actions");
 const statusLine = createStatusLine({
   chip: document.querySelector("#desktop-status"),
   live: document.querySelector("#desktop-live"),
@@ -156,9 +154,6 @@ let pendingFocus = null;
 let widgetsEnsureFailed = false;
 let widgetsNewer = false;
 let widgetsUnreadable = false; // the meta is unreadable (docs/unreadable-grid-reset.md): the page shows the screen with Reset grid and does nothing else
-// The second click of a double click on a button of the wizard or of a window arrives after the node is gone (or the step has
-// switched) and lands on the tile or row under it (docs/onboarding-wizard-polish.md decision 1). A pointer click (detail > 0) in this window after the close is swallowed;
-// keyboard activation (detail 0) is not guarded.
 // The host of the windows, the click guard after a close and the reveal of an added link (docs/windows-grid-actions.md).
 const windowsScreen = createWindowsScreen({
   favoritesRoot,
@@ -208,25 +203,22 @@ const windowsScreen = createWindowsScreen({
   scheduleCityMessage: () => scheduleCityMessage(),
   cityWindowStep: () => weatherScreen.cityWindowStep,
   settingsWindowStep: () => settingsScreen.settingsStep,
-  tidyCopy: () => TIDY_COPY,
-  tidyButton: () => tidyButton,
-  sizeForAllButton: () => sizeForAllButton,
-  windowRows: () => windowRows(),
-  drawnFills: () => drawnFills(),
-  copyDrawnIcon: (item) => copyDrawnIcon(item),
-  syncSizeForAllDialog: (root, spoken) => syncSizeForAllDialog(root, spoken),
-  confirmTidy: (size) => confirmTidy(size),
-  confirmDeleteFavorite: (id) => confirmDeleteFavorite(id),
-  hideWeatherMetric: (metricId) => hideWeatherMetric(metricId)
+  tidyCopy: () => gridActionsScreen.TIDY_COPY,
+  tidyButton: () => gridActionsScreen.tidyButton,
+  sizeForAllButton: () => gridActionsScreen.sizeForAllButton,
+  windowRows: () => gridActionsScreen.windowRows(),
+  drawnFills: () => gridActionsScreen.drawnFills(),
+  copyDrawnIcon: (item) => gridActionsScreen.copyDrawnIcon(item),
+  syncSizeForAllDialog: (root, spoken) => gridActionsScreen.syncSizeForAllDialog(root, spoken),
+  confirmTidy: (size) => gridActionsScreen.confirmTidy(size),
+  confirmDeleteFavorite: (id) => gridActionsScreen.confirmDeleteFavorite(id),
+  hideWeatherMetric: (metricId) => gridActionsScreen.hideWeatherMetric(metricId)
 });
 
 function armPostCloseClickGuard() { return windowsScreen.armPostCloseClickGuard(); }
 function postCloseGuardActive() { return windowsScreen.postCloseGuardActive(); }
-function createOptionLabel(text, kind) { return windowsScreen.createOptionLabel(text, kind); }
-function readSize(value) { return windowsScreen.readSize(value); }
 function applyJustAdded(tile, id) { return windowsScreen.applyJustAdded(tile, id); }
 function isSafelyInsideWindow(node) { return windowsScreen.isSafelyInsideWindow(node); }
-function cleanTileCopy(tile, size) { return windowsScreen.cleanTileCopy(tile, size); }
 function openDesktopDialog(dialog, options) { return windowsScreen.openDesktopDialog(dialog, options); }
 function closeDesktopDialog(options) { return windowsScreen.closeDesktopDialog(options); }
 const weatherScreen = createWeatherScreen({
@@ -249,7 +241,7 @@ const weatherScreen = createWeatherScreen({
   windowOpen: () => Boolean(windowsScreen.dialogRoot()),
   refreshWeatherWindow: () => windowsScreen.syncWeatherWindow(),
   syncCityShown: () => windowsScreen.syncCityShown(),
-  tidyStripShown: () => Boolean(tidyStrip),
+  tidyStripShown: () => gridActionsScreen.tidyStripShown(),
   editMode: () => desktopUi.editMode,
   focusWidgetTarget: (targets, options) => focusWidgetTarget(targets, options)
 });
@@ -262,7 +254,6 @@ function retryWeather(options) { return weatherScreen.retryWeather(options); }
 function onBrowserOnline() { return weatherScreen.onBrowserOnline(); }
 function readStoredCity() { return weatherScreen.readStoredCity(); }
 function scheduleCityMessage() { return weatherScreen.scheduleCityMessage(); }
-function currentLocation() { return weatherScreen.currentLocation(); }
 function knownCity() { return weatherScreen.knownCity(); }
 function forgetWeather() { return weatherScreen.forgetWeather(); }
 function takeStoredCity(city) { return weatherScreen.takeStoredCity(city); }
@@ -279,7 +270,6 @@ const tileNodes = createTileNodes({
   metricLabels: () => METRIC_LABELS
 });
 
-function createFavoriteLetterNode(item, source) { return tileNodes.createFavoriteLetterNode(item, source); }
 function isPictureMissing(item) { return tileNodes.isPictureMissing(item); }
 function createFavoriteTile(item, cell, icon) { return tileNodes.createFavoriteTile(item, cell, icon); }
 function createIconButton(className, text, iconName) { return tileNodes.createIconButton(className, text, iconName); }
@@ -336,7 +326,7 @@ const firstRunScreen = createFirstRunScreen({
   storedLocation: () => weatherScreen.storedLocation(),
   openCityBlock: () => weatherScreen.openCityBlock(),
   setCityBlock: (block) => weatherScreen.setCityBlock(block),
-  cleanTileCopy: (tile, size) => cleanTileCopy(tile, size),
+  cleanTileCopy: (tile, size) => windowsScreen.cleanTileCopy(tile, size),
   createStageTile: (link, size, icon, chosen) => windowsScreen.createStageTile(link, size, icon, chosen),
   armPostCloseClickGuard: () => windowsScreen.armPostCloseClickGuard(),
   clearPostCloseClickGuard: () => windowsScreen.clearPostCloseClickGuard(),
@@ -455,226 +445,54 @@ async function resetGrid() {
   }
 }
 
-// ---- Tidy up (docs/tidy-up.md decisions 8 to 10) ------------------------------------------------------------------------------------
-const TIDY_COPY = [
-  "All tiles move into one compact, centered block. They keep their order; a small tile may move up to fill a gap.",
-  "The grid changes on all your devices. You will have about 10 seconds to undo it.",
-  "This window is narrow, so the block will be narrow on a wide screen too."
-];
-const ALREADY_TIDY_MESSAGE = "The grid is already tidy.";
-const TIDY_STRIP_MS = 10000;
-const tidyButton = createIconButton("button", "Tidy up", "layoutDashboard");
-tidyButton.type = "button";
-tidyButton.addEventListener("click", pressTidy);
-const sizeForAllButton = createIconButton("button", "Size for all…", "scaling");
-sizeForAllButton.type = "button";
-sizeForAllButton.addEventListener("click", pressSizeForAll);
-
-// The switch of the grid lines (docs/grid-lines.md decisions 4 to 6). The choice is read before edit mode can start, so nothing flashes; where localStorage refuses, it lives as long as the page.
-const GRID_LINES_KEY = "quietTabGridLines";
-let gridLines = true;
-const gridLinesButton = createNode("button", "chip");
-gridLinesButton.type = "button";
-gridLinesButton.append(createOptionLabel("Grid lines", "eye"));
-gridActions.append(tidyButton, sizeForAllButton, gridLinesButton);
-
-function showGridLines() {
-  gridLinesButton.setAttribute("aria-pressed", String(gridLines));
-  favoritesRoot?.toggleAttribute("data-grid-lines", gridLines);
-}
-
-function readGridLines() {
-  try {
-    gridLines = localStorage.getItem(GRID_LINES_KEY) !== "off";
-  } catch { /* it cannot be read: what this page holds */ }
-  showGridLines();
-}
-
-gridLinesButton.addEventListener("click", () => {
-  gridLines = !gridLines;
-  try {
-    localStorage.setItem(GRID_LINES_KEY, gridLines ? "on" : "off");
-  } catch { /* this page only, and nothing is said */ }
-  showGridLines();
+// The panel of edit mode and the confirmed actions of the grid (docs/windows-grid-actions.md).
+const gridActionsScreen = createGridActionsScreen({
+  favoritesRoot,
+  showDesktopStatus,
+  announce,
+  writeActionRoom,
+  widgetsService,
+  weatherService,
+  gridState: () => widgetsState,
+  busy: () => favoritesBusy,
+  desktopUi: () => desktopUi,
+  editTileId: () => EDIT_TILE_ID,
+  currentColumns: () => currentColumns(),
+  viewportWidth: () => viewportWidth(),
+  applyGridMetrics: () => applyGridMetrics(),
+  placeTile: (node, cell) => placeTile(node, cell),
+  renderFavorites: () => renderFavorites(),
+  runDesktopMutation: (mutate, options) => runDesktopMutation(mutate, options),
+  focusWidgetTarget: (targets, options) => focusWidgetTarget(targets, options),
+  neighborTargets: (domId) => neighborTargets(domId),
+  noteReReadState: (state) => noteReReadState(state),
+  markRowOffsetStale: () => markRowOffsetStale(),
+  pageRowOffset: () => pageRowOffset,
+  setPageRowOffset: (row) => setPageRowOffset(row),
+  offsetWindow: () => offsetWindow,
+  windowKey: () => windowKey(),
+  scheduleCityMessage: () => scheduleCityMessage(),
+  createIconButton: (className, text, iconName) => createIconButton(className, text, iconName),
+  createFavoriteLetterNode: (item, source) => tileNodes.createFavoriteLetterNode(item, source),
+  createFavoriteTile: (item, cell, icon) => createFavoriteTile(item, cell, icon),
+  createCityHintTile: (cell, item, editing) => createCityHintTile(cell, item, editing),
+  createWeatherMetricTile: (item, cell, view, editing) => createWeatherMetricTile(item, cell, view, editing),
+  effectiveWeatherResult: () => effectiveWeatherResult(),
+  currentLocation: () => weatherScreen.currentLocation(),
+  HIDE_COPY,
+  openDesktopDialog: (dialog, options) => openDesktopDialog(dialog, options),
+  closeDesktopDialog: (options) => closeDesktopDialog(options),
+  armPostCloseClickGuard: () => armPostCloseClickGuard(),
+  createOptionLabel: (text, kind) => windowsScreen.createOptionLabel(text, kind),
+  readSize: (value) => windowsScreen.readSize(value),
+  cleanTileCopy: (tile, size) => windowsScreen.cleanTileCopy(tile, size),
+  dialogRoot: () => windowsScreen.dialogRoot(),
+  dialogOpener: () => windowsScreen.dialogOpener()
 });
-// Only its own key (chosen in another tab) and null (the storage was cleared): the event of another key must not bring back a value this tab could not write over.
-window.addEventListener("storage", (event) => {
-  if (event.key === GRID_LINES_KEY || event.key === null) readGridLines();
-});
-readGridLines();
-const gridStrip = document.querySelector("#grid-strip");
-// The shown strip: { undo, resized, button, row, at, until, timer }: the service's snapshot and answer, the panel button of the action, the row offset held before
-// the write and the window it was held for, the end.
-let tidyStrip = null;
-const windowRows = () => viewportRows(document.documentElement.clientHeight, viewportWidth());
 
-// The fill of every tile the grid draws, by the id of its item: `Set a city` stands in the place of a weather tile (docs/confirmations.md decision 5).
-const drawnFills = () => new Map([...favoritesRoot.querySelectorAll(".desktop-grid > [data-widget-id]")]
-  .map((tile) => [tile.dataset.metricId ?? tile.dataset.widgetId, getComputedStyle(tile).backgroundColor]));
-
-// The icon as the grid has drawn it, so the picture requests nothing; the letter while the image has not come (docs/size-for-all.md decision 4).
-function copyDrawnIcon(item) {
-  const drawn = favoritesRoot.querySelector(`.desktop-grid > [data-widget-id="${CSS.escape(item.id)}"]`)?.firstElementChild;
-  const come = drawn && (drawn.tagName !== "IMG" || (drawn.naturalWidth && drawn.dataset.iconCheck !== "pending"));
-  return come ? drawn.cloneNode(true) : createFavoriteLetterNode(item, "letter");
-}
-
-// The picture (docs/size-for-all.md decision 4): copies of tiles in rows of four cells, with no id and only the data of the look. A new size keeps a tile's
-// node, so its box moves (CSS), and its first child while the fresh copy equals it, so an icon is not loaded again.
-function syncSizeStage(stage, size, columns) {
-  applyGridMetrics(); // the grid does it a frame after a resize, when the shell has already put the window in the middle by the height of the picture
-  const view = weatherService ? effectiveWeatherResult() : undefined;
-  const noCity = view?.status === "no-location"; // as the grid
-  const tiles = sampleTiles(widgetsState.items, columns, !noCity)
-    .map((item) => [item, item.type === "favorite" ? createFavoriteTile(item, size, copyDrawnIcon(item)) : noCity ? createCityHintTile(size, item, false) : createWeatherMetricTile(item, size, view, false)])
-    .filter(([, fresh]) => fresh);
-  const shown = tiles.map(([item, fresh]) => item.id + fresh.className).join();
-  if (stage.dataset.tiles !== shown) stage.replaceChildren(); // a narrower window reads the grid in another order
-  stage.dataset.tiles = shown;
-  const perRow = 4 / size.w;
-  stage.style.setProperty("--stage-columns", String(Math.min(tiles.length, perRow) * size.w)); // a block smaller than the picture stands in its middle
-  stage.style.setProperty("--stage-rows", String(Math.ceil(tiles.length / perRow) * size.h));
-  tiles.forEach(([item, fresh], i) => {
-    cleanTileCopy(fresh, size);
-    const old = stage.children[i];
-    if (!old) stage.append(fresh);
-    else {
-      if (old.firstChild.isEqualNode(fresh.firstChild)) fresh.firstChild.replaceWith(old.firstChild);
-      old.replaceChildren(...fresh.childNodes);
-      for (const name of old.getAttributeNames()) old.removeAttribute(name);
-      for (const { name, value } of fresh.attributes) old.setAttribute(name, value);
-    }
-    placeTile(old ?? fresh, { x: (i % perRow) * size.w, y: Math.floor(i / perRow) * size.h, ...size });
-  });
-}
-
-// The dialog of `Size for all…` (docs/size-for-all.md decisions 3 to 5): a caption for every size, the one of the marked size shown. `spoken`: the person chose another size.
-function syncSizeForAllDialog(root, spoken = false) {
-  const marked = root.querySelector('[name="size"]:checked');
-  const place = { columns: currentColumns(), rows: windowRows(), city: Boolean(currentLocation()) };
-  const change = root.querySelector('[data-dialog-action="size-for-all"]');
-  const held = document.activeElement === change; // read before the button is disabled
-  syncSizeStage(root.querySelector(".size-stage"), readSize(marked.value), place.columns);
-  for (const node of root.querySelectorAll(".size-for-all__text")) {
-    const { same, name, text, told } = sizeForAllText(widgetsState.items, readSize(node.dataset.size), place);
-    node.replaceChildren(...(name ? [createNode("b", null, name), ` ${text}`] : [text]));
-    const on = node.dataset.size === marked.value;
-    node.toggleAttribute("data-off", !on);
-    if (!on) {
-      node.removeAttribute("id");
-      continue;
-    }
-    node.id = "size-for-all-text";
-    root.setAttribute("aria-describedby", node.id);
-    if (!favoritesBusy) change.disabled = same; // a button that works keeps the focus
-    if (spoken && told) announce(told);
-  }
-  if (held && change.disabled) marked.focus({ preventScroll: true }); // docs/size-for-all.md decision 3
-}
-
-function pressSizeForAll() {
-  if (favoritesBusy || windowsScreen.dialogRoot() || !widgetsState) return;
-  if (commonSize(widgetsState.items, currentColumns())) openDesktopDialog({ kind: "confirm-size-for-all" }, { opener: null });
-  else showDesktopStatus("There are no links or weather tiles on the grid.", { tone: "info" });
-}
-
-function pressTidy() {
-  if (favoritesBusy || windowsScreen.dialogRoot() || !widgetsState) return;
-  if (!isTidy(widgetsState.items, currentColumns(), windowRows())) {
-    openDesktopDialog({ kind: "confirm-tidy" }, { opener: null });
-    return;
-  }
-  rowOffsetStale = true;
-  renderFavorites();
-  if (tidyStrip) {
-    tidyStrip.until = performance.now() + TIDY_STRIP_MS;
-    announce(ALREADY_TIDY_MESSAGE);
-  } else showDesktopStatus(ALREADY_TIDY_MESSAGE, { tone: "info" });
-}
-
-// `size`: the one of `Size for all…`; without it the tiles keep theirs.
-async function confirmTidy(size = null) {
-  if (favoritesBusy) return;
-  let result = null;
-  const held = { row: pageRowOffset, at: offsetWindow }; // before the write: a resize meanwhile must not take the place of the window of the tidy
-  const ok = await runDesktopMutation(async (columns) => {
-    result = await widgetsService.tidy({ columns, viewportRows: windowRows(), size });
-    Object.assign(held, { undo: result.undo, resized: result.resized, button: size ? sizeForAllButton : tidyButton });
-    rowOffsetStale = true;
-    return result.state;
-  });
-  if (windowsScreen.dialogRoot()) closeDesktopDialog(); // a failed heal has closed it
-  if (!ok) return;
-  if (result.outcome === "empty") showDesktopStatus("There are no links or weather tiles on the grid.", { tone: "info" });
-  if (result.outcome === "tidy") {
-    showDesktopStatus(size ? `All links and weather tiles are already ${size.w}×${size.h}.` : ALREADY_TIDY_MESSAGE, { tone: "info" });
-  }
-  if (result.outcome !== "written") return;
-  window.scrollTo(0, 0);
-  showTidyStrip(held, result.resized ? "Sizes changed." : "Grid tidied.");
-}
-
-async function undoTidy() {
-  if (favoritesBusy || !tidyStrip) return;
-  const held = tidyStrip;
-  armPostCloseClickGuard();
-  let outcome = "";
-  const ok = await runDesktopMutation(async (columns) => {
-    const result = await widgetsService.undoTidy(held.undo, { columns });
-    outcome = result.outcome;
-    if (outcome === "changed") noteReReadState(result.state);
-    else if (held.at === windowKey()) pageRowOffset = held.row;
-    else rowOffsetStale = true;
-    return result.state;
-  }, {
-    onFailure: (message) => {
-      renderFavorites();
-      if (message === NEWER_WIDGETS_MESSAGE || message === INVALID_WIDGETS_MESSAGE) showDesktopStatus(message); // a second try would not help
-      else showTidyStrip(held, "Couldn't undo — Chrome Sync may be full, offline or unavailable.");
-    }
-  });
-  if (!ok) return;
-  if (outcome === "written") announce("Previous grid restored.");
-  if (outcome === "changed") {
-    const since = held.resized ? "the sizes were changed" : "it was tidied";
-    showDesktopStatus(`The grid has changed since ${since}, maybe in another tab or on another device, so this can't be undone.`, { tone: "info" });
-  }
-}
-
-// The time stands still while the pointer or the focus is on the strip, or it is not painted; 10 full seconds start again after that.
-function tickTidyStrip() {
-  const rests = desktopUi.drag || windowsScreen.dialogRoot() || gridStrip.matches(":hover, :focus-within");
-  if (rests) tidyStrip.until = performance.now() + TIDY_STRIP_MS;
-  if (performance.now() >= tidyStrip.until) endTidyStrip();
-  else tidyStrip.timer = setTimeout(tickTidyStrip, 200);
-}
-
-function showTidyStrip(held, text) {
-  showDesktopStatus("");
-  const strip = createNode("div", "action-strip");
-  const undo = createNode("button", "button button--primary", "Undo");
-  undo.type = "button";
-  undo.addEventListener("click", () => void undoTidy());
-  strip.append(createNode("p", "action-strip__text", text), undo);
-  gridStrip.replaceChildren(strip);
-  tidyStrip = { ...held, until: performance.now() + TIDY_STRIP_MS, timer: setTimeout(tickTidyStrip, 200) };
-  writeActionRoom();
-}
-
-// Its own time, a press on Undo, the start of another change of the tiles, or a message in the chip. A focus inside goes to its panel button, outside edit mode to Edit grid.
-function endTidyStrip() {
-  if (!tidyStrip) return;
-  const { button, timer } = tidyStrip;
-  clearTimeout(timer);
-  tidyStrip = null;
-  scheduleCityMessage();
-  const hadFocus = gridStrip.contains(document.activeElement);
-  gridStrip.replaceChildren();
-  writeActionRoom();
-  if (!hadFocus) return;
-  if (desktopUi.editMode) button.focus({ preventScroll: true });
-  else focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
-}
+function windowRows() { return gridActionsScreen.windowRows(); }
+function endTidyStrip() { return gridActionsScreen.endTidyStrip(); }
+function restoreWeatherMetric(metricId) { return gridActionsScreen.restoreWeatherMetric(metricId); }
 
 // Focuses the first present, enabled target: a widget id string (its tile) or { id, badge } (the tile or its − badge).
 // Without options the plain focus() scrolls the target in, as before; `preventScroll` focuses without it, and `reveal` then scrolls by
@@ -705,37 +523,6 @@ function neighborTargets(domId) {
   const ids = [...(favoritesRoot?.querySelectorAll(".desktop-grid > [data-widget-id]") ?? [])].map((tile) => tile.dataset.widgetId);
   const index = ids.indexOf(domId);
   return [...(index === -1 ? [] : [ids[index + 1], ids[index - 1]]), EDIT_TILE_ID].filter((id) => id && id !== domId);
-}
-
-// Delete confirm (spec § Write failures: a failure is reported in the page-level status line; the favorite stays).
-async function confirmDeleteFavorite(id) {
-  if (favoritesBusy) return;
-  const next = neighborTargets(id);
-  const opener = windowsScreen.dialogOpener();
-  const ok = await runDesktopMutation((columns) => widgetsService.deleteFavorite(id, { columns }));
-  if (!windowsScreen.dialogRoot()) return; // closed meanwhile
-  closeDesktopDialog({ restoreFocusTo: ok ? next : opener, reveal: ok });
-  if (ok) announce("Link deleted");
-}
-
-// Hide confirm (spec § Hide confirm contract): the − on a weather tile (or on the hint, which stands for its metric) opens the
-// dialog; Hide runs this. The neighbour is read when Hide is pressed, from the opener's − badge (for the hint it is the hint tile).
-async function hideWeatherMetric(metricId) {
-  if (favoritesBusy) return;
-  const badge = favoritesRoot?.querySelector(`[data-remove-for="${CSS.escape(metricId)}"]`);
-  const next = neighborTargets(badge?.previousElementSibling?.dataset.widgetId ?? metricId);
-  const opener = windowsScreen.dialogOpener();
-  const ok = await runDesktopMutation((columns) => widgetsService.updateWeatherMetric(metricId, { enabled: false }, { columns }));
-  if (!windowsScreen.dialogRoot()) return; // closed meanwhile
-  closeDesktopDialog({ restoreFocusTo: ok ? next : opener, reveal: ok });
-  if (ok) announce(HIDE_COPY[weatherMetricKey(metricId)].done);
-}
-
-// Add menu → a hidden metric: restored at the first free block for its size, then focused (or the hint standing for it).
-async function restoreWeatherMetric(metricId) {
-  const ok = await runDesktopMutation((columns) => widgetsService.updateWeatherMetric(metricId, { enabled: true }, { columns }));
-  const hint = favoritesRoot?.querySelector('[data-widget-id="weather:hint"]');
-  focusWidgetTarget(ok ? [metricId, hint?.dataset.metricId === metricId ? "weather:hint" : null, "chrome:add"] : "chrome:add");
 }
 
 // Edit-mode taps (spec § Edit mode): − badges, link and weather tiles (the hint stands for its metric). Chrome tiles are
@@ -1311,6 +1098,7 @@ let renderedCell = 0;
 let pageRowOffset = 0;
 let rowOffsetStale = true;
 function markRowOffsetStale() { rowOffsetStale = true; } // the request of another screen
+function setPageRowOffset(row) { pageRowOffset = row; } // the request of another screen: the page goes back to a held row offset
 let offsetWindow = "";
 let offsetAwaitsDrop = false; // the window changed while a drop was being written
 const windowKey = () => `${viewportRows(document.documentElement.clientHeight, viewportWidth())},${currentColumns()},${gridMetrics(viewportWidth()).cell}`;
@@ -1491,8 +1279,8 @@ function renderDesktop() {
 
 // The action panel is shown in edit mode only (docs/tidy-up.md decision 1); outside it a render reads no style here.
 function syncGridActions() {
-  if (gridActions.hidden !== desktopUi.editMode) return;
-  gridActions.hidden = !desktopUi.editMode;
+  if (gridActionsScreen.panel.hidden !== desktopUi.editMode) return;
+  gridActionsScreen.panel.hidden = !desktopUi.editMode;
   writeActionRoom();
 }
 
@@ -1929,7 +1717,7 @@ function setEditMode(on) {
   if (desktopUi.editMode === before) return;
   showDesktopStatus("");
   announce(desktopUi.editMode ? "Editing grid. Activate Edit grid to finish." : "Grid editing off");
-  const leavesPanel = gridActions.contains(document.activeElement); // Escape on its button (docs/tidy-up.md decision 12)
+  const leavesPanel = gridActionsScreen.panel.contains(document.activeElement); // Escape on its button (docs/tidy-up.md decision 12)
   renderFavorites();
   if (on) freeEditTile();
   else if (leavesPanel) focusWidgetTarget([EDIT_TILE_ID], { preventScroll: true });
@@ -2109,7 +1897,7 @@ if (favoritesRoot) {
 
   favoritesRoot.addEventListener("click", handleFavoritesClick);
   // The Enter that pressed a button of a closing window, still held, does not press what gets the focus.
-  for (const node of [favoritesRoot, tidyButton, sizeForAllButton]) node.addEventListener("keydown", ignoreHeldEnter);
+  for (const node of [favoritesRoot, gridActionsScreen.tidyButton, gridActionsScreen.sizeForAllButton]) node.addEventListener("keydown", ignoreHeldEnter);
 
   new ResizeObserver(writeActionRoom).observe(gridBar); // the browser font, a panel or a strip that wraps (docs/tidy-up.md decision 3)
 

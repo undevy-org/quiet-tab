@@ -125,10 +125,11 @@ describe("the link window source", () => {
   it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
     const code = await read("src/newtab.js");
     const host = await windows();
-    const passOn = "function cleanTileCopy(tile, size) { return windowsScreen.cleanTileCopy(tile, size); }\n";
-    assert.equal(code.split(passOn).length, 2, "newtab.js passes it on");
-    assert.equal(`${code.replace(passOn, "")}\n${host}`.match(/cleanTileCopy\(/g).length, 5, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and the one handed to the first run");
-    assert.match(firstRunDeps(code), /\n  cleanTileCopy: \(tile, size\) => cleanTileCopy\(tile, size\),\n/);
+    const panel = (await read("src/gridActionsScreen.js")).replace(/^ {2}/gm, "");
+    assert.doesNotMatch(code, /function cleanTileCopy/, "newtab.js has no copy of its own");
+    assert.equal(`${code}\n${host}\n${panel}`.match(/cleanTileCopy\(/g).length, 6, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and the two lines that hand it to the first run and to the panel");
+    assert.match(firstRunDeps(code), /\n  cleanTileCopy: \(tile, size\) => windowsScreen\.cleanTileCopy\(tile, size\),\n/);
+    assert.match(code.slice(code.indexOf("const gridActionsScreen = createGridActionsScreen({")), /^[\s\S]*?\n  cleanTileCopy: \(tile, size\) => windowsScreen\.cleanTileCopy\(tile, size\),\n[\s\S]*?\n\}\);/);
     const firstRun = await read("src/firstRunScreen.js");
     assert.equal(firstRun.match(/cleanTileCopy\(/g).length, 2, "a system and a weather tile of the first run's preview");
     assert.doesNotMatch(code, /delete tile\.dataset/, "a copy is cleaned in the windows screen alone");
