@@ -59,6 +59,8 @@ function stripJs(text) {
 const js = async () => stripJs(await read("newtab.js"));
 // The status line module, the two spaces of its factory removed, so that a top-level function is sliced as in newtab.js.
 const statusJs = async () => stripJs((await read("statusLine.js")).replace(/^ {2}/gm, ""));
+// The first-run screen module, read the same way.
+const firstRunJs = async () => stripJs((await read("firstRunScreen.js")).replace(/^ {2}/gm, ""));
 function fn(code, name) {
   const start = code.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
   assert.notEqual(start, -1, `function ${name} exists`);
@@ -131,7 +133,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(covered.some((r) => /opacity:\s*0(?![.\d])|clip-path|color:\s*transparent/.test(r.body)), "the chip is made unpainted");
     assert.ok(hasDecl(rulesFor(css, ".desktop-status"), "z-index: 50;"), "the chip stays at z-index 50");
     const code = await js();
-    for (const text of [code, await statusJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
+    for (const text of [code, await statusJs(), await firstRunJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
   });
 
   it("decision 12: --status-reserve is written by a ResizeObserver on #desktop-status from the border box plus --status-chip-offset-bottom", async () => {
@@ -157,7 +159,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const desktop = rulesFor(css, ".desktop");
     assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold; since run 69, the room of the action panel and the strip) to the grid pad");
     assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px))"), "the root's scroll-padding-bottom is the reserve and the room");
-    for (const text of [await js(), await statusJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
+    for (const text of [await js(), await statusJs(), await firstRunJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
   });
 
   it("decision 7 / 12: revealAddedTile's bottom edge accounts for the chip reserve (through isSafelyInsideWindow, which it calls)", async () => {
@@ -225,11 +227,12 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
 
   it("decision 1 (guard pin, green by nature): one Tab handler on trapRoot redirects a Tab from outside the layer; Reload exists only in showLayoutRestoreFailure", async () => {
     const code = await js();
-    assert.match(code, /trapRoot\s*=\s*onboardingWizardRoot\s*\?\?\s*desktopDialogRoot;/, "the two layers share one root");
+    assert.match(code, /trapRoot\s*=\s*firstRunScreen\.openWizardRoot\(\)\s*\?\?\s*desktopDialogRoot;/, "the two layers share one root");
+    assert.match(await firstRunJs(), /openWizardRoot: \(\) => onboardingWizardRoot,/);
     assert.match(code, /!trapRoot\.contains\(active\)/, "an active element outside the layer is caught");
     const restore = fn(code, "showLayoutRestoreFailure");
     assert.match(restore, /desktop-status__reload/, "the Reload button is made here");
-    assert.equal((code.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
+    assert.equal((`${code}\n${await firstRunJs()}`.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
   });
 
   it("decision 4: scroll-margin 5px on the controls of a desktop dialog (resting state, a literal)", async () => {
@@ -250,6 +253,6 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(valueIncludes(ring, "var(--focus-ring)"), "the solid token");
     assert.ok(!valueIncludes(ring, "var(--focus-overlay-ring)"), "never the translucent one");
     assert.ok(hasDecl(ring, "outline-offset: 3px;"), "outside the box: an inset outline is painted under the opaque tiles");
-    assert.match(fn(await js(), "lockStarters"), /tiles\.tabIndex = 0;/);
+    assert.match(fn(await firstRunJs(), "lockStarters"), /tiles\.tabIndex = 0;/);
   });
 });

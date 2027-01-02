@@ -9,6 +9,11 @@ async function source() {
 }
 
 // src/weatherScreen.js without the two spaces of the factory, so that a slice of a function ends where the function ends.
+// src/firstRunScreen.js without the two spaces of its factory.
+async function firstRun() {
+  return (await readFile(new URL("../src/firstRunScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
+}
+
 async function screen() {
   return (await readFile(new URL("../src/weatherScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
 }
@@ -52,7 +57,7 @@ describe("newtab weather source", () => {
     const code = await source();
     const weather = await screen();
     assert.match(weather, /from "\.\/weatherUiState\.js"/);
-    assert.match(code, /from "\.\/weatherApi\.js"/);
+    assert.match(await firstRun(), /from "\.\/weatherApi\.js"/);
     assert.match(weather, /from "\.\/weatherApi\.js"/);
     assert.match(code, /from "\.\/weatherService\.js"/);
     assert.match(code, /from "\.\/weatherStore\.js"/);
@@ -67,6 +72,7 @@ describe("newtab weather source", () => {
     assert.match(code, /if \(decision\.action === "load"\) void startWeather\(\);/);
     assert.equal(code.match(/\bvoid startWeather\(/g).length, 1, "only the hook starts the load at open");
     assert.doesNotMatch(await source(), /startWeather\(/);
+    assert.doesNotMatch(await firstRun(), /startWeather\(/);
   });
 
   it("saves a picked city through selectLocation and keeps the window open with the error on failure", async () => {
@@ -77,11 +83,13 @@ describe("newtab weather source", () => {
     assert.match(save, /await storeCity\(city, \{ persist: "after-forecast", beforeSave: \(\) => cityHold \}\);/);
     assert.match(save, /if \(done\.failure\) \{\s*if \(open\) picker\.fail\(weatherErrorMessage\(done\.failure\), /);
     assert.doesNotMatch(save, /closeDesktopDialog/);
-    const wizard = fn(code, "continueWizard");
+    const first = await firstRun();
+    const wizard = fn(first, "continueWizard");
     assert.match(wizard, /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
     assert.match(wizard, /if \(done\.failure\) picker\.fail\(weatherErrorMessage\(done\.failure\), [^\n]*\n\s*else showStarters\(\);/);
     assert.doesNotMatch(code, /weatherFormError/);
     assert.doesNotMatch(weather, /weatherFormError/);
+    assert.doesNotMatch(first, /weatherFormError/);
   });
 
   it("closes the city window through the shell, with no editing state", async () => {
@@ -99,7 +107,7 @@ describe("newtab weather source", () => {
     assert.match(code, /if \(event\.repeat \|\| working\) return;/, "Enter in the field");
     assert.match(code, /const busy = saving \|\| working !== null;[\s\S]*?input\.readOnly = busy;/);
     assert.match(code, /control\.ariaDisabled = busy \? "true" : null;/);
-    assert.match(await source(), /async function continueWizard\(\) \{\s*if \(wizardWorks\) return;/);
+    assert.match(await firstRun(), /async function continueWizard\(\) \{\s*if \(wizardWorks\) return;/);
   });
 
   it("has no weather panel markup, and labels the desktop root as the grid", async () => {
@@ -503,7 +511,7 @@ describe("newtab weather requests only while a weather tile is shown (run 53, do
 
   it("the load at open and every attempt start with the shown-tile gate; the city flows are not gated", async () => {
     const code = await screen();
-    const page = await source();
+    const page = await firstRun();
     assert.match(fn(code, "startWeather"), /^async function startWeather\(\) \{\n  if \(!weatherService \|\| !weatherTileShownNow\(\)\) \{\n    return;\n  \}/);
     const retry = fn(code, "retryWeather");
     assert.match(retry, /^async function retryWeather\([^)]*\) \{\n  if \(!weatherService \|\| !weatherTileShownNow\(\)\) return;/, "the manual and the automatic path alike");

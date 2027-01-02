@@ -66,28 +66,7 @@ export const STATE = [
   // weather
   { name: "weatherScreen", owner: "weather", kind: "binding" },
   // firstRun
-  { name: "onboardingWizardShownThisLoad", owner: "firstRun", kind: "state" },
-  { name: "onboardingWizardRoot", owner: "firstRun", kind: "state" },
-  { name: "onboardingWizardHadFocus", owner: "firstRun", kind: "state" },
-  { name: "wizardShell", owner: "firstRun", kind: "state" },
-  { name: "wizardWorks", owner: "firstRun", kind: "state" },
-  { name: "wizardStepAt", owner: "firstRun", kind: "state" },
-  { name: "onboardingStarterChecks", owner: "firstRun", kind: "state" },
-  { name: "onboardingStartersCommitted", owner: "firstRun", kind: "state" },
-  { name: "onboardingFlagWriteFailedOnce", owner: "firstRun", kind: "state" },
-  { name: "wizardPreview", owner: "firstRun", kind: "state" },
-  { name: "wizardCityStep", owner: "firstRun", kind: "state" },
-  { name: "wizardStartersStep", owner: "firstRun", kind: "state" },
-  { name: "onboardingHealOutcome", owner: "firstRun", kind: "state" },
-  { name: "arrivalCreatedAt", owner: "firstRun", kind: "state" },
-  { name: "onboardingOwnIds", owner: "firstRun", kind: "state" },
-  { name: "arrivalHeld", owner: "firstRun", kind: "state" },
-  { name: "arrivalAgain", owner: "firstRun", kind: "state" },
-  { name: "arrivalWake", owner: "firstRun", kind: "state" },
-  { name: "arrivalRun", owner: "firstRun", kind: "state" },
-  { name: "arrivalMessageWaits", owner: "firstRun", kind: "state" },
-  { name: "cityWizardStep", owner: "firstRun", kind: "binding" },
-  { name: "startersStep", owner: "firstRun", kind: "binding" },
+  { name: "firstRunScreen", owner: "firstRun", kind: "binding" },
   // settings
   { name: "ABOUT_LINKS", owner: "settings", kind: "binding" },
   { name: "openedAsOptions", owner: "settings", kind: "binding" },
@@ -136,7 +115,7 @@ export const STATE = [
 ];
 
 // How many rows of each kind there are. These numbers only go down: a diff that raises one is refused in review.
-export const STATE_LIMIT = { state: 63, binding: 39 };
+export const STATE_LIMIT = { state: 43, binding: 38 };
 
 // Files of src/ with a `let` or `var` at their top level, and how many (decision 6). A new file gets no row: its state
 // lives inside the factory it exports. The counts only go down.

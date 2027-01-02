@@ -2,7 +2,7 @@
 
 ## Status
 
-`draft`. No change of behaviour: the code moves, it is not rewritten. Run 97.
+`implemented`. No change of behaviour: the code moves, it is not rewritten. Run 97.
 
 ## Why
 
