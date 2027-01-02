@@ -26,6 +26,18 @@ async function screenSource() {
   return moduleSource("weatherScreen.js");
 }
 
+// The deps handed to the first-run screen: a line with the same words is also in the calls of other screens.
+function firstRunDeps(page) {
+  const start = page.indexOf("const firstRunScreen = createFirstRunScreen({\n");
+  assert.ok(start > -1, "the first run is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
+// The first-run screen module (docs/first-run-screen.md), the two spaces of its factory removed.
+async function firstRunSource() {
+  return moduleSource("firstRunScreen.js");
+}
+
 // The tile nodes module, the two spaces of its factory removed.
 async function tileSource() {
   return moduleSource("tileNodes.js");
@@ -224,7 +236,10 @@ describe("newtab favorites source", () => {
     const code = await source();
     // The city window is a desktop dialog, so one guard covers it; the first run never opens over a dialog.
     assert.match(code, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
-    assert.match(code, /if \(onboardingWizardRoot \|\| desktopDialogRoot \|\| !document\.body\) return false;/);
+    const wizard = await firstRunSource();
+    assert.match(wizard, /if \(onboardingWizardRoot \|\| deps\.windowOpen\(\) \|\| !document\.body\) return false;/);
+    assert.match(firstRunDeps(code), /\n  windowOpen: \(\) => Boolean\(desktopDialogRoot\),\n/);
+    assert.doesNotMatch(wizard, /data-favorite-action="cancel"|"Cancel"/);
     assert.doesNotMatch(code, /data-favorite-action="cancel"|"Cancel"/);
     assert.match(code, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "a press on the backdrop does nothing during a write");
   });
@@ -278,7 +293,7 @@ describe("newtab favorites source", () => {
     assert.deepEqual(tileRules.filter((r) => /(?:^|[;\s])border(?:-color)?\s*:[^;]*(?:var\(--favorite|rgb)/.test(r.body)).map((r) => r.selector), [], "no accent border in any .favorite-* rule");
     assert.ok(!/favorite-accent-rgb/.test(css), "--favorite-accent-rgb is not in newtab.css");
     const code = await source();
-    for (const gone of ["--favorite-accent-rgb", "hexToRgbChannels", "normalizeAccentLightness"]) assert.ok(!code.includes(gone), `${gone} is not in newtab.js`);
+    for (const gone of ["--favorite-accent-rgb", "hexToRgbChannels", "normalizeAccentLightness"]) assert.ok(!code.includes(gone) && !(await firstRunSource()).includes(gone), `${gone} is not in newtab.js`);
     const color = await readFile(new URL("../src/favoriteColor.js", import.meta.url), "utf8");
     for (const gone of ["hexToRgbChannels", "normalizeAccentLightness", "hslToRgb", "ACCENT_MIN_LIGHTNESS", "ACCENT_MAX_LIGHTNESS"]) assert.ok(!color.includes(gone), `${gone} is not in favoriteColor.js`);
   });
@@ -383,7 +398,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
     assert.match(tiles, /createIconNode\(icon, \{ size: 20 \}\)/);
     assert.match(tiles, /createIconNode\("minus", \{ size: 12 \}\)/);
-    for (const text of [code, tiles]) {
+    for (const text of [code, tiles, await firstRunSource()]) {
       assert.doesNotMatch(text, /dataset\.tileSize/);
       assert.doesNotMatch(text, /tileSpan/);
       assert.doesNotMatch(text, /"⚙"/);
@@ -612,20 +627,21 @@ describe("newtab city modal source", () => {
     const code = await source();
     const weather = await screenSource();
     assert.match(between(weather, "function buildCityStep(", "\n}\n"), /focus: \(\) => picker\.input,/);
-    assert.match(between(code, "const cityWizardStep = {", "\n};\n"), /if \(opened\) return picker\.input;\s*opened = true;\s*return null;/);
+    assert.match(between(await firstRunSource(), "const cityWizardStep = {", "\n};\n"), /if \(opened\) return picker\.input;\s*opened = true;\s*return null;/);
     assert.match(code, /openDesktopDialog\(\{ kind: "city", id: target\.dataset\.metricId \}, \{ opener: \{ id: "weather:hint", badge: false \} \}\);/);
     assert.match(code, /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(code, /const EDIT_TILE_SELECTOR = '\[data-widget-id="chrome:edit"\]';/);
     assert.match(weather, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
     assert.doesNotMatch(code, /CHANGE_CITY_SELECTOR/);
     assert.doesNotMatch(weather, /CHANGE_CITY_SELECTOR/);
+    assert.doesNotMatch(await firstRunSource(), /CHANGE_CITY_SELECTOR/);
   });
   it("orders the single Escape handler: tooltip, first run, window (the city field first)", async () => {
     const code = await source();
     const handler = between(code, 'if (event.key !== "Escape")', 'if (event.key !== "Tab"');
     const order = [
       'tooltip: pageTooltip.isShown()',
-      "onboardingWizard: Boolean(onboardingWizardRoot)",
+      "onboardingWizard: Boolean(firstRunScreen.openWizardRoot())",
       'layer === "tooltip"',
       'layer === "onboardingWizard"',
       'layer === "dialog"',
@@ -633,6 +649,10 @@ describe("newtab city modal source", () => {
     ].map((n) => handler.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
     assert.deepEqual([...order].sort((a, b) => a - b), order);
+    assert.match(handler, /if \(event\.repeat \|\| firstRunScreen\.wizardHoldsWork\(\) \|\| \(firstRunScreen\.wizardDepth\(\) && wizardFresh\(\)\)\) return;\s*if \(firstRunScreen\.wizardDepth\(\) \|\| !weatherScreen\.openCityBlock\(\)\.escape\(\)\) pressWizard\(\);/);
+    const wizard = await firstRunSource();
+    assert.match(wizard, /wizardHoldsWork: \(\) => Boolean\(wizardWorks\),/);
+    assert.match(wizard, /wizardDepth: \(\) => wizardShell\?\.depth \?\? 0,/);
     assert.match(await tooltipSource(), /isShown: \(\) => !tooltipLayer\.hidden/);
     assert.match(handler, /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
   });
@@ -652,7 +672,7 @@ describe("newtab city modal source", () => {
   });
 
   it("a click brings a cut starter tile and the field of the city whole into view (docs/small-defects.md decision 1)", async () => {
-    assert.match(await source(), /onboardingStarterChecks\[index\] = box\.checked;\s*screen\.clear\(\);\s*tile\.scrollIntoView\(\{ block: "nearest" \}\);/);
+    assert.match(await firstRunSource(), /onboardingStarterChecks\[index\] = box\.checked;\s*screen\.clear\(\);\s*tile\.scrollIntoView\(\{ block: "nearest" \}\);/);
     assert.match(await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8"), /input\.addEventListener\("click", \(\) => field\.scrollIntoView\(\{ block: "nearest" \}\)\);/);
   });
 
@@ -665,7 +685,8 @@ describe("newtab city modal source", () => {
 
   it("the Tab trap covers the first run or the desktop dialog, whichever is open", async () => {
     const code = await source();
-    assert.match(code, /const trapRoot = onboardingWizardRoot \?\? desktopDialogRoot;/);
+    assert.match(code, /const trapRoot = firstRunScreen\.openWizardRoot\(\) \?\? desktopDialogRoot;/);
+    assert.match(await firstRunSource(), /openWizardRoot: \(\) => onboardingWizardRoot,/);
   });
 
   it("keeps Tab on the page (preventDefault) when every modal control is disabled", async () => {
@@ -675,24 +696,26 @@ describe("newtab city modal source", () => {
   });
 
   it("the automatic wizard never reopens after it was already shown this page load", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     assert.match(code, /let onboardingWizardShownThisLoad = false;/);
     const auto = between(code, "function maybeShowOnboardingWizard(", "\n}\n");
-    assert.match(auto, /if \(openedAsOptions \|\| onboardingWizardRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/);
+    assert.match(auto, /if \(deps\.openedAsOptions\(\) \|\| onboardingWizardRoot \|\| deps\.windowOpen\(\) \|\| onboardingWizardShownThisLoad\) return;/);
     const show = between(code, "function showOnboardingWizard(", "\n}\n");
     assert.match(show, /onboardingWizardShownThisLoad = true;/);
   });
 
   it("ignores backdrop clicks right after opening and remembers focus inside the wizard", async () => {
-    const code = await source();
+    const code = await firstRunSource();
+    const page = await source();
     const build = between(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
-    assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < DIALOG_BACKDROP_GUARD_MS;/);
-    assert.match(code, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
+    assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < deps\.dialogBackdropGuardMs\(\);/);
+    assert.match(firstRunDeps(page), /\n  dialogBackdropGuardMs: \(\) => DIALOG_BACKDROP_GUARD_MS,\n/);
+    assert.match(page, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
     assert.match(build, /backdrop\.addEventListener\("click", \(event\) => \{\s*if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
     assert.match(build, /addEventListener\("focusin", \(\) => \{\s*onboardingWizardHadFocus = true;/);
     assert.doesNotMatch(build, /addEventListener\("pointerup"/);
     assert.match(build, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/, "a press on the backdrop keeps the focus");
-    assert.match(code, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "the same for the backdrop of a window");
+    assert.match(page, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "the same for the backdrop of a window");
   });
 
   it("runs a city change with a timeout, clears the read error and redraws the weather", async () => {
@@ -712,15 +735,17 @@ describe("newtab city modal source", () => {
   });
   it("shows only classified error text: no raw error message reaches the city picker, boot error or start result", async () => {
     const code = await source();
+    const wizard = await firstRunSource();
     const weather = await screenSource();
     const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
-    assert.equal(code.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 1, "the first run");
+    assert.equal(wizard.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 1, "the first run");
+    assert.equal(code.match(/picker\.fail\(/g), null, "none left in the page script");
     assert.equal(weather.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 1, "the change");
-    for (const text of [code, weather]) assert.doesNotMatch(text, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/);
+    for (const text of [code, weather, wizard]) assert.doesNotMatch(text, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/);
     assert.match(picker, /say\(error \? weatherErrorMessage\(error\) : "", Boolean\(error\)\);/);
     assert.match(picker, /throw new Error\(locationErrorMessage\(surface, failure\)\);/, "the only message the lookup passes on is classified");
     assert.match(weather, /weatherLocationError = weatherErrorMessage\(error\);/);
-    for (const text of [code, weather]) assert.doesNotMatch(text, /weatherLocationError = error/);
+    for (const text of [code, weather, wizard]) assert.doesNotMatch(text, /weatherLocationError = error/);
     const start = weather.indexOf("async function startWeather()");
     assert.ok(start > -1);
     const startBody = weather.slice(start, weather.indexOf("\n}\n", start));
@@ -730,6 +755,7 @@ describe("newtab city modal source", () => {
   });
   it("builds the city picker and its buttons from text nodes with the approved strings, never innerHTML", async () => {
     const code = await source();
+    const wizard = await firstRunSource();
     const weather = await screenSource();
     const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
@@ -737,11 +763,11 @@ describe("newtab city modal source", () => {
     assert.match(picker, /Object\.assign\(input, \{ id: "city-picker-input", name: "city", type: "text" \}\);/);
     assert.doesNotMatch(picker, /required|\.select\(\)/);
     for (const text of ['title: "Where should we show weather?"', 'createWizardButton("skip", "Skip"', 'createWizardButton("continue", "Continue"']) {
-      assert.ok(code.includes(text), text);
+      assert.ok(wizard.includes(text), text);
     }
     assert.ok(weather.includes('button.setAttribute("aria-label", "Set a city")'), "the hint tile");
     for (const text of ['"Search for a city"', '"Use my location"', '"Your city"']) assert.ok(picker.includes(text), text);
-    assert.ok(!code.includes("Current: ") && !weather.includes("Current: "), "Current: removed");
+    assert.ok(!code.includes("Current: ") && !weather.includes("Current: ") && !wizard.includes("Current: "), "Current: removed");
   });
 
   it("styles the windows and the first run above the panel and tooltip, with a readable placeholder", async () => {
@@ -777,8 +803,12 @@ describe("newtab onboarding wizard boot source", () => {
 
   it("takes the wizard decision once, in the bootstrap, BEFORE the first render: early check, capped local read, wizard, render, status, weather", async () => {
     const code = await source();
-    assert.equal(code.match(/maybeShowOnboardingWizard\(flags\);/g)?.length, 1);
-    assert.equal(code.match(/maybeShowOnboardingWizard\(/g)?.length, 2);
+    const wizard = await firstRunSource();
+    assert.equal(code.match(/(?<!\.)maybeShowOnboardingWizard\(flags\);/g)?.length, 1);
+    assert.equal(code.match(/(?<!\.)maybeShowOnboardingWizard\(/g)?.length, 2); // the pass-on and the one boot call
+    assert.match(code, /^function maybeShowOnboardingWizard\(flags\) \{ return firstRunScreen\.maybeShowOnboardingWizard\(flags\); \}$/m);
+    assert.match(code, /^function promptLiveState\(\) \{ return firstRunScreen\.promptLiveState\(\); \}$/m);
+    assert.match(code, /^function readStoredDesk\(\) \{ return firstRunScreen\.readStoredDesk\(\); \}$/m);
     const boot = bootstrap(code);
     const stateRead = boot.indexOf("widgetsState = await widgetsService.getState();");
     const location = boot.indexOf("await readStoredCity();", stateRead);
@@ -797,6 +827,7 @@ describe("newtab onboarding wizard boot source", () => {
     assert.equal(boot.includes("startWeather("), false, "the load at open starts from the hook of the first render, not from the boot");
     assert.equal(boot.indexOf("readOnboardingFlags", firstRender), -1, "no local boot read after the first render");
     assert.doesNotMatch(code, /\.isDismissed\(\)/);
+    assert.doesNotMatch(wizard, /\.isDismissed\(\)/);
     assert.match(
       boot.slice(0, firstRender),
       /try \{\s*if \(onboardingWizardPossible\(promptLiveState\(\)\) && localStorageArea\) \{\s*const flags = await readOnboardingFlags\(localStorageArea, syncStorageArea\);\s*maybeShowOnboardingWizard\(flags\);[^{}]*takeStoredDesk\(await readStoredDesk\(\)\);\s*\}\s*\} catch \{/
@@ -809,7 +840,8 @@ describe("newtab onboarding wizard boot source", () => {
 
   it("reads onboarding local flags through onboardingStore (one limit, one get per area)", async () => {
     const code = await source();
-    assert.match(code, /import \{ ONBOARDING_SYNCED_KEY, createOnboardingStore, markOnboardingSynced, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
+    assert.match(code, /import \{ createOnboardingStore, readOnboardingFlags \} from "\.\/onboardingStore\.js";/);
+    assert.match(await firstRunSource(), /import \{ ONBOARDING_SYNCED_KEY, markOnboardingSynced \} from "\.\/onboardingStore\.js";/);
     const storeModule = await readFile(new URL("../src/onboardingStore.js", import.meta.url), "utf8");
     assert.match(storeModule, /export async function readOnboardingFlags/);
     assert.match(storeModule, /Promise\.race\(/);
@@ -818,30 +850,37 @@ describe("newtab onboarding wizard boot source", () => {
 
   it("builds onboarding and prompt stores on local storage", async () => {
     const code = await source();
-    assert.match(code, /import \{ onboardingWizardPossible, shouldShowOnboardingWizard \} from "\.\/cityPrompt\.js";/);
+    const wizard = await firstRunSource();
+    assert.match(code, /import \{ onboardingWizardPossible \} from "\.\/cityPrompt\.js";/);
+    assert.match(wizard, /import \{ shouldShowOnboardingWizard \} from "\.\/cityPrompt\.js";/);
     assert.match(code, /const weatherPromptStore = hasStorageArea\(localStorageArea\) \? createWeatherPromptStore\(localStorageArea\) : null;/);
     assert.match(code, /const onboardingStore = hasStorageArea\(localStorageArea\) \? createOnboardingStore\(localStorageArea\) : null;/);
     assert.doesNotMatch(code, /onFirstRunDismissed/);
     assert.doesNotMatch(code, /weatherPromptStore\.dismiss/);
+    assert.doesNotMatch(wizard, /onFirstRunDismissed|weatherPromptStore\.dismiss/);
   });
 
   it("feeds the pure rules with live state and never replaces an open modal", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const auto = functionBody(code, "maybeShowOnboardingWizard");
     assert.match(
       auto,
-      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(openedAsOptions \|\| onboardingWizardRoot \|\| desktopDialogRoot \|\| onboardingWizardShownThisLoad\) return;/
+      /^function maybeShowOnboardingWizard\(flags\) \{\s*if \(deps\.openedAsOptions\(\) \|\| onboardingWizardRoot \|\| deps\.windowOpen\(\) \|\| onboardingWizardShownThisLoad\) return;/
     );
     assert.match(auto, /shouldShowOnboardingWizard\(\{\s*\.\.\.promptLiveState\(\),\s*\.\.\.flags,/);
     const live = functionBody(code, "promptLiveState");
     for (const part of [
-      "locationRead: weatherScreen.cityRead()",
-      "hasLocation: Boolean(weatherScreen.storedLocation())",
+      "locationRead: cityRead()",
+      "hasLocation: Boolean(storedLocation())",
       'item.type === "weather-metric" && item.enabled === true',
       "weatherAvailable: Boolean(weatherService && weatherPromptStore && onboardingStore)",
-      "gridLocked: widgetsNewer"
+      "gridLocked: deps.gridNewer()"
     ]) {
       assert.ok(live.includes(part), part);
+    }
+    const page = await source();
+    for (const line of ["  openedAsOptions: () => openedAsOptions,", "  windowOpen: () => Boolean(desktopDialogRoot),", "  gridNewer: () => widgetsNewer,", "  cityRead: () => weatherScreen.cityRead(),", "  storedLocation: () => weatherScreen.storedLocation(),"]) {
+      assert.ok(firstRunDeps(page).includes(`\n${line}\n`), line);
     }
     // docs/weather-screen.md decision 5: the two questions answer with the state of the module itself
     const weather = await screenSource();
@@ -858,8 +897,10 @@ describe("newtab onboarding wizard boot source", () => {
   });
 
   it("veils the desk from showOnboardingWizard and clears it from hideOnboardingWizard, before focus", async () => {
-    const code = await source();
-    assert.equal(code.match(/dataset\.veiled = "true"/g)?.length, 1, "one place sets the veil");
+    const code = await firstRunSource();
+    const page = await source();
+    const both = `${page}\n${code}`;
+    assert.equal(both.match(/dataset\.veiled = "true"/g)?.length, 1, "one place sets the veil");
     const show = functionBody(code, "showOnboardingWizard");
     const insert = show.indexOf("onboardingWizardRoot = root;");
     const veil = show.indexOf('favoritesRoot.dataset.veiled = "true"');
@@ -867,12 +908,14 @@ describe("newtab onboarding wizard boot source", () => {
     for (const later of ["hideTooltip();", "closeAddMenu();", "favoritesRoot.inert = true;"]) {
       assert.ok(show.indexOf(later) > veil, `${later} comes after the veil`);
     }
-    assert.equal(code.match(/delete favoritesRoot\.dataset\.veiled/g)?.length, 1, "one place clears the veil");
-    assert.equal(code.match(/\brevealDesk\(\)/g)?.length, 2, "revealDesk: definition plus hideOnboardingWizard");
+    assert.equal(both.match(/delete favoritesRoot\.dataset\.veiled/g)?.length, 1, "one place clears the veil");
+    assert.equal(page.match(/\brevealDesk\(\)/g)?.length, 2, "revealDesk: the definition and the one handed to the first run");
+    assert.match(firstRunDeps(page), /\n  revealDesk: \(\) => revealDesk\(\),\n/);
+    assert.equal(code.match(/\brevealDesk\(\)/g)?.length, 1, "hideOnboardingWizard alone");
     const hide = functionBody(code, "hideOnboardingWizard");
     const reveal = hide.indexOf("revealDesk();");
     assert.ok(reveal > hide.indexOf("onboardingWizardRoot.remove();"), "after the wizard is removed");
-    assert.ok(reveal < hide.indexOf("applyPendingFocus();"), "the veil is cleared before focus is restored");
+    assert.ok(reveal < hide.indexOf("focusAfterRenderWithoutScroll("), "the veil is cleared before focus is restored");
     assert.ok(hide.includes("if (favoritesRoot) favoritesRoot.inert = false;"), "the inert line keeps its exact form");
   });
 
@@ -900,7 +943,7 @@ describe("newtab onboarding wizard boot source", () => {
   });
 
   it("opens the onboarding wizard from one boot path, and it takes no focus as it opens", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     assert.equal(code.match(/showOnboardingWizard\(/g)?.length, 2); // definition + maybeShowOnboardingWizard call
     assert.match(code, /if \(show\) showOnboardingWizard\(\);/);
     assert.doesNotMatch(functionBody(code, "showOnboardingWizard"), /\.focus\(/);
@@ -908,7 +951,8 @@ describe("newtab onboarding wizard boot source", () => {
   });
 
   it("listens to storage changes only while the wizard is open (docs/new-device-onboarding.md decision 4)", async () => {
-    const code = await source();
+    const code = await firstRunSource();
+    assert.doesNotMatch(await source(), /onChanged\?\.(?:add|remove)Listener\(onSyncChanged\)/);
     assert.equal(code.match(/onChanged/g)?.length, 2);
     const show = functionBody(code, "showOnboardingWizard");
     const listen = show.indexOf("syncStorageArea.onChanged?.addListener(onSyncChanged);");
@@ -917,21 +961,23 @@ describe("newtab onboarding wizard boot source", () => {
   });
 
   it("tells a cleared storage by the Edit grid tile, in the check and in the take (docs/new-device-onboarding.md, docs/app-settings.md)", async () => {
-    const code = await source();
-    assert.match(functionBody(code, "checkArrival") + functionBody(code, "runArrivalChecks"), /keyTileId: EDIT_TILE_ID,/);
-    assert.match(functionBody(code, "takeStoredDesk"), /!itemIds\.includes\(EDIT_TILE_ID\)\) return false;/);
+    const code = await firstRunSource();
+    const page = await source();
+    assert.match(functionBody(code, "checkArrival") + functionBody(code, "runArrivalChecks"), /keyTileId: deps\.editTileId\(\),/);
+    assert.match(firstRunDeps(page), /\n  editTileId: \(\) => EDIT_TILE_ID,\n/);
+    assert.match(functionBody(page, "takeStoredDesk"), /!itemIds\.includes\(EDIT_TILE_ID\)\) return false;/);
   });
 
   it("onboarding backdrop guards a fresh step, a second click and work in progress, on both steps alike", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const build = betweenIn(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
     assert.match(build, /if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
     assert.match(functionBody(code, "syncWizardStep"), /wizardStepAt = performance\.now\(\);/);
-    assert.match(functionBody(code, "pressWizard"), /if \(wizardShell\.depth\) void finishOnboardingWizard\(\);\s*else if \(weatherScreen\.openCityBlock\(\)\.city\) void continueWizard\(\);\s*else showStarters\(\);/);
+    assert.match(functionBody(code, "pressWizard"), /if \(wizardShell\.depth\) void finishOnboardingWizard\(\);\s*else if \(openCityBlock\(\)\.city\) void continueWizard\(\);\s*else showStarters\(\);/);
   });
 
   it("a working step of the wizard keeps aria-busy on the card until the work ends", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const hold = functionBody(code, "holdWizard");
     assert.match(hold, /const end = screen\.busy\(button, text\);\s*card\.setAttribute\("aria-busy", "true"\);\s*for \(const control of others\) control\.ariaDisabled = "true";/);
     assert.match(hold, /wizardWorks = \(\) => \{\s*wizardWorks = null;\s*end\(\);\s*for \(const control of others\) control\.ariaDisabled = null;\s*card\.removeAttribute\("aria-busy"\);/);
@@ -941,7 +987,7 @@ describe("newtab onboarding wizard boot source", () => {
   });
 
   it("keeps the focus where it is while the city request runs: nothing is disabled and a press does not move it", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     assert.doesNotMatch(functionBody(code, "continueWizard"), /\.disabled = /);
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
     const busy = shell.slice(shell.indexOf("busy(button, text"), shell.indexOf("// The control a step starts on"));
@@ -976,7 +1022,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("pins the Finish island call (docs/post-onboarding-grid.md)", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const finish = fn(code, "finishOnboardingWizard");
     const island = fn(code, "layOutFinishIsland");
     assert.match(finish, /let written = await layOutFinishIsland\(inputs\);/, "Finish delegates to the island function");
@@ -992,7 +1038,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("Finish island: committed flag right after the call for k >= 1, none and no heal for k = 0", async () => {
-    const island = fn(await source(), "layOutFinishIsland");
+    const island = fn(await firstRunSource(), "layOutFinishIsland");
     const k0Start = island.indexOf("if (inputs.length === 0) return true;");
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const heal = island.indexOf("healClearedDesk(");
@@ -1005,16 +1051,16 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("Finish island: a failing re-read after the write ends in the failed heal outcome, not in the add error (backlog 76)", async () => {
-    const island = fn(await source(), "layOutFinishIsland");
+    const island = fn(await firstRunSource(), "layOutFinishIsland");
     const committed = island.indexOf("onboardingStartersCommitted = true;");
     const tail = island.slice(committed);
-    assert.match(tail, /try \{[\s\S]*widgetsService\.getState\(\)[\s\S]*healClearedDesk\([\s\S]*\} catch \{[\s\S]*outcome = \{ state: widgetsState, healed: false, failed: true \};/, "re-read and heal in a try, a catch gives the failed outcome");
+    assert.match(tail, /try \{[\s\S]*widgetsService\.getState\(\)[\s\S]*healClearedDesk\([\s\S]*\} catch \{[\s\S]*outcome = \{ state: deps\.gridState\(\), healed: false, failed: true \};/, "re-read and heal in a try, a catch gives the failed outcome");
     assert.match(island, /if \(addedIds === null\) return false;[^]*onboardingStartersCommitted = true;/, "a refused write commits nothing");
     assert.match(tail, /if \(outcome\.healed \|\| outcome\.failed\) onboardingHealOutcome = outcome;/, "the failed outcome is kept for the closing exits");
   });
 
   it("a failed Finish puts the focus back on Finish (backlog 77)", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const show = fn(code, "showFinishError");
     assert.match(show, /if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/, "not when the focus is already inside the wizard, unless the list is locked");
     assert.ok(show.indexOf("wizardWorks();") < show.indexOf("finish.focus()"), "only when Finish works again");
@@ -1433,7 +1479,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(topLevelFunction(tiles, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
     assert.match(topLevelFunction(tiles, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
     assert.match(topLevelFunction(weather, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
-    assert.equal(`${code}\n${tiles}\n${weather}`.match(/dataset\.textAlign/g).length, 1);
+    assert.equal(`${code}\n${tiles}\n${weather}\n${await firstRunSource()}`.match(/dataset\.textAlign/g).length, 1);
     const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
     const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((x) => x.includes("data-text-align"));
     assert.ok(selectors.length >= 4, `${selectors.length} rules`);
@@ -1466,7 +1512,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1577,15 +1623,17 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(dismiss, /if \(focusWasInside\) focusGridContainer\(\);/);
     assert.match(fn(code, "focusGridContainer"), /setAttribute\("tabindex", "-1"\);[^}]*favoritesRoot\?\.focus\(\{ preventScroll: true \}\);/);
     // decision 3: the wizard heals after its starters are written and shows the kept outcome on both closing exits
-    const finish = fn(code, "finishOnboardingWizard");
-    const island = fn(code, "layOutFinishIsland");
-    assert.match(island, /outcome = await healClearedDesk\(widgetsState\);/);
+    const wizard = await firstRunSource();
+    const finish = fn(wizard, "finishOnboardingWizard");
+    const island = fn(wizard, "layOutFinishIsland");
+    assert.match(island, /outcome = await healClearedDesk\(deps\.gridState\(\)\);/);
     assert.match(island, /onboardingHealOutcome = outcome;/);
     assert.match(finish, /\} catch \{[^]*?showFinishError\(ONBOARDING_FINISH_ERRORS\.flag\);\s*return;\s*\}\s*\}\s*await closeFinishedWizard\(\);/, "one closing exit, also after the second failure of the flag");
-    assert.match(fn(code, "closeFinishedWizard"), /closeOnboardingWizard\(\{ completed: true, arrived \}\);\s*showWizardHealOutcome\(\);/);
-    const shown = fn(code, "showWizardHealOutcome");
+    assert.match(fn(wizard, "closeFinishedWizard"), /closeOnboardingWizard\(\{ completed: true, arrived \}\);\s*showWizardHealOutcome\(\);/);
+    const shown = fn(wizard, "showWizardHealOutcome");
     assert.match(shown, /leaveEditModeAfterFailedHeal\(\);\s*showLayoutRestoreFailure\(\);/);
-    assert.match(shown, /showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\)/);
+    assert.match(shown, /showDesktopStatus\(deps\.layoutResetMessage\(\), \{ tone: "info" \}\)/);
+    assert.match(firstRunDeps(code), /\n  layoutResetMessage: \(\) => LAYOUT_RESET_MESSAGE,\n/);
     // decision 4: after a heal a city kept in memory is dropped only when the storage has none; a throwing read keeps it
     const drop = fn(code, "dropCityClearedElsewhere");
     assert.match(drop, /await weatherLocationStore\.getLocation\(\)/);
@@ -1663,7 +1711,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -1752,7 +1800,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   };
 
   it("pin 1: the tile is one label holding the real checkbox, a check mark and the index/name contract", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const at = code.indexOf("const startersStep = {");
     const body = code.slice(at, code.indexOf("\n};\n", at));
     assert.match(body, /const tile = createNode\("label", "starter-tile"\);/);
@@ -1768,10 +1816,11 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
     assert.doesNotMatch(code, /onboarding-wizard__row/);
     assert.doesNotMatch(code, /onboarding-wizard__preview/);
     assert.doesNotMatch(code, /createOnboardingStarterPreview/);
+    assert.doesNotMatch(await firstRunSource(), /onboarding-wizard__row|onboarding-wizard__preview|createOnboardingStarterPreview/);
   });
 
   it("pin 3: the icon is decorative (alt empty) and an error swaps in the letter icon", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const start = code.indexOf("function createOnboardingStarterIcon(");
     assert.ok(start > -1, "createOnboardingStarterIcon");
     const body = code.slice(start, code.indexOf("\n}\n", start));
@@ -1999,7 +2048,7 @@ describe("newtab onboarding step 2 starter row source (docs/onboarding-starter-r
   });
 
   it("PLP pin 4: both letter nodes are aria-hidden (the name is carried by the tile aria-label and the row label)", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const tiles = await tileSource();
     const grid = tiles.slice(tiles.indexOf("function createFavoriteLetterNode("), tiles.indexOf("\n}\n", tiles.indexOf("function createFavoriteLetterNode(")));
     assert.match(grid, /^\s*span\.setAttribute\("aria-hidden", "true"\);/m, "the grid letter");
@@ -2122,7 +2171,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("error-handler-kept: the error listener still swaps the image for the letter in the grid and in the onboarding rows", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     assert.match(
       functionText(await tileSource(), "createFavoriteIconNode"),
       /addEventListener\("error",\s*\(\)\s*=>\s*\{\s*image\.replaceWith\(createFavoriteLetterNode\(item, "letter"\)\);/
@@ -2153,7 +2202,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("onboarding-url-helper: the onboarding row URL comes from getFaviconUrl with FAVICON_SIZE, not a hand-written size=32 string", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const body = functionText(code, "createOnboardingStarterIcon");
     assert.doesNotMatch(body, /size=32/);
     assert.doesNotMatch(body, /encodeURIComponent\(row\.url\)/);
@@ -2177,7 +2226,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("onboarding-uses-checker: the onboarding row consults the checker through the shared helper", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const body = functionText(code, "createOnboardingStarterIcon");
     assert.match(body, new RegExp(`${CHECK_HELPER}\\(\\s*icon,`));
     const tiles = await tileSource();
@@ -2234,7 +2283,8 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
 
   it("AS-OWP-01/03: both close functions arm the guard once the node is removed", async () => {
     const code = await source();
-    const hide = functionText(code, "hideOnboardingWizard");
+    const wizard = await firstRunSource();
+    const hide = functionText(wizard, "hideOnboardingWizard");
     assert.equal(hide.split("armPostCloseClickGuard();").length, 2, "hideOnboardingWizard arms the guard exactly once");
     assert.ok(hide.indexOf("onboardingWizardRoot.remove();") > -1 && hide.indexOf("onboardingWizardRoot.remove();") < hide.indexOf("armPostCloseClickGuard();"), "armed after the node is removed");
     const close = functionText(code, "closeDesktopDialog");
@@ -2248,7 +2298,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     assert.match(shell, /const PRESS_GUARD_MS = 300;/);
     assert.match(shell, /return repeated \|\| \(event\.detail > 0 && Date\.now\(\) - changedAt < PRESS_GUARD_MS\);/);
     assert.match(shell, /changedAt = Date\.now\(\);/);
-    const code = await source();
+    const code = await firstRunSource();
     assert.match(functionText(code, "showStarters"), /wizardShell\.open\(startersStep,/, "the wizard changes its step through the shell");
     assert.match(code, /press: \(\) => wizardShell\.back\(\) && syncWizardStep\(\)/);
   });
@@ -2256,24 +2306,28 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   it("AS-OWP-01: opening the wizard clears the guard of the previous close", async () => {
     const code = await source();
     assert.match(functionText(code, "clearPostCloseClickGuard"), /postCloseGuardUntil = 0;/);
-    assert.match(functionText(code, "showOnboardingWizard"), /clearPostCloseClickGuard\(\);/);
+    assert.match(functionText(await firstRunSource(), "showOnboardingWizard"), /clearPostCloseClickGuard\(\);/);
   });
 
   it("AS-OWP-05: the preventScroll flag travels on the pendingFocus value and only the wizard close sets it", async () => {
     const code = await source();
-    const hideWizard = functionText(code, "hideOnboardingWizard");
-    assert.match(hideWizard, /pendingFocus = \[EDIT_TILE_SELECTOR\];\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;/);
+    const wizard = await firstRunSource();
+    const hideWizard = functionText(wizard, "hideOnboardingWizard");
+    assert.match(hideWizard, /\} else if \(focusWasInside \|\| completed\) \{\s*focusAfterRenderWithoutScroll\(\[deps\.editTileSelector\(\)\]\);\s*\}/);
+    assert.equal(wizard.split("focusAfterRenderWithoutScroll(").length, 2, "only the wizard close asks for it");
+    assert.match(firstRunDeps(code), /\n  editTileSelector: \(\) => EDIT_TILE_SELECTOR,\n/);
+    assert.match(functionText(code, "focusAfterRenderWithoutScroll"), /pendingFocus = targets;\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;\s*applyPendingFocus\(\);/);
     assert.doesNotMatch(functionText(code, "closeDesktopDialog"), /\.preventScroll = true/);
     const apply = functionText(code, "applyPendingFocus");
     assert.match(apply, /const selectors = pendingFocus;\s*const preventScroll = selectors\.preventScroll === true;\s*pendingFocus = null;/);
     assert.match(apply, /target\.focus\(\{ preventScroll \}\);/);
-    assert.equal(code.split("preventScroll = true").length, 2, "one place sets the flag");
+    assert.equal(`${code}\n${wizard}`.split("preventScroll = true").length, 2, "one place sets the flag");
     // a re-render that happens after the focus (the node is replaced) restores it without scrolling too
     assert.match(functionText(code, "restoreFocus"), /node\?\.focus\(\{ preventScroll: true \}\);/);
   });
 
   it("AS-OWP-07: the starter checkboxes are disabled once the links are committed, and the list says so", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const lock = functionText(code, "lockStarters");
     assert.match(lock, /tiles\.dataset\.startersLocked = "true";/);
     assert.match(lock, /for \(const box of tiles\.querySelectorAll\("input"\)\) box\.disabled = true;/);
@@ -2282,13 +2336,13 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   });
 
   it("AS-OWP-13: after the commit there is no way Back, so the error stays, and Finish takes the focus", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     assert.match(functionText(code, "lockStarters"), /back\.disabled = true;/);
     assert.match(functionText(code, "showFinishError"), /screen\.fail\(text, finish, \{ write: true \}\);\s*if \(locked \|\| !onboardingWizardRoot\.contains\(document\.activeElement\)\) finish\.focus\(\);/);
   });
 
   it("AS-OWP-09: the progress is an image with a step label, not hidden", async () => {
-    const code = await source();
+    const code = await firstRunSource();
     const build = functionText(code, "buildOnboardingWizard");
     assert.match(build, /progress\.setAttribute\("role", "img"\);/);
     assert.doesNotMatch(build, /progress\.setAttribute\("aria-hidden"/);
@@ -2605,6 +2659,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.doesNotMatch(status.replace(body, ""), write, "no other assignment to the live region in the module");
     assert.doesNotMatch(code, write, "no assignment to the live region in newtab.js");
     assert.doesNotMatch(weather, write, "no assignment to the live region in weatherScreen.js");
+    assert.doesNotMatch(stripComments(await firstRunSource()), write, "no assignment to the live region in firstRunScreen.js");
     assert.match(weather, /announce\("Weather updated"\)/);
   });
 
@@ -2618,11 +2673,13 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   it("AS-CMF-05/08/09: persist: after-forecast is passed once, in change mode, and never in the wizard", async () => {
     const code = await strippedSource();
     const weather = stripComments(await screenSource());
+    const wizard = stripComments(await firstRunSource());
     assert.equal(weather.split('persist: "after-forecast"').length - 1, 1);
     assert.equal(code.split('persist: "after-forecast"').length - 1, 0);
+    assert.equal(wizard.split('persist: "after-forecast"').length - 1, 0);
     assert.match(topLevelFunction(weather, "saveCity"), /persist: "after-forecast"/);
     // docs/new-device-onboarding.md decision 6: the city is saved after a check for an arriving grid, and not by an attempt that the arrival has cancelled
-    assert.match(topLevelFunction(code, "continueWizard"), /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
+    assert.match(topLevelFunction(wizard, "continueWizard"), /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
     const change = topLevelFunction(weather, "storeCity");
     assert.match(change, /if \(cityAttempt !== attempt\) return null;/, "a cancelled attempt changes nothing");
     assert.ok(change.indexOf("if (cityAttempt !== attempt) return null;") < change.indexOf("takeStoredCity(") && change.indexOf("} catch (error) {") < change.indexOf("if (cityAttempt !== attempt)"), "neither its answer nor its error");
@@ -2686,7 +2743,9 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   // ---- Decision 7 / AS-CMF-17: focus ring of the location link ----
   // ---- Decision 8 / AS-CMF-18: a locked starter list is a keyboard scroll stop ----
   it("AS-CMF-18: the starter group gets a tab stop only when the list is locked", async () => {
-    const code = await strippedSource();
+    const code = stripComments(await firstRunSource());
+    const page = await strippedSource();
+    assert.equal(page.split("tiles.tabIndex").length, 1, "none left in the page script");
     assert.match(topLevelFunction(code, "lockStarters"), /tiles\.tabIndex = 0;/);
     assert.equal(code.split("tiles.tabIndex").length, 2, "one place");
     assert.equal(code.split("lockStarters(").length, 3, "the definition and the committed write");
@@ -2694,7 +2753,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     const build = code.slice(at, code.indexOf("\n};\n", at));
     assert.doesNotMatch(build, /tabindex|tabIndex/, "the unlocked list has no static tab stop");
     assert.match(build, /tiles\.setAttribute\("aria-label", "Starter links"\);/);
-    assert.match(topLevelFunction(code, "tabTrapFocusables"), /\[data-starters-locked="true"\]/, "the trap takes the locked group");
+    assert.match(topLevelFunction(page, "tabTrapFocusables"), /\[data-starters-locked="true"\]/, "the trap takes the locked group");
   });
 
   it("AS-CMF-18: the locked list has a visible, unclipped focus ring (an outline outside the list box) in a focus token", async () => {
@@ -2987,7 +3046,7 @@ describe("typography and copy source pins (run 49)", () => {
     tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
     let tooltip = await tooltipSource();
     tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
-    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js"))]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
+    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
@@ -3017,7 +3076,7 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
       const code = stripComments(text);
       assert.doesNotMatch(code, /setInterval\(/, name);
       // docs/new-device-onboarding.md decision 4: one listener, there only while the wizard is open
-      assert.equal((code.match(/onChanged/g) ?? []).length, name === "newtab.js" ? 2 : 0, name);
+      assert.equal((code.match(/onChanged/g) ?? []).length, name === "firstRunScreen.js" ? 2 : 0, name);
       assert.doesNotMatch(code, /"pageshow"/, name);
       assert.doesNotMatch(code, /addEventListener\("focus"/, name);
       assert.doesNotMatch(code, /document\.hidden/, name);
@@ -3074,7 +3133,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     assert.match(helper, /hasState: Boolean\(widgetsService\) && widgetsState !== null,/);
     assert.match(helper, /locked: widgetsNewer,/);
     assert.match(helper, /drawn: renderedColumns > 0,/);
-    assert.match(helper, /blocker: deskRefreshBlocker\(desktopUi, \{ onboardingWizard: Boolean\(onboardingWizardRoot\), busy: favoritesBusy, dragSettling \}\),/);
+    assert.match(helper, /blocker: deskRefreshBlocker\(desktopUi, \{ onboardingWizard: Boolean\(firstRunScreen\.openWizardRoot\(\)\), busy: favoritesBusy, dragSettling \}\),/);
     assert.match(helper, /startedFrom,/);
     assert.match(helper, /current: widgetsState/);
     assert.match(code, /import \{ isSameValue \} from "\.\/storeUtils\.js";/);
@@ -3204,10 +3263,13 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
 
   it("scheduleDeferredDeskRefresh is called from renderFavorites and from the two closes that render nothing", async () => {
     const code = stripComments(await source());
-    for (const name of ["renderFavorites", "closeDesktopDialog", "hideOnboardingWizard"]) {
-      assert.equal(topLevelFunction(code, name).split("scheduleDeferredDeskRefresh();").length - 1, 1, name);
+    const wizard = stripComments(await firstRunSource());
+    for (const [name, text] of [["renderFavorites", code], ["closeDesktopDialog", code], ["hideOnboardingWizard", wizard]]) {
+      assert.equal(topLevelFunction(text, name).split("scheduleDeferredDeskRefresh();").length - 1, 1, name);
     }
-    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 4, "the definition and those three calls, nowhere else");
+    assert.match(firstRunDeps(code), /\n  scheduleDeferredDeskRefresh: \(\) => scheduleDeferredDeskRefresh\(\),\n/);
+    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 4, "the definition, those two calls and the one handed to the first run, nowhere else");
+    assert.equal(wizard.split("scheduleDeferredDeskRefresh(").length - 1, 1, "the close of the wizard alone");
   });
 
   it("the tab handler starts the weather attempt and the grid re-read; the hidden tab does neither", async () => {
@@ -3222,6 +3284,12 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     for (const name of REREAD) topLevelFunction(code, name);
     for (const { name, text } of await allSrc()) {
       if (name === "newtab.js" || !name.endsWith(".js")) continue;
+      // the first run is handed scheduleDeferredDeskRefresh for its close (docs/first-run-screen.md decision 5): the destructuring and the one call
+      if (name === "firstRunScreen.js") {
+        assert.doesNotMatch(stripComments(text), /refreshDeskOnReturn/, name);
+        assert.equal(stripComments(text).match(/scheduleDeferredDeskRefresh/g).length, 2, name);
+        continue;
+      }
       assert.doesNotMatch(stripComments(text), /refreshDeskOnReturn|scheduleDeferredDeskRefresh/, name);
     }
   });
@@ -4064,6 +4132,7 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
 
   it("one function decides the page moment from what is drawn, sets the attribute and the fade attribute, and is called after every outcome of renderDesktop and when the wizard opens and closes", async () => {
     const code = stripComments(await source());
+    const wizard = stripComments(await firstRunSource());
     assert.equal((code.match(/function syncPageMoment\(/g) ?? []).length, 1);
     const fn = topLevelFunction(code, "syncPageMoment");
     assert.match(fn, /dataset\.pageMoment/);
@@ -4072,11 +4141,13 @@ describe("run 65 Task 1: the wallpaper layers, the wizard card and the page mome
     assert.equal((code.match(/dataset\.pageMoment/g) ?? []).length >= 2, true);
     const render = topLevelFunction(code, "renderDesktop");
     assert.ok((render.match(/syncPageMoment\(/g) ?? []).length >= 4, "the three early returns and the end of the grid");
-    assert.match(topLevelFunction(code, "showOnboardingWizard"), /syncPageMoment\(\)/);
+    assert.match(topLevelFunction(wizard, "showOnboardingWizard"), /syncPageMoment\(\)/);
     // the wizard is removed first and both closing paths draw the grid afterwards, so the moment is chosen by that render and never by the hide itself
-    assert.doesNotMatch(topLevelFunction(code, "hideOnboardingWizard"), /syncPageMoment\(/);
-    assert.match(topLevelFunction(code, "closeOnboardingWizard"), /hideOnboardingWizard\(options\);\s*setFavoritesBusy\(false\);\s*renderFavorites\(\);/, "the grid is rendered right after the hide");
-    assert.equal(code.split("hideOnboardingWizard(").length - 1, 2, "the definition and closeOnboardingWizard: there is no other way to close it");
+    assert.doesNotMatch(topLevelFunction(wizard, "hideOnboardingWizard"), /syncPageMoment\(/);
+    assert.match(topLevelFunction(wizard, "closeOnboardingWizard"), /hideOnboardingWizard\(options\);\s*setFavoritesBusy\(false\);\s*renderFavorites\(\);/, "the grid is rendered right after the hide");
+    assert.equal(code.split("hideOnboardingWizard(").length - 1, 0);
+    assert.doesNotMatch(wizard, /dataset\.pageFade|dataset\.pageMoment/);
+    assert.equal(wizard.split("hideOnboardingWizard(").length - 1, 2, "the definition and closeOnboardingWizard: there is no other way to close it");
   });
 
   it("the moment is never chosen from the screens of a newer version and of a failed read, and the first state of the page is taken without the fade attribute", async () => {
@@ -4584,7 +4655,7 @@ describe("run 65 Task 2: the strip of the first-run wizard (AS-VLM-11, 12)", () 
     assert.equal(decl(rest, "background"), "var(--soft-fill)");
     const active = rules.find((r) => r.selector.split(",").map((s) => s.trim()).includes('.onboarding-wizard[data-onboarding-step="2"] .onboarding-wizard__pill'));
     assert.equal(decl(active, "background"), "var(--text)");
-    assert.match(stripComments(await source()), /setAttribute\("aria-label", `Step \$\{step\} of 2`\)/);
+    assert.match(stripComments(await firstRunSource()), /setAttribute\("aria-label", `Step \$\{step\} of 2`\)/);
     assert.match(await read("surfaces.css"), /\.onboarding-wizard\[data-onboarding-step="2"\] \.onboarding-wizard__pill \{ background: Highlight; \}/);
   });
 
@@ -4763,13 +4834,17 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     // since run 71 the grid of another device that the page takes whole
     assert.match(all, /let rowOffsetStale = true;/);
     assert.equal(count(all, "rowOffsetStale = true"), 10);
-    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "finishOnboardingWizard", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
+    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "markRowOffsetStale", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
     assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
     assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
-    assert.match(await fnOf("finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);[^]*throw new Error\("refused"\);\s*\}\s*rowOffsetStale = true;/);
+    const wizard = stripComments(await firstRunSource());
+    assert.match(topLevelFunction(wizard, "finishOnboardingWizard"), /await layOutFinishIsland\(inputs\);[^]*throw new Error\("refused"\);\s*\}\s*markRowOffsetStale\(\);/);
+    assert.equal(count(wizard, "markRowOffsetStale()"), 1, "only Finish asks");
+    assert.equal(count(wizard, "rowOffsetStale = true"), 0);
+    assert.match(firstRunDeps(all), /\n  markRowOffsetStale: \(\) => markRowOffsetStale\(\),\n/);
   });
 
   it("compares the tiles of a re-read state with the shown ones: id, cell and size for the current columns", async () => {
@@ -4901,7 +4976,7 @@ describe("the theme on the page", () => {
   it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
     const text = await code();
     assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
-    assert.equal((text.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.equal((`${text}\n${stripComments(await firstRunSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
     assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
   });
 
@@ -4928,8 +5003,10 @@ describe("the theme on the page", () => {
   });
 
   it("the grid of another device that closes the wizard brings its theme: on both ways, and not when a person closes it", async () => {
-    assert.match(topLevelFunction(await code(), "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void theme\.refresh\(\);/);
-    assert.match(topLevelFunction(await code(), "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
+    const wizard = stripComments(await firstRunSource());
+    assert.match(topLevelFunction(wizard, "closeOnboardingWizard"), /renderFavorites\(\);\s*if \(options\.arrived\) void refreshTheme\(\);/);
+    assert.match(firstRunDeps(await code()), /\n  refreshTheme: \(\) => theme\.refresh\(\)\n\}\);/);
+    assert.match(topLevelFunction(wizard, "showArrivedDesk"), /closeOnboardingWizard\(\{ arrived: true \}\)/);
   });
 });
 
@@ -5001,7 +5078,7 @@ describe("icon upload: the chosen file and the tile", () => {
     const all = await code();
     assert.match(all, /createIconPictureStore\(localStorageArea\)/);
     assert.match(all, /createWidgetsService\(\{[^}]*pictures: iconPictures\s*\}\)/);
-    assert.match(await fn("readStoredDesk"), /const state = await createWidgetsStore\(area\)\.getState\(\);\s*await iconPictures\?\.load\(state\.items\);/);
+    assert.match(topLevelFunction(stripComments(await firstRunSource()), "readStoredDesk"), /const state = await createWidgetsStore\(area\)\.getState\(\);\s*await iconPictures\?\.load\(state\.items\);/);
     assert.match(await fn("resetGrid"), /onReset: \(\) => iconPictures\?\.sweep\(new Set\(\)\)/);
     assert.match(await fn("applyReadDesk"), /if \(isSameValue\(fresh, widgetsState\) && !pictureHasArrived\(fresh\.items\)\) return;/);
   });
@@ -5179,7 +5256,7 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
     /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
-  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js"]) {
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js"]) {
     it(`${name} holds none of them`, async () => {
       const text = await moduleSource(name);
       for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);

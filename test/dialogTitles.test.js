@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf8");
 // The weather screen module, the two spaces of its factory removed.
 const screen = async () => (await read("weatherScreen.js")).replace(/^ {2}/gm, "");
+const firstRun = async () => (await read("firstRunScreen.js")).replace(/^ {2}/gm, "");
 const stripCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 const cssRules = (text) => [...stripCssComments(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
 // JavaScript without line comments (strings are skipped), for pins on code and not on prose.
@@ -42,7 +43,7 @@ const functionText = (code, name) => {
 
 describe("the titles are one text (newtab.js)", () => {
   it("nothing of the title in two tones is left", async () => {
-    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
+    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
   });
 
   it("each window and each step names its title as a text", async () => {
@@ -51,8 +52,9 @@ describe("the titles are one text (newtab.js)", () => {
     assert.match(dialogs, /title: "Delete link\?",/);
     assert.match(dialogs, /title: "Reset grid\?",/);
     assert.match(dialogs, /title: HIDE_COPY\[weatherMetricKey\(item\.id\)\]\.title,/);
-    assert.match(code, /name: "starters",\s*title: "Add starter links",/, "wizard step 2");
-    assert.match(code, /name: "city",\s*title: "Where should we show weather\?",/, "wizard step 1");
+    const wizard = stripJsComments(await firstRun());
+    assert.match(wizard, /name: "starters",\s*title: "Add starter links",/, "wizard step 2");
+    assert.match(wizard, /name: "city",\s*title: "Where should we show weather\?",/, "wizard step 1");
   });
 
   it("the city window's title stays one text node (City), written by the shell as text", async () => {

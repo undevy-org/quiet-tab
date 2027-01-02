@@ -4,6 +4,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { startWriting } from "../src/linkWindow.js";
 
+// The deps handed to the first-run screen: a line with the same words is also in the calls of other screens.
+function firstRunDeps(page) {
+  const start = page.indexOf("const firstRunScreen = createFirstRunScreen({\n");
+  assert.ok(start > -1, "the first run is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
 const read = (path) => fs.readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 describe("the link window source", () => {
@@ -115,7 +122,10 @@ describe("the link window source", () => {
 
   it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
     const code = await read("src/newtab.js");
-    assert.equal(code.match(/cleanTileCopy\(/g).length, 6, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and a system and a weather tile of the first run's preview");
+    assert.equal(code.match(/cleanTileCopy\(/g).length, 5, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and the one handed to the first run");
+    assert.match(firstRunDeps(code), /\n  cleanTileCopy: \(tile, size\) => cleanTileCopy\(tile, size\),\n/);
+    const firstRun = await read("src/firstRunScreen.js");
+    assert.equal(firstRun.match(/cleanTileCopy\(/g).length, 2, "a system and a weather tile of the first run's preview");
     assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
     const weather = await read("src/weatherScreen.js");
     assert.match(weather, /function createWeatherMetricTile\(item, cell, view, editing = deps\.editMode\(\)\) \{/);
@@ -125,6 +135,7 @@ describe("the link window source", () => {
     const handed = code.slice(start, code.indexOf("\n});", start)); // createTileNodes is handed a line of the same text
     assert.match(handed, /\n  editMode: \(\) => desktopUi\.editMode,\n/, "the default is the edit mode of the moment");
     assert.doesNotMatch(weather, /cleanTileCopy/, "a copy is cleaned in newtab.js alone");
+    assert.doesNotMatch(firstRun, /delete tile\.dataset|function cleanTileCopy/, "a copy is cleaned in newtab.js alone");
   });
 });
 

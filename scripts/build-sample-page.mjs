@@ -3,7 +3,7 @@
 //   Command: node scripts/build-sample-page.mjs          (writes the page and prints the number of components and states)
 //            node scripts/build-sample-page.mjs --selftest (two builds into a temporary folder must be the same bytes; prints `ok`)
 //   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, windows.css, newtab.css, src/icons.js, src/windowShell.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
-//   and after a change of the markup of a builder in newtab.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited here by hand; no test sees a miss.
+//   and after a change of the markup of a builder in newtab.js, firstRunScreen.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited here by hand; no test sees a miss.
 //
 // The page is static: no script, no request (the font is the vendored one, by a relative path). The five stylesheets are read, not copied by hand:
 //   - `:root`, `html` and `body` become the two theme containers, [data-sample-theme="light"] and [data-sample-theme="dark"];
@@ -15,10 +15,10 @@
 //   - html::before and html::after (the glow and the grain) become .sample-screen::before and ::after: a frame that is a page of its own size, with the radii of the glow
 //     in container units (cqmax) in place of the viewport units (vmax) of the real page; a frame of 16:10 shows the glow of a 1280 by 800 window.
 // The markup is copied from the builders of weatherScreen.js (createWeatherMetricTile, createCityHintTile), of src/newtab.js (createSegmentedOption, createToggleGroup, buildDialogContent,
-// buildOnboardingWizard, startersStep, fillAddMenu), of src/tileNodes.js (createFavoriteTile, createChromeTile, createRemoveBadge) and of src/pageTooltip.js (showTooltipFor) as they stand at the commit copied from `626ca4f` (main). A change of a builder
+// fillAddMenu), of src/tileNodes.js (createFavoriteTile, createChromeTile, createRemoveBadge) and of src/pageTooltip.js (showTooltipFor) as they stand at the commit copied from `626ca4f` (main); buildOnboardingWizard and startersStep stand in src/firstRunScreen.js. A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
-// step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported) is written again below, with the product's texts through `P`.
+// step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported, and of src/firstRunScreen.js, whose factory needs the whole page) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
 // tileFillChannels), and the icons from src/icons.js, imported.
 
@@ -618,7 +618,7 @@ function dialogStage(inner) {
   return `<div class="sample-stage sample-stage--dialog"><div class="desktop-backdrop"></div>${inner}</div>`;
 }
 
-// The first run (buildOnboardingWizard, cityWizardStep, startersStep): the window shell with the stepper over the title and no cross.
+// The first run (buildOnboardingWizard, cityWizardStep, startersStep of src/firstRunScreen.js): the window shell with the stepper over the title and no cross.
 const startersSample = ({ locked = false, states = {} } = {}) => ({
   name: "starters",
   title: P("Add starter links"),
