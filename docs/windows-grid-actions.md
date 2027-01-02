@@ -210,7 +210,8 @@ Data compatibility: not required (nothing stored changes).
     is left in it); the comments of `scripts/build-sample-page.mjs` that send the reader to `src/newtab.js` for moved
     code, and its list of the modules whose markup the sample follows, name the new files; `README.md` names the new
     files where the list of the files does; the line of `docs/design-system.md` that sends the reader to
-    `src/newtab.js` for the strip of Tidy up names `src/gridActionsScreen.js`; `agent-config/reference/modules.md` and `screens.md` (private) are brought
+    `src/newtab.js` for the strip of Tidy up names `src/gridActionsScreen.js`, and its first section's list of the
+    files whose builders the sample copies gets `src/windowsScreen.js` and `src/gridActionsScreen.js`; `agent-config/reference/modules.md` and `screens.md` (private) are brought
     up to date, and any other reference file that sends the reader to `newtab.js` for moved code. `CHANGELOG.md` gets
     no line: behaviour does not change.
 
@@ -220,7 +221,7 @@ Data compatibility: not required (nothing stored changes).
   `test/gridActionsScreen.test.js`.
 - Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the exact lists of the calls of
   the earlier factories (decision 5), the number of packed files in `test/buildZip.test.js` (69 becomes 71),
-  `docs/architecture.md`, `README.md`, one line of `docs/design-system.md`, the comments of
+  `docs/architecture.md`, `README.md`, two lines of `docs/design-system.md`, the comments of
   `scripts/build-sample-page.mjs`, this document's status. In the
   private repo: the stand checks and the breakages of decision 9, the reference files of decision 11.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, every other module of
@@ -376,3 +377,4 @@ Data compatibility: not required (nothing stored changes).
 - Decision 5: `PICTURE_COPY` of the tile nodes comes through `deps`.
 - AS-WGA-05: the key of an object literal does not count as a use of a moved name.
 - Decision 11 and Scope: one line of `docs/design-system.md`.
+- Decision 11 and Scope (round 2): the list of files in the first section of `docs/design-system.md` too.
