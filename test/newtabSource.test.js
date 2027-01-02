@@ -21,6 +21,11 @@ async function tooltipSource() {
   return stripComments(await moduleSource("pageTooltip.js"));
 }
 
+// The weather screen module, the two spaces of its factory removed.
+async function screenSource() {
+  return moduleSource("weatherScreen.js");
+}
+
 // The tile nodes module, the two spaces of its factory removed.
 async function tileSource() {
   return moduleSource("tileNodes.js");
@@ -588,7 +593,7 @@ describe("newtab city modal source", () => {
     const open = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
     assert.match(open, /root\.setAttribute\("role", "dialog"\);\s*root\.setAttribute\("aria-modal", "true"\);\s*root\.setAttribute\("aria-labelledby", "desktop-dialog-title"\);/);
     assert.match(open, /document\.body\.append\(backdrop, root\);/);
-    assert.match(code, /return dialog\.kind === "city" \? cityWindowStep : settingsStep;/);
+    assert.match(code, /return dialog\.kind === "city" \? weatherScreen\.cityWindowStep : settingsStep;/);
     assert.match(open, /step = buildDialogContent\(root, dialog\);[\s\S]*desktopShell\.open\(step\);/);
     assert.match(code, /desktopShell\?\.dispose\(\);\s*desktopShell = null;/);
     assert.match(code, /document\.querySelectorAll\("\.desktop-dialog, \.desktop-backdrop"\)\.forEach\(\(node\) => node\.remove\(\)\);\s*desktopDialogRoot = null;/);
@@ -605,13 +610,15 @@ describe("newtab city modal source", () => {
   });
   it("focuses the city field outside the first opening of the first run and returns focus to the opener, looked up at close time", async () => {
     const code = await source();
-    assert.match(between(code, "function buildCityStep(", "\n}\n"), /focus: \(\) => picker\.input,/);
+    const weather = await screenSource();
+    assert.match(between(weather, "function buildCityStep(", "\n}\n"), /focus: \(\) => picker\.input,/);
     assert.match(between(code, "const cityWizardStep = {", "\n};\n"), /if \(opened\) return picker\.input;\s*opened = true;\s*return null;/);
     assert.match(code, /openDesktopDialog\(\{ kind: "city", id: target\.dataset\.metricId \}, \{ opener: \{ id: "weather:hint", badge: false \} \}\);/);
     assert.match(code, /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(code, /const EDIT_TILE_SELECTOR = '\[data-widget-id="chrome:edit"\]';/);
-    assert.match(code, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
+    assert.match(weather, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
     assert.doesNotMatch(code, /CHANGE_CITY_SELECTOR/);
+    assert.doesNotMatch(weather, /CHANGE_CITY_SELECTOR/);
   });
   it("orders the single Escape handler: tooltip, first run, window (the city field first)", async () => {
     const code = await source();
@@ -627,7 +634,7 @@ describe("newtab city modal source", () => {
     assert.ok(order.every((i) => i >= 0), order.join());
     assert.deepEqual([...order].sort((a, b) => a - b), order);
     assert.match(await tooltipSource(), /isShown: \(\) => !tooltipLayer\.hidden/);
-    assert.match(handler, /if \(!event\.repeat && !cityPicker\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
+    assert.match(handler, /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
   });
   it("traps Tab inside the modal; open list items are part of the cycle, hidden controls are not", async () => {
     const code = await source();
@@ -690,44 +697,51 @@ describe("newtab city modal source", () => {
 
   it("runs a city change with a timeout, clears the read error and redraws the weather", async () => {
     const code = await source();
-    const change = between(code, "async function storeCity(", "\n}\n");
+    const weather = await screenSource();
+    const change = between(weather, "async function storeCity(", "\n}\n");
     assert.match(change, /dropCityChange\(\);/);
     assert.match(change, /done = await withTimeout\(save\(\)\);/);
     assert.match(change, /else if \(changed\) takeNewCity\(done\);\s*drawWeather\(\);/);
-    assert.match(between(code, "function takeNewCity(", "\n}\n"), /weatherLocationError = "";/);
-    assert.match(code, /const CITY_REQUEST_TIMEOUT_MS = 15000;/);
-    assert.match(code, /new WeatherApiError\("Request timed out", \{ kind: "timeout" \}\)/);
+    assert.match(between(weather, "function takeNewCity(", "\n}\n"), /weatherLocationError = "";/);
+    assert.match(weather, /const CITY_REQUEST_TIMEOUT_MS = 15000;/);
+    assert.match(weather, /new WeatherApiError\("Request timed out", \{ kind: "timeout" \}\)/);
     assert.doesNotMatch(code, /The request took too long/);
+    assert.doesNotMatch(weather, /The request took too long/);
     const api = await readFile(new URL("../src/weatherApi.js", import.meta.url), "utf8");
     assert.match(api, /The request took too long\. Check your connection and try again\./);
   });
   it("shows only classified error text: no raw error message reaches the city picker, boot error or start result", async () => {
     const code = await source();
+    const weather = await screenSource();
     const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
-    assert.equal(code.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 2, "the first run and the change");
-    assert.doesNotMatch(code, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/);
+    assert.equal(code.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 1, "the first run");
+    assert.equal(weather.match(/picker\.fail\(weatherErrorMessage\(done\.failure\), /g)?.length, 1, "the change");
+    for (const text of [code, weather]) assert.doesNotMatch(text, /picker\.fail\([^\n]*failure\.message|String\(done\.failure\)/);
     assert.match(picker, /say\(error \? weatherErrorMessage\(error\) : "", Boolean\(error\)\);/);
     assert.match(picker, /throw new Error\(locationErrorMessage\(surface, failure\)\);/, "the only message the lookup passes on is classified");
-    assert.match(code, /weatherLocationError = weatherErrorMessage\(error\);/);
-    assert.doesNotMatch(code, /weatherLocationError = error/);
-    const start = code.indexOf("async function startWeather()");
-    const startBody = code.slice(start, code.indexOf("\n}\n", start));
+    assert.match(weather, /weatherLocationError = weatherErrorMessage\(error\);/);
+    for (const text of [code, weather]) assert.doesNotMatch(text, /weatherLocationError = error/);
+    const start = weather.indexOf("async function startWeather()");
+    assert.ok(start > -1);
+    const startBody = weather.slice(start, weather.indexOf("\n}\n", start));
     assert.match(startBody, /error: weatherErrorMessage\(error\)/);
     assert.doesNotMatch(startBody, /error\.message|String\(error\)/);
     assert.doesNotMatch(picker, /innerHTML/);
   });
   it("builds the city picker and its buttons from text nodes with the approved strings, never innerHTML", async () => {
     const code = await source();
+    const weather = await screenSource();
     const picker = await readFile(new URL("../src/cityPicker.js", import.meta.url), "utf8");
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
     assert.doesNotMatch(picker + shell, /innerHTML/);
     assert.match(picker, /Object\.assign\(input, \{ id: "city-picker-input", name: "city", type: "text" \}\);/);
     assert.doesNotMatch(picker, /required|\.select\(\)/);
-    for (const text of ['title: "Where should we show weather?"', 'createWizardButton("skip", "Skip"', 'createWizardButton("continue", "Continue"', 'button.setAttribute("aria-label", "Set a city")']) {
+    for (const text of ['title: "Where should we show weather?"', 'createWizardButton("skip", "Skip"', 'createWizardButton("continue", "Continue"']) {
       assert.ok(code.includes(text), text);
     }
+    assert.ok(weather.includes('button.setAttribute("aria-label", "Set a city")'), "the hint tile");
     for (const text of ['"Search for a city"', '"Use my location"', '"Your city"']) assert.ok(picker.includes(text), text);
-    assert.ok(!code.includes("Current: "), "Current: removed");
+    assert.ok(!code.includes("Current: ") && !weather.includes("Current: "), "Current: removed");
   });
 
   it("styles the windows and the first run above the panel and tooltip, with a readable placeholder", async () => {
@@ -774,7 +788,7 @@ describe("newtab onboarding wizard boot source", () => {
     const firstRender = boot.indexOf("\n    renderFavorites();\n", call);
     const status = boot.indexOf("if (widgetsEnsureFailed) showDesktopStatus(ENSURE_FAILED_MESSAGE, { persist: true });", firstRender);
     assert.ok(stateRead > 0 && location > stateRead, "state and city are read first");
-    assert.match(code, /async function readStoredCity\(\) \{[^}]*weatherLocation = await weatherLocationStore\.getLocation\(\);[\s\S]*?weatherLocationKnown = true;\n\}/);
+    assert.match(await screenSource(), /async function readStoredCity\(\) \{[^}]*weatherLocation = await weatherLocationStore\.getLocation\(\);[\s\S]*?weatherLocationKnown = true;\n\}/);
     assert.ok(early > location, "the early check follows the city read");
     assert.ok(flag > early && call > flag, "early check, then the local read, then the decision");
     assert.ok(firstRender > call, "the first render comes after the decision");
@@ -821,14 +835,18 @@ describe("newtab onboarding wizard boot source", () => {
     assert.match(auto, /shouldShowOnboardingWizard\(\{\s*\.\.\.promptLiveState\(\),\s*\.\.\.flags,/);
     const live = functionBody(code, "promptLiveState");
     for (const part of [
-      "locationRead: weatherLocationKnown && !weatherLocationError",
-      "hasLocation: Boolean(weatherLocation)",
+      "locationRead: weatherScreen.cityRead()",
+      "hasLocation: Boolean(weatherScreen.storedLocation())",
       'item.type === "weather-metric" && item.enabled === true',
       "weatherAvailable: Boolean(weatherService && weatherPromptStore && onboardingStore)",
       "gridLocked: widgetsNewer"
     ]) {
       assert.ok(live.includes(part), part);
     }
+    // docs/weather-screen.md decision 5: the two questions answer with the state of the module itself
+    const weather = await screenSource();
+    assert.ok(weather.includes("cityRead: () => weatherLocationKnown && !weatherLocationError,"));
+    assert.ok(weather.includes("storedLocation: () => weatherLocation,"));
   });
 
   it("the resize handler renders nothing until the first render has happened (no tile before the decision)", async () => {
@@ -909,7 +927,7 @@ describe("newtab onboarding wizard boot source", () => {
     const build = betweenIn(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
     assert.match(build, /if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
     assert.match(functionBody(code, "syncWizardStep"), /wizardStepAt = performance\.now\(\);/);
-    assert.match(functionBody(code, "pressWizard"), /if \(wizardShell\.depth\) void finishOnboardingWizard\(\);\s*else if \(cityPicker\.city\) void continueWizard\(\);\s*else showStarters\(\);/);
+    assert.match(functionBody(code, "pressWizard"), /if \(wizardShell\.depth\) void finishOnboardingWizard\(\);\s*else if \(weatherScreen\.openCityBlock\(\)\.city\) void continueWizard\(\);\s*else showStarters\(\);/);
   });
 
   it("a working step of the wizard keeps aria-busy on the card until the work ends", async () => {
@@ -1109,7 +1127,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const code = await source();
     const render = fn(code, "renderDesktop");
     assert.match(render, /view\?\.status === "no-location"\) \{\s*if \(!hintPlaced\) \{\s*tile = createCityHintTile\(cell, item\);/);
-    const hint = fn(code, "createCityHintTile");
+    const hint = fn(await screenSource(), "createCityHintTile");
     assert.match(hint, /if \(cell\.w === 2\) button\.textContent = "Set a city";\s*else if \(cell\.h === 2\) button\.append\(createIconNode\("mapPin", \{ size: 18 \}\), createNode\("span", "city-hint-tile__text", "Set a city"\)\);\s*else button\.appendChild\(createIconNode\("mapPin"\)\);/);
     assert.match(hint, /button\.setAttribute\("aria-label", "Set a city"\);/);
     assert.doesNotMatch(hint, /createIconNode\("plus"\)/, "the plus glyph belongs to the Add tile");
@@ -1134,7 +1152,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("uses the wide weather model for 2-wide tiles and adds the city line only at 2 high and only while the tile's showCity is not false (R6, run 58 decision 5)", async () => {
-    const tile = fn(await source(), "createWeatherMetricTile");
+    const tile = fn(await screenSource(), "createWeatherMetricTile");
     assert.match(tile, /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/); // docs/tile-size-1x2.md decision 6
     // run 58 (docs/tile-text-options.md decision 5): replaces the pin on `if (cell.h === 2 && cityName)`; the old condition is the tail of the new one
     assert.match(tile, /if \(item\.showCity !== false && cell\.h === 2 && cityName\) tile\.appendChild\(createNode\("span", "weather-tile__city", cityName\)\)\.dataset\.text = cityName;/);
@@ -1142,7 +1160,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("leads every weather tile with its decorative metric glyph from the icons of the project, sized by CSS per tile size", async () => {
-    const code = await source();
+    const code = await screenSource();
     assert.match(code, /const METRIC_GLYPHS = \{ temperature: "thermometer", precipitation: "droplet", airQuality: "wind", uv: "sun" \};/);
     const tile = fn(code, "createWeatherMetricTile");
     assert.match(tile, /const glyph = createNode\("span", "weather-tile__glyph"\);\s*glyph\.setAttribute\("aria-hidden", "true"\);/);
@@ -1210,6 +1228,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("Task 10: edit, confirm-delete and weather dialogs, the Add menu and the hide/restore actions (copy, kinds, wiring)", async () => {
     const code = await source();
+    const weather = await screenSource();
     const build = fn(code, "buildDialogContent");
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
     // docs/confirmations.md decision 3: the title alone, the whole name (else the domain) under the tile, the sentence
@@ -1217,18 +1236,20 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
     assert.match(fn(code, "saveWeather"), /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
-    const weather = await weatherWindowSource();
-    assert.match(weather, /const input = changed\(draft, opened\);\s*if \(!input\) return deps\.close\(\);/, "an unchanged Save writes nothing (docs/weather-window.md decision 7)");
+    const cityLine = await weatherWindowSource();
+    assert.match(cityLine, /const input = changed\(draft, opened\);\s*if \(!input\) return deps\.close\(\);/, "an unchanged Save writes nothing (docs/weather-window.md decision 7)");
     // docs/first-run-city.md decision 7: Edit weather names the city in one line and changes it nowhere.
-    assert.match(weather, /`Weather for \$\{city\}\. Change the city in Settings\.`/);
-    assert.match(weather, /"No city yet\. Choose one in Settings\."/);
-    assert.match(weather, /const line = createNode\("p", "city-line"\);[\s\S]*?line\.dataset\.weatherDialogCity = "";/);
+    assert.match(cityLine, /`Weather for \$\{city\}\. Change the city in Settings\.`/);
+    assert.match(cityLine, /"No city yet\. Choose one in Settings\."/);
+    assert.match(cityLine, /const line = createNode\("p", "city-line"\);[\s\S]*?line\.dataset\.weatherDialogCity = "";/);
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
+    assert.doesNotMatch(weather, /desktop-dialog__city|"text-button"/);
     assert.match(code, /aria-labelledby/);
     // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, Hide, announcement.
-    for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "This hides the tile from your grid. You can add it again from Add.", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
-      assert.ok(code.includes(text), text);
+    for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
+      assert.ok(weather.includes(text), text);
     }
+    assert.ok(code.includes("This hides the tile from your grid. You can add it again from Add."));
     assert.match(build, /action: "hide",\s*words: \["Hide", "Hiding\\u2026"\],\s*run: \(\) => hideWeatherMetric\(item\.id\)/);
     assert.doesNotMatch(fn(code, "handleEditModeClick"), /hideWeatherMetric\(/);
     assert.match(fn(code, "handleEditModeClick"), /confirm-hide-weather/);
@@ -1239,7 +1260,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     ); // one list for the three windows; docs/tile-size-followups.md decision 2: an accessible name that starts with the visible text
     assert.match(fn(code, "buildDialogContent"), /createSegmentedControl\("size", SIZES,/);
     // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather says a failed write in the role=alert line of its window.
-    assert.match(weather, /screen\.fail\(result\.message, button\);\s*button\.focus\(\);/);
+    assert.match(cityLine, /screen\.fail\(result\.message, button\);\s*button\.focus\(\);/);
     // Add menu: role=menu named Add; one list with the hidden metrics by name; one menu per activation.
     assert.match(code, /menu\.setAttribute\("role", "menu"\);\s*menu\.setAttribute\("aria-label", "Add"\);/);
     assert.match(fn(code, "fillAddMenu"), /hiddenMetrics\(\)\.map\(\(\{ id \}\) => entry\(metricName\(id\), METRIC_GLYPHS\[weatherMetricKey\(id\)\], "restore", id\)\)/);
@@ -1253,7 +1274,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
     assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), EDIT_TILE_ID\]/);
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
-    assert.match(fn(code, "createCityHintTile"), /if \(!editing\) button\.dataset\.favoriteAction = "set-city";/);
+    assert.match(fn(weather, "createCityHintTile"), /if \(!editing\) button\.dataset\.favoriteAction = "set-city";/);
     // closeDesktopDialog takes a widget id, an { id, badge } target or a list; the weather dialog falls back to its metric.
     assert.match(fn(code, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(fn(code, "closeDesktopDialog"), /const fallback = \[desktopUi\.dialog\?\.id \?\? null, desktopUi\.dialog\?\.kind === "city" \? EDIT_TILE_ID : null\];/, "the city window ends on Edit grid when its tile is gone");
@@ -1407,11 +1428,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("marks left and right on both kinds of tiles through markTextAlign, not at 1x1; center has no rule, and no rule asks for the grid or the id (docs/tile-text-align.md)", async () => {
     const code = await source();
+    const weather = await screenSource();
     const tiles = await tileSource();
     assert.match(topLevelFunction(tiles, "markTextAlign"), /if \(\(cell\.w > 1 \|\| cell\.h > 1\) && item\.textAlign && item\.textAlign !== "center"\) tile\.dataset\.textAlign = item\.textAlign;/);
     assert.match(topLevelFunction(tiles, "createFavoriteTile"), /markTextAlign\(button, item, cell\);/);
-    assert.match(topLevelFunction(code, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
-    assert.equal(`${code}\n${tiles}`.match(/dataset\.textAlign/g).length, 1);
+    assert.match(topLevelFunction(weather, "createWeatherMetricTile"), /markTextAlign\(tile, item, cell\);/);
+    assert.equal(`${code}\n${tiles}\n${weather}`.match(/dataset\.textAlign/g).length, 1);
     const styles = (await css()).replace(/\/\*[\s\S]*?\*\//g, "");
     const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((x) => x.includes("data-text-align"));
     assert.ok(selectors.length >= 4, `${selectors.length} rules`);
@@ -1433,7 +1455,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("pins the 1×2 weather tile (docs/tile-size-1x2.md)", async () => {
-    const code = await source();
+    const code = await screenSource();
     assert.match(fn(code, "createWeatherMetricTile"), /const size = cell\.w === 2 \? "wide" : cell\.h === 2 \? "tall" : "square";/);
     assert.match(fn(code, "createWeatherMetricTile"), /createIconNode\("refresh", \{ size: cell\.w === 2 && cell\.h === 2 \? 14 : 12 \}\)/); // the glyph of a tile that is ready or in the pause; a waiting one has the ring (run 65 Task 3)
     assert.match(await css(), /\.weather-tile\[data-w="1"\]\[data-h="2"\] \.weather-tile__city\s*\{[^}]*overflow-wrap: anywhere;/s);
@@ -1444,7 +1466,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1533,6 +1555,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("pins the failure chip close-out (docs/stale-tab-closeout.md)", async () => {
     const code = await source();
+    const weather = await screenSource();
     const styles = await css();
     // decision 2: the tone is set on every call, so it never sticks; only the reset message is neutral
     const status = await moduleSource("statusLine.js");
@@ -1569,8 +1592,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(drop, /\} catch \{\s*return;\s*\}\s*if \(stored\) return;/);
     assert.match(drop, /if \(stored\) return;\s*forgetWeather\(\);/);
     // no result and no city, with the city known to be read: effectiveWeatherResult answers no-location
-    assert.match(fn(code, "forgetWeather"), /weatherGeneration \+= 1;\s*weatherRetryToken \+= 1;[\s\S]*weatherResult = null;\s*weatherLocation = null;/);
-    assert.match(fn(code, "effectiveWeatherResult"), /if \(weatherLocationKnown && !weatherLocation\) return \{ status: "no-location"/);
+    assert.match(fn(weather, "forgetWeather"), /weatherGeneration \+= 1;\s*weatherRetryToken \+= 1;[\s\S]*weatherResult = null;\s*weatherLocation = null;/);
+    assert.match(fn(weather, "effectiveWeatherResult"), /if \(weatherLocationKnown && !weatherLocation\) return \{ status: "no-location"/);
     assert.match(fn(code, "healClearedDesk"), /if \(healed\) await dropCityClearedElsewhere\(\);/);
   });
 
@@ -1624,7 +1647,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("pins the 1×2 city hint (docs/tile-size-1x2.md decision 4)", async () => {
-    const code = await source();
+    const code = await screenSource();
     assert.match(fn(code, "createCityHintTile"), /else if \(cell\.h === 2\) button\.append\(createIconNode\("mapPin", \{ size: 18 \}\), createNode\("span", "city-hint-tile__text", "Set a city"\)\);/);
   });
 });
@@ -1640,7 +1663,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -2572,6 +2595,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
 
   it("AS-CMF-10: desktopLive is written only inside announce; the call site keeps announce(\"Weather updated\")", async () => {
     const code = await strippedSource();
+    const weather = stripComments(await screenSource());
     // the region and announce live in statusLine.js (docs/page-services.md); the module writes it as desktopLive and, in announce, as its alias announceLine
     const status = stripComments(await moduleSource("statusLine.js"));
     const body = topLevelFunction(status, "announce");
@@ -2580,29 +2604,32 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     const write = /(?:desktopLive|announceLine)\??\.textContent\s*=(?!=)/;
     assert.doesNotMatch(status.replace(body, ""), write, "no other assignment to the live region in the module");
     assert.doesNotMatch(code, write, "no assignment to the live region in newtab.js");
-    assert.match(code, /announce\("Weather updated"\)/);
+    assert.doesNotMatch(weather, write, "no assignment to the live region in weatherScreen.js");
+    assert.match(weather, /announce\("Weather updated"\)/);
   });
 
   // ---- Decision 1 / 3: announcement phrase, the service option in change mode only ----
   it("AS-CMF-01/22: the success of a city change announces `City set to <Name, Country>` via announce", async () => {
-    const code = await strippedSource();
+    const code = stripComments(await screenSource());
     assert.match(code, /const text = `City set to \$\{cityLabel\(now\)\}`;/, "the label is cityLabel of the stored location");
     assert.match(code, /announce\(text, \{ inWindow: true \}\);/);
   });
 
   it("AS-CMF-05/08/09: persist: after-forecast is passed once, in change mode, and never in the wizard", async () => {
     const code = await strippedSource();
-    assert.equal(code.split('persist: "after-forecast"').length - 1, 1);
-    assert.match(topLevelFunction(code, "saveCity"), /persist: "after-forecast"/);
+    const weather = stripComments(await screenSource());
+    assert.equal(weather.split('persist: "after-forecast"').length - 1, 1);
+    assert.equal(code.split('persist: "after-forecast"').length - 1, 0);
+    assert.match(topLevelFunction(weather, "saveCity"), /persist: "after-forecast"/);
     // docs/new-device-onboarding.md decision 6: the city is saved after a check for an arriving grid, and not by an attempt that the arrival has cancelled
     assert.match(topLevelFunction(code, "continueWizard"), /await storeCity\(picker\.city, \{ beforeSave: checkArrival \}\);/);
-    const change = topLevelFunction(code, "storeCity");
+    const change = topLevelFunction(weather, "storeCity");
     assert.match(change, /if \(cityAttempt !== attempt\) return null;/, "a cancelled attempt changes nothing");
     assert.ok(change.indexOf("if (cityAttempt !== attempt) return null;") < change.indexOf("takeStoredCity(") && change.indexOf("} catch (error) {") < change.indexOf("if (cityAttempt !== attempt)"), "neither its answer nor its error");
   });
 
   it("AS-CMF-08: storeCity owns a stale flag: it hands isStale to the service and a new attempt raises it", async () => {
-    const code = await strippedSource();
+    const code = stripComments(await screenSource());
     const change = topLevelFunction(code, "storeCity");
     assert.match(change, /const attempt = \{ stale: false \};\s*cityAttempt = attempt;\s*const isStale = \(\) => attempt\.stale;/);
     assert.match(change, /\{ isStale, \.\.\.options \}/);
@@ -2612,7 +2639,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
   });
 
   it("AS-CMF-08: an attempt that has ended, also by a timeout, is stale: a late answer saves nothing", async () => {
-    const change = topLevelFunction(await strippedSource(), "storeCity");
+    const change = topLevelFunction(stripComments(await screenSource()), "storeCity");
     const caught = change.indexOf("} catch (error) {");
     const cancel = change.indexOf("cancelCityAttempt();", caught);
     assert.ok(caught > -1 && cancel > caught, "the attempt is cancelled after its result or its failure");
@@ -2913,7 +2940,7 @@ describe("typography and copy source pins (run 49)", () => {
   });
 
   it("the 1×1 hint sets data-tooltip-trigger and data-tooltip-label \"Set a city\" in a separate statement after the chain, only for 1×1 (decision 6)", async () => {
-    const hint = stripComments(topLevelFunction(await source(), "createCityHintTile"));
+    const hint = stripComments(topLevelFunction(await screenSource(), "createCityHintTile"));
     const chain = 'else button.appendChild(createIconNode("mapPin"));';
     const at = hint.indexOf(chain);
     assert.notEqual(at, -1, "the if / else if / else chain is still one unbroken statement");
@@ -2931,7 +2958,7 @@ describe("typography and copy source pins (run 49)", () => {
   });
 
   it("the hint keeps its accessible name and gets no aria-describedby and no native title (decision 6)", async () => {
-    const hint = stripComments(topLevelFunction(await source(), "createCityHintTile"));
+    const hint = stripComments(topLevelFunction(await screenSource(), "createCityHintTile"));
     assert.match(hint, /button\.setAttribute\("aria-label", "Set a city"\);/);
     assert.doesNotMatch(hint, /aria-describedby|setAttribute\("title"|\.title\s*=/);
     assert.doesNotMatch(hint, /data-tooltip-text|tooltipText/, "no text node is added: dg-21 asserts the 1×1 tile has no text");
@@ -2954,12 +2981,13 @@ describe("typography and copy source pins (run 49)", () => {
 
   it("only the hint tile, the system tiles and showTooltipFor know the tooltip label: the weather tiles are unchanged (decision 6)", async () => {
     let code = stripComments(await source()); // a comment that names the label elsewhere is no use of it
-    code = code.replace(topLevelFunction(code, "createCityHintTile"), "");
+    let weather = stripComments(await screenSource());
+    weather = weather.replace(topLevelFunction(weather, "createCityHintTile"), "");
     let tiles = stripComments(await tileSource());
     tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
     let tooltip = await tooltipSource();
     tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
-    for (const text of [code, tiles, tooltip, stripComments(await moduleSource("statusLine.js"))]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
+    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js"))]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
@@ -2999,7 +3027,7 @@ describe("tab return listeners (run 50, docs/tab-return-refresh.md decision 1)",
   it("both handlers return at once unless document.visibilityState is visible; a return does not try offline, online ignores the pause", async () => {
     const code = stripComments(await source());
     const tab = topLevelFunction(code, "onTabVisibilityChange");
-    const online = topLevelFunction(code, "onBrowserOnline");
+    const online = topLevelFunction(stripComments(await screenSource()), "onBrowserOnline");
     assert.match(tab, /if \(document\.visibilityState !== "visible"\) return;/);
     assert.match(online, /if \(document\.visibilityState !== "visible"\) return;/);
     assert.match(tab, /if \(navigator\.onLine !== false\) void retryWeather\(\{ automatic: true \}\);/);
@@ -3186,7 +3214,7 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
     const tab = topLevelFunction(stripComments(await source()), "onTabVisibilityChange");
     assert.ok(tab.indexOf('document.visibilityState !== "visible"') < tab.indexOf("void refreshDeskOnReturn();"));
     assert.match(tab, /void refreshDeskOnReturn\(\);/);
-    assert.equal(topLevelFunction(stripComments(await source()), "onBrowserOnline").includes("refreshDeskOnReturn"), false, "online refreshes the weather only");
+    assert.equal(topLevelFunction(stripComments(await screenSource()), "onBrowserOnline").includes("refreshDeskOnReturn"), false, "online refreshes the weather only");
   });
 
   it("the new functions exist and nothing else in src/ names them", async () => {
@@ -3317,7 +3345,7 @@ describe("run 53: code with no visible effect is pinned (AS-QDL-06, decision 6)"
   });
 
   it("downgrade is a boolean", async () => {
-    assert.match(await source(), /const downgrade = Boolean\(failed && result\?\.status === "error" && weatherResult\?\.data\);/);
+    assert.match(await screenSource(), /const downgrade = Boolean\(failed && result\?\.status === "error" && weatherResult\?\.data\);/);
   });
 
   it("the comments of firstPlacementRow, viewportRows and resetUnreadableWidgets are the new text (pins on the strings, not on the logic)", async () => {
@@ -3608,26 +3636,27 @@ describe("run 59 task 3: the render path (docs/backlog-closeout.md decisions 1, 
 
 describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeout.md decisions 2, 3, 4; AS-BC-06 to AS-BC-09)", () => {
   const code = async () => stripComments(await source());
+  const weather = async () => stripComments(await screenSource());
 
   it("decision 2: onBrowserOnline asks the memory rule BEFORE retryWeather (with the tab visible and a weather tile shown), so the load at open and every attempt are covered by one place", async () => {
-    const online = topLevelFunction(await code(), "onBrowserOnline");
+    const online = topLevelFunction(await weather(), "onBrowserOnline");
     const visible = online.indexOf('document.visibilityState !== "visible"');
     const remember = online.indexOf("weatherOnlineMemory = rememberOnline(weatherOnlineMemory, { loadInFlight: weatherLoadInFlight, generation: weatherGeneration });");
     const retry = online.indexOf("void retryWeather({ automatic: true, ignorePause: true });");
     assert.ok(visible !== -1 && visible < remember && remember < retry, "visible, then the memory, then the ordinary attempt");
     assert.match(online, /if \(weatherTileShownNow\(\)\) weatherOnlineMemory = rememberOnline\(/, "only while a weather tile is shown");
-    assert.match(await code(), /let weatherOnlineMemory = null;/, "no memory is null, 0 is a generation");
+    assert.match(await weather(), /let weatherOnlineMemory = null;/, "no memory is null, 0 is a generation");
   });
 
   it("decision 2: the replay asks onlineReplayDecision, clears the memory whatever it says, checks the visibility and the network itself and calls the same automatic attempt", async () => {
-    const replay = topLevelFunction(await code(), "replayRememberedOnline");
+    const replay = topLevelFunction(await weather(), "replayRememberedOnline");
     assert.match(replay, /const decision = onlineReplayDecision\(weatherOnlineMemory, generation\);\s*weatherOnlineMemory = decision\.memory;\s*if \(!decision\.replay\) return;/);
     assert.match(replay, /document\.visibilityState !== "visible" \|\| navigator\.onLine === false/);
     assert.match(replay, /void retryWeather\(\{ automatic: true, ignorePause: true \}\);/);
   });
 
   it("decision 2: the load at open consumes the memory after its result is applied and rendered, only as the current generation (the superseded early return clears nothing)", async () => {
-    const start = topLevelFunction(await code(), "startWeather");
+    const start = topLevelFunction(await weather(), "startWeather");
     const superseded = start.indexOf("if (generation !== weatherGeneration) {");
     const render = start.lastIndexOf("renderFavorites();");
     const consume = start.indexOf("replayRememberedOnline(generation);");
@@ -3637,7 +3666,7 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
   });
 
   it("decision 2: an attempt consumes the memory at the very end for every outcome that is still current; the gone branch clears it with one line; the superseded early return clears nothing", async () => {
-    const retry = topLevelFunction(await code(), "retryWeather");
+    const retry = topLevelFunction(await weather(), "retryWeather");
     const superseded = retry.indexOf("if (token !== weatherRetryToken || generation !== weatherGeneration) return;");
     const gone = retry.indexOf('if (outcome === "gone") {');
     const clear = retry.indexOf("weatherOnlineMemory = null;");
@@ -3723,17 +3752,19 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
 
   it("decision 4: the window leaves an unchanged line alone, and follows the replaced and gone branches of retryWeather, every render of the weather tiles and the end of a pause", async () => {
     const all = await code();
+    const screen = await weather();
     assert.match(await weatherWindowSource(), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
-    const retry = topLevelFunction(all, "retryWeather");
-    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !statusLine\.persistentShown\(\)\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
+    const retry = topLevelFunction(screen, "retryWeather");
+    assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !deps\.persistentShown\(\)\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
     assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncCityShown\(\);/, "the replaced branch");
     assert.match(topLevelFunction(all, "syncCityShown"), /desktopShell\?\.update\(\);/);
     assert.match(topLevelFunction(all, "renderFavorites"), /weatherWindow\?\.sync\(\);/);
-    assert.match(topLevelFunction(all, "endWeatherRetryCooldown"), /weatherWindow\?\.sync\(\);/);
+    assert.match(topLevelFunction(screen, "endWeatherRetryCooldown"), /deps\.refreshWeatherWindow\(\);/);
+    assert.match(all, /refreshWeatherWindow: \(\) => weatherWindow\?\.sync\(\),/);
   });
 
   it("decision 4: a load at open that applies a city also syncs an open Edit weather dialog's city row", async () => {
-    const start = topLevelFunction(await code(), "startWeather");
+    const start = topLevelFunction(await weather(), "startWeather");
     assert.match(start, /if \(result\.location\) \{\s*weatherLocation = result\.location;\s*weatherLocationError = "";\s*syncCityShown\(\);\s*\}\s*renderFavorites\(\);/);
   });
 });
@@ -4465,7 +4496,8 @@ describe("the hoverable tooltip and the Add menu (run 62, decisions 6 and 8)", (
     assert.match(fill, /group\.setAttribute\("role", "group"\);\s*group\.setAttribute\("aria-labelledby", "add-menu-weather"\);/);
     assert.match(fill, /addMenuRoot\.append\(entry\("Add link", "link", "add-link"\), line, group\);/);
     assert.match(code, /const hiddenMetrics = \(\) => Object\.keys\(METRIC_LABELS\)/);
-    assert.match(code, /const METRIC_LABELS = \{ temperature: "Temperature", precipitation: "Precipitation", airQuality: "Air quality", uv: "UV index" \};/);
+    assert.match(await screenSource(), /export const METRIC_LABELS = \{ temperature: "Temperature", precipitation: "Precipitation", airQuality: "Air quality", uv: "UV index" \};/);
+    assert.match(code, /import \{[^}]*\bMETRIC_LABELS\b[^}]*\} from "\.\/weatherScreen\.js";/);
     const activate = topLevelFunction(code, "activateAddTile");
     assert.doesNotMatch(activate, /aria-haspopup/);
     assert.match(stripComments(await tileSource()), /button\.setAttribute\("aria-haspopup", "menu"\);/, "the Add tile keeps announcing its menu");
@@ -4565,7 +4597,7 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   const decl = (rule, prop) => rule?.body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([^;]+)`))?.[1].trim();
 
   it("the loading tile (and the edit-mode tile of a retry) draws one aria-hidden span.wait-ring inside .weather-tile__primary", async () => {
-    const code = stripComments(await source());
+    const code = stripComments(await screenSource());
     const ring = topLevelFunction(code, "createWaitRing");
     assert.match(ring, /createNode\("span", place === "corner" \? "wait-ring wait-ring--corner" : "wait-ring"\)/);
     assert.match(ring, /setAttribute\("aria-hidden", "true"\)/);
@@ -4576,12 +4608,12 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 
   it("a stale tile that retries gets the ring in the corner in place of the glyph, an error tile that retries none, a tile ready or in the pause the glyph; edit mode no corner mark", async () => {
-    const tile = topLevelFunction(stripComments(await source()), "createWeatherMetricTile");
+    const tile = topLevelFunction(stripComments(await screenSource()), "createWeatherMetricTile");
     assert.match(tile, /if \(retryable && model\.stale\) \{\s*if \(model\.busy\) tile\.appendChild\(createWaitRing\("corner"\)\);\s*else \{[\s\S]*createNode\("span", "weather-tile__retry"\)/);
   });
 
   it("a tile without data has Retry in the place of the value, the sign alone on 1x1; the ring of an attempt stands over it in a box of the same size (docs/confirmations.md decision 12)", async () => {
-    const tile = topLevelFunction(stripComments(await source()), "createWeatherMetricTile");
+    const tile = topLevelFunction(stripComments(await screenSource()), "createWeatherMetricTile");
     assert.match(tile, /if \(retryable && !model\.stale\) \{\s*const again = createNode\("span", "weather-tile__again"\);/);
     assert.match(tile, /size: size === "square" \? 20 : 16/);
     assert.match(tile, /if \(size !== "square"\) parts\[size === "wide" \? "unshift" : "push"\]\(createNode\("span", null, "Retry"\)\);/);
@@ -4595,7 +4627,8 @@ describe("run 65 Task 3: the waiting ring of the weather tiles (AS-VLM-08, 09, 1
   });
 
   it("the phase of every ring is a function of the document clock: a negative animation-delay of the clock's remainder of one turn, set at creation, no style flush", async () => {
-    const code = stripComments(await source());
+    const code = stripComments(await screenSource());
+    assert.doesNotMatch(stripComments(await source()), /alignWaitRings/);
     const fnText = topLevelFunction(code, "createWaitRing");
     assert.match(fnText, /ring\.style\.animationDelay = `\$\{-\(\(document\.timeline\.currentTime \?\? 0\) % WAIT_RING_TURN_MS\)\}ms`;/);
     assert.match(code, /const WAIT_RING_TURN_MS = 1600;/);
@@ -5091,7 +5124,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /section\(appearanceStep,[^\n]*\n\s*section\(cityStep,[^\n]*\n\s*section\(backupStep,[^\n]*\n\s*section\(aboutStep,/); // the tiles of the first screen
+    assert.match(await code(), /section\(appearanceStep,[^\n]*\n\s*section\(weatherScreen\.cityStep,[^\n]*\n\s*section\(backupStep,[^\n]*\n\s*section\(aboutStep,/); // the tiles of the first screen
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
@@ -5146,7 +5179,7 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
     /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
-  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js"]) {
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js"]) {
     it(`${name} holds none of them`, async () => {
       const text = await moduleSource(name);
       for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);

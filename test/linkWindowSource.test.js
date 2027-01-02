@@ -117,8 +117,14 @@ describe("the link window source", () => {
     const code = await read("src/newtab.js");
     assert.equal(code.match(/cleanTileCopy\(/g).length, 6, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and a system and a weather tile of the first run's preview");
     assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
-    assert.match(code, /function createWeatherMetricTile\(item, cell, view, editing = desktopUi\.editMode\) \{/);
-    assert.match(code, /function createCityHintTile\(cell, item, editing = desktopUi\.editMode\) \{/);
+    const weather = await read("src/weatherScreen.js");
+    assert.match(weather, /function createWeatherMetricTile\(item, cell, view, editing = deps\.editMode\(\)\) \{/);
+    assert.match(weather, /function createCityHintTile\(cell, item, editing = deps\.editMode\(\)\) \{/);
+    const start = code.indexOf("const weatherScreen = createWeatherScreen({");
+    assert.ok(start > -1);
+    const handed = code.slice(start, code.indexOf("\n});", start)); // createTileNodes is handed a line of the same text
+    assert.match(handed, /\n  editMode: \(\) => desktopUi\.editMode,\n/, "the default is the edit mode of the moment");
+    assert.doesNotMatch(weather, /cleanTileCopy/, "a copy is cleaned in newtab.js alone");
   });
 });
 

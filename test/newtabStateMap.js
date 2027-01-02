@@ -64,30 +64,7 @@ export const STATE = [
   // tiles
   { name: "tileNodes", owner: "tiles", kind: "binding" },
   // weather
-  { name: "weatherResult", owner: "weather", kind: "state" },
-  { name: "weatherLocation", owner: "weather", kind: "state" },
-  { name: "weatherLocationError", owner: "weather", kind: "state" },
-  { name: "weatherLocationKnown", owner: "weather", kind: "state" },
-  { name: "weatherChanging", owner: "weather", kind: "state" },
-  { name: "weatherGeneration", owner: "weather", kind: "state" },
-  { name: "weatherRetryToken", owner: "weather", kind: "state" },
-  { name: "weatherRetryTimer", owner: "weather", kind: "state" },
-  { name: "weatherTileShown", owner: "weather", kind: "state" },
-  { name: "weatherOpenLoadStarted", owner: "weather", kind: "state" },
-  { name: "weatherLoadInFlight", owner: "weather", kind: "state" },
-  { name: "weatherOnlineMemory", owner: "weather", kind: "state" },
-  { name: "weatherAppearanceQueued", owner: "weather", kind: "state" },
-  { name: "weatherUi", owner: "weather", kind: "state" },
-  { name: "cityAttempt", owner: "weather", kind: "state" },
-  { name: "cityPicker", owner: "weather", kind: "state" },
-  { name: "cityHold", owner: "weather", kind: "state" },
-  { name: "cityMessage", owner: "weather", kind: "state" },
-  { name: "cityMessageTimer", owner: "weather", kind: "state" },
-  { name: "METRIC_LABELS", owner: "weather", kind: "binding" },
-  { name: "HIDE_COPY", owner: "weather", kind: "binding" },
-  { name: "METRIC_GLYPHS", owner: "weather", kind: "binding" },
-  { name: "cityWindowStep", owner: "weather", kind: "binding" },
-  { name: "cityStep", owner: "weather", kind: "binding" },
+  { name: "weatherScreen", owner: "weather", kind: "binding" },
   // firstRun
   { name: "onboardingWizardShownThisLoad", owner: "firstRun", kind: "state" },
   { name: "onboardingWizardRoot", owner: "firstRun", kind: "state" },
@@ -159,7 +136,7 @@ export const STATE = [
 ];
 
 // How many rows of each kind there are. These numbers only go down: a diff that raises one is refused in review.
-export const STATE_LIMIT = { state: 82, binding: 43 };
+export const STATE_LIMIT = { state: 63, binding: 39 };
 
 // Files of src/ with a `let` or `var` at their top level, and how many (decision 6). A new file gets no row: its state
 // lives inside the factory it exports. The counts only go down.
