@@ -38,6 +38,18 @@ async function firstRunSource() {
   return moduleSource("firstRunScreen.js");
 }
 
+// The settings screen module (docs/settings-screen.md), the two spaces of its factory removed.
+async function settingsSource() {
+  return moduleSource("settingsScreen.js");
+}
+
+// The deps handed to the settings screen, cut from its own call.
+function settingsDeps(page) {
+  const start = page.indexOf("const settingsScreen = createSettingsScreen({\n");
+  assert.ok(start > -1, "the settings screen is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
 // The tile nodes module, the two spaces of its factory removed.
 async function tileSource() {
   return moduleSource("tileNodes.js");
@@ -398,7 +410,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
     assert.match(tiles, /createIconNode\(icon, \{ size: 20 \}\)/);
     assert.match(tiles, /createIconNode\("minus", \{ size: 12 \}\)/);
-    for (const text of [code, tiles, await firstRunSource()]) {
+    for (const text of [code, tiles, await firstRunSource(), await settingsSource()]) {
       assert.doesNotMatch(text, /dataset\.tileSize/);
       assert.doesNotMatch(text, /tileSpan/);
       assert.doesNotMatch(text, /"⚙"/);
@@ -473,7 +485,8 @@ describe("newtab favorites source", () => {
   it("the bootstrap has no migration step: early newer check, then ensureWidgetsLayout, then getState (AS-RM-05)", async () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
-    assert.match(code, /import \{\s*ENSURED_IDS,\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(await settingsSource(), /^import \{ ENSURED_IDS, INVALID_WIDGETS_MESSAGE \} from "\.\/widgetsStore\.js";$/m);
+    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -608,7 +621,7 @@ describe("newtab city modal source", () => {
     const open = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
     assert.match(open, /root\.setAttribute\("role", "dialog"\);\s*root\.setAttribute\("aria-modal", "true"\);\s*root\.setAttribute\("aria-labelledby", "desktop-dialog-title"\);/);
     assert.match(open, /document\.body\.append\(backdrop, root\);/);
-    assert.match(code, /return dialog\.kind === "city" \? weatherScreen\.cityWindowStep : settingsStep;/);
+    assert.match(code, /return dialog\.kind === "city" \? weatherScreen\.cityWindowStep : settingsScreen\.settingsStep;/);
     assert.match(open, /step = buildDialogContent\(root, dialog\);[\s\S]*desktopShell\.open\(step\);/);
     assert.match(code, /desktopShell\?\.dispose\(\);\s*desktopShell = null;/);
     assert.match(code, /document\.querySelectorAll\("\.desktop-dialog, \.desktop-backdrop"\)\.forEach\(\(node\) => node\.remove\(\)\);\s*desktopDialogRoot = null;/);
@@ -1110,10 +1123,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("the settings window: text nodes, three links as literals in new tabs without an opener, the version of the running extension (docs/app-settings.md decisions 7 and 8)", async () => {
     const code = await source();
-    assert.match(code, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
+    const settings = await settingsSource();
+    assert.match(settings, /\["Privacy policy", "https:\/\/github\.com\/undevy-org\/quiet-tab\/blob\/main\/docs\/privacy\.md"\],\s*\["Source code", "https:\/\/github\.com\/undevy-org\/quiet-tab"\],\s*\["Weather data by Open-Meteo", "https:\/\/open-meteo\.com\/"\]\s*\];/);
     // docs/window-shell.md: About is a step made of rows of the shell; the link attributes live in the shell
-    assert.match(code, /const version = appVersion\(\);\s*body\.append\(createRowGroup\(\[\s*\.\.\.\(version \? \[\{ text: "Version", value: version \}\] : \[\]\),\s*\.\.\.ABOUT_LINKS\.map\(\(\[text, href\]\) => \(\{ text, href \}\)\)/);
-    assert.match(code, /const appVersion = \(\) => chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;/);
+    assert.match(settings, /const version = appVersion\(\);\s*body\.append\(createRowGroup\(\[\s*\.\.\.\(version \? \[\{ text: "Version", value: version \}\] : \[\]\),\s*\.\.\.ABOUT_LINKS\.map\(\(\[text, href\]\) => \(\{ text, href \}\)\)/);
+    assert.match(settings, /const appVersion = \(\) => chromeApi\?\.runtime\?\.getManifest\?\.\(\)\.version;/);
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
     assert.match(shell, /target: "_blank", rel: "noopener noreferrer"/);
     assert.match(shell, /" \(opens in a new tab\)"/);
@@ -1512,7 +1526,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1711,7 +1725,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -2660,6 +2674,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.doesNotMatch(code, write, "no assignment to the live region in newtab.js");
     assert.doesNotMatch(weather, write, "no assignment to the live region in weatherScreen.js");
     assert.doesNotMatch(stripComments(await firstRunSource()), write, "no assignment to the live region in firstRunScreen.js");
+    assert.doesNotMatch(stripComments(await settingsSource()), write, "no assignment to the live region in settingsScreen.js");
     assert.match(weather, /announce\("Weather updated"\)/);
   });
 
@@ -3046,7 +3061,7 @@ describe("typography and copy source pins (run 49)", () => {
     tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
     let tooltip = await tooltipSource();
     tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
-    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
+    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource()), stripComments(await settingsSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
@@ -4971,12 +4986,13 @@ describe("the theme on the page", () => {
     const text = await code();
     assert.match(text, /if \(openedAsOptions\) openSettings\(\);\s*\}\);\s*void theme\.refresh\(\);/);
     assert.doesNotMatch(text, /await theme\./);
+    assert.doesNotMatch(stripComments(await settingsSource()), /await theme\./);
   });
 
   it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
     const text = await code();
     assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
-    assert.equal((`${text}\n${stripComments(await firstRunSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.equal((`${text}\n${stripComments(await firstRunSource())}\n${stripComments(await settingsSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
     assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
   });
 
@@ -4985,7 +5001,7 @@ describe("the theme on the page", () => {
   });
 
   it("a write of the import leaves neither the button nor the card busy, however it ends", async () => {
-    const text = await code();
+    const text = stripComments(await settingsSource());
     assert.match(text, /const end = screen\.busy\(button, text\);\s*try \{\s*await importGrid\(screen, content, replace, button\);\s*\} finally \{\s*end\(\);\s*\}/);
     const write = text.slice(text.indexOf("async function importGrid("), text.indexOf("const importChoiceStep"));
     assert.match(write, /\} finally \{\s*root\.removeAttribute\("aria-busy"\);\s*\}/);
@@ -4993,12 +5009,12 @@ describe("the theme on the page", () => {
 
   // Retired (docs/window-shell.md decisions 4 and 6): the pins of createAppearanceSection (legend, radios, polite line, arrow repeat, scroll kept on a press). The group is createPictureChoice of the shell, its behaviour is dg-120 g10 (the held arrow too) and g11.
   it("the step Appearance: the three themes as a picture choice, the choice saved by the theme, the error on the group", async () => {
-    const text = await code();
+    const text = stripComments(await settingsSource());
     const step = text.slice(text.indexOf("const appearanceStep = {"), text.indexOf("const backupStep = {"));
     assert.match(step, /createPictureChoice\(\{\s*legend: "Theme",\s*name: "theme",/);
     assert.match(step, /change: \(value\) => theme\.choose\(value\)/);
     assert.match(step, /screen\.fail\("Couldn't save the theme for your other devices\.", group\)/);
-    assert.match(text, /onChange: \(\) => desktopShell\?\.update\(\)/);
+    assert.match(await code(), /onChange: \(\) => desktopShell\?\.update\(\)/);
     assert.match(text, /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
 
@@ -5199,20 +5215,22 @@ describe("icon upload: the busy cursor and Auto for an own picture, run", () => 
 // docs/grid-backup.md: what the page does with the file of a grid. The behaviour is the E2E scenario dg-115; here, what a run cannot show.
 describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   const code = async () => stripComments(await source());
+  const moved = async () => stripComments(await settingsSource()); // the screen of the files (docs/settings-screen.md)
 
   it("Backup stands between Appearance and About", async () => {
-    assert.match(await code(), /section\(appearanceStep,[^\n]*\n\s*section\(weatherScreen\.cityStep,[^\n]*\n\s*section\(backupStep,[^\n]*\n\s*section\(aboutStep,/); // the tiles of the first screen
+    assert.match(await moved(), /section\(appearanceStep,[^\n]*\n\s*section\(cityStep,[^\n]*\n\s*section\(backupStep,[^\n]*\n\s*section\(aboutStep,/); // the tiles of the first screen
+    assert.match(settingsDeps(await code()), /\n  cityStep: weatherScreen\.cityStep,\n/);
   });
 
   it("the file input is never put into the page (decision 3)", async () => {
-    const choose = topLevelFunction(await code(), "chooseFile");
+    const choose = topLevelFunction(await moved(), "chooseFile");
     assert.match(choose, /input\.type = "file";/);
     assert.match(choose, /input\.accept = "\.json,\.html,\.htm,\.zip";/);
     assert.doesNotMatch(choose, /append|insert|replaceWith|prepend/);
   });
 
   it("a file is told by its first 4,096 bytes, and its size is checked before the whole of it is read (docs/bookmarks-import.md decision 3)", async () => {
-    const read = topLevelFunction(await code(), "readFile");
+    const read = topLevelFunction(await moved(), "readFile");
     const at = (text) => {
       assert.equal(read.split(text).length, 2, `once: ${text}`);
       return read.indexOf(text);
@@ -5223,7 +5241,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   });
 
   it("no message of Chrome reaches the page: a text of ours, else the one for the step (decision 3)", async () => {
-    const text = await code();
+    const text = await moved();
     assert.match(text, /const OWN_MESSAGES = \[NEWER_WIDGETS_MESSAGE, INVALID_WIDGETS_MESSAGE, SYNC_WRITE_ERROR\];/);
     for (const name of ["exportGrid", "openFile", "importGrid"]) {
       const body = topLevelFunction(text, name);
@@ -5233,10 +5251,11 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
   });
 
   it("the cache of the old city goes right after the write: before the pictures, which take their time, and before the new grid is drawn", async () => {
-    const run = topLevelFunction(await code(), "importGrid");
+    const run = topLevelFunction(await moved(), "importGrid");
     const clear = run.indexOf("if (done.cityChanged) await weatherCacheStore?.clearCache().catch(() => {});");
     assert.ok(clear > -1 && clear < run.indexOf("restorePictures(") && clear < run.indexOf("takeStoredDesk("));
-    assert.match(run, /if \(!statusLine\.failureChipShown\(\)\) showDesktopStatus\(sentences\(healed, text\), \{ tone: "info" \}\);/);
+    assert.match(run, /if \(!failureChipShown\(\)\) showDesktopStatus\(sentences\(healed, text\), \{ tone: "info" \}\);/);
+    assert.match(settingsDeps(await code()), /\n  failureChipShown: \(\) => statusLine\.failureChipShown\(\),\n/);
   });
 
   // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
@@ -5256,10 +5275,19 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
     /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
-  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js"]) {
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js"]) {
     it(`${name} holds none of them`, async () => {
       const text = await moduleSource(name);
       for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);
     });
   }
+
+  // docs/settings-screen.md decision 8: the absences pinned for newtab.js outside the list above, which the code of the settings could break.
+  it("settingsScreen.js holds none of the other absences pinned for newtab.js", async () => {
+    const text = stripComments(await moduleSource("settingsScreen.js"));
+    for (const pattern of [
+      /desktopDialogRoot(?:\(\))?\??\.setAttribute\("aria-busy"/, /tooltipLayer/, /(?<![\w-])(?:action-strip|choice-row|icon-bar)(?![\w-])/,
+      /alertSpoken|unreadableAlert(?:Spoken|Done)/
+    ]) assert.doesNotMatch(text, pattern);
+  });
 });

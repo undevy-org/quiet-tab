@@ -165,7 +165,8 @@ manifest.json         Manifest V3 configuration
 src/newtab.html        New tab page markup
 src/newtab.css         Grid, tile and page chrome styles
 src/design-tokens.css  Design tokens; controls.css, surfaces.css and windows.css style overlays
-src/newtab.js          Renders the grid, dialogs, the steps of the settings window, tooltip layer, city window and first run
+src/newtab.js          Renders the grid, dialogs, tooltip layer, city window and first run
+src/settingsScreen.js  The settings window: its sections, the theme choice, export and import
 src/cityPicker.js      The city picker of the city window, the settings and the first run
 src/windowShell.js     The window with steps and the parts its screens are made of
 src/windows.css        Their look

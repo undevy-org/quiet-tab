@@ -24,13 +24,13 @@ Data compatibility: not required (no-users policy, `agent-config/CLAUDE.md`); th
 
    | Screen | What it is |
    | --- | --- |
-   | `core` | The storage wiring, the read and the heal of the grid, mutations, the render, the row offset, the return of the tab, the start of the page |
+   | `core` | The storage wiring, the read and the heal of the grid, mutations, the render, the row offset, the return of the tab, the start of the page, the wiring of the theme |
    | `status` | The status line with its chip, the live region |
    | `tooltip` | The one tooltip of the page |
    | `tiles` | The nodes of a link tile and of the system tiles, the pictures of links |
    | `weather` | The weather tiles, the load and the retry of the forecast, the city and its saving |
    | `firstRun` | The wizard of the first run and the grid that Chrome Sync brings while it is open |
-   | `settings` | The settings window, the theme, the files (export, import, bookmarks) |
+   | `settings` | The settings window, the files (export, import, bookmarks) |
    | `windows` | The host of the windows (link, weather, confirmations), the click guard after a close, the reveal of an added link |
    | `gridActions` | The panel of edit mode: Tidy up, Size for all, the grid lines |
    | `editFocus` | Edit mode, the Add menu, the focus after a render, the Tab trap |

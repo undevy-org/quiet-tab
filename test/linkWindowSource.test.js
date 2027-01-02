@@ -152,6 +152,6 @@ describe("a press on the ground behind a window", () => {
     assert.match(link, /const opened = draftResult\(draft\);/);
     assert.match(link, /isDirty: \(\) => reading !== null \|\| draftResult\(draft\) !== opened,/);
     assert.match(await read("src/weatherWindow.js"), /isDirty: \(\) => changed\(draft, opened\) !== null,/);
-    assert.match(await read("src/newtab.js"), /isDirty: \(\) => marked\.size < rows\[0\]\.own\.length,/);
+    assert.match(await read("src/settingsScreen.js"), /isDirty: \(\) => marked\.size < rows\[0\]\.own\.length,/);
   });
 });

@@ -8,6 +8,11 @@ async function source() {
   return readFile(new URL("../src/newtab.js", import.meta.url), "utf8");
 }
 
+// src/settingsScreen.js without the two spaces of its factory.
+async function settings() {
+  return (await readFile(new URL("../src/settingsScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
+}
+
 // src/weatherScreen.js without the two spaces of the factory, so that a slice of a function ends where the function ends.
 // src/firstRunScreen.js without the two spaces of its factory.
 async function firstRun() {
@@ -73,6 +78,7 @@ describe("newtab weather source", () => {
     assert.equal(code.match(/\bvoid startWeather\(/g).length, 1, "only the hook starts the load at open");
     assert.doesNotMatch(await source(), /startWeather\(/);
     assert.doesNotMatch(await firstRun(), /startWeather\(/);
+    assert.doesNotMatch(await settings(), /startWeather\(/);
   });
 
   it("saves a picked city through selectLocation and keeps the window open with the error on failure", async () => {
@@ -90,6 +96,7 @@ describe("newtab weather source", () => {
     assert.doesNotMatch(code, /weatherFormError/);
     assert.doesNotMatch(weather, /weatherFormError/);
     assert.doesNotMatch(first, /weatherFormError/);
+    assert.doesNotMatch(await settings(), /weatherFormError/);
   });
 
   it("closes the city window through the shell, with no editing state", async () => {
@@ -99,6 +106,7 @@ describe("newtab weather source", () => {
     assert.doesNotMatch(code, /"cancel-edit-city"/);
     assert.doesNotMatch(code, /startEditingCity|stopEditingCity|isEditingCity/);
     assert.doesNotMatch(await screen(), /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
+    assert.doesNotMatch(await settings(), /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
   });
   it("blocks city actions while a saving or a lookup is in flight", async () => {
     const code = await picker();
