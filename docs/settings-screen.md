@@ -131,24 +131,35 @@ Data compatibility: not required (nothing stored changes).
    patch no longer applies to the head of the run is re-made against the new file with the same breakage; before the
    merge the breakages are applied to the head of the run (`mutants.mjs --ref`).
 
-10. **The live defects of the screen.** The rows of `tasks/backlog.md` about the settings and the files (239, 299, 323,
-    368, 377 and the stand rows 288, 396) are read against the moved code. None is fixed here (decision 2); a row that
-    the move makes wrong (a file name, a function name, a line) is corrected in the closing of the run.
+10. **The live defects of the screen.** The rows of `tasks/backlog.md` about the settings and the files (239, 299, 311,
+    312, 323, 368, 377 and the stand rows 288, 396, 405) are read against the moved code. None is fixed here
+    (decision 2); a row that the move makes wrong (a file name, a function name, a line) is corrected in the closing of
+    the run. Row 395 is not about code and is closed by this run (decision 12).
 
 11. **Documents.** `docs/architecture.md` names the module (a row of its own, and the row of `src/newtab.js` and the
     paragraph about the steps of the shell say where the steps of the settings are); the comments of
     `scripts/build-sample-page.mjs` that name `settingsStep`, `createFolderRow`, `foldersStep` and the step objects of
     `src/newtab.js`, and its list of the modules whose markup the sample follows, name `src/settingsScreen.js`;
-    `docs/newtab-state-map.md` is changed only where it names an owner that this run changes;
+    `docs/newtab-state-map.md` and the list of the screens in `test/newtabStateMap.js` are changed where they name an
+    owner or a content that this run changes (the theme is wiring of `core` now, and the row of `settings` no longer
+    names it); the line of `README.md` about `src/newtab.js` no longer gives it the steps of the settings window, and
+    names the new file where the list of the files does;
     `agent-config/reference/modules.md` and `screens.md` (private) are brought up to date, and any other reference file
     that sends the reader to `newtab.js` for moved code. `CHANGELOG.md` gets no line: behaviour does not change.
+
+12. **One document says what the window does (row 395 of the backlog).** `docs/grid-backup.md` describes, in its
+    decision about `Replace my grid` and in its accepted exception 17, a sticky footer of the import window that the
+    window has not had since it moved to the shell with steps. The two places are rewritten to what the built window does
+    today, measured on the stand in a window so low that the card scrolls (640 by 400 and 1280 by 320) with
+    `Replace my grid` chosen; if the exception describes nothing that happens today, it says so and names row 299 of the
+    backlog, which holds the live defect of that layout. No file of `src/` changes for this.
 
 ## Scope
 
 - New: `src/settingsScreen.js`, `test/settingsScreen.test.js`.
 - Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the number of packed files in
-  `test/buildZip.test.js` (68 becomes 69), `docs/architecture.md`, the comments of `scripts/build-sample-page.mjs`, this
-  document's status. In the private repo: the stand checks and the breakages of decision 9, the reference files of
+  `test/buildZip.test.js` (68 becomes 69), `docs/architecture.md`, `docs/newtab-state-map.md`, `README.md`, the two places of
+  `docs/grid-backup.md` (decision 12), the comments of `scripts/build-sample-page.mjs`, this document's status. In the private repo: the stand checks and the breakages of decision 9, the reference files of
   decision 11.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, `src/theme.js`, every other
   module of `src/`.
@@ -209,9 +220,9 @@ Data compatibility: not required (nothing stored changes).
 - Then none occurs as a variable: comments and strings are taken out first, a match is a whole identifier, and a property
   name after a dot does not count (`settingsScreen.settingsStep` is the one allowed read).
 - And `src/settingsScreen.js` imports neither `newtab.js`, nor another screen module, nor `theme.js`.
-- And no top-level name of `newtab.js` that decision 5 turns into a dependency occurs in the new file as a bare
-  identifier (a property after a dot and a name the file imports or declares itself do not count): a forgotten one would
-  throw only when the window reaches that line.
+- And no top-level name or import of `newtab.js` occurs in the new file as a bare identifier, unless the file imports it
+  or declares it itself (a property after a dot does not count): a forgotten one would throw only when the window reaches
+  that line.
 - Verified by: a source test added by this run for the names and the bare identifiers; the import ban on `newtab.js` by
   the existing test of run 94; the ban between screen modules and on `theme.js` by a source test of this run for this
   file.
@@ -264,3 +275,12 @@ Data compatibility: not required (nothing stored changes).
    come to `core`): decision 4.
 5. The tables and the pure text helpers of the files (`countOf`, `sentences`, `importSummary`) live in the closure of the
    factory and are not exported: moving them to a pure module with its own tests is another change.
+
+## Changed after the review of the spec
+
+- Decision 12, decision 10 and Scope: row 395 of the backlog (the two places of `docs/grid-backup.md` about a sticky
+  footer) is closed by this run.
+- Decision 10: rows 311, 312 and 405 are read too.
+- Decision 11 and Scope: the descriptions of the screens in `docs/newtab-state-map.md` and `test/newtabStateMap.js`, and
+  the line of `README.md`.
+- AS-SET-05: every top-level name and import of `newtab.js`, not only the listed dependencies.
