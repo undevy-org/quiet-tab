@@ -63,6 +63,8 @@ const statusJs = async () => stripJs((await read("statusLine.js")).replace(/^ {2
 const firstRunJs = async () => stripJs((await read("firstRunScreen.js")).replace(/^ {2}/gm, ""));
 // The settings screen module, read the same way.
 const settingsJs = async () => stripJs((await read("settingsScreen.js")).replace(/^ {2}/gm, ""));
+// The windows screen module (docs/windows-grid-actions.md), read the same way.
+const windowsJs = async () => stripJs((await read("windowsScreen.js")).replace(/^ {2}/gm, ""));
 function fn(code, name) {
   const start = code.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
   assert.notEqual(start, -1, `function ${name} exists`);
@@ -135,7 +137,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(covered.some((r) => /opacity:\s*0(?![.\d])|clip-path|color:\s*transparent/.test(r.body)), "the chip is made unpainted");
     assert.ok(hasDecl(rulesFor(css, ".desktop-status"), "z-index: 50;"), "the chip stays at z-index 50");
     const code = await js();
-    for (const text of [code, await statusJs(), await firstRunJs(), await settingsJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
+    for (const text of [code, await statusJs(), await firstRunJs(), await settingsJs(), await windowsJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
   });
 
   it("decision 12: --status-reserve is written by a ResizeObserver on #desktop-status from the border box plus --status-chip-offset-bottom", async () => {
@@ -161,17 +163,19 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const desktop = rulesFor(css, ".desktop");
     assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold; since run 69, the room of the action panel and the strip) to the grid pad");
     assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px))"), "the root's scroll-padding-bottom is the reserve and the room");
-    for (const text of [await js(), await statusJs(), await firstRunJs(), await settingsJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
+    for (const text of [await js(), await statusJs(), await firstRunJs(), await settingsJs(), await windowsJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
   });
 
   it("decision 7 / 12: revealAddedTile's bottom edge accounts for the chip reserve (through isSafelyInsideWindow, which it calls)", async () => {
-    const code = await js();
+    const code = await windowsJs();
+    const page = await js();
     assert.match(fn(code, "revealAddedTile"), /isSafelyInsideWindow\(/, "the reveal asks the shared window test");
     const inside = fn(code, "isSafelyInsideWindow");
     assert.match(inside, /--status-reserve/, "it reads the property by name");
     assert.match(inside, /rootPx\("--status-reserve"\) \+ rootPx\("--action-room"\)/, "it reads both values, the chip's and the panel's (run 69)");
     assert.match(await statusJs(), /const rootPx = \(name\) => Number\.parseFloat\(document\.documentElement\.style\.getPropertyValue\(name\)\) \|\| 0;/);
-    assert.match(code, /function rootPx\(name\) \{ return statusLine\.rootPx\(name\); \}/);
+    assert.match(page, /function rootPx\(name\) \{ return statusLine\.rootPx\(name\); \}/);
+    assert.match(page.slice(page.indexOf("const windowsScreen = createWindowsScreen({\n")), /^[^;]*\n  rootPx,\n/, "the windows screen is handed the same rootPx");
     assert.match(inside, /clientHeight\s*-/, "the safe bottom edge is the window height minus the reserve while a chip is shown");
   });
 
@@ -184,7 +188,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
   });
 
   it("decision 7 (b): Save in Edit link and Edit weather pass a reveal mode to closeDesktopDialog", async () => {
-    const code = await js();
+    const code = await windowsJs();
     for (const [kind, body] of [["edit-link", fn(code, "finishLinkSave")], ["edit-weather", fn(code, "saveWeather")]]) {
       const closes = calls(body, "closeDesktopDialog");
       assert.equal(closes.length, 1, `${kind} closes once`);
@@ -215,13 +219,14 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
 
   it("decision 7 (a): Cancel, Escape, the close after Add link and restoreFocusTo: null pass no mode; the other focusWidgetTarget callers keep a plain focus", async () => {
     const code = await js();
-    const all = calls(code, "closeDesktopDialog");
+    const windows = await windowsJs();
+    const all = calls(`${code}\n${windows}`, "closeDesktopDialog"); // the page and the host of the windows (docs/windows-grid-actions.md)
     const plain = all.filter((c) => c.args.length === 0);
     assert.equal(plain.length, 6, "exactly Escape, the onClose of the window shell (its ×, Escape and a press on the ground, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10; handed to the settings screen) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
     // docs/settings-screen.md: the call of the finished import stands in the module, through the one handed to it above
     const imported = calls(await settingsJs(), "closeDesktopDialog");
     assert.ok(imported.length === 1 && imported[0].args.length === 0, "one call in the settings screen, with no argument");
-    const add = calls(fn(code, "finishLinkSave"), "closeDesktopDialog");
+    const add = calls(fn(windows, "finishLinkSave"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.join("") === "{ reveal: Boolean(item) }", "no reveal after a successful Add link (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");
     assert.ok(heal.length === 1 && heal[0].args.length === 1 && heal[0].keys.length === 1 && /^restoreFocusTo:\s*null$/.test(heal[0].keys[0]), "restoreFocusTo: null, nothing else");
@@ -232,12 +237,12 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
 
   it("decision 1 (guard pin, green by nature): one Tab handler on trapRoot redirects a Tab from outside the layer; Reload exists only in showLayoutRestoreFailure", async () => {
     const code = await js();
-    assert.match(code, /trapRoot\s*=\s*firstRunScreen\.openWizardRoot\(\)\s*\?\?\s*desktopDialogRoot;/, "the two layers share one root");
+    assert.match(code, /trapRoot\s*=\s*firstRunScreen\.openWizardRoot\(\)\s*\?\?\s*windowsScreen\.dialogRoot\(\);/, "the two layers share one root");
     assert.match(await firstRunJs(), /openWizardRoot: \(\) => onboardingWizardRoot,/);
     assert.match(code, /!trapRoot\.contains\(active\)/, "an active element outside the layer is caught");
     const restore = fn(code, "showLayoutRestoreFailure");
     assert.match(restore, /desktop-status__reload/, "the Reload button is made here");
-    assert.equal((`${code}\n${await firstRunJs()}\n${await settingsJs()}`.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
+    assert.equal((`${code}\n${await firstRunJs()}\n${await settingsJs()}\n${await windowsJs()}`.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
   });
 
   it("decision 4: scroll-margin 5px on the controls of a desktop dialog (resting state, a literal)", async () => {

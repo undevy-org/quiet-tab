@@ -12,6 +12,8 @@ function firstRunDeps(page) {
 }
 
 const read = (path) => fs.readFile(new URL(`../${path}`, import.meta.url), "utf8");
+// The windows screen module (docs/windows-grid-actions.md), the two spaces of its factory removed.
+const windows = async () => (await read("src/windowsScreen.js")).replace(/^ {2}/gm, "");
 
 describe("the link window source", () => {
   it("imports nothing from newtab.js and writes text only as text", async () => {
@@ -22,7 +24,7 @@ describe("the link window source", () => {
   });
 
   it("is what add-link and edit-link open, with no switch in the address of the page", async () => {
-    const code = await read("src/newtab.js");
+    const code = await windows();
     assert.match(code, /case "add-link":\s*openLinkWindow\(root, null\);\s*break;/);
     assert.match(code, /case "edit-link": \{[^}]*openLinkWindow\(root, item\);\s*break;/);
     for (const name of await fs.readdir(new URL("../src/", import.meta.url))) {
@@ -72,7 +74,7 @@ describe("the link window source", () => {
   it("hands the field of a rejected write to onFailure, and the window takes it", async () => {
     const code = await read("src/newtab.js");
     assert.match(code, /if \(generation === favoritesGeneration\) onFailure\(message, error\?\.field\);/);
-    assert.match(code, /onFailure: \(message, field\) => \{ failure = \{ ok: false, message, field \}; \}/);
+    assert.match(await windows(), /onFailure: \(message, field\) => \{ failure = \{ ok: false, message, field \}; \}/);
   });
 
   it("dims and spaces its own parts only under its two dialogs", async () => {
@@ -122,11 +124,15 @@ describe("the link window source", () => {
 
   it("a copy on a stage is cleaned in one place and can look as outside edit mode", async () => {
     const code = await read("src/newtab.js");
-    assert.equal(code.match(/cleanTileCopy\(/g).length, 5, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and the one handed to the first run");
+    const host = await windows();
+    const passOn = "function cleanTileCopy(tile, size) { return windowsScreen.cleanTileCopy(tile, size); }\n";
+    assert.equal(code.split(passOn).length, 2, "newtab.js passes it on");
+    assert.equal(`${code.replace(passOn, "")}\n${host}`.match(/cleanTileCopy\(/g).length, 5, "the function, the stage of a link, the stage of a weather tile, the picture of the sizes, and the one handed to the first run");
     assert.match(firstRunDeps(code), /\n  cleanTileCopy: \(tile, size\) => cleanTileCopy\(tile, size\),\n/);
     const firstRun = await read("src/firstRunScreen.js");
     assert.equal(firstRun.match(/cleanTileCopy\(/g).length, 2, "a system and a weather tile of the first run's preview");
-    assert.ok(code.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
+    assert.doesNotMatch(code, /delete tile\.dataset/, "a copy is cleaned in the windows screen alone");
+    assert.ok(host.includes("if (!/^(fill|tileText|textAlign|weatherTone|stale|retry)$/.test(key)) delete tile.dataset[key];"), "the data of the look stays, the rest goes");
     const weather = await read("src/weatherScreen.js");
     assert.match(weather, /function createWeatherMetricTile\(item, cell, view, editing = deps\.editMode\(\)\) \{/);
     assert.match(weather, /function createCityHintTile\(cell, item, editing = deps\.editMode\(\)\) \{/);
@@ -134,8 +140,8 @@ describe("the link window source", () => {
     assert.ok(start > -1);
     const handed = code.slice(start, code.indexOf("\n});", start)); // createTileNodes is handed a line of the same text
     assert.match(handed, /\n  editMode: \(\) => desktopUi\.editMode,\n/, "the default is the edit mode of the moment");
-    assert.doesNotMatch(weather, /cleanTileCopy/, "a copy is cleaned in newtab.js alone");
-    assert.doesNotMatch(firstRun, /delete tile\.dataset|function cleanTileCopy/, "a copy is cleaned in newtab.js alone");
+    assert.doesNotMatch(weather, /cleanTileCopy/, "a copy is cleaned in the windows screen alone");
+    assert.doesNotMatch(firstRun, /delete tile\.dataset|function cleanTileCopy/, "a copy is cleaned in the windows screen alone");
   });
 });
 

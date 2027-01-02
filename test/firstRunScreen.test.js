@@ -205,7 +205,7 @@ describe("the source of the first-run screen (AS-FRS-05, AS-FRS-08)", () => {
     const handed = module.match(/const \{([^}]*)\} = deps;/)[1].split(",").map((entry) => entry.split(":").at(-1).trim());
     const own = new Set([...imported(module), ...declared(module), ...handed]);
     const foreign = [...new Set([...imported(page), ...[...page.matchAll(/^(?:async )?(?:function|const|let) ([\w$]+)/gm)].map((m) => m[1])])].filter((name) => !own.has(name));
-    assert.ok(["widgetsState", "widgetsNewer", "favoritesBusy", "desktopDialogRoot", "openedAsOptions", "theme", "EDIT_TILE_ID", "EDIT_TILE_SELECTOR", "LAYOUT_RESET_MESSAGE", "DIALOG_BACKDROP_GUARD_MS", "weatherScreen", "tileNodes"].every((name) => foreign.includes(name)), "the list holds the names that became dependencies");
+    assert.ok(["widgetsState", "widgetsNewer", "favoritesBusy", "windowsScreen", "openedAsOptions", "theme", "EDIT_TILE_ID", "EDIT_TILE_SELECTOR", "LAYOUT_RESET_MESSAGE", "DIALOG_BACKDROP_GUARD_MS", "weatherScreen", "tileNodes"].every((name) => foreign.includes(name)), "the list holds the names that became dependencies");
     // a key of an object literal is no use of a name
     const code = module.replace(/([{,]\s*)[\w$]+\s*:/g, "$1");
     assert.deepEqual(foreign.filter((name) => usesName(code, name)), []);
@@ -246,7 +246,7 @@ describe("the source of the first-run screen (AS-FRS-05, AS-FRS-08)", () => {
       "  setGridState: (state) => setGridState(state),",
       "  gridNewer: () => widgetsNewer,",
       "  busy: () => favoritesBusy,",
-      "  windowOpen: () => Boolean(desktopDialogRoot),",
+      "  windowOpen: () => Boolean(windowsScreen.dialogRoot()),",
       "  openedAsOptions: () => openedAsOptions,",
       "  editTileId: () => EDIT_TILE_ID,",
       "  editTileSelector: () => EDIT_TILE_SELECTOR,",
@@ -280,10 +280,10 @@ describe("the source of the first-run screen (AS-FRS-05, AS-FRS-08)", () => {
       "  openCityBlock: () => weatherScreen.openCityBlock(),",
       "  setCityBlock: (block) => weatherScreen.setCityBlock(block),",
       "  cleanTileCopy: (tile, size) => cleanTileCopy(tile, size),",
-      "  createStageTile: (link, size, icon, chosen) => createStageTile(link, size, icon, chosen),",
-      "  armPostCloseClickGuard,",
-      "  clearPostCloseClickGuard,",
-      "  refreshAutoAccent,",
+      "  createStageTile: (link, size, icon, chosen) => windowsScreen.createStageTile(link, size, icon, chosen),",
+      "  armPostCloseClickGuard: () => windowsScreen.armPostCloseClickGuard(),",
+      "  clearPostCloseClickGuard: () => windowsScreen.clearPostCloseClickGuard(),",
+      "  refreshAutoAccent: (id) => windowsScreen.refreshAutoAccent(id),",
       "  closeAddMenu: () => closeAddMenu(),",
       "  focusAfterRenderWithoutScroll: (targets) => focusAfterRenderWithoutScroll(targets),",
       "  refreshTheme: () => theme.refresh()"

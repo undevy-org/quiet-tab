@@ -7,6 +7,7 @@ const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), "utf
 // The weather screen module, the two spaces of its factory removed.
 const screen = async () => (await read("weatherScreen.js")).replace(/^ {2}/gm, "");
 const firstRun = async () => (await read("firstRunScreen.js")).replace(/^ {2}/gm, "");
+const windows = async () => (await read("windowsScreen.js")).replace(/^ {2}/gm, "");
 const stripCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 const cssRules = (text) => [...stripCssComments(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim().replace(/\s+/g, " "), body: m[2].replace(/\s+/g, " ").trim() }));
 // JavaScript without line comments (strings are skipped), for pins on code and not on prose.
@@ -43,11 +44,11 @@ const functionText = (code, name) => {
 
 describe("the titles are one text (newtab.js)", () => {
   it("nothing of the title in two tones is left", async () => {
-    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
+    for (const file of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "favoritesShared.js", "surfaces.css", "design-tokens.css"]) assert.doesNotMatch(await read(file), /[tT]woToneTitle|two-tone|title-tail/, file);
   });
 
   it("each window and each step names its title as a text", async () => {
-    const code = stripJsComments(await read("newtab.js"));
+    const code = stripJsComments(await windows());
     const dialogs = functionText(code, "buildDialogContent");
     assert.match(dialogs, /title: "Delete link\?",/);
     assert.match(dialogs, /title: "Reset grid\?",/);
