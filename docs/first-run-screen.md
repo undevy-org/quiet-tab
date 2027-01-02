@@ -13,7 +13,7 @@ the first run and the grid that Chrome Sync brings while the wizard is open.
 
 | Screen of the map | Units in `newtab.js` | State rows | Binding rows | Touched from other screens |
 |---|---|---|---|---|
-| `firstRun` | 30 functions, about 550 lines | 20 | 2 | 5 of the 20 state names are read outside the screen, none is written there |
+| `firstRun` | 29 functions of the inventory (28 of them move) and 2 small names, about 550 lines | 20 | 2 | 5 of the 20 state names are read outside the screen, none is written there |
 
 Numbers: a scan of `main` at `80dd070`.
 
@@ -71,7 +71,7 @@ Data compatibility: not required (nothing stored changes).
    | Today, from another screen | After |
    |---|---|
    | `promptLiveState()`, `maybeShowOnboardingWizard(flags)`, `readStoredDesk()` in the start block; `pressWizard()` and `wizardFresh()` in the Escape handler | the same five, returned by the first-run screen |
-   | `Boolean(onboardingWizardRoot)` in `currentDeskDecision`, `syncPageMoment`, `beginPointerDrag`, the Escape handler | a question: the root node of the open wizard, or `null`; the code that read the variable reads the answer |
+   | `onboardingWizardRoot` in `currentDeskDecision`, `syncPageMoment`, `beginPointerDrag`, the Escape handler | a question: the root node of the open wizard, or `null`; the code that read the variable reads the answer |
    | `onboardingWizardRoot ?? desktopDialogRoot` in the Tab trap | the same question |
    | `wizardWorks` and `wizardShell.depth` in the Escape handler | two questions: "is a work holding the wizard" and the depth of its shell. The condition of the handler keeps its three parts in the same order |
    | `wizardPreview?.refresh()` in `renderDesktop` | a request: refresh the picture of the grid, if there is one |
@@ -135,7 +135,11 @@ Data compatibility: not required (nothing stored changes).
    file that pins moved text or that `npm test` shows red after the move) reads the new file and keeps its meaning. For
    every moved name the implementer looks for every slice of the kind `topLevelFunction("<name>")` in `test/*.test.js`: on
    a one-line pass-on such a slice stays green and proves less, so it is moved too; the same holds for the helpers `fn` and
-   `functionBody` and for a slice made with `code.search` and `indexOf("\n}\n")`. A test reads the text of the module
+   `functionBody`, `between`, `betweenIn` and `functionText` and for a slice made with `code.search` and
+   `indexOf("\n}\n")`. A check of the kind "exactly N places" or "one place" (the flag `preventScroll`, the mark
+   `dataset.veiled`) counts `newtab.js` and the new file together, as the check of `test/newtabSource.test.js` about the
+   weather does. The lists of screen modules that no red test will point at get the new file too: the three of
+   `test/newtabSource.test.js`, the one of `test/dialogTitles.test.js` and the one of `test/statusLine.test.js`. A test reads the text of the module
    without the two spaces of the factory (the helper `moduleSource` of `test/newtabSource.test.js`, or the same thing in
    the file that needs it). An assertion that pins, in code that stays, a read of moved state that became a question is
    rewritten to the question and keeps its strictness. None is deleted or loosened, and an assertion of the kind
@@ -158,7 +162,10 @@ Data compatibility: not required (nothing stored changes).
     wrong (a file name, a function name) is corrected in the closing of the run.
 
 11. **Documents.** `docs/architecture.md` names the module (the rows of `src/newtab.js` and of
-    `src/onboardingWizard.js` say where the UI of the wizard is); `agent-config/reference/modules.md` and `screens.md`
+    `src/onboardingWizard.js` say where the UI of the wizard is, and the paragraph about the island of Finish names
+    `layOutFinishIsland` of `src/newtab.js`); the comments of `scripts/build-sample-page.mjs` that name
+    `buildOnboardingWizard`, `startersStep` and the step objects of `src/newtab.js`, and its list of the modules whose
+    markup the sample follows, name `src/firstRunScreen.js`; `agent-config/reference/modules.md` and `screens.md`
     (private) are brought up to date, and any other reference file that sends the reader to `newtab.js` for moved code.
     `docs/design-system.md` keeps its sentence about `syncPageMoment`, which stays. `CHANGELOG.md` gets no line: behaviour
     does not change.
@@ -167,7 +174,8 @@ Data compatibility: not required (nothing stored changes).
 
 - New: `src/firstRunScreen.js`, `test/firstRunScreen.test.js`.
 - Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the number of packed files in
-  `test/buildZip.test.js` (67 becomes 68), `docs/architecture.md`, this document's status. In the private repo: the stand
+  `test/buildZip.test.js` (67 becomes 68), `docs/architecture.md`, the comments of `scripts/build-sample-page.mjs`, this
+  document's status. In the private repo: the stand
   checks and the breakages of decision 9, the reference files of decision 11.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, every other module of `src/`.
 
@@ -229,7 +237,10 @@ Data compatibility: not required (nothing stored changes).
   name after a dot does not count.
 - And `src/firstRunScreen.js` imports neither `newtab.js` nor another screen module, and its text assigns to none of
   `widgetsState`, `rowOffsetStale`, `pendingFocus`.
-- Verified by: a source test added by this run for the names and the three assignments; the import ban on `newtab.js` by
+- And no top-level name of `newtab.js` that decision 5 turns into a question, a request or a dependency occurs in the new
+  file as a bare identifier (a property after a dot and a name the file imports or declares itself do not count): a
+  forgotten one would throw only when the wizard reaches that line.
+- Verified by: a source test added by this run for the names, the three assignments and the bare identifiers; the import ban on `newtab.js` by
   the existing test of run 94; the ban between screen modules by a source test of this run for this file.
 
 ### AS-FRS-06: loading the module does nothing
@@ -284,3 +295,13 @@ Data compatibility: not required (nothing stored changes).
 5. `newtab.js` gains three small functions of their owners for the requests of decision 5 (the state of the grid, the
    stale row offset, the focus after the next render), unless such a function exists already.
 6. Two statements of `onTabVisibilityChange` become one call (decision 5).
+
+## Changed after the review of the spec
+
+- Why: the count of functions (29 of the inventory, 28 move, and 2 small names).
+- Decision 5: four places read `onboardingWizardRoot`, two of them without `Boolean`.
+- Decision 8: the helpers `between`, `betweenIn` and `functionText`, the checks that count places, the five lists of
+  screen modules.
+- Decision 11 and Scope: the paragraph of `docs/architecture.md` about the island of Finish and the comments of
+  `scripts/build-sample-page.mjs`.
+- AS-FRS-05: no bare identifier of a name that became a dependency.
