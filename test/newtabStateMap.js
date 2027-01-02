@@ -4,13 +4,13 @@
 
 // The eleven screens (decision 1 of the spec).
 export const SCREENS = [
-  { name: "core", what: "The storage wiring, the read and the heal of the grid, mutations, the render, the row offset, the return of the tab, the start of the page" },
+  { name: "core", what: "The storage wiring, the read and the heal of the grid, mutations, the render, the row offset, the return of the tab, the start of the page, the wiring of the theme" },
   { name: "status", what: "The status line with its chip, the live region" },
   { name: "tooltip", what: "The one tooltip of the page" },
   { name: "tiles", what: "The nodes of a link tile and of the system tiles, the pictures of links" },
   { name: "weather", what: "The weather tiles, the load and the retry of the forecast, the city and its saving" },
   { name: "firstRun", what: "The wizard of the first run and the grid that Chrome Sync brings while it is open" },
-  { name: "settings", what: "The settings window, the theme, the files (export, import, bookmarks)" },
+  { name: "settings", what: "The settings window, the files (export, import, bookmarks)" },
   { name: "windows", what: "The host of the windows (link, weather, confirmations), the click guard after a close, the reveal of an added link" },
   { name: "gridActions", what: "The panel of edit mode: Tidy up, Size for all, the grid lines" },
   { name: "editFocus", what: "Edit mode, the Add menu, the focus after a render, the Tab trap" },
@@ -57,6 +57,8 @@ export const STATE = [
   { name: "weatherPromptStore", owner: "core", kind: "binding" },
   { name: "onboardingStore", owner: "core", kind: "binding" },
   { name: "weatherService", owner: "core", kind: "binding" },
+  { name: "openedAsOptions", owner: "core", kind: "binding" },
+  { name: "theme", owner: "core", kind: "binding" },
   // status
   { name: "statusLine", owner: "status", kind: "binding" },
   // tooltip
@@ -68,18 +70,7 @@ export const STATE = [
   // firstRun
   { name: "firstRunScreen", owner: "firstRun", kind: "binding" },
   // settings
-  { name: "ABOUT_LINKS", owner: "settings", kind: "binding" },
-  { name: "openedAsOptions", owner: "settings", kind: "binding" },
-  { name: "THEMES", owner: "settings", kind: "binding" },
-  { name: "theme", owner: "settings", kind: "binding" },
-  { name: "settingsStep", owner: "settings", kind: "binding" },
-  { name: "appearanceStep", owner: "settings", kind: "binding" },
-  { name: "backupStep", owner: "settings", kind: "binding" },
-  { name: "aboutStep", owner: "settings", kind: "binding" },
-  { name: "OWN_MESSAGES", owner: "settings", kind: "binding" },
-  { name: "exportStep", owner: "settings", kind: "binding" },
-  { name: "importStep", owner: "settings", kind: "binding" },
-  { name: "bookmarksStep", owner: "settings", kind: "binding" },
+  { name: "settingsScreen", owner: "settings", kind: "binding" },
   // windows
   { name: "postCloseGuardUntil", owner: "windows", kind: "state" },
   { name: "colorPick", owner: "windows", kind: "state" },
@@ -115,7 +106,7 @@ export const STATE = [
 ];
 
 // How many rows of each kind there are. These numbers only go down: a diff that raises one is refused in review.
-export const STATE_LIMIT = { state: 43, binding: 38 };
+export const STATE_LIMIT = { state: 43, binding: 29 };
 
 // Files of src/ with a `let` or `var` at their top level, and how many (decision 6). A new file gets no row: its state
 // lives inside the factory it exports. The counts only go down.

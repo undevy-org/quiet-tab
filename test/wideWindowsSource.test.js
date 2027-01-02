@@ -15,10 +15,10 @@ describe("the wide look of a window (docs/wide-windows.md decision 2)", () => {
     const files = (await readdir(new URL("../src/", import.meta.url))).filter((name) => name.endsWith(".js"));
     for (const file of files) {
       const written = strip(await read(file)).match(/\.dataset\.look = /g) ?? [];
-      const own = { "windowShell.js": 1, "newtab.js": 1 }[file] ?? 0; // in newtab.js: a picture of a theme
+      const own = { "windowShell.js": 1, "settingsScreen.js": 1 }[file] ?? 0; // in settingsScreen.js: a picture of a theme
       assert.equal(written.length, own, file);
     }
-    assert.match(strip(await read("newtab.js")), /picture\.dataset\.look = value;/);
+    assert.match(strip(await read("settingsScreen.js")), /picture\.dataset\.look = value;/);
   });
 
   it("hangs its rules on data-look: no sheet asks the page for its size to tell a wide window", async () => {

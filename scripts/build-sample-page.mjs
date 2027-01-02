@@ -3,7 +3,7 @@
 //   Command: node scripts/build-sample-page.mjs          (writes the page and prints the number of components and states)
 //            node scripts/build-sample-page.mjs --selftest (two builds into a temporary folder must be the same bytes; prints `ok`)
 //   Rebuild after a change of src/design-tokens.css, controls.css, surfaces.css, windows.css, newtab.css, src/icons.js, src/windowShell.js or another src/ file imported below (test/designSampleSource.test.js fails on a stale page),
-//   and after a change of the markup of a builder in newtab.js, firstRunScreen.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited here by hand; no test sees a miss.
+//   and after a change of the markup of a builder in newtab.js, firstRunScreen.js, settingsScreen.js, weatherScreen.js, tileNodes.js or pageTooltip.js of src/: that markup is copied below and edited by hand; no test sees a miss.
 //
 // The page is static: no script, no request (the font is the vendored one, by a relative path). The five stylesheets are read, not copied by hand:
 //   - `:root`, `html` and `body` become the two theme containers, [data-sample-theme="light"] and [data-sample-theme="dark"];
@@ -18,7 +18,7 @@
 // fillAddMenu), of src/tileNodes.js (createFavoriteTile, createChromeTile, createRemoveBadge) and of src/pageTooltip.js (showTooltipFor) as they stand at the commit copied from `626ca4f` (main); buildOnboardingWizard and startersStep stand in src/firstRunScreen.js. A change of a builder
 // that changes the markup or a class is a change of this file, and the page is rebuilt (no test sees a changed builder: compare the look with the page).
 // The windows with steps are not copied: the builders of src/windowShell.js run here on a small stand-in for the DOM, and what they made is written out. Only what a
-// step puts into its body (the step objects of src/newtab.js, which runs on load and cannot be imported, and of src/firstRunScreen.js, whose factory needs the whole page) is written again below, with the product's texts through `P`.
+// step puts into its body (the step objects of src/settingsScreen.js and of src/firstRunScreen.js, whose factories need the whole page) is written again below, with the product's texts through `P`.
 // The text of a tile (letter, name and host lines, weather values) comes from the pure functions the product uses (favoriteTileText, describeWeatherMetric,
 // tileFillChannels), and the icons from src/icons.js, imported.
 
@@ -1410,7 +1410,7 @@ function windowCard(c, steps, after = () => {}, { dialog, close = true, above = 
   }, { wide: wide !== null });
 }
 
-// The words of the steps of src/newtab.js (settingsStep and the ones after it).
+// The words of the steps of src/settingsScreen.js (settingsStep and the ones after it).
 const SAMPLE_VERSION = "0.3.0";
 const settingsSample = () => ({
   name: "settings",
@@ -1471,7 +1471,7 @@ const exportSample = () => fileSample("export", P("Export grid"), P("The file ho
 const importSample = () => fileSample("import", P("Import grid"), P("Choose a file made by Export grid. If your grid has links you added or edited, you'll see what the file holds first."), P("Choose file\u2026"), "upload");
 const bookmarksSample = () => fileSample("bookmarks", P("Import bookmarks"), P("Bookmarks come as an HTML file that a browser exports."), P("Choose file\u2026"), "upload",
   [P("Open Bookmark manager in Chrome"), P("Click the three dots"), P("Choose Export bookmarks")]);
-// createFolderRow and foldersStep of src/newtab.js. A row: [name, the folder it is in, level, number, "" | "checked" | "mixed", state].
+// createFolderRow and foldersStep of src/settingsScreen.js. A row: [name, the folder it is in, level, number, "" | "checked" | "mixed", state].
 const folderRowSample = ([name, inside, level, number, mark, state = ""]) => {
   const row = createNode("label", "row folder-row");
   row.style.setProperty("--level", level);

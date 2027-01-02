@@ -61,6 +61,8 @@ const js = async () => stripJs(await read("newtab.js"));
 const statusJs = async () => stripJs((await read("statusLine.js")).replace(/^ {2}/gm, ""));
 // The first-run screen module, read the same way.
 const firstRunJs = async () => stripJs((await read("firstRunScreen.js")).replace(/^ {2}/gm, ""));
+// The settings screen module, read the same way.
+const settingsJs = async () => stripJs((await read("settingsScreen.js")).replace(/^ {2}/gm, ""));
 function fn(code, name) {
   const start = code.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
   assert.notEqual(start, -1, `function ${name} exists`);
@@ -133,7 +135,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.ok(covered.some((r) => /opacity:\s*0(?![.\d])|clip-path|color:\s*transparent/.test(r.body)), "the chip is made unpainted");
     assert.ok(hasDecl(rulesFor(css, ".desktop-status"), "z-index: 50;"), "the chip stays at z-index 50");
     const code = await js();
-    for (const text of [code, await statusJs(), await firstRunJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
+    for (const text of [code, await statusJs(), await firstRunJs(), await settingsJs()]) assert.doesNotMatch(text, /desktopStatus\.(?:classList\.(?:add|toggle)|dataset\.\w+\s*=|toggleAttribute)\([^)]*(?:cover|behind|under|modal)/i, "no JS flag for the covered state");
   });
 
   it("decision 12: --status-reserve is written by a ResizeObserver on #desktop-status from the border box plus --status-chip-offset-bottom", async () => {
@@ -159,7 +161,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const desktop = rulesFor(css, ".desktop");
     assert.ok(desktop.some((r) => /padding-bottom: calc\(var\(--grid-pad, 16px\) \+ var\(--status-reserve, 0px\) \+ var\(--action-room, 0px\) \+ var\(--drag-hold, 0px\)\)/.test(r.body)), ".desktop padding-bottom adds the reserve (and, since run 47, the drag hold; since run 69, the room of the action panel and the strip) to the grid pad");
     assert.ok(hasDecl([...rulesFor(css, "html"), ...rulesFor(css, ":root")], "scroll-padding-bottom: calc(var(--status-reserve, 0px) + var(--action-room, 0px))"), "the root's scroll-padding-bottom is the reserve and the room");
-    for (const text of [await js(), await statusJs(), await firstRunJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
+    for (const text of [await js(), await statusJs(), await firstRunJs(), await settingsJs()]) assert.doesNotMatch(text, /--status-reserve[^\n]*(?:viewportRows|clientHeight)/, "the reserve is not fed into the layout inputs");
   });
 
   it("decision 7 / 12: revealAddedTile's bottom edge accounts for the chip reserve (through isSafelyInsideWindow, which it calls)", async () => {
@@ -215,7 +217,10 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     const code = await js();
     const all = calls(code, "closeDesktopDialog");
     const plain = all.filter((c) => c.args.length === 0);
-    assert.equal(plain.length, 6, "exactly Escape, the onClose of the window shell (its ×, Escape and a press on the ground, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    assert.equal(plain.length, 6, "exactly Escape, the onClose of the window shell (its ×, Escape and a press on the ground, docs/window-shell.md) and that of the confirmations (docs/confirmations.md), the tidy (it has no opener tile, run 69), a saved city of the city window (its opener is gone, the metric tile takes the focus) and a finished import (docs/grid-backup.md decision 10; handed to the settings screen) close with no argument (Save, Delete, Hide and gone-link carry a mode)");
+    // docs/settings-screen.md: the call of the finished import stands in the module, through the one handed to it above
+    const imported = calls(await settingsJs(), "closeDesktopDialog");
+    assert.ok(imported.length === 1 && imported[0].args.length === 0, "one call in the settings screen, with no argument");
     const add = calls(fn(code, "finishLinkSave"), "closeDesktopDialog");
     assert.ok(add.length === 1 && add[0].args.join("") === "{ reveal: Boolean(item) }", "no reveal after a successful Add link (revealAddedTile is the only scroll)");
     const heal = calls(fn(code, "leaveEditModeAfterFailedHeal"), "closeDesktopDialog");
@@ -232,7 +237,7 @@ describe("layers and the low window source (run 46, docs/layers-low-window.md)",
     assert.match(code, /!trapRoot\.contains\(active\)/, "an active element outside the layer is caught");
     const restore = fn(code, "showLayoutRestoreFailure");
     assert.match(restore, /desktop-status__reload/, "the Reload button is made here");
-    assert.equal((`${code}\n${await firstRunJs()}`.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
+    assert.equal((`${code}\n${await firstRunJs()}\n${await settingsJs()}`.match(/desktop-status__reload/g) ?? []).length, 1, "and nowhere else");
   });
 
   it("decision 4: scroll-margin 5px on the controls of a desktop dialog (resting state, a literal)", async () => {
