@@ -13,6 +13,11 @@ async function settings() {
   return (await readFile(new URL("../src/settingsScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
 }
 
+// src/windowsScreen.js without the two spaces of its factory.
+async function windows() {
+  return (await readFile(new URL("../src/windowsScreen.js", import.meta.url), "utf8")).replace(/^  /gm, "");
+}
+
 // src/weatherScreen.js without the two spaces of the factory, so that a slice of a function ends where the function ends.
 // src/firstRunScreen.js without the two spaces of its factory.
 async function firstRun() {
@@ -79,6 +84,7 @@ describe("newtab weather source", () => {
     assert.doesNotMatch(await source(), /startWeather\(/);
     assert.doesNotMatch(await firstRun(), /startWeather\(/);
     assert.doesNotMatch(await settings(), /startWeather\(/);
+    assert.doesNotMatch(await windows(), /startWeather\(/);
   });
 
   it("saves a picked city through selectLocation and keeps the window open with the error on failure", async () => {
@@ -97,14 +103,17 @@ describe("newtab weather source", () => {
     assert.doesNotMatch(weather, /weatherFormError/);
     assert.doesNotMatch(first, /weatherFormError/);
     assert.doesNotMatch(await settings(), /weatherFormError/);
+    assert.doesNotMatch(await windows(), /weatherFormError/);
   });
 
   it("closes the city window through the shell, with no editing state", async () => {
     const code = await source();
-    assert.match(code, /case "city":\s*case "settings":\s*desktopShell = createWindowShell\(root, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy, movable: true, wide: dialog\.kind === "settings" \? "nav" : null \}\);/);
+    const host = await windows();
+    assert.match(host, /case "city":\s*case "settings":\s*desktopShell = createWindowShell\(root, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => busy\(\), movable: true, wide: dialog\.kind === "settings" \? "nav" : null \}\);/);
     assert.doesNotMatch(code, /"edit-city"/);
     assert.doesNotMatch(code, /"cancel-edit-city"/);
     assert.doesNotMatch(code, /startEditingCity|stopEditingCity|isEditingCity/);
+    assert.doesNotMatch(host, /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
     assert.doesNotMatch(await screen(), /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
     assert.doesNotMatch(await settings(), /"edit-city"|"cancel-edit-city"|startEditingCity|stopEditingCity|isEditingCity/);
   });
@@ -245,7 +254,7 @@ describe("newtab weather source", () => {
     // the list stays when the focus leaves it (docs/first-run-city.md), and the block has no Escape handler of its own
     assert.doesNotMatch(code, /"blur"|"focusout"|"Escape"/);
     assert.match(code, /escape\(\) \{\s*if \(working \|\| \(input\.value === "" && suggestions\.length === 0\)\) return false;\s*empty\(\);\s*return true;\s*\},/);
-    assert.match(await source(), /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) desktopShell\.escape\(\);/);
+    assert.match(await source(), /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) windowsScreen\.dialogShell\(\)\.escape\(\);/);
   });
 
   it("ignores a suggestion response that arrives while focus is on a list item", async () => {

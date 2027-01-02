@@ -282,10 +282,10 @@ describe("the source of the weather screen (AS-WSC-05)", () => {
       "  chipHidden: () => statusLine.chipHidden(),",
       "  markTextAlign: (tile, item, cell) => tileNodes.markTextAlign(tile, item, cell),",
       "  closeDesktopDialog: () => closeDesktopDialog(),",
-      "  windowOpen: () => Boolean(desktopDialogRoot),",
-      "  refreshWeatherWindow: () => weatherWindow?.sync(),",
-      "  syncCityShown: () => syncCityShown(),",
-      "  tidyStripShown: () => Boolean(tidyStrip),",
+      "  windowOpen: () => Boolean(windowsScreen.dialogRoot()),",
+      "  refreshWeatherWindow: () => windowsScreen.syncWeatherWindow(),",
+      "  syncCityShown: () => windowsScreen.syncCityShown(),",
+      "  tidyStripShown: () => gridActionsScreen.tidyStripShown(),",
       "  editMode: () => desktopUi.editMode,",
       "  focusWidgetTarget: (targets, options) => focusWidgetTarget(targets, options)"
     ]);

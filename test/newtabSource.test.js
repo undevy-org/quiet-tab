@@ -50,6 +50,30 @@ function settingsDeps(page) {
   return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
 }
 
+// The windows screen module (docs/windows-grid-actions.md), the two spaces of its factory removed.
+async function windowsSource() {
+  return moduleSource("windowsScreen.js");
+}
+
+// The deps handed to the windows screen, cut from its own call.
+function windowsDeps(page) {
+  const start = page.indexOf("const windowsScreen = createWindowsScreen({\n");
+  assert.ok(start > -1, "the windows screen is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
+// The grid actions screen module (docs/windows-grid-actions.md), the two spaces of its factory removed.
+async function gridActionsSource() {
+  return moduleSource("gridActionsScreen.js");
+}
+
+// The deps handed to the grid actions screen, cut from its own call.
+function gridActionsDeps(page) {
+  const start = page.indexOf("const gridActionsScreen = createGridActionsScreen({\n");
+  assert.ok(start > -1, "the grid actions screen is created");
+  return page.slice(start, page.indexOf("\n});", start) + "\n});".length);
+}
+
 // The tile nodes module, the two spaces of its factory removed.
 async function tileSource() {
   return moduleSource("tileNodes.js");
@@ -220,8 +244,14 @@ describe("newtab favorites source", () => {
 
   it("drives the desktop UI from the pure desktopUiState module, not a mode string", async () => {
     const code = await source();
-    assert.match(code, /import \{\s*closeDialog,\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*openDialog,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
+    assert.match(code, /import \{\s*createDesktopUiState,\s*endDrag,\s*enterEditMode,\s*escapeLayer,\s*exitEditMode,\s*closeMenu,\s*deskRefreshBlocker,\s*deskRefreshDecision,\s*healNotice,\s*openMenu,\s*startDrag,\s*updateDrag\s*\} from "\.\/desktopUiState\.js";/); // run 50: the two re-read functions join the list
+    const windows = await windowsSource();
+    assert.match(windows, /import \{ closeDialog, openDialog \} from "\.\/desktopUiState\.js";/); // docs/windows-grid-actions.md: the host of the windows opens and closes them
     assert.match(code, /let desktopUi = createDesktopUiState\(\);/);
+    assert.match(code, /^function setDesktopUi\(ui\) \{ desktopUi = ui; \}/m);
+    assert.match(windowsDeps(code), /\n  desktopUi: \(\) => desktopUi,\n  setDesktopUi: \(ui\) => setDesktopUi\(ui\),\n/);
+    assert.doesNotMatch(windows, /favoritesMode/);
+    assert.doesNotMatch(windows, /favoritesUiState\.js/);
     assert.doesNotMatch(code, /favoritesMode/);
     assert.doesNotMatch(code, /favoritesUiState\.js/);
   });
@@ -247,13 +277,15 @@ describe("newtab favorites source", () => {
   it("never stacks a window on a window, and there is no Cancel: the close button, Escape and the backdrop leave a window", async () => {
     const code = await source();
     // The city window is a desktop dialog, so one guard covers it; the first run never opens over a dialog.
-    assert.match(code, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
+    const windows = await windowsSource();
+    assert.match(windows, /if \(!favoritesRoot \|\| desktopDialogRoot\) return false;/);
     const wizard = await firstRunSource();
     assert.match(wizard, /if \(onboardingWizardRoot \|\| deps\.windowOpen\(\) \|\| !document\.body\) return false;/);
-    assert.match(firstRunDeps(code), /\n  windowOpen: \(\) => Boolean\(desktopDialogRoot\),\n/);
+    assert.match(firstRunDeps(code), /\n  windowOpen: \(\) => Boolean\(windowsScreen\.dialogRoot\(\)\),\n/);
     assert.doesNotMatch(wizard, /data-favorite-action="cancel"|"Cancel"/);
     assert.doesNotMatch(code, /data-favorite-action="cancel"|"Cancel"/);
-    assert.match(code, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "a press on the backdrop does nothing during a write");
+    assert.doesNotMatch(windows, /data-favorite-action="cancel"|"Cancel"/);
+    assert.match(windows, /backdrop\.addEventListener\("click", \(\) => \{\s*if \([^)]*\(\)[^)]*\|\| busy\(\)\) return;\s*desktopShell\.outside\(\);/, "a press on the backdrop does nothing during a write");
   });
   it("renders everything into the one desktop root; the settings panel root is gone", async () => {
     const code = await source();
@@ -283,14 +315,15 @@ describe("newtab favorites source", () => {
   });
 
   it("re-checks the item is still auto before a late auto-accent write", async () => {
-    const code = await source();
+    const code = await windowsSource();
     assert.match(code, /backgroundColorSource !== "auto"/);
   });
 
   it("only samples icon pixels for CORS-safe sources, never arbitrary custom icon URLs", async () => {
-    const code = await source();
+    const code = await windowsSource();
     assert.match(code, /if \(!iconModel\.sampleable\) \{\s*return fallback;/);
     assert.doesNotMatch(code, /iconModel\.type === "image" \? iconModel\.src : ""/);
+    assert.doesNotMatch(await source(), /iconModel\.type === "image" \? iconModel\.src : ""/);
   });
 
   // docs/visual-language-foundation.md decisions 2, 3, 4 and 5 (run 60): the link tile is the card colour with a 1 px outline edge, or a soft fill made from
@@ -410,7 +443,7 @@ describe("newtab favorites source", () => {
     assert.doesNotMatch(code, /dataset\.tileSize/); // docs/tile-size-1x2.md decision 8: data-w / data-h only
     assert.match(tiles, /createIconNode\(icon, \{ size: 20 \}\)/);
     assert.match(tiles, /createIconNode\("minus", \{ size: 12 \}\)/);
-    for (const text of [code, tiles, await firstRunSource(), await settingsSource()]) {
+    for (const text of [code, tiles, await firstRunSource(), await settingsSource(), await windowsSource(), await gridActionsSource()]) {
       assert.doesNotMatch(text, /dataset\.tileSize/);
       assert.doesNotMatch(text, /tileSpan/);
       assert.doesNotMatch(text, /"⚙"/);
@@ -420,7 +453,8 @@ describe("newtab favorites source", () => {
     }
   });
   it("builds icon/color/size choices as native radiogroups instead of <select>", async () => {
-    const code = await source();
+    const code = await windowsSource();
+    assert.doesNotMatch(await source(), /createNode\("select"/);
     assert.doesNotMatch(code, /createNode\("select"/);
     assert.match(code, /function createSegmentedControl\(/);
     assert.match(code, /input\.type = "radio";/);
@@ -428,12 +462,13 @@ describe("newtab favorites source", () => {
 
   it("has a desktop dialog shell: modal role, add-link branch, atomic mutation runner, live region", async () => {
     const code = await source();
-    assert.match(code, /function openDesktopDialog\(dialog, \{ opener = focusedWidgetId\(\) \} = \{\}\)/);
-    assert.match(code, /function closeDesktopDialog\(/);
-    assert.match(code, /root\.setAttribute\("aria-modal", "true"\);/);
-    assert.match(code, /case "add-link":/);
+    const windows = await windowsSource();
+    assert.match(windows, /function openDesktopDialog\(dialog, \{ opener = focusedWidgetId\(\) \} = \{\}\)/);
+    assert.match(windows, /function closeDesktopDialog\(/);
+    assert.match(windows, /root\.setAttribute\("aria-modal", "true"\);/);
+    assert.match(windows, /case "add-link":/);
     assert.match(code, /async function runDesktopMutation\(action, \{ renderPending = true, onFailure = null \} = \{\}\)/);
-    assert.match(code, /widgetsService\.addFavorite\(payload, \{ columns \}\)/); // saveLink
+    assert.match(windows, /widgetsService\.addFavorite\(payload, \{ columns \}\)/); // saveLink
     assert.match(await moduleSource("statusLine.js"), /function announce\(text, \{ inWindow = false \} = \{\}\)/);
     assert.match(code, /function announce\(text, options\) \{ return statusLine\.announce\(text, options\); \}/);
     assert.match(code, /querySelector\("#desktop-live"\)/);
@@ -451,7 +486,8 @@ describe("newtab favorites source", () => {
   });
 
   it("Delete lives only in the confirm", async () => {
-    const code = await source();
+    const code = await windowsSource();
+    const page = await source();
     // AS-MO-02/03: Delete lives only in the confirm-delete dialog.
     const bodyOf = (name) => {
       const start = code.indexOf(`function ${name}(`);
@@ -460,7 +496,9 @@ describe("newtab favorites source", () => {
     };
     assert.match(bodyOf("buildDialogContent"), /action: "delete",\s*words: \["Delete", "Deleting\\u2026"\],\s*danger: true,/);
     assert.doesNotMatch(code, /\[data-favorite-action="delete"\]/);
+    assert.doesNotMatch(page, /\[data-favorite-action="delete"\]/);
     assert.doesNotMatch(code, /Delete inside the edit dialog/);
+    assert.doesNotMatch(page, /Delete inside the edit dialog/);
   });
   it("drops the dead min-width already overridden for every .favorite-input use site", async () => {
     const css = await readFile(new URL("../src/newtab.css", import.meta.url), "utf8");
@@ -486,7 +524,8 @@ describe("newtab favorites source", () => {
     const code = await source();
     assert.match(code, /from "\.\/widgetsStore\.js"/);
     assert.match(await settingsSource(), /^import \{ ENSURED_IDS, INVALID_WIDGETS_MESSAGE \} from "\.\/widgetsStore\.js";$/m);
-    assert.match(code, /import \{\s*INVALID_WIDGETS_MESSAGE,\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
+    assert.match(await gridActionsSource(), /^import \{ INVALID_WIDGETS_MESSAGE \} from "\.\/widgetsStore\.js";$/m);
+    assert.match(code, /import \{\s*WIDGETS_META_KEY,\s*createWidgetsStore,\s*ensureWidgetsLayout,\s*hasEverySystemTile,\s*inspectWidgetsMeta,\s*resetUnreadableWidgets\s*\} from "\.\/widgetsStore\.js";/);
     const boot = code.slice(code.indexOf("if (favoritesRoot) {\n  void (async () => {"), code.indexOf("})();", code.indexOf("if (favoritesRoot)")));
     const order = ['const metaKind = inspectWidgetsMeta(rawMeta);', 'metaKind === "newer"', 'metaKind === "invalid"', "await ensureWidgetsLayout(syncStorageArea, { screen: firstScreen() });", 'ensured.meta === "invalid"', "widgetsState = await widgetsService.getState();"].map((n) => boot.indexOf(n));
     assert.ok(order.every((i) => i >= 0), order.join());
@@ -617,35 +656,40 @@ describe("newtab city modal source", () => {
   };
 
   it("opens the city window as a desktop dialog of its own under body, present only while open", async () => {
-    const code = await source();
+    const code = await windowsSource();
+    const page = await source();
     const open = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
     assert.match(open, /root\.setAttribute\("role", "dialog"\);\s*root\.setAttribute\("aria-modal", "true"\);\s*root\.setAttribute\("aria-labelledby", "desktop-dialog-title"\);/);
     assert.match(open, /document\.body\.append\(backdrop, root\);/);
-    assert.match(code, /return dialog\.kind === "city" \? weatherScreen\.cityWindowStep : settingsScreen\.settingsStep;/);
+    assert.match(code, /return dialog\.kind === "city" \? cityWindowStep\(\) : settingsWindowStep\(\);/);
+    assert.match(windowsDeps(page), /\n  cityWindowStep: \(\) => weatherScreen\.cityWindowStep,\n  settingsWindowStep: \(\) => settingsScreen\.settingsStep,\n/);
     assert.match(open, /step = buildDialogContent\(root, dialog\);[\s\S]*desktopShell\.open\(step\);/);
     assert.match(code, /desktopShell\?\.dispose\(\);\s*desktopShell = null;/);
     assert.match(code, /document\.querySelectorAll\("\.desktop-dialog, \.desktop-backdrop"\)\.forEach\(\(node\) => node\.remove\(\)\);\s*desktopDialogRoot = null;/);
   });
 
   it("makes the desktop inert while a window is open and restores it on close", async () => {
-    const code = await source();
+    const code = await windowsSource();
     const show = between(code, "function openDesktopDialog(", "function closeDesktopDialog(");
     const hide = between(code, "function closeDesktopDialog(", "\n}\n");
     assert.match(show, /favoritesRoot\.inert = true;/);
     assert.match(show, /hideTooltip\(\);/);
     assert.match(hide, /favoritesRoot\.inert = false;/);
     assert.doesNotMatch(code, /favoritesPanelRoot/);
+    assert.doesNotMatch(await source(), /favoritesPanelRoot/);
   });
   it("focuses the city field outside the first opening of the first run and returns focus to the opener, looked up at close time", async () => {
     const code = await source();
     const weather = await screenSource();
+    const windows = await windowsSource();
     assert.match(between(weather, "function buildCityStep(", "\n}\n"), /focus: \(\) => picker\.input,/);
     assert.match(between(await firstRunSource(), "const cityWizardStep = {", "\n};\n"), /if \(opened\) return picker\.input;\s*opened = true;\s*return null;/);
     assert.match(code, /openDesktopDialog\(\{ kind: "city", id: target\.dataset\.metricId \}, \{ opener: \{ id: "weather:hint", badge: false \} \}\);/);
-    assert.match(code, /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
+    assert.match(windows, /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
     assert.match(code, /const EDIT_TILE_SELECTOR = '\[data-widget-id="chrome:edit"\]';/);
     assert.match(weather, /const HINT_TILE_SELECTOR = '\[data-widget-id="weather:hint"\]';/);
     assert.doesNotMatch(code, /CHANGE_CITY_SELECTOR/);
+    assert.doesNotMatch(windows, /CHANGE_CITY_SELECTOR/);
     assert.doesNotMatch(weather, /CHANGE_CITY_SELECTOR/);
     assert.doesNotMatch(await firstRunSource(), /CHANGE_CITY_SELECTOR/);
   });
@@ -667,7 +711,7 @@ describe("newtab city modal source", () => {
     assert.match(wizard, /wizardHoldsWork: \(\) => Boolean\(wizardWorks\),/);
     assert.match(wizard, /wizardDepth: \(\) => wizardShell\?\.depth \?\? 0,/);
     assert.match(await tooltipSource(), /isShown: \(\) => !tooltipLayer\.hidden/);
-    assert.match(handler, /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) desktopShell\.escape\(\);/, "one level for one press");
+    assert.match(handler, /if \(!event\.repeat && !weatherScreen\.openCityBlock\(\)\?\.escape\(\)\) windowsScreen\.dialogShell\(\)\.escape\(\);/, "one level for one press");
   });
   it("traps Tab inside the modal; open list items are part of the cycle, hidden controls are not", async () => {
     const code = await source();
@@ -698,7 +742,7 @@ describe("newtab city modal source", () => {
 
   it("the Tab trap covers the first run or the desktop dialog, whichever is open", async () => {
     const code = await source();
-    assert.match(code, /const trapRoot = firstRunScreen\.openWizardRoot\(\) \?\? desktopDialogRoot;/);
+    assert.match(code, /const trapRoot = firstRunScreen\.openWizardRoot\(\) \?\? windowsScreen\.dialogRoot\(\);/);
     assert.match(await firstRunSource(), /openWizardRoot: \(\) => onboardingWizardRoot,/);
   });
 
@@ -723,12 +767,14 @@ describe("newtab city modal source", () => {
     const build = between(code, "function buildOnboardingWizard()", "function hideOnboardingWizard(");
     assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < deps\.dialogBackdropGuardMs\(\);/);
     assert.match(firstRunDeps(page), /\n  dialogBackdropGuardMs: \(\) => DIALOG_BACKDROP_GUARD_MS,\n/);
-    assert.match(page, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
+    const windows = await windowsSource();
+    assert.match(windows, /^export const DIALOG_BACKDROP_GUARD_MS = 300;/m);
+    assert.match(page, /import \{ ADD_TILE_SELECTOR, DIALOG_BACKDROP_GUARD_MS, createWindowsScreen \} from "\.\/windowsScreen\.js";/);
     assert.match(build, /backdrop\.addEventListener\("click", \(event\) => \{\s*if \(event\.detail < 2 && !wizardFresh\(\) && !wizardWorks\) pressWizard\(\);/);
     assert.match(build, /addEventListener\("focusin", \(\) => \{\s*onboardingWizardHadFocus = true;/);
     assert.doesNotMatch(build, /addEventListener\("pointerup"/);
     assert.match(build, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/, "a press on the backdrop keeps the focus");
-    assert.match(page, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);/, "the same for the backdrop of a window");
+    assert.match(windows, /if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| busy\(\)\) return;\s*desktopShell\.outside\(\);/, "the same for the backdrop of a window");
   });
 
   it("runs a city change with a timeout, clears the read error and redraws the weather", async () => {
@@ -892,7 +938,7 @@ describe("newtab onboarding wizard boot source", () => {
       assert.ok(live.includes(part), part);
     }
     const page = await source();
-    for (const line of ["  openedAsOptions: () => openedAsOptions,", "  windowOpen: () => Boolean(desktopDialogRoot),", "  gridNewer: () => widgetsNewer,", "  cityRead: () => weatherScreen.cityRead(),", "  storedLocation: () => weatherScreen.storedLocation(),"]) {
+    for (const line of ["  openedAsOptions: () => openedAsOptions,", "  windowOpen: () => Boolean(windowsScreen.dialogRoot()),", "  gridNewer: () => widgetsNewer,", "  cityRead: () => weatherScreen.cityRead(),", "  storedLocation: () => weatherScreen.storedLocation(),"]) {
       assert.ok(firstRunDeps(page).includes(`\n${line}\n`), line);
     }
     // docs/weather-screen.md decision 5: the two questions answer with the state of the module itself
@@ -1132,7 +1178,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(shell, /target: "_blank", rel: "noopener noreferrer"/);
     assert.match(shell, /" \(opens in a new tab\)"/);
     assert.doesNotMatch(shell, /innerHTML/);
-    const open = fn(code, "openDesktopDialog");
+    const open = fn(await windowsSource(), "openDesktopDialog");
     assert.match(open, /if \(!\["city", "settings"\]\.includes\(dialog\.kind\) \|\| !ensureFailureShown\(\)\) showDesktopStatus\(""\);/);
     assert.match(open, /\n  ignoreSecondClick\(backdrop\);/); // the shell guards its own steps
     // the labels of the options too (docs/size-for-all.md decision 3, docs/window-shell.md)
@@ -1142,11 +1188,12 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("the second door: every end of the boot opens the window, the wizard never opens in that load, a close cleans the address (docs/app-settings.md decision 9)", async () => {
     const code = await source();
+    assert.match(windowsDeps(code), /\n  openedAsOptions: \(\) => openedAsOptions,\n/);
     assert.match(code, /const openedAsOptions = location\.search === "\?settings";/);
     // One place after the whole boot, so also after its first branch: without chrome.storage there is no widgetsService (AS-SET-12).
     assert.match(code, /if \(!widgetsService\) \{\s*favoritesError = "Chrome APIs for the grid are unavailable\.";\s*renderFavorites\(\);\s*return;/);
     assert.match(code, /\n  \}\)\(\)\.then\(\(\) => \{\s*(?:\/\/[^\n]*\s*)*if \(openedAsOptions\) openSettings\(\);\s*\}\);/);
-    assert.match(fn(code, "closeDesktopDialog"), /if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
+    assert.match(fn(await windowsSource(), "closeDesktopDialog"), /if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);\s*if \(openedAsOptions\(\) && location\.search\) history\.replaceState\(history\.state, "", location\.pathname\);/);
   });
 
   it("the switch of edit mode is chrome:edit; no SETTINGS_TILE name is left in src/ (docs/app-settings.md R1)", async () => {
@@ -1289,13 +1336,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   it("Task 10: edit, confirm-delete and weather dialogs, the Add menu and the hide/restore actions (copy, kinds, wiring)", async () => {
     const code = await source();
     const weather = await screenSource();
-    const build = fn(code, "buildDialogContent");
+    const windows = await windowsSource();
+    const build = fn(windows, "buildDialogContent");
+    const panel = await gridActionsSource(); // docs/windows-grid-actions.md: the confirmed actions live with the panel
     for (const kind of ["add-link", "edit-link", "confirm-delete", "confirm-hide-weather", "edit-weather", "confirm-reset-grid"]) assert.ok(build.includes(`case "${kind}":`), kind);
     // docs/confirmations.md decision 3: the title alone, the whole name (else the domain) under the tile, the sentence
     assert.match(build, /title: "Delete link\?",\s*picture: stageOf\(createStageTile\(item, size, copyDrawnIcon\(item\)\), size\),\s*parts: \[createNode\("p", "confirm__name", item\.label\.trim\(\) \|\| item\.domain\), createWindowText\("This deletes the link from your grid\."\)\],/);
-    assert.match(fn(code, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
+    assert.match(fn(windows, "saveLink"), /widgetsService\.updateFavorite\(item\.id, payload, \{ columns \}\)/);
     // run 58 (decision 5) replaces two pins that named the size-only rule: Save compares both values with the opening ones and the payload carries only what changed (two tabs, fix round)
-    assert.match(fn(code, "saveWeather"), /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
+    assert.match(fn(windows, "saveWeather"), /widgetsService\.updateWeatherMetric\(item\.id, input, \{ columns \}\)/);
     const cityLine = await weatherWindowSource();
     assert.match(cityLine, /const input = changed\(draft, opened\);\s*if \(!input\) return deps\.close\(\);/, "an unchanged Save writes nothing (docs/weather-window.md decision 7)");
     // docs/first-run-city.md decision 7: Edit weather names the city in one line and changes it nowhere.
@@ -1303,13 +1352,15 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(cityLine, /"No city yet\. Choose one in Settings\."/);
     assert.match(cityLine, /const line = createNode\("p", "city-line"\);[\s\S]*?line\.dataset\.weatherDialogCity = "";/);
     assert.doesNotMatch(code, /desktop-dialog__city|"text-button"/);
+    assert.doesNotMatch(windows, /desktop-dialog__city|"text-button"/);
     assert.doesNotMatch(weather, /desktop-dialog__city|"text-button"/);
-    assert.match(code, /aria-labelledby/);
+    assert.doesNotMatch(panel, /desktop-dialog__city|"text-button"/);
+    assert.match(windows, /aria-labelledby/);
     // AS-MO-09 / AS-MO-16: weather − opens the hide confirm; titles, body, Hide, announcement.
     for (const text of ["Hide temperature?", "Hide precipitation?", "Hide air quality?", "Hide UV index?", "Temperature hidden", "Precipitation hidden", "Air quality hidden", "UV index hidden"]) {
       assert.ok(weather.includes(text), text);
     }
-    assert.ok(code.includes("This hides the tile from your grid. You can add it again from Add."));
+    assert.ok(windows.includes("This hides the tile from your grid. You can add it again from Add."));
     assert.match(build, /action: "hide",\s*words: \["Hide", "Hiding\\u2026"\],\s*run: \(\) => hideWeatherMetric\(item\.id\)/);
     assert.doesNotMatch(fn(code, "handleEditModeClick"), /hideWeatherMetric\(/);
     assert.match(fn(code, "handleEditModeClick"), /confirm-hide-weather/);
@@ -1318,7 +1369,7 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
       await readFile(new URL("../src/linkWindow.js", import.meta.url), "utf8"),
       /export const SIZES = \[\s*\["1x1", "1×1", null, "1×1, 1 wide, 1 high"\],\s*\["1x2", "1×2", null, "1×2, 1 wide, 2 high"\],\s*\["2x1", "2×1", null, "2×1, 2 wide, 1 high"\],\s*\["2x2", "2×2", null, "2×2, 2 wide, 2 high"\]\s*\];/
     ); // one list for the three windows; docs/tile-size-followups.md decision 2: an accessible name that starts with the visible text
-    assert.match(fn(code, "buildDialogContent"), /createSegmentedControl\("size", SIZES,/);
+    assert.match(fn(windows, "buildDialogContent"), /createSegmentedControl\("size", SIZES,/);
     // Add link starts on 1×1 in its window (src/linkDraft.js); Edit weather says a failed write in the role=alert line of its window.
     assert.match(cityLine, /screen\.fail\(result\.message, button\);\s*button\.focus\(\);/);
     // Add menu: role=menu named Add; one list with the hidden metrics by name; one menu per activation.
@@ -1329,15 +1380,19 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(fn(code, "activateAddTile"), /if \(addMenuRoot\) \{\s*focusMenuItem\(0\);\s*return;/, "a second activation keeps the one menu");
     assert.match(code, /\} else if \(layer === "menu"\) \{\s*closeAddMenu\(\{ focusAdd: true \}\);/);
     // Hide / restore / delete go through the atomic runner; the hint's badge carries its metric id, never weather:hint.
-    assert.match(fn(code, "hideWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: false \}, \{ columns \}\)/);
-    assert.match(fn(code, "restoreWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: true \}, \{ columns \}\)/);
-    assert.match(fn(code, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
+    assert.match(fn(panel, "hideWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: false \}, \{ columns \}\)/);
+    assert.match(fn(panel, "restoreWeatherMetric"), /widgetsService\.updateWeatherMetric\(metricId, \{ enabled: true \}, \{ columns \}\)/);
+    assert.match(fn(panel, "confirmDeleteFavorite"), /const next = neighborTargets\(id\);[\s\S]*widgetsService\.deleteFavorite\(id, \{ columns \}\)/);
+    assert.match(windowsDeps(code), /\n  editTileId: \(\) => EDIT_TILE_ID,\n/);
+    assert.match(windowsDeps(code), /\n  hideWeatherMetric: \(metricId\) => gridActionsScreen\.hideWeatherMetric\(metricId\)\n/);
+    assert.match(gridActionsDeps(code), /\n  editTileId: \(\) => EDIT_TILE_ID,\n/);
+    assert.match(code, /^function restoreWeatherMetric\(metricId\) \{ return gridActionsScreen\.restoreWeatherMetric\(metricId\); \}$/m);
     assert.match(fn(code, "neighborTargets"), /\[ids\[index \+ 1\], ids\[index - 1\]\]\), EDIT_TILE_ID\]/);
     assert.match(fn(code, "handleEditModeClick"), /tile\.dataset\.metricId \?\? tile\.dataset\.widgetId/);
     assert.match(fn(weather, "createCityHintTile"), /if \(!editing\) button\.dataset\.favoriteAction = "set-city";/);
     // closeDesktopDialog takes a widget id, an { id, badge } target or a list; the weather dialog falls back to its metric.
-    assert.match(fn(code, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
-    assert.match(fn(code, "closeDesktopDialog"), /const fallback = \[desktopUi\.dialog\?\.id \?\? null, desktopUi\.dialog\?\.kind === "city" \? EDIT_TILE_ID : null\];/, "the city window ends on Edit grid when its tile is gone");
+    assert.match(fn(windows, "closeDesktopDialog"), /if \(restoreFocusTo\) focusWidgetTarget\(\[restoreFocusTo, fallback\]\.flat\(\), \{ preventScroll: true, reveal, tooltip \}\);/);
+    assert.match(fn(windows, "closeDesktopDialog"), /const fallback = \[desktopUi\(\)\.dialog\?\.id \?\? null, desktopUi\(\)\.dialog\?\.kind === "city" \? editTileId\(\) : null\];/, "the city window ends on Edit grid when its tile is gone");
     assert.match(fn(code, "focusWidgetTarget"), /typeof target === "string" \? \{ id: target, badge: false \} : target/);
   });
 
@@ -1376,9 +1431,10 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
 
   it("Task 11: edit dialogs select the displayed size, never reading a stored grid that a lenient read may have dropped", async () => {
     const code = await source();
-    const build = fn(code, "buildDialogContent");
+    const windows = await windowsSource();
+    const build = fn(windows, "buildDialogContent");
     assert.doesNotMatch(build, /item\.grid\.[wh]/);
-    const open = fn(code, "openWeatherWindow");
+    const open = fn(windows, "openWeatherWindow");
     assert.doesNotMatch(open, /item\.grid\.[wh]/);
     assert.match(open, /size: displayedSize\(item\),/);
     assert.match(await weatherWindowSource(), /size: `\$\{deps\.size\.w\}x\$\{deps\.size\.h\}`,/);
@@ -1402,8 +1458,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("Task 11: add and edit (Auto color) sample the favicon accent after a successful write", async () => {
-    const code = await source();
-    assert.match(fn(code, "saveLink"), /const added = widgetsState\?\.items\.findLast\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\);\s*return \{ ok: true, id: item\?\.id \?\? added\?\.id \};/);
+    const code = await windowsSource();
+    assert.match(fn(code, "saveLink"), /const added = gridState\(\)\?\.items\.findLast\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\);\s*return \{ ok: true, id: item\?\.id \?\? added\?\.id \};/);
     assert.match(fn(code, "finishLinkSave"), /void refreshAutoAccent\(id\);/); // it returns at once for a link whose colour is not Auto
   });
 
@@ -1522,11 +1578,11 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
   });
 
   it("the Size switches have words only, each with an accessible name (docs/tile-size-followups.md decision 2; the shapes of decisions 1 and 3 are gone with the old Edit weather)", async () => {
-    const code = await source();
+    const code = await windowsSource();
     const segmented = fn(code, "createSegmentedControl");
     assert.match(segmented, /for \(const \[value, text, glyph, accessibleName\] of options\)/);
     assert.match(segmented, /if \(accessibleName\) input\.setAttribute\("aria-label", accessibleName\);/);
-    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
+    for (const name of ["newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js", "linkWindow.js", "weatherWindow.js", "controls.css", "surfaces.css", "newtab.css", "windows.css"]) {
       assert.doesNotMatch(await readFile(new URL(`../src/${name}`, import.meta.url), "utf8"), /segmented__glyph|--glyph-long|--glyph-short|"size-[12]x[12]"|--size-[12]/, name);
     }
     // The segment rule lives in its own 451px block.
@@ -1606,8 +1662,8 @@ describe("newtab desktop grid source (DOM contract, normal mode)", () => {
     assert.match(code, /const LAYOUT_RESET_MESSAGE = "Your grid was reset in another tab\.";/);
     assert.match(code, /const LAYOUT_RESTORE_FAILED_MESSAGE = "Couldn't restore your grid\. Reload this tab\.";/);
     // "Link added" is spoken only when Edit grid is there (after a failed heal the alert speaks)
-    const done = fn(code, "finishLinkSave");
-    assert.match(done, /const healed = widgetsState\?\.items\.some\(\(entry\) => entry\.id === EDIT_TILE_ID\);/);
+    const done = fn(await windowsSource(), "finishLinkSave");
+    assert.match(done, /const healed = gridState\(\)\?\.items\.some\(\(entry\) => entry\.id === editTileId\(\)\);/);
     assert.match(done, /if \(item \|\| healed\) announce\(item \? "Link saved" : "Link added"\);/);
     const styles = await css();
     assert.match(styles, /\.desktop\[tabindex="-1"\]:focus \{\s*outline: none;\s*\}/);
@@ -1725,7 +1781,7 @@ describe("modal overlay: tokens, rows, footers, segmented (AS-MO-11, AS-MO-15)",
   };
 
   it("the tokens of the dialog footer, of the form row and --form-footer-padding-y are gone from src/", async () => {
-    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js"]) {
+    for (const name of ["design-tokens.css", "controls.css", "surfaces.css", "newtab.css", "newtab.js", "statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
       assert.doesNotMatch(await read(name), /--modal-actions-margin-top|--form-footer-padding-y|--form-row|--form-label-width|favorite-form__row|\.favorite-form\b(?!__footer)/, name);
     }
   });
@@ -2251,7 +2307,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
   });
 
   it("accent-uses-checker: the auto accent classifies the loaded image and samples that same image", async () => {
-    const body = functionText(await source(), "resolveAutoBackgroundColor");
+    const body = functionText(await windowsSource(), "resolveAutoBackgroundColor");
     assert.match(body, /await loadBrowserImage\(iconModel\.src\)/);
     assert.match(body, /\.classifyImage\(\s*iconModel\.src,\s*image\s*\)/);
     assert.match(body, /=== "default"\)?\s*\{?\s*return fallback;/);
@@ -2261,7 +2317,7 @@ describe("default favicon fallback source pins (run 32, docs/favicon-globe-fallb
 
   // docs/emoji-icon.md decision 7
   it("an emoji link samples its emoji drawn on a canvas, centred by its painted box, with the domain colour as the fallback", async () => {
-    const code = await source();
+    const code = await windowsSource();
     const resolve = functionText(code, "resolveAutoBackgroundColor");
     assert.match(resolve, /if \(iconModel\.type === "emoji"\) \{\s*if \(toEmoji\(iconModel\.emoji\) === null\) return fallback;[^\n]*\s*return \(await extractImageBackgroundColor\(iconModel\.emoji, \{ loadImage: drawEmojiCanvas, createCanvas: createBrowserCanvas \}\)\) \?\? fallback;\s*\}/);
     assert.ok(resolve.indexOf('iconModel.type === "emoji"') < resolve.indexOf("!iconModel.sampleable"), "an emoji is not sampleable as an image: it is handled first");
@@ -2285,7 +2341,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   }
 
   it("AS-OWP-01: a document capture listener swallows pointer clicks for 300 ms after a close (decision 1)", async () => {
-    const code = await source();
+    const code = await windowsSource();
     assert.match(code, /const POST_CLOSE_CLICK_GUARD_MS = 300;/);
     assert.match(functionText(code, "armPostCloseClickGuard"), /postCloseGuardUntil = performance\.now\(\) \+ POST_CLOSE_CLICK_GUARD_MS;/);
     const listener = code.match(/document\.addEventListener\(\s*"click",\s*\(event\) => \{([\s\S]*?)\},\s*true\s*\);/);
@@ -2296,7 +2352,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   });
 
   it("AS-OWP-01/03: both close functions arm the guard once the node is removed", async () => {
-    const code = await source();
+    const code = await windowsSource();
     const wizard = await firstRunSource();
     const hide = functionText(wizard, "hideOnboardingWizard");
     assert.equal(hide.split("armPostCloseClickGuard();").length, 2, "hideOnboardingWizard arms the guard exactly once");
@@ -2318,7 +2374,7 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
   });
 
   it("AS-OWP-01: opening the wizard clears the guard of the previous close", async () => {
-    const code = await source();
+    const code = await windowsSource();
     assert.match(functionText(code, "clearPostCloseClickGuard"), /postCloseGuardUntil = 0;/);
     assert.match(functionText(await firstRunSource(), "showOnboardingWizard"), /clearPostCloseClickGuard\(\);/);
   });
@@ -2331,11 +2387,11 @@ describe("onboarding wizard polish source pins (run 42, docs/onboarding-wizard-p
     assert.equal(wizard.split("focusAfterRenderWithoutScroll(").length, 2, "only the wizard close asks for it");
     assert.match(firstRunDeps(code), /\n  editTileSelector: \(\) => EDIT_TILE_SELECTOR,\n/);
     assert.match(functionText(code, "focusAfterRenderWithoutScroll"), /pendingFocus = targets;\s*(?:\/\/[^\n]*\s*)*pendingFocus\.preventScroll = true;\s*applyPendingFocus\(\);/);
-    assert.doesNotMatch(functionText(code, "closeDesktopDialog"), /\.preventScroll = true/);
+    assert.doesNotMatch(functionText(await windowsSource(), "closeDesktopDialog"), /\.preventScroll = true/);
     const apply = functionText(code, "applyPendingFocus");
     assert.match(apply, /const selectors = pendingFocus;\s*const preventScroll = selectors\.preventScroll === true;\s*pendingFocus = null;/);
     assert.match(apply, /target\.focus\(\{ preventScroll \}\);/);
-    assert.equal(`${code}\n${wizard}`.split("preventScroll = true").length, 2, "one place sets the flag");
+    assert.equal(`${code}\n${wizard}\n${await windowsSource()}\n${await gridActionsSource()}`.split("preventScroll = true").length, 2, "one place sets the flag");
     // a re-render that happens after the focus (the node is replaced) restores it without scrolling too
     assert.match(functionText(code, "restoreFocus"), /node\?\.focus\(\{ preventScroll: true \}\);/);
   });
@@ -2434,7 +2490,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   });
 
   it("decision 4: ADDED_HIGHLIGHT_MS, the attribute, --added-delay, animationend filter, smooth scroll that falls back to auto", async () => {
-    const code = await source();
+    const code = await windowsSource();
     assert.match(code, /const ADDED_HIGHLIGHT_MS = 2000;/);
     assert.match(code, /dataset\.justAdded = "true"|setAttribute\("data-just-added", "true"\)/);
     assert.match(code, /style\.setProperty\("--added-delay", /);
@@ -2445,7 +2501,7 @@ describe("link dialog validation source pins (run 43, docs/link-dialog-validatio
   });
 
   it("the new link is the LAST favorite of the set difference, not the first (two tabs adding at once)", async () => {
-    const save = functionText(await source(), "saveLink");
+    const save = functionText(await windowsSource(), "saveLink");
     assert.doesNotMatch(save, /\.find\(\(entry\) => entry\.type === "favorite" && !previousIds\.has\(entry\.id\)\)/);
     assert.match(save, /findLast\([^;]*!previousIds\.has/);
   });
@@ -2675,6 +2731,8 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
     assert.doesNotMatch(weather, write, "no assignment to the live region in weatherScreen.js");
     assert.doesNotMatch(stripComments(await firstRunSource()), write, "no assignment to the live region in firstRunScreen.js");
     assert.doesNotMatch(stripComments(await settingsSource()), write, "no assignment to the live region in settingsScreen.js");
+    assert.doesNotMatch(stripComments(await windowsSource()), write, "no assignment to the live region in windowsScreen.js");
+    assert.doesNotMatch(stripComments(await gridActionsSource()), write, "no assignment to the live region in gridActionsScreen.js");
     assert.match(weather, /announce\("Weather updated"\)/);
   });
 
@@ -2781,7 +2839,7 @@ describe("city modal focus and copy source (run 44, docs/city-modal-focus-copy.m
 
   // ---- Decision 9 / AS-CMF-19: the second press does not move focus ----
   it("AS-CMF-19: a capture mousedown listener checks the guard window before preventing default", async () => {
-    const code = await strippedSource();
+    const code = stripComments(await windowsSource());
     const call = code.search(/document\.addEventListener\(\s*"mousedown"/);
     assert.notEqual(call, -1, "a document mousedown listener");
     let depth = 0;
@@ -2945,8 +3003,9 @@ describe("drag scrolling source pins (run 47, docs/drag-scroll-target.md)", () =
 
   it("the hold is not released by a drag start or by opening a dialog", async () => {
     const code = stripComments(await source());
-    for (const name of ["beginPointerDrag", "openDesktopDialog"]) {
-      assert.doesNotMatch(topLevelFunction(code, name), /--drag-hold|pageHoldHeight|holdReleasable/, `${name} does not release or touch the hold`);
+    const windows = stripComments(await windowsSource());
+    for (const [name, text] of [["beginPointerDrag", code], ["openDesktopDialog", windows]]) {
+      assert.doesNotMatch(topLevelFunction(text, name), /--drag-hold|pageHoldHeight|holdReleasable/, `${name} does not release or touch the hold`);
     }
   });
 
@@ -2989,7 +3048,7 @@ describe("typography and copy source pins (run 49)", () => {
   it("a segmented option keeps a bold-face reserve above 451 px and 4 px of vertical room; the nowrap block has no reserve (run 53, decision 12)", async () => {
     const controls = (await readFile(new URL("../src/controls.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
     const surfaces = (await readFile(new URL("../src/surfaces.css", import.meta.url), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
-    const segmented = topLevelFunction(await source(), "createOptionLabel");
+    const segmented = topLevelFunction(await windowsSource(), "createOptionLabel");
     // the label is a grid whose one cell holds the visible text and the hidden bold copy; the text itself is one textContent node (createNode's third argument)
     assert.match(segmented, /label\.dataset\.text = text;/);
     assert.match(segmented, /createNode\("i", "segmented__content"\)/);
@@ -3049,8 +3108,10 @@ describe("typography and copy source pins (run 49)", () => {
     const code = await source();
     assert.match(code, /const ENSURE_FAILED_MESSAGE =\s*"Couldn't add the weather and settings tiles \u2014 Chrome Sync may be full or unavailable\. Free up sync space, then reload this tab to try again\.";/);
     assert.match(code, /favoritesError = "Chrome APIs for the grid are unavailable\.";/);
-    assert.equal(code.split('throw new Error("Link not found")').length - 1, 2, "the two stale-link guards of the drop and the edit say Link not found");
+    const windows = await windowsSource();
+    assert.equal(`${code}\n${windows}`.split('throw new Error("Link not found")').length - 1, 2, "the two stale-link guards of the drop and the edit say Link not found");
     assert.doesNotMatch(code, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/);
+    assert.doesNotMatch(windows, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/);
   });
 
   it("only the hint tile, the system tiles and showTooltipFor know the tooltip label: the weather tiles are unchanged (decision 6)", async () => {
@@ -3061,14 +3122,15 @@ describe("typography and copy source pins (run 49)", () => {
     tiles = tiles.replace(topLevelFunction(tiles, "createChromeTile"), "");
     let tooltip = await tooltipSource();
     tooltip = tooltip.replace(topLevelFunction(tooltip, "showTooltipFor"), "");
-    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource()), stripComments(await settingsSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
+    for (const text of [code, weather, tiles, tooltip, stripComments(await moduleSource("statusLine.js")), stripComments(await firstRunSource()), stripComments(await settingsSource()), stripComments(await windowsSource()), stripComments(await gridActionsSource())]) assert.doesNotMatch(text, /tooltipLabel|data-tooltip-label/);
   });
 });
 
 describe("a held Enter (docs/confirmations.md decision 9)", () => {
   it("one listener on the grid and on the two buttons of the panel, none on a tile of its own: whatever gets the focus from a closing window is not pressed", async () => {
     const code = stripComments(await source());
-    assert.match(code, /for \(const node of \[favoritesRoot, tidyButton, sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
+    assert.match(code, /for \(const node of \[favoritesRoot, gridActionsScreen\.tidyButton, gridActionsScreen\.sizeForAllButton\]\) node\.addEventListener\("keydown", ignoreHeldEnter\);/);
+    assert.doesNotMatch(stripComments(await gridActionsSource()), /ignoreHeldEnter/);
     assert.match(code, /menu\.addEventListener\("keydown", ignoreHeldEnter\);/, "the menu of Add stands outside the grid");
     assert.equal(code.split("ignoreHeldEnter").length - 1, 3, "the function and the two places that use it");
   });
@@ -3279,11 +3341,14 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
   it("scheduleDeferredDeskRefresh is called from renderFavorites and from the two closes that render nothing", async () => {
     const code = stripComments(await source());
     const wizard = stripComments(await firstRunSource());
-    for (const [name, text] of [["renderFavorites", code], ["closeDesktopDialog", code], ["hideOnboardingWizard", wizard]]) {
+    const windows = stripComments(await windowsSource());
+    for (const [name, text] of [["renderFavorites", code], ["closeDesktopDialog", windows], ["hideOnboardingWizard", wizard]]) {
       assert.equal(topLevelFunction(text, name).split("scheduleDeferredDeskRefresh();").length - 1, 1, name);
     }
     assert.match(firstRunDeps(code), /\n  scheduleDeferredDeskRefresh: \(\) => scheduleDeferredDeskRefresh\(\),\n/);
-    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 4, "the definition, those two calls and the one handed to the first run, nowhere else");
+    assert.equal(code.split("scheduleDeferredDeskRefresh(").length - 1, 4, "the definition, the call of renderFavorites and those handed to the windows and the first run, nowhere else");
+    assert.match(windowsDeps(code), /\n  scheduleDeferredDeskRefresh: \(\) => scheduleDeferredDeskRefresh\(\),\n/);
+    assert.equal(windows.split("scheduleDeferredDeskRefresh(").length - 1, 1, "the close of a window alone");
     assert.equal(wizard.split("scheduleDeferredDeskRefresh(").length - 1, 1, "the close of the wizard alone");
   });
 
@@ -3302,6 +3367,12 @@ describe("grid re-read on return source pins (run 50, docs/tab-return-refresh.md
       // the first run is handed scheduleDeferredDeskRefresh for its close (docs/first-run-screen.md decision 5): the destructuring and the one call
       if (name === "firstRunScreen.js") {
         assert.doesNotMatch(stripComments(text), /refreshDeskOnReturn/, name);
+        assert.equal(stripComments(text).match(/scheduleDeferredDeskRefresh/g).length, 2, name);
+        continue;
+      }
+      // the host of the windows is handed both (docs/windows-grid-actions.md decision 5): the destructuring and the one call of each
+      if (name === "windowsScreen.js") {
+        assert.equal(stripComments(text).match(/refreshDeskOnReturn/g).length, 2, name);
         assert.equal(stripComments(text).match(/scheduleDeferredDeskRefresh/g).length, 2, name);
         continue;
       }
@@ -3334,23 +3405,25 @@ describe("run 51: the screen for an unreadable grid and the reset (AS-UGR-22)", 
   });
 
   it("the dialog case names the title, the sentence, the red button and its write, and has no picture", async () => {
-    const build = topLevelFunction(await code(), "buildDialogContent");
+    const build = topLevelFunction(stripComments(await windowsSource()), "buildDialogContent");
     const from = build.indexOf('case "confirm-reset-grid":');
     const body = build.slice(from, build.indexOf("});", from));
     assert.match(body, /title: "Reset grid\?",\s*parts: \[createWindowText\("Your links and their pictures will be removed\."\)\],\s*action: "reset-grid",\s*words: \["Reset grid", "Resetting\\u2026"\],\s*danger: true,\s*run: resetGrid/);
     assert.doesNotMatch(body, /picture:/);
+    assert.match(windowsDeps(await code()), /\n  resetGrid: \(\) => resetGrid\(\),\n/);
   });
 
   it("the guards of decision 5: a pointer click in the first 300 ms and a click with detail > 1 do nothing (the shell, for every confirmation), every close arms the post-close guard", async () => {
     const src = await code();
+    const windows = stripComments(await windowsSource());
     assert.match(src, /openDesktopDialog\(\{ kind: "confirm-reset-grid" \}, \{ opener: null \}\)/);
     const shell = await readFile(new URL("../src/windowShell.js", import.meta.url), "utf8");
     assert.match(shell, /event\.detail > 0 && Date\.now\(\) - changedAt < PRESS_GUARD_MS/);
     assert.match(shell, /const PRESS_GUARD_MS = 300;/);
     assert.match(shell, /event\.detail > 1 &&/);
     assert.match(shell, /addEventListener\("mousedown", \(event\) => \(early\(event\) \|\| heldAt\(event\.target\)\) && event\.preventDefault\(\), captured\);/);
-    assert.match(topLevelFunction(src, "openConfirm"), /createConfirmWindow\(root, confirm, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => favoritesBusy \}\);\s*desktopShell = shell;/);
-    const close = topLevelFunction(src, "closeDesktopDialog");
+    assert.match(topLevelFunction(windows, "openConfirm"), /createConfirmWindow\(root, confirm, \{ onClose: \(\) => closeDesktopDialog\(\), isBusy: \(\) => busy\(\) \}\);\s*desktopShell = shell;/);
+    const close = topLevelFunction(windows, "closeDesktopDialog");
     assert.match(close, /if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);[\s\S]*?favoritesRoot\?\.querySelector\('\[data-grid-action="reset"\]'\)\?\.focus\(\{ preventScroll: true \}\);/);
     // the close button, Escape and the backdrop all end in closeDesktopDialog, and so does the catch of resetGrid
     assert.match(topLevelFunction(src, "resetGrid"), /catch \{[^\n]*\n\s*if \(generation === favoritesGeneration\) setFavoritesBusy\(false\);\s*closeDesktopDialog\(\{ restoreFocusTo: null \}\);/);
@@ -3478,11 +3551,12 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
 
   it("decision 2: the heal branch of runDesktopMutation shows the chip before the link window closes and the tile is revealed", async () => {
     const code = stripComments(await source());
+    const windows = stripComments(await windowsSource());
     const run = topLevelFunction(code, "runDesktopMutation");
     assert.match(run, /else if \(outcome\.healed\) \{\s*if \(notice === "silent"\) applySilentHeal\(\);\s*else showDesktopStatus\(LAYOUT_RESET_MESSAGE, \{ tone: "info" \}\);\s*\}\s*return true;/);
-    const save = topLevelFunction(code, "saveLink");
+    const save = topLevelFunction(windows, "saveLink");
     assert.ok(save.includes("runDesktopMutation(") && !save.includes("closeDesktopDialog("), "the write, which shows the chip, does not close the window");
-    const done = topLevelFunction(code, "finishLinkSave");
+    const done = topLevelFunction(windows, "finishLinkSave");
     assert.ok(done.indexOf("closeDesktopDialog(") < done.indexOf("revealAddedTile(id)"), "the close, then the reveal");
   });
 
@@ -3497,11 +3571,11 @@ describe("run 53 task 2: layers (AS-QDL-01, AS-QDL-02, AS-QDL-03, AS-QDL-05)", (
 
 describe("Add menu restore guard source pins (run 57, docs/wizard-trap-add-dblclick.md decisions 2 and 3)", () => {
   it("AS-WTA-05: postCloseGuardActive is a read-only helper of the one guard window", async () => {
-    const code = stripComments(await source());
+    const code = stripComments(await windowsSource());
     const helper = topLevelFunction(code, "postCloseGuardActive");
     assert.match(helper, /return performance\.now\(\) < postCloseGuardUntil;/);
     assert.doesNotMatch(helper, /postCloseGuardUntil =/, "it only reads");
-    assert.equal(code.split("const POST_CLOSE_CLICK_GUARD_MS =").length, 2, "no second window constant");
+    assert.equal(`${stripComments(await source())}\n${code}`.split("const POST_CLOSE_CLICK_GUARD_MS =").length, 2, "no second window constant");
   });
 
   it("AS-WTA-05: the restore branch of onAddMenuClick arms the guard exactly once, before the restore", async () => {
@@ -3537,7 +3611,7 @@ describe("run 58 task 3: the `On tile` switches (docs/tile-text-options.md decis
   const stripCss = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
 
   it("createToggleGroup builds div.chip-group[role=group] of checkbox inputs with an accessible name, each chip from the shared createSegmentedOption with the chip variant (the two eyes come from the variant) (run 62 Task 3, decision 3: no .segmented)", async () => {
-    const code = await source();
+    const code = await windowsSource();
     const group = stripComments(topLevelFunction(code, "createToggleGroup"));
     assert.match(group, /createNode\("div", "chip-group"\)/);
     assert.doesNotMatch(group, /segmented/, "the group is no longer a segmented control");
@@ -3836,14 +3910,16 @@ describe("run 59 task 4: weather and the return of the tab (docs/backlog-closeou
   it("decision 4: the window leaves an unchanged line alone, and follows the replaced and gone branches of retryWeather, every render of the weather tiles and the end of a pause", async () => {
     const all = await code();
     const screen = await weather();
+    const windows = stripComments(await windowsSource());
     assert.match(await weatherWindowSource(), /if \(line\.textContent !== text\) line\.textContent = text;/, "the only write is behind the comparison");
     const retry = topLevelFunction(screen, "retryWeather");
     assert.match(retry, /weatherLocation = null;\s*weatherLocationError = "";\s*clearTimeout\(weatherRetryTimer\);\s*if \(!automatic && !deps\.persistentShown\(\)\) showDesktopStatus\(""\);\s*syncCityShown\(\);\s*weatherOnlineMemory = null;/, "the gone branch");
     assert.match(retry, /if \(replaced\) \{\s*weatherResult = result;[\s\S]*?\}\s*if \(!failed\) weatherLocationError = "";\s*if \(replaced\) syncCityShown\(\);/, "the replaced branch");
-    assert.match(topLevelFunction(all, "syncCityShown"), /desktopShell\?\.update\(\);/);
-    assert.match(topLevelFunction(all, "renderFavorites"), /weatherWindow\?\.sync\(\);/);
+    assert.match(topLevelFunction(windows, "syncCityShown"), /desktopShell\?\.update\(\);/);
+    assert.match(topLevelFunction(all, "renderFavorites"), /windowsScreen\.syncWeatherWindow\(\);/);
     assert.match(topLevelFunction(screen, "endWeatherRetryCooldown"), /deps\.refreshWeatherWindow\(\);/);
-    assert.match(all, /refreshWeatherWindow: \(\) => weatherWindow\?\.sync\(\),/);
+    assert.match(all, /refreshWeatherWindow: \(\) => windowsScreen\.syncWeatherWindow\(\),/);
+    assert.match(windows, /syncWeatherWindow: \(\) => weatherWindow\?\.sync\(\),/);
   });
 
   it("decision 4: a load at open that applies a city also syncs an open Edit weather dialog's city row", async () => {
@@ -3857,14 +3933,14 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
   const read = (name) => readFile(new URL(`../src/${name}`, import.meta.url), "utf8");
 
   it("decision 11: openDesktopDialog keeps the focus from a press on the card while a press is not taken (docs/confirmations.md decision 9), and from every press on the backdrop (docs/movable-windows.md decision 9)", async () => {
-    const open = topLevelFunction(await code(), "openDesktopDialog");
-    assert.match(open, /const keepFocus = \(event\) => \{\s*if \(!favoritesBusy && Date\.now\(\) - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS\) return;\s*const target = event\.target instanceof Element \? event\.target : null;\s*if \(target && !target\.closest\("input, button, label, select, textarea, a"\)\) event\.preventDefault\(\);\s*\};/);
+    const open = topLevelFunction(stripComments(await windowsSource()), "openDesktopDialog");
+    assert.match(open, /const keepFocus = \(event\) => \{\s*if \(!busy\(\) && Date\.now\(\) - desktopDialogOpenedAt >= DIALOG_BACKDROP_GUARD_MS\) return;\s*const target = event\.target instanceof Element \? event\.target : null;\s*if \(target && !target\.closest\("input, button, label, select, textarea, a"\)\) event\.preventDefault\(\);\s*\};/);
     assert.match(open, /backdrop\.addEventListener\("mousedown", \(event\) => event\.preventDefault\(\)\);/);
     assert.match(open, /root\.addEventListener\("mousedown", keepFocus\);/);
     assert.equal((open.match(/DIALOG_BACKDROP_GUARD_MS/g) ?? []).length, 2, "the existing constant is used (the backdrop click guard and this one), no new one");
     // the backdrop's own click guard is as before; what the press does is the shell's to say
-    assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| favoritesBusy\) return;\s*desktopShell\.outside\(\);\s*\}\);/);
-    assert.equal((await code()).split("const DIALOG_BACKDROP_GUARD_MS =").length, 2, "no second constant");
+    assert.match(open, /backdrop\.addEventListener\("click", \(\) => \{\s*if \(Date\.now\(\) - desktopDialogOpenedAt < DIALOG_BACKDROP_GUARD_MS \|\| busy\(\)\) return;\s*desktopShell\.outside\(\);\s*\}\);/);
+    assert.equal(`${await code()}\n${stripComments(await windowsSource())}\n${stripComments(await gridActionsSource())}`.split("const DIALOG_BACKDROP_GUARD_MS =").length, 2, "no second constant");
   });
 
   it("decision 13: the error of a window has a stable id, and the shell describes the control with it and takes it back", async () => {
@@ -3879,11 +3955,12 @@ describe("run 59 task 5: the Add menu, the dialog press, the city field and the 
 
   it("decision 10: the screen's paragraph loses role and aria-live when the Reset grid dialog first opens; no module flag; the screen is still built with an assertive alert", async () => {
     const all = await code();
-    const quiet = topLevelFunction(all, "quietUnreadableAlert");
+    const windows = stripComments(await windowsSource());
+    const quiet = topLevelFunction(windows, "quietUnreadableAlert");
     assert.match(quiet, /favoritesRoot\?\.querySelector\(":scope > \.grid-unreadable > p"\);\s*message\?\.removeAttribute\("role"\);\s*message\?\.removeAttribute\("aria-live"\);/);
-    assert.equal((all.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
-    assert.match(topLevelFunction(all, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) quietUnreadableAlert\(\);/);
-    assert.doesNotMatch(all, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
+    assert.equal((`${all}\n${windows}`.match(/quietUnreadableAlert\(\)/g) ?? []).length, 2, "the definition and one call, from the Reset grid branch of openDesktopDialog");
+    assert.match(topLevelFunction(windows, "openDesktopDialog"), /if \(dialog\.kind === "confirm-reset-grid"\) quietUnreadableAlert\(\);/);
+    assert.doesNotMatch(`${all}\n${windows}`, /alertSpoken|unreadableAlert(?:Spoken|Done)|\b(?:let|var) \w*(?:[Uu]nreadable|[Rr]eset|[Ss]creen|[Gg]rid|[Qq]uiet|[Ss]poken|[Aa]nnounced)\w*[Aa]lert\w* = (?:false|true|0|1)\b|\b(?:let|var) \w*[Aa]lert\w*(?:Unreadable|Reset|Screen|Grid|Quiet|Spoken|Announced|Once|Done)\w* = (?:false|true|0|1)\b/, "no boolean or counter flag for the screen's alert (a node or a function named for the alert is not one)");
     assert.match(all, /block\.append\(createStatus\(UNREADABLE_GRID_MESSAGE, \{ error: true, live: "assertive", full: true \}\), reset\);/);
     assert.match(all, /favoritesRoot\.replaceChildren\(createStatus\(NEWER_WIDGETS_MESSAGE, \{ error: true, live: "assertive", full: true \}\)\);/, "the newer screen keeps its alert");
   });
@@ -3979,7 +4056,7 @@ function applyReadDeskText(code) {
 describe("the Auto colour of a link (run 60, decision 7)", () => {
 
   it("refreshAutoAccent returns before any favicon read unless the item is Auto, then hands the decision to the service on the snapshot taken before the await (decision 4 of run 64)", async () => {
-    const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
+    const f = stripComments(topLevelFunction(await windowsSource(), "refreshAutoAccent"));
     const firstCheck = f.search(/!item \|\| item\.backgroundColorSource !== "auto"/);
     const snapshot = f.search(/const from = \{ url: item\.url, iconMode: item\.iconMode, customIconUrl: item\.customIconUrl \?\? null, emoji: item\.emoji \?\? null, iconUpload: item\.iconUpload \?\? null \};/);
     const read = f.indexOf("resolveAutoBackgroundColor(item)");
@@ -3989,12 +4066,13 @@ describe("the Auto colour of a link (run 60, decision 7)", () => {
     assert.ok(read < write, "the service call comes after the await of the colour");
     assert.match(f.slice(firstCheck, read), /return;/, "a link that is not Auto returns before the read");
     assert.equal(/updateFavorite/.test(f), false, "the late colour no longer goes through the general update");
-    assert.equal(/current\.backgroundColorSource|widgetsState\?\.items\.find/.test(f.slice(read)), false, "the decision after the await is not made on the state of this tab");
+    assert.equal(/current\.backgroundColorSource|gridState\(\)\?\.items\.find/.test(f.slice(read)), false, "the decision after the await is not made on the state of this tab");
   });
 
   it("refreshAutoAccent shows a written colour, does nothing for an equal one, and for a changed or deleted link re-reads the grid only in a visible tab", async () => {
-    const f = stripComments(topLevelFunction(await source(), "refreshAutoAccent"));
-    assert.match(f, /if \(result\.outcome === "written"\) \{\s*widgetsState = result\.state;\s*renderFavorites\(\);\s*\} else if \(result\.outcome === "changed" && document\.visibilityState === "visible"\) \{\s*void refreshDeskOnReturn\(\);\s*\}/);
+    const f = stripComments(topLevelFunction(await windowsSource(), "refreshAutoAccent"));
+    assert.match(f, /if \(result\.outcome === "written"\) \{\s*setGridState\(result\.state\);\s*renderFavorites\(\);\s*\} else if \(result\.outcome === "changed" && document\.visibilityState === "visible"\) \{\s*void refreshDeskOnReturn\(\);\s*\}/);
+    assert.match(windowsDeps(await source()), /\n  setGridState: \(state\) => setGridState\(state\),\n/);
     assert.match(f, /\} catch \{/, "the silent catch stays");
     assert.equal((f.match(/renderFavorites\(\)/g) ?? []).length, 1, "the grid is drawn from this function only for a written colour (the returned state of another tab is never drawn here)");
     assert.equal((f.match(/refreshDeskOnReturn\(\)/g) ?? []).length, 1);
@@ -4259,7 +4337,7 @@ describe("run 62 Task 1: capsule buttons and `cursor: wait` only while busy", ()
   it("a confirmation sets aria-busy while it writes, through the look of the link window; Edit weather does not disable a button for a write", async () => {
     const code = await source();
     assert.match(await readFile(new URL("../src/confirmWindows.js", import.meta.url), "utf8"), /const end = startWriting\(root, screen, button, working\);/);
-    assert.equal((code.match(/desktopDialogRoot\??\.setAttribute\("aria-busy"/g) ?? []).length, 0, "no other place sets it on a dialog");
+    for (const text of [code, await windowsSource(), await gridActionsSource()]) assert.equal((text.match(/(?:desktopDialogRoot|dialogRoot\(\))\??\.setAttribute\("aria-busy"/g) ?? []).length, 0, "no other place sets it on a dialog");
   });
 
   it(".row[aria-disabled] and .icon-button:disabled keep cursor default", async () => {
@@ -4791,16 +4869,18 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
 
   it("newtab.js and newtab.html name none of the three classes (nor their parts); only showTidyStrip builds the strip", async () => {
     const code = stripComments(await source());
+    const panel = stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the strip is built with the panel
     const html = (await readFile(new URL("../src/newtab.html", import.meta.url), "utf8")).replace(/<!--[\s\S]*?-->/g, "");
-    assert.equal((code.match(/action-strip/g) ?? []).length, 2);
-    assert.equal((topLevelFunction(code, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
+    assert.equal((`${code}\n${panel}`.match(/action-strip/g) ?? []).length, 2);
+    assert.equal((topLevelFunction(panel, "showTidyStrip").match(/action-strip/g) ?? []).length, 2);
     assert.doesNotMatch(html, word("action-strip"));
     // docs/window-shell.md decision 6: the old choice row and its builder are gone
-    assert.doesNotMatch(code + html, word("choice-row"));
-    assert.doesNotMatch(code, word("icon-bar"));
+    assert.doesNotMatch(code + panel + html, word("choice-row"));
+    assert.doesNotMatch(code + panel, word("icon-bar"));
     assert.doesNotMatch(html, word("icon-bar"));
     for (const name of ["counter", "tag"]) {
       assert.doesNotMatch(code, asClass(name), `newtab.js: class ${name}`);
+      assert.doesNotMatch(panel, asClass(name), `gridActionsScreen.js: class ${name}`);
       assert.doesNotMatch(html, asClass(name), `newtab.html: class ${name}`);
     }
     assert.match('el.classList.add("tag"); x.className = "a counter"; <i class="b tag">', asClass("tag"), "the class reader reads the three forms");
@@ -4816,7 +4896,7 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
     const dir = new URL("../src/", import.meta.url);
     for (const file of (await readdir(dir)).filter((f) => f.endsWith(".js") && f !== "newtab.js")) {
       const code = stripComments(await readFile(new URL(file, dir), "utf8"));
-      for (const name of ["choice-row", "icon-bar", "action-strip"]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
+      for (const name of ["choice-row", "icon-bar", ...(file === "gridActionsScreen.js" ? [] : ["action-strip"])]) assert.doesNotMatch(code, word(name), `${file}: ${name}`);
     }
   });
 });
@@ -4824,6 +4904,8 @@ describe("run 65 Task 4: no screen uses three of the four components yet (AS-VLM
 describe("run 66 task 3: the row offset of the page (docs/vertical-center.md decisions 3, 4, 8, 10)", () => {
   const code = async () => stripComments(await source());
   const fnOf = async (name) => topLevelFunction(await code(), name);
+  const panel = async () => stripComments(await gridActionsSource());
+  const panelFn = async (name) => topLevelFunction(await panel(), name);
   const count = (text, needle) => text.split(needle).length - 1;
 
   it("has one offset, computed in one place from the window of the render and held otherwise", async () => {
@@ -4833,7 +4915,11 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.equal(count(all, "rowOffset(layout"), 1, "the one computation");
     assert.equal(count(shown, "rowOffset(layout, viewportRows(document.documentElement.clientHeight, viewportWidth()))"), 1);
     assert.equal(count(all, "pageRowOffset = "), 4, "the declaration, the two writes of shownRows and, since run 69, the Undo that puts it back");
-    assert.match(await fnOf("undoTidy"), /else if \(held\.at === windowKey\(\)\) pageRowOffset = held\.row;\s*else rowOffsetStale = true;/);
+    assert.match(await panelFn("undoTidy"), /else if \(held\.at === windowKey\(\)\) setPageRowOffset\(held\.row\);\s*else markRowOffsetStale\(\);/);
+    assert.match(all, /^function setPageRowOffset\(row\) \{ pageRowOffset = row; \}/m);
+    assert.equal(count(await panel(), "setPageRowOffset(held.row)"), 1, "the Undo alone");
+    assert.equal(count(await panel(), "pageRowOffset = "), 0);
+    assert.match(gridActionsDeps(all), /\n  pageRowOffset: \(\) => pageRowOffset,\n  setPageRowOffset: \(row\) => setPageRowOffset\(row\),\n  offsetWindow: \(\) => offsetWindow,\n  windowKey: \(\) => windowKey\(\),\n/);
     assert.equal(count(shown, "pageRowOffset = "), 2);
     assert.match(shown, /if \(rowOffsetStale\) \{[\s\S]*offsetWindow = windowKey\(\);\s*rowOffsetStale = false;/);
     // the one exception to holding it: a tile would stand above the top
@@ -4848,10 +4934,15 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     // since run 69 (docs/tidy-up.md decision 8) also "already tidy" on the button, a confirmed tidy, and an Undo in another window;
     // since run 71 the grid of another device that the page takes whole
     assert.match(all, /let rowOffsetStale = true;/);
-    assert.equal(count(all, "rowOffsetStale = true"), 10);
-    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "markRowOffsetStale", "releaseDeferredRowOffset", "pressTidy", "confirmTidy", "undoTidy"]) {
+    assert.equal(count(all, "rowOffsetStale = true"), 7);
+    for (const name of ["takeStoredDesk", "noteReReadState", "healClearedDesk", "markRowOffsetStale", "releaseDeferredRowOffset"]) {
       assert.equal(count(await fnOf(name), "rowOffsetStale = true"), 1, name);
     }
+    // the three moments of the panel ask through markRowOffsetStale (docs/windows-grid-actions.md decision 5)
+    for (const name of ["pressTidy", "confirmTidy", "undoTidy"]) assert.equal(count(await panelFn(name), "markRowOffsetStale()"), 1, name);
+    assert.equal(count(await panel(), "markRowOffsetStale()"), 3);
+    assert.equal(count(await panel(), "rowOffsetStale = true"), 0);
+    assert.match(gridActionsDeps(all), /\n  markRowOffsetStale: \(\) => markRowOffsetStale\(\),\n/);
     const start = all.indexOf('window.addEventListener("resize", () => {\n  cancelDrag();');
     assert.equal(count(all.slice(start, all.indexOf("\n});\n", start)), "rowOffsetStale = true"), 1);
     assert.match(await fnOf("healClearedDesk"), /await dropCityClearedElsewhere\(\);\s*rowOffsetStale = true;/);
@@ -4869,11 +4960,14 @@ describe("run 66 task 3: the row offset of the page (docs/vertical-center.md dec
     assert.match(note, /`\$\{id\} \$\{g\.x\} \$\{g\.y\} \$\{g\.w\} \$\{g\.h\}`/);
     assert.match(note, /\.sort\(\)/, "the order of the items does not move the grid");
     assert.match(note, /if \(widgetsState && cells\(widgetsState\) !== cells\(next\)\) rowOffsetStale = true;/);
-    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and an Undo that finds another grid (run 69)");
+    assert.equal(count(all, "noteReReadState("), 4, "the definition, the two re-reads and the line that hands it to the panel");
+    assert.match(gridActionsDeps(all), /\n  noteReReadState: \(state\) => noteReReadState\(state\),\n/);
+    assert.equal(count(stripComments(await gridActionsSource()), "noteReReadState("), 1, "an Undo that finds another grid (run 69)");
+    assert.equal(count(topLevelFunction(stripComments(await gridActionsSource()), "undoTidy"), "noteReReadState("), 1, "and it is the Undo's");
     assert.match(await fnOf("applyReadDesk"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.match(await fnOf("recoverFromGoneLink"), /noteReReadState\(fresh\);\s*widgetsState = fresh;/);
     assert.doesNotMatch(await fnOf("runDesktopMutation"), /noteReReadState|rowOffsetStale/, "an own write keeps the offset");
-    assert.doesNotMatch(await fnOf("refreshAutoAccent"), /noteReReadState|rowOffsetStale/);
+    assert.doesNotMatch(topLevelFunction(stripComments(await windowsSource()), "refreshAutoAccent"), /noteReReadState|rowOffsetStale/);
   });
 
   it("waits with a resize during the write of a drop until the write ends, and drops with the offset of the drop", async () => {
@@ -4904,7 +4998,7 @@ describe("the hint of the Emoji field (run 67, emoji-icon decision 2)", () => {
   const code = async () => stripComments(await source());
 
   it("the hint names the keys of the user's own system, from userAgentData only", async () => {
-    const hint = topLevelFunction(await code(), "emojiPickerHint");
+    const hint = topLevelFunction(stripComments(await windowsSource()), "emojiPickerHint");
     assert.match(hint, /const platform = navigator\.userAgentData\?\.platform;/);
     assert.match(hint, /if \(platform === "macOS"\) return "Press Control \+ Command \+ Space to pick one\.";/);
     assert.match(hint, /if \(platform === "Windows"\) return "Press Windows \+ period to pick one\.";/);
@@ -4951,7 +5045,10 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
   });
 
   it("a render outside edit mode reads no style for the panel: it returns before the measurement", async () => {
-    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActions\.hidden !== desktopUi\.editMode\) return;\s*gridActions\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    assert.match(await fnOf("syncGridActions"), /^[^{]*\{\s*if \(gridActionsScreen\.panel\.hidden !== desktopUi\.editMode\) return;\s*gridActionsScreen\.panel\.hidden = !desktopUi\.editMode;\s*writeActionRoom\(\);\s*\}$/);
+    const panel = stripComments(await gridActionsSource());
+    assert.match(panel, /^const gridActions = document\.querySelector\("#grid-actions"\);$/m);
+    assert.match(panel, /panel: gridActions\n/);
     const render = await fnOf("renderDesktop");
     assert.ok(render.indexOf("syncGridActions();") < render.indexOf("const holding ="), "the room is right before the hold of a drag is measured");
   });
@@ -4961,8 +5058,8 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
   });
 
   it("the bar is inert under a dialog, the city window included", async () => {
-    assert.match(await fnOf("openDesktopDialog"), /gridBar\.inert = true;/);
-    assert.match(await fnOf("closeDesktopDialog"), /gridBar\.inert = false;/);
+    assert.match(topLevelFunction(stripComments(await windowsSource()), "openDesktopDialog"), /gridBar\.inert = true;/);
+    assert.match(topLevelFunction(stripComments(await windowsSource()), "closeDesktopDialog"), /gridBar\.inert = false;/);
   });
 
   it("the strip ends with every change of the tiles and with every text of the chip; a drag holds the room the page is scrolled into (decisions 3, 10)", async () => {
@@ -4972,8 +5069,8 @@ describe("run 69: the action panel (docs/tidy-up.md decisions 1-3)", () => {
   });
 
   it("Undo goes back to the offset and the window of the moment before the write of the tidy (decision 8)", async () => {
-    const confirm = await fnOf("confirmTidy");
-    const held = confirm.indexOf("const held = { row: pageRowOffset, at: offsetWindow };");
+    const confirm = topLevelFunction(stripComments(await gridActionsSource()), "confirmTidy");
+    const held = confirm.indexOf("const held = { row: pageRowOffset(), at: offsetWindow() };");
     assert.ok(held > 0 && held < confirm.indexOf("runDesktopMutation("));
   });
 });
@@ -4992,7 +5089,7 @@ describe("the theme on the page", () => {
   it("another tab is heard by the event of localStorage; there is no more listener of chrome.storage than before; a return reads in every state", async () => {
     const text = await code();
     assert.match(text, /window\.addEventListener\("storage", theme\.onStorage\);/);
-    assert.equal((`${text}\n${stripComments(await firstRunSource())}\n${stripComments(await settingsSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
+    assert.equal((`${text}\n${stripComments(await firstRunSource())}\n${stripComments(await settingsSource())}\n${stripComments(await windowsSource())}\n${stripComments(await gridActionsSource())}`.match(/onChanged\?\.addListener/g) ?? []).length, 1, "the wizard's own (docs/new-device-onboarding.md)");
     assert.match(topLevelFunction(text, "onTabVisibilityChange"), /^[^{]*\{\s*if \(document\.visibilityState !== "visible"\) return;[\s\S]*\n  void theme\.refresh\(\);/);
   });
 
@@ -5014,7 +5111,7 @@ describe("the theme on the page", () => {
     assert.match(step, /createPictureChoice\(\{\s*legend: "Theme",\s*name: "theme",/);
     assert.match(step, /change: \(value\) => theme\.choose\(value\)/);
     assert.match(step, /screen\.fail\("Couldn't save the theme for your other devices\.", group\)/);
-    assert.match(await code(), /onChange: \(\) => desktopShell\?\.update\(\)/);
+    assert.match(await code(), /onChange: \(\) => windowsScreen\.dialogShell\(\)\?\.update\(\)/);
     assert.match(text, /const THEMES = \[\["system", "System"\], \["light", "Light"\], \["dark", "Dark"\]\];/);
   });
 
@@ -5028,7 +5125,7 @@ describe("the theme on the page", () => {
 
 // docs/grid-lines.md decisions 4 to 6.
 describe("newtab.js: the switch Grid lines", () => {
-  const code = async () => stripComments(await source());
+  const code = async () => stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the switch lives with the panel
 
   it("is a button with the label of a chip, the third of the panel, told by aria-pressed", async () => {
     const text = await code();
@@ -5040,7 +5137,7 @@ describe("newtab.js: the switch Grid lines", () => {
     const text = await code();
     assert.match(topLevelFunction(text, "readGridLines"), /try \{\s*gridLines = localStorage\.getItem\(GRID_LINES_KEY\) !== "off";\s*\} catch \{\s*\}/);
     assert.match(text, /try \{\s*localStorage\.setItem\(GRID_LINES_KEY, gridLines \? "on" : "off"\);\s*\} catch/);
-    assert.equal((text.match(/localStorage\.\w+Item\(GRID_LINES_KEY/g) ?? []).length, 2);
+    assert.equal((`${text}\n${stripComments(await source())}`.match(/localStorage\.\w+Item\(GRID_LINES_KEY/g) ?? []).length, 2);
     assert.match(text, /if \(event\.key === GRID_LINES_KEY \|\| event\.key === null\) readGridLines\(\);\s*\}\);\s*readGridLines\(\);/);
   });
 
@@ -5055,7 +5152,7 @@ describe("newtab.js: the switch Grid lines", () => {
 });
 
 describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", () => {
-  const code = async () => stripComments(await source());
+  const code = async () => stripComments(await gridActionsSource()); // docs/windows-grid-actions.md: the dialog's code lives with the panel
 
   it("the second button of the action panel, after Tidy up, with the icon scaling", async () => {
     const text = await code();
@@ -5065,14 +5162,17 @@ describe("newtab.js: Size for all (docs/size-for-all.md decisions 1, 3 and 5)", 
 
   it("a press opens the dialog only while there is a tile to resize, else the chip says so", async () => {
     const press = topLevelFunction(await code(), "pressSizeForAll");
-    assert.match(press, /if \(favoritesBusy \|\| desktopDialogRoot \|\| !widgetsState\) return;/);
-    assert.match(press, /commonSize\(widgetsState\.items, currentColumns\(\)\)/);
+    assert.match(press, /if \(busy\(\) \|\| dialogRoot\(\) \|\| !gridState\(\)\) return;/);
+    assert.match(press, /commonSize\(gridState\(\)\.items, currentColumns\(\)\)/);
+    const handed = gridActionsDeps(stripComments(await source()));
+    for (const line of ["  busy: () => favoritesBusy,", "  gridState: () => widgetsState,", "  dialogRoot: () => windowsScreen.dialogRoot(),"]) assert.ok(handed.includes(`\n${line}\n`), line);
     assert.match(press, /showDesktopStatus\("There are no links or weather tiles on the grid\.", \{ tone: "info" \}\);/);
   });
 
   it("the picture frame is inert and hidden from assistive technology, the captions are text nodes, only a choice is announced and never an empty text", async () => {
     const text = await code();
-    assert.match(text, /stage\.inert = true;\s*stage\.setAttribute\("aria-hidden", "true"\);/);
+    const windows = stripComments(await windowsSource());
+    assert.match(windows, /stage\.inert = true;\s*stage\.setAttribute\("aria-hidden", "true"\);/);
     const sync = topLevelFunction(text, "syncSizeForAllDialog");
     assert.match(sync, /createNode\("b", null, name\)/);
     assert.match(sync, /if \(spoken && told\) announce\(told\);/);
@@ -5106,10 +5206,10 @@ describe("icon upload: the chosen file and the tile", () => {
     assert.match(tile, /getFavoriteIconModel\(item, iconSources\)/);
     const icon = topLevelFunction(tiles, "createFavoriteIconNode");
     assert.match(icon, /if \(!model\.own\) image\.loading = "lazy";/);
-    const refresh = await fn("refreshAutoAccent");
+    const refresh = topLevelFunction(stripComments(await windowsSource()), "refreshAutoAccent");
     assert.match(refresh, /item\.backgroundColorSource !== "auto" \|\| isPictureMissing\(item\)/);
     // the link window adds the file read in it to the same sources
-    const colour = await fn("resolveAutoBackgroundColor");
+    const colour = topLevelFunction(stripComments(await windowsSource()), "resolveAutoBackgroundColor");
     assert.match(colour, /resolveAutoBackgroundColor\(item, sources = iconSources\)/);
     assert.match(colour, /getFavoriteIconModel\(item, sources\)/);
   });
@@ -5156,13 +5256,14 @@ describe("icon upload: the busy cursor and Auto for an own picture, run", () => 
         extractImageBackgroundColor: async () => null, // no colour of its own
         createBrowserCanvas: null,
         isPictureMissing: () => false,
-        widgetsState: { items: [{ id: "a", url: "https://a.example", domain: "a.example", backgroundColorSource: "auto", ...item }] },
+        gridState: () => ({ items: [{ id: "a", url: "https://a.example", domain: "a.example", backgroundColorSource: "auto", ...item }] }),
         widgetsService: { writeAutoAccent: async (_id, _from, color) => (written.push(color), { outcome: "equal" }) },
         currentColumns: () => 12,
         document: {}
       };
       vm.createContext(sandbox);
-      const refresh = vm.runInContext(`${await fn("resolveAutoBackgroundColor")}\n${await fn("refreshAutoAccent")}\n;refreshAutoAccent`, sandbox);
+      const moved = stripComments(await windowsSource());
+      const refresh = vm.runInContext(`${topLevelFunction(moved, "resolveAutoBackgroundColor")}\n${topLevelFunction(moved, "refreshAutoAccent")}\n;refreshAutoAccent`, sandbox);
       await refresh("a");
       return written;
     };
@@ -5260,7 +5361,7 @@ describe("newtab.js: Export grid and Import grid (docs/grid-backup.md)", () => {
 
   // Retired (docs/window-shell.md decision 3): the window Import grid, its class shared with the themes and its guard of the next click; the choice is a step of the settings window.
   it("closing the settings window, from any step, guards the next click", async () => {
-    assert.match(topLevelFunction(await code(), "closeDesktopDialog"), /const wasOpen = desktopDialogRoot !== null;[\s\S]*?if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);/);
+    assert.match(topLevelFunction(stripComments(await windowsSource()), "closeDesktopDialog"), /const wasOpen = desktopDialogRoot !== null;[\s\S]*?if \(wasOpen\) \{\s*armPostCloseClickGuard\(\);/);
   });
 });
 
@@ -5275,7 +5376,7 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
     /createOnboardingStarterPreview/, /removeEventListener\("scroll"/, /Favorite not found|favorites are unavailable|Chrome APIs for favorites/, /alignWaitRings/,
     /desktop-status__reload/, /geocodeCity|weatherService\.setCity/, /formHost/, /weatherOpenLoadStarted = true/, /querySelector\("#weather"\)/, /(?:createNode\("[\w-]+", |className = |classList\.add\()"[^"]*(?<![\w-])(?:counter|tag)(?![\w-])/, /weatherRoot/, /weatherFormError/, /"edit-city"|"cancel-edit-city"/, /startEditingCity|stopEditingCity|isEditingCity/
   ];
-  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js"]) {
+  for (const name of ["statusLine.js", "pageTooltip.js", "tileNodes.js", "weatherScreen.js", "firstRunScreen.js", "settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
     it(`${name} holds none of them`, async () => {
       const text = await moduleSource(name);
       for (const pattern of ABSENT) assert.doesNotMatch(text, pattern);
@@ -5283,11 +5384,13 @@ describe("the modules that left newtab.js keep the absences pinned for it", () =
   }
 
   // docs/settings-screen.md decision 8: the absences pinned for newtab.js outside the list above, which the code of the settings could break.
-  it("settingsScreen.js holds none of the other absences pinned for newtab.js", async () => {
-    const text = stripComments(await moduleSource("settingsScreen.js"));
-    for (const pattern of [
-      /desktopDialogRoot(?:\(\))?\??\.setAttribute\("aria-busy"/, /tooltipLayer/, /(?<![\w-])(?:action-strip|choice-row|icon-bar)(?![\w-])/,
-      /alertSpoken|unreadableAlert(?:Spoken|Done)/
-    ]) assert.doesNotMatch(text, pattern);
-  });
+  for (const name of ["settingsScreen.js", "windowsScreen.js", "gridActionsScreen.js"]) {
+    it(`${name} holds none of the other absences pinned for newtab.js`, async () => {
+      const text = stripComments(await moduleSource(name));
+      for (const pattern of [
+        /(?:desktopDialogRoot|dialogRoot)(?:\(\))?\??\.setAttribute\("aria-busy"/, /tooltipLayer/, name === "gridActionsScreen.js" ? /(?<![\w-])(?:choice-row|icon-bar)(?![\w-])/ : /(?<![\w-])(?:action-strip|choice-row|icon-bar)(?![\w-])/, // the strip is built by the panel
+        /alertSpoken|unreadableAlert(?:Spoken|Done)/
+      ]) assert.doesNotMatch(text, pattern);
+    });
+  }
 });

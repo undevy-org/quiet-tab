@@ -72,25 +72,9 @@ export const STATE = [
   // settings
   { name: "settingsScreen", owner: "settings", kind: "binding" },
   // windows
-  { name: "postCloseGuardUntil", owner: "windows", kind: "state" },
-  { name: "colorPick", owner: "windows", kind: "state" },
-  { name: "justAdded", owner: "windows", kind: "state" },
-  { name: "justAddedTimer", owner: "windows", kind: "state" },
-  { name: "desktopDialogRoot", owner: "windows", kind: "state" },
-  { name: "desktopShell", owner: "windows", kind: "state" },
-  { name: "linkWindow", owner: "windows", kind: "state" },
-  { name: "weatherWindow", owner: "windows", kind: "state" },
-  { name: "desktopDialogOpener", owner: "windows", kind: "state" },
-  { name: "desktopDialogOpenedAt", owner: "windows", kind: "state" },
+  { name: "windowsScreen", owner: "windows", kind: "binding" },
   // gridActions
-  { name: "gridLines", owner: "gridActions", kind: "state" },
-  { name: "tidyStrip", owner: "gridActions", kind: "state" },
-  { name: "gridActions", owner: "gridActions", kind: "binding" },
-  { name: "TIDY_COPY", owner: "gridActions", kind: "binding" },
-  { name: "tidyButton", owner: "gridActions", kind: "binding" },
-  { name: "sizeForAllButton", owner: "gridActions", kind: "binding" },
-  { name: "gridLinesButton", owner: "gridActions", kind: "binding" },
-  { name: "gridStrip", owner: "gridActions", kind: "binding" },
+  { name: "gridActionsScreen", owner: "gridActions", kind: "binding" },
   // editFocus
   { name: "pendingFocus", owner: "editFocus", kind: "state" },
   { name: "addMenuRoot", owner: "editFocus", kind: "state" },
@@ -106,7 +90,7 @@ export const STATE = [
 ];
 
 // How many rows of each kind there are. These numbers only go down: a diff that raises one is refused in review.
-export const STATE_LIMIT = { state: 43, binding: 29 };
+export const STATE_LIMIT = { state: 31, binding: 25 };
 
 // Files of src/ with a `let` or `var` at their top level, and how many (decision 6). A new file gets no row: its state
 // lives inside the factory it exports. The counts only go down.

@@ -207,8 +207,8 @@ describe("the source of the settings screen (AS-SET-04, AS-SET-05, AS-SET-08)", 
       "  storedLocation: () => weatherScreen.storedLocation(),",
       "  openDesktopDialog: (dialog, options) => openDesktopDialog(dialog, options),",
       "  closeDesktopDialog: () => closeDesktopDialog(),",
-      "  desktopShell: () => desktopShell,",
-      "  desktopDialogRoot: () => desktopDialogRoot"
+      "  desktopShell: () => windowsScreen.dialogShell(),",
+      "  desktopDialogRoot: () => windowsScreen.dialogRoot()"
     ]);
   });
 });

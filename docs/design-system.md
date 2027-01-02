@@ -5,7 +5,7 @@ This document is the public source of truth for the visual language of the new t
 dialogs. Where a number here and the stylesheet disagree, the stylesheet is right and this document is the bug; the unit test
 `test/designSystem.test.js` fails when a custom property of the tokens file is not named below.
 
-Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet, of `src/icons.js`, `src/windowShell.js` or another `src/` file the generator reads (`test/designSampleSource.test.js` fails on a stale page), and after a change of the markup of a builder in `src/newtab.js`, `src/weatherScreen.js` (the weather tile and the hint tile), `src/tileNodes.js` or `src/pageTooltip.js`: that markup is copied into the generator, so it is edited there by hand, and no test sees a miss.
+Every component below is drawn in both themes, with its states, on a generated page: `docs/design-system-sample.html`. Rebuild it with `node scripts/build-sample-page.mjs` after a change of a stylesheet, of `src/icons.js`, `src/windowShell.js` or another `src/` file the generator reads (`test/designSampleSource.test.js` fails on a stale page), and after a change of the markup of a builder in `src/newtab.js`, `src/windowsScreen.js`, `src/gridActionsScreen.js`, `src/weatherScreen.js` (the weather tile and the hint tile), `src/tileNodes.js` or `src/pageTooltip.js`: that markup is copied into the generator, so it is edited there by hand, and no test sees a miss.
 
 **Status:** implemented. Phase 1 (controls and surfaces, merge `ea00c29`), Phase 2 (grid, tiles, page chrome, PR #2), run 60
 (`docs/visual-language-foundation.md`: warm colours, soft fills, edges, radii by role) and run 61 (`docs/visual-language-font-glow.md`:
@@ -743,7 +743,7 @@ Five windows with one step (`docs/confirmations.md`, `src/confirmWindows.js`): `
 ### Four components, drawn ahead (three with no consumer yet)
 
 `.icon-bar`, `.action-strip`, `.tag` and `.counter` are made and shown on the sample page (`docs/design-system-sample.html`, the section "Components drawn
-ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/newtab.js`), which also reads "Sizes changed." (`docs/size-for-all.md`).
+ahead") before any screen builds them (`docs/visual-language-moments.md` decision 5). The strip has its consumer now: "Grid tidied." with Undo (`docs/tidy-up.md`, `src/gridActionsScreen.js`), which also reads "Sizes changed." (`docs/size-for-all.md`).
 The other three wait in `controls.css` and `surfaces.css`. No code in `src/` creates them: a screen that needs one writes the markup below. The ideas that will use them are named
 here in words: a bar that switches the weather metric a tile shows (the icon bar), the result
 of an import written beside each link (the tag) and the number of links used out of the limit (the counter). Every colour, radius and shadow is a token.

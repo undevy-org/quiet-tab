@@ -58,7 +58,8 @@ describe("onboardingWizard helpers", () => {
   it("step 2 entry guard blocks for 300ms: the backdrop and Escape do not press Finish right after the step came", async () => {
     const code = await firstRun();
     const page = await newtab();
-    assert.match(page, /const DIALOG_BACKDROP_GUARD_MS = 300;/);
+    assert.match(await readFile(new URL("../src/windowsScreen.js", import.meta.url), "utf8"), /^export const DIALOG_BACKDROP_GUARD_MS = 300;/m);
+    assert.match(page, /import \{ ADD_TILE_SELECTOR, DIALOG_BACKDROP_GUARD_MS, createWindowsScreen \} from "\.\/windowsScreen\.js";/);
     assert.match(firstRunDeps(page), /\n  dialogBackdropGuardMs: \(\) => DIALOG_BACKDROP_GUARD_MS,\n/);
     assert.match(code, /const wizardFresh = \(\) => performance\.now\(\) - wizardStepAt < deps\.dialogBackdropGuardMs\(\);/);
     assert.match(code, /function syncWizardStep\(\) \{\s*wizardStepAt = performance\.now\(\);/);
