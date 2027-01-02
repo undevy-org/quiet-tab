@@ -99,14 +99,14 @@ Data compatibility: not required (nothing stored changes).
 
    | Today, from another screen | After |
    |---|---|
-   | `desktopDialogRoot` (the live line of the status, `windowOpen` of the weather and of the first run, the root of the settings, `handleEditModeClick`, `activateAddTile`, `leaveEditModeAfterFailedHeal`, `recoverFromGoneLink`, `beginPointerDrag`, the Tab trap of the start block) | a question of the windows screen that answers the root node of the open window or `null` |
-   | `desktopShell` (`theme.onChange`, the settings, Escape in the start block) | a question that answers the shell of the open window or `null` |
-   | `weatherWindow?.sync()` (`renderFavorites`, the weather screen) | a request of the windows screen that does exactly this |
-   | `colorPick` (Escape in the start block: the test and `abort()`) | a question that answers the open picker (its `AbortController`) or `null` |
-   | `tidyStrip` (`tidyStripShown` of the weather screen) | a question of the grid actions screen that answers a boolean |
-   | `tidyButton`, `sizeForAllButton` (the `keydown` listeners of the start block, the focus at the close of a confirmation of the panel) | two properties of the returned object (nodes that never change) |
-   | the node `#grid-actions` (`syncGridActions`, `setEditMode`) | a property of the returned object |
-   | `desktopDialogOpener` (read by `confirmDeleteFavorite` and `hideWeatherMetric`, which are the other moved screen) | a question of the windows screen |
+   | `desktopDialogRoot` (the live line of the status, `windowOpen` of the weather and of the first run, the root of the settings, `handleEditModeClick`, `activateAddTile`, `leaveEditModeAfterFailedHeal`, `recoverFromGoneLink`, `beginPointerDrag`, the Tab trap of the start block; and the moved code of the panel: `pressSizeForAll`, `pressTidy`, `confirmTidy`, `tickTidyStrip`, `confirmDeleteFavorite`, `hideWeatherMetric`) | `dialogRoot()` of the windows screen: the root node of the open window or `null` |
+   | `desktopShell` (`theme.onChange`, the settings, Escape in the start block) | `dialogShell()` of the windows screen: the shell of the open window or `null` |
+   | `weatherWindow?.sync()` (`renderFavorites`, the weather screen) | `syncWeatherWindow()` of the windows screen, which does exactly this |
+   | `colorPick` (Escape in the start block: the test and `abort()`) | `openColorPick()` of the windows screen: the open picker (its `AbortController`) or `null` |
+   | `desktopDialogOpener` (read by `confirmDeleteFavorite` and `hideWeatherMetric`, which are the other moved screen) | `dialogOpener()` of the windows screen |
+   | `tidyStrip` (`tidyStripShown` of the weather screen) | `tidyStripShown()` of the grid actions screen: a boolean |
+   | `tidyButton`, `sizeForAllButton` (the `keydown` listeners of the start block, the focus at the close of a confirmation of the panel) | the properties `tidyButton` and `sizeForAllButton` of the grid actions screen (nodes that never change) |
+   | the node `#grid-actions` (`syncGridActions`, `setEditMode`) | the property `panel` of the grid actions screen |
 
    Functions of the two screens that other code calls today are returned by their object under the same names:
    of the windows screen `armPostCloseClickGuard`, `postCloseGuardActive`, `clearPostCloseClickGuard`,
@@ -114,7 +114,10 @@ Data compatibility: not required (nothing stored changes).
    `createStageTile`, `syncCityShown`, `openDesktopDialog`, `closeDesktopDialog`; of the grid actions screen
    `windowRows`, `drawnFills`, `copyDrawnIcon`, `syncSizeForAllDialog`, `confirmTidy`, `confirmDeleteFavorite`,
    `hideWeatherMetric`, `restoreWeatherMetric`, `endTidyStrip`, and the table `TIDY_COPY` as a property. A moved name
-   that nothing outside its module uses is not returned.
+   that nothing outside its module uses is not returned. So the object of the windows screen has exactly these
+   eighteen names: the thirteen functions above and `dialogRoot`, `dialogShell`, `syncWeatherWindow`, `openColorPick`,
+   `dialogOpener`; and the object of the grid actions screen exactly these fourteen: the nine functions above,
+   `TIDY_COPY`, `tidyStripShown`, `tidyButton`, `sizeForAllButton`, `panel`.
 
    What the moved code reads of others it gets through `deps`: of `core` the grid state, the busy flag, the state of
    the page UI (`desktopUi`), the root of the grid and the bar, the stores and the services, `iconSources`,
@@ -126,7 +129,11 @@ Data compatibility: not required (nothing stored changes).
    the tile nodes the makers of tiles and pictures the code names today; of the weather screen
    `effectiveWeatherResult`, `knownCity`, `currentLocation`, `createWeatherMetricTile`, `createCityHintTile`,
    `scheduleCityMessage`, `cityWindowStep`, and the exports `metricName` and `HIDE_COPY` (passed by `newtab.js`, which
-   imports them already); of the settings screen `settingsStep`.
+   imports them already) and the export `PICTURE_COPY` of the tile nodes (passed the same way); of the settings screen
+   `settingsStep`. The grid actions screen gets of the windows screen `openDesktopDialog`, `closeDesktopDialog`,
+   `armPostCloseClickGuard`, `createOptionLabel`, `readSize`, `cleanTileCopy`, `dialogRoot` and `dialogOpener`; the
+   windows screen gets of the grid actions screen `TIDY_COPY`, `windowRows`, `drawnFills`, `copyDrawnIcon`,
+   `syncSizeForAllDialog`, `confirmTidy`, `confirmDeleteFavorite`, `hideWeatherMetric` and the two buttons.
 
    A value that changes, and every name that `newtab.js` declares below the call of the factory, is passed as a function
    that reads it at the moment of use, never as a copy (decision 5 of `docs/page-services.md`). A constant, a store, a
@@ -202,7 +209,8 @@ Data compatibility: not required (nothing stored changes).
 11. **Documents.** `docs/architecture.md` names the two modules (a row each, and the row of `src/newtab.js` says what
     is left in it); the comments of `scripts/build-sample-page.mjs` that send the reader to `src/newtab.js` for moved
     code, and its list of the modules whose markup the sample follows, name the new files; `README.md` names the new
-    files where the list of the files does; `agent-config/reference/modules.md` and `screens.md` (private) are brought
+    files where the list of the files does; the line of `docs/design-system.md` that sends the reader to
+    `src/newtab.js` for the strip of Tidy up names `src/gridActionsScreen.js`; `agent-config/reference/modules.md` and `screens.md` (private) are brought
     up to date, and any other reference file that sends the reader to `newtab.js` for moved code. `CHANGELOG.md` gets
     no line: behaviour does not change.
 
@@ -212,7 +220,8 @@ Data compatibility: not required (nothing stored changes).
   `test/gridActionsScreen.test.js`.
 - Changed: `src/newtab.js`, `test/newtabStateMap.js`, the source tests of decision 8, the exact lists of the calls of
   the earlier factories (decision 5), the number of packed files in `test/buildZip.test.js` (69 becomes 71),
-  `docs/architecture.md`, `README.md`, the comments of `scripts/build-sample-page.mjs`, this document's status. In the
+  `docs/architecture.md`, `README.md`, one line of `docs/design-system.md`, the comments of
+  `scripts/build-sample-page.mjs`, this document's status. In the
   private repo: the stand checks and the breakages of decision 9, the reference files of decision 11.
 - Not changed: `src/newtab.html`, every `.css`, `manifest.json`, `icons/`, `package.json`, every other module of
   `src/`.
@@ -274,11 +283,13 @@ Data compatibility: not required (nothing stored changes).
 - Given `src/newtab.js` after the move.
 - When its text is searched for the moved names of decision 3.
 - Then none occurs as a variable but the pass-ons of decision 5 and the two imported constants: comments and strings
-  are taken out first, a match is a whole identifier, and a property name after a dot does not count
-  (`windowsScreen.openDesktopDialog` is a read of the object).
+  are taken out first, a match is a whole identifier, and neither a property name after a dot
+  (`windowsScreen.openDesktopDialog` is a read of the object) nor the key of an object literal
+  (`closeDesktopDialog: () => ...` in the `deps` of another factory) counts. A `deps` line that is a shorthand property
+  of a moved name today (`armPostCloseClickGuard,`) becomes a key with its value.
 - And neither new file imports `newtab.js` or a screen module, the other new file included.
 - And no top-level name or import of `newtab.js` occurs in a new file as a bare identifier, unless the file imports it
-  or declares it itself (a property after a dot does not count): a forgotten one would throw only when a window reaches
+  or declares it itself (a property after a dot and the key of an object literal do not count): a forgotten one would throw only when a window reaches
   that line.
 - Verified by: a source test added by this run for the names and the bare identifiers, for each file; the import ban
   on `newtab.js` by the existing test of run 94; the ban between screen modules by a source test of this run for both
@@ -356,3 +367,12 @@ Data compatibility: not required (nothing stored changes).
    `deps`, although they are pure makers of nodes: moving them to a shared component is another change (Non-goals).
 6. `windowRows` is returned by the grid actions screen and called by the render of the grid, because the inventory of
    run 94 gave it to `gridActions`; the run of the core may take it.
+
+## Changed after the review of the spec
+
+- Decision 5: the questions, the request and the nodes of the two objects have names (`dialogRoot`, `dialogShell`,
+  `syncWeatherWindow`, `openColorPick`, `dialogOpener`, `tidyStripShown`, `tidyButton`, `sizeForAllButton`, `panel`),
+  the two objects are listed whole, and what each of the two screens gets of the other is listed.
+- Decision 5: `PICTURE_COPY` of the tile nodes comes through `deps`.
+- AS-WGA-05: the key of an object literal does not count as a use of a moved name.
+- Decision 11 and Scope: one line of `docs/design-system.md`.
